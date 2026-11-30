@@ -1,7 +1,7 @@
 /**
  * Construction de Mire dans dist/ :
  * - processus principal et preloads : bundles CommonJS (le preload sandboxé ne charge pas d'ESM) ;
- * - renderer : un script unique (IIFE) construit à partir de src/renderer/main.js, chargé par index.html sans
+ * - renderer : un script unique (IIFE) construit à partir de src/renderer/main.ts, chargé par index.html sans
  *   script en ligne ni eval (CSP `script-src 'self'`) ; HTML, styles et polices copiés tels quels.
  * Les dépendances npm restent externes (chargées depuis node_modules au lancement) ; seuls les paquets
  * de l'espace de travail (@mire/*) sont intégrés aux bundles.
@@ -66,7 +66,7 @@ const common = {
 // Interface : script classique pour la page (pas de module ES ; esbuild le place en mode strict). Les paquets de
 // l'espace de travail y sont intégrés (@mire/ui compris, avec la part du moteur de Stencil que ses composants utilisent).
 const renderer = {
-  entryPoints: { 'renderer/main': 'src/renderer/main.js' },
+  entryPoints: { 'renderer/main': 'src/renderer/main.ts' },
   bundle: true,
   platform: 'browser',
   format: 'iife',

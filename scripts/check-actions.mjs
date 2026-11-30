@@ -8,6 +8,8 @@
  *   composant) : leurs attributs `target` et `action` sont vérifiés de la même façon là où ils sont écrits ;
  * - les boîtes de dialogue (`mire-form`, `mire-pick`, P4-06) écrivent le nom de leur action tel quel suivi d'arguments
  *   calculés (`action={`act:${…}`}`) : seul ce nom est vérifié ;
+ * - les mêmes balises créées par le DOM (`h('ds-trigger', { target: 'mire-demo', action: 'pick' })`, core/dom.ts,
+ *   P4-24a2) sont vérifiées de la même façon, d'après leur objet d'attributs ;
  * - plus aucun `data-action` (pont des vues historiques, retiré en P4-24a1) : toute action passe par un `ds-trigger`.
  * Usage : node scripts/check-actions.mjs — sort en erreur après avoir listé tous les problèmes.
  */
@@ -67,6 +69,32 @@ function attribute(tag, name) {
   return m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5];
 }
 
+/**
+ * Valeur d'une propriété d'un objet d'attributs écrit pour `h` : '…', "…" ou `…` ; un gabarit dont le nom de l'action
+ * est écrit tel quel, suivi d'arguments calculés (`openDialog:[{"kind":"${kind}"}]`), donne `openDialog:…`. `null` si
+ * elle est absente, `undefined` si elle n'est pas écrite telle quelle.
+ */
+function property(attrs, name) {
+  const m = new RegExp(`(?:^|[\\s,])['"]?${name}['"]?\\s*:\\s*(?:'([^']*)'|"([^"]*)"|\`([^\`$]*)\`|\`([A-Za-z_$][\\w$]*):[^\`]*\`|(\\S))`).exec(attrs);
+  if (!m) return new RegExp(`(?:^|[\\s,])${name}\\s*(?:,|$)`).test(attrs) ? undefined : null;
+  if (m[5]) return undefined;
+  if (m[4]) return `${m[4]}:…`;
+  return m[1] ?? m[2] ?? m[3];
+}
+
+/** Appels `h('<balise>', { … })` d'un texte : position et texte de l'objet d'attributs (accolades équilibrées). */
+function hCalls(text, tags) {
+  const calls = [];
+  for (const m of text.matchAll(new RegExp(`\\bh\\(\\s*'(?:${tags})'\\s*,\\s*\\{`, 'g'))) {
+    let depth = 1;
+    let i = m.index + m[0].length;
+    const start = i;
+    for (; i < text.length && depth; i++) depth += text[i] === '{' ? 1 : text[i] === '}' ? -1 : 0;
+    calls.push({ index: m.index, attrs: text.slice(start, i - 1) });
+  }
+  return calls;
+}
+
 /** Composants qui transmettent `target` et `action` aux `ds-trigger` de leurs cartes (P4-05). */
 export const ACTION_FORWARDERS = ['mire-card', 'mire-grid', 'mire-row', 'mire-group-card'];
 
@@ -90,6 +118,11 @@ export function findTriggers(root = ROOT) {
       const target = attribute(m[1], 'target');
       if (target === undefined && action === undefined && isForwarderSource(root, file)) continue;
       triggers.push({ file: rel(file), line: lineOf(text, m.index), target, action });
+    }
+    for (const call of hCalls(text, tags)) {
+      const action = property(call.attrs, 'action');
+      if (action === null) continue;
+      triggers.push({ file: rel(file), line: lineOf(text, call.index), target: property(call.attrs, 'target'), action });
     }
   }
   return triggers;

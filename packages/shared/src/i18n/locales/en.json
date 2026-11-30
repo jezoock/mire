@@ -13,6 +13,90 @@
     "app": {
       "errors": {
         "actionFailed": "That action didn't work."
+      },
+      "sources": {
+        "already": "This source is already in the list.",
+        "unreachable": "it can’t be reached right now.",
+        "added": "Source added. Scanning…",
+        "addedBut": "Source added, but {why}",
+        "removed": "Source removed",
+        "address": {
+          "title": "Add an address",
+          "help": "Network share: \\\\NAS\\Movies or smb://nas/movies. Web server: the address of a page that lists the files (http://192.168.1.10/movies/) or of an M3U playlist.",
+          "label": "Address",
+          "add": "Add"
+        }
+      },
+      "scrape": {
+        "upToDate": "Everything is already up to date.",
+        "skipped": " Skipped: {list}.",
+        "done": "{found}, {missing}.",
+        "found": {
+          "one": "{count} item completed",
+          "other": "{count} items completed"
+        },
+        "missing": {
+          "one": "{count} not found",
+          "other": "{count} not found"
+        }
+      },
+      "play": {
+        "nothing": "No playable file in the selection.",
+        "gone": "File not found: {name}. It was removed from the list.",
+        "external": "{name} opens in the external player"
+      },
+      "tv": {
+        "detected": "TV service detected: {name}.",
+        "unknownError": "Unknown error."
+      },
+      "games": {
+        "pc": "PC games",
+        "added": "Game added. You can give it a cover in Settings.",
+        "noPcSite": "No PC game site set up. Add some in Settings, Games section.",
+        "noSite": "No site is set up for {name}. Add some in “Edit console”.",
+        "openingSites": "Opening game sites for {name}…"
+      },
+      "web": {
+        "adRedirect": "Ad redirect blocked",
+        "adRedirectFrom": "Ad redirect blocked ({host})"
+      },
+      "bookmarks": {
+        "noPage": "No page to bookmark.",
+        "addFailed": "Couldn’t add it.",
+        "downloadFailed": "Couldn’t download it.",
+        "downloadStarted": "Download started. Follow it in the Centre.",
+        "page": {
+          "title": "Add this page to videos",
+          "search": "Title to look up (movie or series)",
+          "type": "Type",
+          "movie": "Movie",
+          "series": "Series",
+          "season": "Season (series)",
+          "seasonHint": "e.g. 1",
+          "episode": "Episode (series)",
+          "episodeHint": "e.g. 3",
+          "add": "Add and get info",
+          "noTitle": "Enter a title to look up.",
+          "adding": "Adding and getting info…",
+          "added": "Added to videos, with its info: {title}.",
+          "addedNoInfo": "Added to videos: {title}. No info found (fix it with Edit)."
+        },
+        "game": {
+          "title": "Add this game (to download)",
+          "help": "The game’s page (its torrent page), a direct download link, or a magnet link. The game will appear in the list with a Download button.",
+          "name": "Game title",
+          "source": "Link (page, direct download, or magnet)",
+          "add": "Add",
+          "noLink": "Enter a link.",
+          "adding": "Adding the game…",
+          "added": "Game added to the list. Download it whenever you like."
+        },
+        "system": {
+          "title": "Game system",
+          "help": "The system couldn’t be detected automatically. Which system does this game belong to?",
+          "label": "System",
+          "ok": "OK"
+        }
       }
     },
     "demo": {

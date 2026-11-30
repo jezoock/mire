@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { CONTROLLER_CLASSES, createControllers } from '../../src/renderer/controllers/index.ts';
 import type { Controllers } from '../../src/renderer/controllers/index.ts';
 import { actionNames, callAction, controller, invokeAction, setActionErrorHandler } from '../../src/renderer/controllers/registry.ts';
-import type { ControllerContext, Data, LegacyUi } from '../../src/renderer/controllers/types.ts';
+import type { ControllerContext, Data, RootUi } from '../../src/renderer/controllers/types.ts';
 import { PAGE, S } from '../../src/renderer/state/index.ts';
 import { checkActions, checkTriggers, findDataActions, findTriggers, targetMethods } from '../../scripts/check-actions.mjs';
 
@@ -33,7 +33,7 @@ function fakeContext(answers: Record<string, unknown> = {}) {
   const ctx: ControllerContext = {
     S,
     api: record('api.') as ControllerContext['api'],
-    ui: record('ui.') as LegacyUi,
+    ui: record('ui.') as RootUi,
     toast: (message) => toasts.push(message),
     t: (key) => key,
     page: PAGE,

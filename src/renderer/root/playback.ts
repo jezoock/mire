@@ -1,0 +1,172 @@
+/**
+ * Racine de composition, lecture : un fichier ouvert dans son contexte (les autres fichiers de son dossier), les
+ * lecteurs intégrés (players/), le lecteur externe, le clavier et la manette (nav/), les touches multimédias et le
+ * glisser-déposer de fichiers.
+ */
+import { $ } from '../core/dom.ts';
+import { S } from '../state/index.ts';
+import { api } from '../api/index.ts';
+import { t } from '../i18n/index.ts';
+import { toast } from '../ui/toast.ts';
+import { initKeyboard } from '../nav/keyboard.ts';
+import { initGamepad } from '../nav/gamepad.ts';
+import { audio, initAudio, playQueue, stepTrack } from '../players/audio.ts';
+import { initVideo, isVideoOpen, openVideo, stepVideo, video, videoKey } from '../players/video.ts';
+import { imageKey, initImages, isImagesOpen, openImages } from '../players/images.ts';
+import type { Controllers } from '../controllers/index.ts';
+import type { PadContext } from '../nav/gamepad-data.ts';
+import type { Playable } from '../players/types.ts';
+import { answer } from './answer.ts';
+import type { Data } from '../controllers/types.ts';
+import { HOME_VIEW } from '../shell/index.ts';
+import { rescue } from './screens.ts';
+import { render } from './navigation.ts';
+import { webShouldShow } from './sites.ts';
+import { removeRecent } from './usage.ts';
+
+/** Liste à lire pour un fichier : les fichiers du même genre de son dossier, et sa place ; lui seul s'il n'y est pas. */
+export function contextOf(item: Data, pool: Data[]): { list: Data[]; index: number } {
+  const list = pool.filter((x) => x.dir === item.dir);
+  const index = list.findIndex((x) => x.path === item.path);
+  return index < 0 ? { list: [item], index: 0 } : { list, index };
+}
+
+/** Fichiers à lire d'une sélection : ceux du genre du premier ; `context` quand il n'y en a qu'un. */
+export function selectionOf(items: Data[]): { list: Data[]; context: boolean } {
+  const kind = items[0]?.kind;
+  const list = items.filter((x) => x.kind === kind);
+  return { list, context: list.length === 1 };
+}
+
+export function pauseAudio(): void {
+  audio.pause();
+}
+
+function playList(list: Data[], i: number): void {
+  const it = list[i];
+  if (!it) return;
+  if (it.kind === 'video') openVideo(list as Playable[], i);
+  else if (it.kind === 'audio') playQueue(list as Playable[], i);
+  else openImages(list as Playable[], i);
+}
+
+export function playInContext(item: Data): void {
+  const pool = item.kind === 'video' ? S.videos : item.kind === 'audio' ? S.tracks : S.images;
+  const { list, index } = contextOf(item, pool);
+  playList(list, index);
+}
+
+export function openItems(items: Data[] | null | undefined): void {
+  if (!items?.length) return toast(t('app.play.nothing'));
+  const { list, context } = selectionOf(items);
+  if (context) playInContext(list[0] as Data);
+  else playList(list, 0);
+}
+
+export async function openFileDialog(): Promise<void> {
+  const items = await api.openMediaDialog();
+  if (Array.isArray(items) && items.length) openItems(items);
+}
+
+/** Lit une entrée de « Reprendre » : le fichier relu sur le disque (retiré de la liste s'il a disparu). */
+export async function playRecent(it: Data | undefined): Promise<void> {
+  if (!it) return;
+  if (it.remote || /^https?:\/\//i.test(it.path)) return playInContext(it);
+  const found = await api.fromPaths([it.path]);
+  const fresh = Array.isArray(found) ? found[0] : undefined;
+  if (!fresh) {
+    toast(t('app.play.gone', { name: it.name }));
+    removeRecent(it.path);
+    if (S.section === HOME_VIEW) render();
+    return;
+  }
+  playInContext(fresh);
+}
+
+export async function openExternal(it: { path: string; name: string }, start = 0): Promise<void> {
+  const r = (await api.playExternal(it.path, it.name, start)) as Data;
+  toast(r.ok ? t('app.play.external', { name: it.name }) : r.error, { duration: r.ok ? 3000 : 7000 });
+}
+
+// Contexte des touches et de la manette : les lecteurs, puis le site affiché (une boîte au premier plan passe avant :
+// nav/gamepad.ts la trouve elle-même).
+function padContext(): PadContext {
+  if (isVideoOpen()) return 'video';
+  if (isImagesOpen()) return 'image';
+  if (S.section === 'web' && webShouldShow()) return 'web';
+  return 'list';
+}
+
+/** Touches multimédias du système : la vidéo ouverte, sinon la musique. */
+function initMediaSession(): void {
+  if (!('mediaSession' in navigator)) return;
+  const ms = navigator.mediaSession;
+  ms.setActionHandler('play', () => void (isVideoOpen() ? video.play() : audio.play()).catch(() => {}));
+  ms.setActionHandler('pause', () => (isVideoOpen() ? video.pause() : audio.pause()));
+  ms.setActionHandler('previoustrack', () => (isVideoOpen() ? stepVideo(-1) : stepTrack(-1)));
+  ms.setActionHandler('nexttrack', () => (isVideoOpen() ? stepVideo(1) : stepTrack(1)));
+}
+
+/** Fichiers glissés sur la fenêtre : la zone de dépôt s'affiche, puis ils sont lus. */
+function initDrop(): void {
+  const dropEl = $('#drop') as HTMLElement;
+  let dragDepth = 0;
+  window.addEventListener('dragenter', (e) => {
+    if (!e.dataTransfer?.types?.includes('Files')) return;
+    dragDepth += 1;
+    dropEl.hidden = false;
+  });
+  window.addEventListener('dragleave', () => {
+    dragDepth -= 1;
+    if (dragDepth > 0) return;
+    dragDepth = 0;
+    dropEl.hidden = true;
+  });
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    dragDepth = 0;
+    dropEl.hidden = true;
+    const paths = [...(e.dataTransfer?.files || [])].map((f) => api.pathForFile(f)).filter(Boolean);
+    if (paths.length) openItems((await api.fromPaths(paths)) as Data[]);
+  });
+}
+
+/** Lecteurs, clavier, manette, touches multimédias, glisser-déposer ; une vignette absente laisse place au titre. */
+export function initPlayback(C: Controllers): void {
+  initAudio(C);
+  initVideo(C);
+  initImages(C);
+  initKeyboard(
+    {
+      overlayKey: (key, fromPad) => (isVideoOpen() ? videoKey(key, fromPad) : isImagesOpen() ? imageKey(key, fromPad) : null),
+      webBarDown: (el) => {
+        if (S.section !== 'web' || !el?.closest('mire-webbar')) return false;
+        C.web.focusSite();
+        return true;
+      },
+    },
+    C,
+  );
+  initGamepad(
+    {
+      context: padContext,
+      // Mode secours (P4-10) : Affichage + Menu ouvrent l'explorateur, quel que soit le thème.
+      rescue: () => rescue.request({ reason: 'pad' }),
+      // Profils de manettes des plugins (P5-04).
+      profiles: () => answer(api.gamepadsProfiles()),
+      onProfilesChange: (listener) => api.onGamepadsChange(listener),
+    },
+    C,
+  );
+  initMediaSession();
+  initDrop();
+  document.addEventListener(
+    'error',
+    (e) => {
+      const el = e.target as Element | null;
+      if (el?.tagName === 'IMG' && el.closest('.art')) el.remove();
+    },
+    true,
+  );
+}

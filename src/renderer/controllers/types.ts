@@ -1,7 +1,7 @@
 /**
- * Contexte des contrôleurs : état, client API, messages et traduction, plus les opérations de l'interface historique
- * (`app.js`) qu'ils appellent tant que les vues ne sont pas remplacées. Tout est injecté : les contrôleurs ne
- * touchent ni au DOM ni à `window`, et se testent sans Electron.
+ * Contexte des contrôleurs : état, client API, messages et traduction, plus les opérations de la racine de
+ * composition (`src/renderer/root/`) qu'ils appellent. Tout est injecté : les contrôleurs ne touchent ni au DOM ni à
+ * `window`, et se testent sans Electron.
  */
 import type { MireApi } from '../api/index.ts';
 import type { State } from '../state/index.ts';
@@ -41,7 +41,7 @@ export interface ImagesUi {
   toggleSlideshow(): void;
 }
 
-/** Élément de l'interface historique (vidéo, morceau, jeu…), aux champs encore peu décrits (`state/`). */
+/** Élément (vidéo, morceau, jeu…) ou réponse du processus principal, aux champs encore peu décrits (`state/`). */
 export type Data = Record<string, any>;
 
 export interface ToastOptions {
@@ -50,8 +50,8 @@ export interface ToastOptions {
   onAction?: () => void;
 }
 
-/** Opérations de la page (`app.js`, jusqu'à P4-24a2) utilisées par les contrôleurs. */
-export interface LegacyUi {
+/** Opérations de la racine de composition (`src/renderer/root/ui.ts`) utilisées par les contrôleurs. */
+export interface RootUi {
   // Écrans et vues
   render(opts?: { resetScroll?: boolean }): void;
   go(section: string, opts?: { focus?: string }): void;
@@ -89,14 +89,11 @@ export interface LegacyUi {
   askSourceAddress(kind: string): Promise<void>;
   removeSource(kind: string, id: string): Promise<void>;
   startScrape(kinds: string[], opts?: { force?: boolean; quiet?: boolean }): void;
-  updateScrapeButton(): void;
   reloadScrape(): Promise<void>;
   // Lecture
   playInContext(item: Data): void;
   playRecent(item: Data): void;
-  openVideo(list: Data[], index: number): void;
   playQueue(list: Data[], index: number): void;
-  openImages(list: Data[], index: number): void;
   pauseAudio(): void;
   toggleAudio(): void;
   /** Commandes du lecteur vidéo (P4-14). */
@@ -134,7 +131,6 @@ export interface LegacyUi {
   /** Écran des Réglages (`src/renderer/settings/`, P4-20). */
   settings: Pick<Settings, 'refresh' | 'draft' | 'clearDraft' | 'focus'>;
   // Téléchargements, boutique, réglages
-  loadDownloads(): Promise<void>;
   updateDlBadge(): void;
   loadCatalog(): Promise<void>;
   /** Centre (P4-18) : affiche l'onglet `downloads`, `apps`, `consoles`, `plugins` ou `repos`. */
@@ -147,7 +143,6 @@ export interface LegacyUi {
   afterAdblockChange(state: unknown): Promise<void>;
   setCfg(path: string, value: unknown): Promise<void>;
   saveUi(mutate: (ui: Data) => void): Promise<void>;
-  applyMenu(): void;
   /** Mode secours (P4-10) : thèmes proposés, bandeau redessiné. */
   rescue: { themes(): { id: string; name: string }[]; refresh(): void };
   /** Assistant du premier lancement (P4-23, `src/renderer/assistant/`). */
@@ -170,11 +165,11 @@ export interface ControllerContext {
   S: State;
   api: MireApi;
   toast(message: string, opts?: ToastOptions): void;
-  /** Traduction des nouveaux textes (les vues historiques restent en français jusqu'à leur remplacement). */
+  /** Traduction des textes (catalogues `@mire/shared/i18n`). */
   t(key: string, vars?: Record<string, string | number>): string;
   /** Texte au pluriel d'après un nombre (formes `one`, `other`… des catalogues) ; à défaut, la forme `other`. */
   plural?(key: string, count: number): string;
-  ui: LegacyUi;
+  ui: RootUi;
   /** Nombre d'éléments ajoutés à chaque « Afficher plus ». */
   page: number;
   /** Service des boîtes de dialogue sur les composants (P4-06) : action des boutons des boîtes. */
