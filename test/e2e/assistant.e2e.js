@@ -16,10 +16,13 @@ const os = require('node:os');
 const path = require('node:path');
 const { _electron: electron } = require('playwright-core');
 const { fakeRepository } = require('./fake-repo.js');
+const { createMatcher } = require('./screenshots');
 
 const ROOT = path.join(__dirname, '..', '..');
 const FIXTURES = path.join(__dirname, 'fixtures');
 const SHOTS = path.join(__dirname, '__screenshots__');
+// Captures comparées à leur référence (P4-24b) ; MIRE_UPDATE_SCREENSHOTS=1 réécrit les références.
+const shots = createMatcher(SHOTS);
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-e2e-assistant-'));
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -113,7 +116,7 @@ describe('Assistant du premier lancement', () => {
       assert.equal(await page.locator('.mire-assistant-view__primary.--install').count(), 1);
       assert.ok(!(await page.evaluate(() => window.api.pluginsList())).some((p) => p.id.startsWith('org.essai.')));
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-      await page.screenshot({ path: path.join(SHOTS, 'assistant-recapitulatif.png') });
+      shots.check('assistant-recapitulatif', await page.screenshot());
 
       // « Ne rien installer » : retour à l'accueil, l'assistant ne reviendra plus au démarrage.
       await reach(page, 'skip', [], 'ArrowLeft');
@@ -142,5 +145,14 @@ describe('Assistant du premier lancement', () => {
     } finally {
       await app.close();
     }
+  });
+
+  it('la capture ressemble à sa référence', () => {
+    shots.writeReport('assistant');
+    console.log(shots.summary());
+    assert.deepEqual(
+      shots.failures().map((f) => `${f.name} : ${(f.ratio * 100).toFixed(3)} %`),
+      [],
+    );
   });
 });

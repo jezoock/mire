@@ -11,10 +11,13 @@ const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
 const { _electron: electron } = require('playwright-core');
+const { createMatcher } = require('./screenshots');
 
 const ROOT = path.join(__dirname, '..', '..');
 const FIXTURES = path.join(__dirname, 'fixtures');
 const SHOTS = path.join(__dirname, '__screenshots__');
+// Chaque capture est comparée à sa référence (P4-24b) ; MIRE_UPDATE_SCREENSHOTS=1 réécrit les références.
+const shots = createMatcher(SHOTS);
 const THEMES = ['ecran', 'jour', 'minuit', 'velours', 'contraste'];
 // Palettes du cœur (P5-02) ; Plein jour, Minuit et Velours viennent d'un plugin factice (test/e2e/palettes/), posé dans
 // le dossier de données comme un plugin installé.
@@ -113,7 +116,7 @@ function prepareData() {
 const hexToRgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
 
 async function shot(name) {
-  await page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
+  shots.check(name, await page.screenshot());
 }
 
 // Attend qu'une vérification (fonction de Node, qui peut lire la page) soit vraie. waitForFunction ne convient pas
@@ -3296,7 +3299,7 @@ describe('Test de fumée de Mire', () => {
       );
       await page.locator(`${VIEW} ds-sortable[data-list="providers"]`).scrollIntoViewIfNeeded();
       await settle();
-      await page.locator(`${VIEW} [data-panel="scrape"]`).screenshot({ path: path.join(SHOTS, 'settings-order.png') });
+      shots.check('settings-order', await page.locator(`${VIEW} [data-panel="scrape"]`).screenshot());
       // Retour à l'ordre d'origine, par le bouton qui monte un élément d'un rang.
       await item(ALBUMS).locator('button').first().click();
       await waitSaved('catalog.metadataProviders', [ALBUMS, JEUX]);
@@ -3514,7 +3517,7 @@ describe('Test de fumée de Mire', () => {
         ['papier', 'Papier'],
       ]);
       await settle();
-      await page.locator(VIEW).screenshot({ path: path.join(SHOTS, 'rescue-banner.png') });
+      shots.check('rescue-banner', await page.locator(VIEW).screenshot());
       // Choix d'un autre thème depuis l'explorateur : enregistré, puis l'accueil.
       await page.locator(`${VIEW} .mire-rescue-view__theme.hydrated[data-key="mire"]`).click();
       await until(() => page.evaluate(async () => (await window.api.getConfig()).config.ui.pageTheme === 'mire'));
@@ -4804,6 +4807,17 @@ describe('Test de fumée de Mire', () => {
       await page.locator(`${MINI} ds-trigger[action="stop"] button`).click();
       await page.waitForFunction((s) => document.querySelector(s).hidden, MINI);
       assert.deepEqual(errors, []);
+    });
+  });
+
+  // Comparaison des captures (P4-24b) : en dernier, pour que toutes aient été prises.
+  describe('captures (P4-24b)', () => {
+    after(() => shots.writeReport('smoke'));
+    it('chaque capture ressemble à sa référence', () => {
+      console.log(shots.summary());
+      const { delta, ratio } = shots.settings;
+      const failed = shots.failures().map((f) => `${f.name} : ${(f.ratio * 100).toFixed(3)} %`);
+      assert.deepEqual(failed, [], `pixels écartés de plus de ${delta} sur plus de ${ratio * 100} % (images .diff.png à côté des références)`);
     });
   });
 });
