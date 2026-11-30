@@ -1,0 +1,24 @@
+{
+  "kind": "emulator",
+  "site": "https://www.ppsspp.org",
+  "source": {
+    "github": "hrydgard/ppsspp",
+    "files": {
+      "windows": "*-Windows-x64.zip",
+      "linux": "*-anylinux-x86_64.AppImage"
+    }
+  },
+  "program": {
+    "windows": "PPSSPPWindows64.exe",
+    "linux": "*.AppImage"
+  },
+  "args": ["--fullscreen", "{rom}"],
+  "consoles": [
+    {
+      "id": "psp",
+      "libretro": "Sony - PlayStation Portable",
+      "folder": "PSP",
+      "extensions": [".iso", ".cso", ".pbp", ".chd"]
+    }
+  ]
+}

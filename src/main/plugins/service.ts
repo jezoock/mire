@@ -692,8 +692,8 @@ export function createPluginService(opts: PluginServiceOptions) {
     externalPlayers: (): ExternalPlayerSpec[] => readExternalPlayers(trustedApps()),
 
     /**
-     * Émulateurs des plugins actifs (contributions `apps` de genre `emulator`, P5-19), vérifiés, après ceux encore
-     * dans le cœur (`before`). Ils font télécharger et lancer un programme : seuls ceux des plugins inclus ou du dépôt
+     * Émulateurs des plugins actifs (contributions `apps` de genre `emulator`, P5-19), vérifiés, après ceux déjà
+     * connus (`before`, aucun dans Mire). Ils font télécharger et lancer un programme : seuls ceux des plugins inclus ou du dépôt
      * officiel signé comptent.
      */
     emulators: (before: readonly StoreEmulator[] = []): StoreEmulator[] => readPluginEmulators(trustedApps(), before),

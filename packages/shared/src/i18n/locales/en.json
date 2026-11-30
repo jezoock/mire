@@ -572,21 +572,6 @@
       }
     },
     "store": {
-      "emulators": {
-        "pcsx2": "PlayStation 2. Needs the BIOS from your console.",
-        "ppsspp": "PlayStation Portable.",
-        "dolphin": "GameCube and Wii. On Windows, needs the Microsoft \"Visual C++ Redistributable\".",
-        "melonds": "Nintendo DS.",
-        "azahar": "Nintendo 3DS.",
-        "cemu": "Wii U."
-      },
-      "bios": {
-        "pcsx2": "The BIOS from your PlayStation 2, for example SCPH-70004.bin (required).",
-        "melonds": "bios7.bin, bios9.bin and firmware.bin (optional: melonDS has a free built-in BIOS). Then set them in melonDS, Config, Emu settings.",
-        "dolphin": "IPL.bin from your GameCube (optional), placed in the subfolder for its region (EUR, USA, JAP).",
-        "azahar": "aes_keys.txt and system files from your 3DS (optional).",
-        "cemu": "keys.txt, with the keys of your Wii U games (for encrypted games)."
-      },
       "basedOn": "{author}, based on {original}",
       "errors": {
         "unknownEmulator": "Unknown emulator.",

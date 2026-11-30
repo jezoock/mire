@@ -277,6 +277,13 @@ export const CONTINUITY_RULES: readonly ContinuityRule[] = [
   // sans le plugin, qui sert à les proposer, les installer et les mettre à jour. Rien à déplacer.
   { id: 'P5-19-retroarch', plugin: 'mire.emulator.retroarch', mode: 'install', applies: hasStoreConsole('retroarch') },
   { id: 'P5-19-duckstation', plugin: 'mire.emulator.duckstation', mode: 'install', applies: hasStoreConsole('duckstation') },
+  // P5-19b : les six autres émulateurs de la boutique, même règle.
+  { id: 'P5-19-pcsx2', plugin: 'mire.emulator.pcsx2', mode: 'install', applies: hasStoreConsole('pcsx2') },
+  { id: 'P5-19-ppsspp', plugin: 'mire.emulator.ppsspp', mode: 'install', applies: hasStoreConsole('ppsspp') },
+  { id: 'P5-19-dolphin', plugin: 'mire.emulator.dolphin', mode: 'install', applies: hasStoreConsole('dolphin') },
+  { id: 'P5-19-melonds', plugin: 'mire.emulator.melonds', mode: 'install', applies: hasStoreConsole('melonds') },
+  { id: 'P5-19-azahar', plugin: 'mire.emulator.azahar', mode: 'install', applies: hasStoreConsole('azahar') },
+  { id: 'P5-19-cemu', plugin: 'mire.emulator.cemu', mode: 'install', applies: hasStoreConsole('cemu') },
 ];
 
 /**

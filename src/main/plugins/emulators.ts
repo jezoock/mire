@@ -9,7 +9,7 @@
  *   `.bios` (rappel des fichiers de BIOS attendus, quand l'émulateur en a) ;
  * - un émulateur fait télécharger et lancer un programme : seuls ceux des plugins inclus ou du dépôt officiel
  *   comptent (filtrés par le service des plugins) ;
- * - deux émulateurs du même identifiant : le premier l'emporte (ceux du cœur, puis par identifiant de plugin).
+ * - deux émulateurs du même identifiant : le premier l'emporte (par identifiant de plugin).
  */
 import { readEmulatorData, type StoreEmulator } from '../store/catalog/index.ts';
 import type { ContributionEntry } from './registry.ts';

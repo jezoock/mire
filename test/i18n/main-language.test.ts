@@ -9,7 +9,7 @@ import { BUILTIN_CATALOGS, flattenMessages } from '@mire/shared/i18n';
 import { DEFAULT_CONFIG, migrate, normalizeConfig } from '../../src/main/config/index.ts';
 import { builtinTranslator, createLanguageService, currentLanguage, t, useLanguage } from '../../src/main/i18n/index.ts';
 import { locationError } from '../../src/main/library/location.ts';
-import { EMULATORS } from '../../src/main/store/catalog/index.ts';
+import { readEmulatorData } from '../../src/main/store/catalog/index.ts';
 import { createStore } from '../../src/main/store/index.ts';
 
 const ROOT = path.join(import.meta.dirname, '..', '..');
@@ -38,10 +38,14 @@ describe('clés employées par le processus principal', () => {
     for (const key of used) for (const code of ['fr', 'en'] as const) assert.ok(KEYS[code].has(key), `${key} absente en ${code}`);
   });
 
-  it('clés construites : émulateurs, BIOS et jeux de la boutique (genres : plugins des infos en ligne, P5-16)', () => {
-    const keys = EMULATORS.flatMap((e) => [e.texts.desc, ...(e.bios ? [e.texts.bios] : [])]);
-    assert.equal(keys.length, 11);
-    for (const key of keys) for (const code of ['fr', 'en'] as const) assert.ok(KEYS[code].has(key), `${key} absente en ${code}`);
+  it('plus de textes d’émulateurs dans le cœur : ils sont dans leurs plugins (P5-19)', () => {
+    for (const code of ['fr', 'en'] as const) {
+      assert.deepEqual(
+        [...KEYS[code]].filter((k) => /^store\.(emulators|bios)\./.test(k)),
+        [],
+        code,
+      );
+    }
   });
 });
 
@@ -87,6 +91,18 @@ describe('langue des textes', () => {
     file: 'c.gen',
     descKey: 'store.errors.unknownGame',
   };
+  // Émulateur lu comme celui d'un plugin, avec un texte du cœur pour présentation.
+  const EMU = readEmulatorData(
+    { id: 'alpha', name: 'Alpha', texts: { desc: 'store.errors.unknownEmulator', bios: 'store.errors.unknownEmulator' } },
+    {
+      kind: 'emulator',
+      site: 'https://alpha.example',
+      source: { github: 'alpha/alpha', files: { linux: 'Alpha.AppImage' } },
+      program: { linux: 'Alpha.AppImage' },
+      args: ['{rom}'],
+      consoles: [{ id: 'ps1', libretro: 'Sony - PlayStation', folder: 'PlayStation', extensions: ['.cue'] }],
+    },
+  )!;
   it('boutique : descriptions, auteur et rappel des BIOS dans la langue de l’interface', (tc: TestContext) => {
     const dir = fs.mkdtempSync(path.join(ROOT, 'node_modules', '.mire-boutique-'));
     tc.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -96,14 +112,15 @@ describe('langue des textes', () => {
       getConfig: () => DEFAULT_CONFIG,
       saveConfig: () => {},
       extract: async () => {},
+      emulators: () => [EMU],
       freeGames: () => [GAME],
     } as never);
     const fr = store.catalog();
-    assert.match(fr.emulators[0].desc, /^PlayStation 2\. Demande le BIOS/);
+    assert.equal(fr.emulators[0].desc, 'Émulateur inconnu.');
     assert.equal(fr.games.find((g: { id: string }) => g.id === 'cavestory')?.author, 'andwn, d’après Daisuke Amaya');
     english();
     const en = store.catalog();
-    assert.match(en.emulators[0].desc, /^PlayStation 2\. Needs the BIOS/);
+    assert.equal(en.emulators[0].desc, 'Unknown emulator.');
     assert.equal(en.games.find((g: { id: string }) => g.id === 'cavestory')?.author, 'andwn, based on Daisuke Amaya');
     assert.ok(!('basedOn' in en.games[0]));
   });

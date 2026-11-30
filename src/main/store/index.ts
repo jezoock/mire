@@ -15,14 +15,13 @@ import path from 'node:path';
 import { createJsonStore } from '../storage/json-store.ts';
 import { dataPaths } from '../storage/paths.ts';
 import { biosDir as locateBios } from './bios.ts';
-import { EMULATORS, type FreeGame, type StoreEmulator, type StorePlatform } from './catalog/index.ts';
+import { type FreeGame, type StoreEmulator, type StorePlatform } from './catalog/index.ts';
 import { registerConsoles, removeConsoles } from './consoles.ts';
 import { download, type InstallContext } from './installers/files.ts';
 import { installRetroArch } from './installers/retroarch.ts';
 import { installStandalone } from './installers/standalone.ts';
 import { t } from '../i18n/current.ts';
 
-export { EMULATORS } from './catalog/index.ts';
 export { githubLatest } from './installers/github-release.ts';
 
 const PLATFORM: StorePlatform = process.platform === 'win32' ? 'win32' : process.platform === 'linux' ? 'linux' : 'other';
@@ -50,7 +49,7 @@ export function createStore({
   saveConfig,
   onProgress,
   extract,
-  emulators = () => EMULATORS,
+  emulators = () => [],
   freeGames = () => [],
   paths = {},
 }: StoreOptions) {

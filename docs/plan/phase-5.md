@@ -111,9 +111,12 @@ Règles communes à chaque extraction :
     ses consoles, `emu-consoles-ra`) et `mire.emulator.duckstation`, de niveau `data`. Une console installée garde son
     programme et ses arguments dans la configuration et se lance sans le plugin. Continuité : `P5-19-retroarch`,
     `P5-19-duckstation` (mode `install`, si une console a été installée avec l'émulateur).
-  - **P5-19b — PCSX2, PPSSPP, Dolphin, melonDS, Azahar, Cemu** : même modèle ; leurs données sont déjà dans la forme
-    d'une contribution (`BUILTIN_EMULATOR_DATA`, `src/main/store/catalog/emulators.ts`) et leurs textes dans les
-    catalogues (`store.emulators.<id>`, `store.bios.<id>`).
+  - **P5-19b — PCSX2, PPSSPP, Dolphin, melonDS, Azahar, Cemu** (fait) : même modèle, sans changement du socle ni
+    du SDK. Six plugins à installer de niveau `data` (`mire.emulator.pcsx2`, `.ppsspp`, `.dolphin`, `.melonds`,
+    `.azahar`, `.cemu`) : données reprises telles quelles de l'ancien `BUILTIN_EMULATOR_DATA`, textes des anciens
+    `store.emulators.<id>` et `store.bios.<id>`. Le cœur n'a plus aucun émulateur : `src/main/store/catalog/emulators.ts`
+    et ces textes sont retirés ; sans plugin d'émulateur, la boutique n'en propose aucun. Continuité : une règle par
+    émulateur (`P5-19-pcsx2`… `P5-19-cemu`, mode `install`).
 
 ---
 

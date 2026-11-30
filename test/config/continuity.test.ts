@@ -197,6 +197,58 @@ test.describe('migration v10 (P5-01)', () => {
     }
   });
 
+  test('P5-19b : PCSX2, PPSSPP, Dolphin, melonDS, Azahar et Cemu, plugins à installer, chacun pour ses consoles ; les consoles restent', () => {
+    const queue = (raw: Any) => (migrate(structuredClone({ ...raw, version: 9 })).config as Any).continuity as string[];
+    const IDS = ['pcsx2', 'ppsspp', 'dolphin', 'melonds', 'azahar', 'cemu'];
+    const SYS: Record<string, string> = { pcsx2: 'ps2', ppsspp: 'psp', dolphin: 'wii', melonds: 'nds', azahar: '3ds', cemu: 'wiiu' };
+    const consoleOf = (emu: string) => ({
+      id: `${emu}:${SYS[emu]}`,
+      name: SYS[emu],
+      path: `/emu/${emu}/${emu}.AppImage`,
+      args: ['{rom}'],
+      store: `${emu}:${SYS[emu]}`,
+    });
+    const rules = IDS.map((id) => `P5-19-${id}`);
+    // Une console de chaque émulateur : sa règle seulement.
+    for (const emu of IDS) {
+      assert.deepEqual(
+        rules.map((r) => queue({ emulators: [consoleOf(emu)] }).includes(r)),
+        IDS.map((id) => id === emu),
+        emu,
+      );
+    }
+    // Toutes à la fois (avec une console GameCube en plus pour Dolphin) : les six.
+    const all = [...IDS.map(consoleOf), { id: 'dolphin:gc', store: 'dolphin:gc', path: '/emu/dolphin/d', args: ['{rom}'] }];
+    assert.deepEqual(
+      rules.map((r) => queue({ emulators: all }).includes(r)),
+      IDS.map(() => true),
+    );
+    // Console créée à la main, RetroArch, préfixe trompeur, configuration vide ou mal formée : aucune de ces règles.
+    const others = [
+      [{ id: 'ps2-1', name: 'PS2', path: 'C:\\Emu\\pcsx2.exe' }],
+      [{ store: 'retroarch:nes' }],
+      [{ store: 'pcsx2x:ps2' }],
+      [{ store: 'cemu' }],
+      [],
+      'mal formé',
+      [null, 4],
+    ];
+    for (const emulators of others) {
+      const q = queue({ emulators });
+      assert.ok(!rules.some((r) => q.includes(r)), JSON.stringify(emulators));
+    }
+    // Les consoles gardent leur programme et leurs arguments : elles se lancent sans le plugin.
+    const { config } = migrate(structuredClone({ emulators: all, version: 9 }));
+    assert.deepEqual(
+      (config as Any).emulators.map((e: Any) => [e.store, e.path, e.args]),
+      all.map((e) => [e.store, e.path, e.args]),
+    );
+    for (const id of IDS) {
+      const rule = CONTINUITY_RULES.find((r) => r.id === `P5-19-${id}`);
+      assert.deepEqual([rule?.plugin, rule?.mode, rule?.settings ?? []], [`mire.emulator.${id}`, 'install', []]);
+    }
+  });
+
   test('P5-11b : les sous-titres posés à côté des vidéos, plugin inclus, pour toute installation existante', () => {
     for (const raw of [readFixture('config-v9.json'), {}, { library: 'mal formé' }]) {
       const { config } = migrate(structuredClone({ ...raw, version: 9 }));

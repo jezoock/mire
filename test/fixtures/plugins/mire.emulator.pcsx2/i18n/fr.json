@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "code": "fr",
+    "name": "Français",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "PCSX2",
+      "description": "PCSX2 dans la boutique de Mire : installation depuis sa page GitHub officielle, console PlayStation 2 et rappel du BIOS. Mire ne fournit aucun BIOS, firmware ni clé."
+    },
+    "apps": {
+      "pcsx2": {
+        "name": "PCSX2",
+        "description": "PlayStation 2. Demande le BIOS de votre console.",
+        "bios": "Le BIOS de votre PlayStation 2, par exemple SCPH-70004.bin (obligatoire)."
+      }
+    }
+  }
+}

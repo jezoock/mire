@@ -1,6 +1,6 @@
 /**
  * Lecture d'un émulateur décrit par des données (P5-19) : celles d'une contribution `apps` de genre `emulator` d'un
- * plugin, et celles des émulateurs encore dans le cœur (`EMULATORS`), lues de la même façon. Forme :
+ * plugin (le cœur n'en a plus aucun depuis P5-19b). Forme :
  *
  *   { "kind": "emulator",
  *     "site": "https://www.duckstation.org",
