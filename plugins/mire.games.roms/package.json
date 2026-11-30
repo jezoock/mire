@@ -1,7 +1,7 @@
 {
   "name": "mire.games.roms",
   "private": true,
-  "description": "Jeux de console des dossiers de chaque console",
+  "description": "Jeux de console des dossiers et des sources en ligne de chaque console",
   "files": [
     "mire-plugin.json",
     "i18n/",

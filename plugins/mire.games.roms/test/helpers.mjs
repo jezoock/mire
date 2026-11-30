@@ -50,3 +50,39 @@ export function fakeContext(granted = []) {
   };
   return { ctx: { id: 'mire.games.roms', version: '1.0.0', locale: 'fr', files }, walked };
 }
+
+// `ctx.http` simulé : rend les pages prévues, et refuse comme Mire (`src/main/plugins/context.ts`, P5-12) toute adresse
+// hors de celle accordée (origine exacte, sous son chemin) ; les adresses demandées sont notées.
+const refused = (message) => Object.assign(new Error(message), { code: 'refused' });
+
+function under(url, granted) {
+  const u = new URL(url);
+  const g = new URL(granted);
+  const p = g.pathname;
+  return u.origin === g.origin && (u.pathname === p || u.pathname.startsWith(p.endsWith('/') ? p : `${p}/`));
+}
+
+export function fakeHttp({ granted = [], pages = {}, down = false } = {}) {
+  const asked = [];
+  const http = {
+    async request(url, options = {}) {
+      if (!granted.some((g) => under(url, g))) throw refused(`${new URL(url).hostname} is not declared in permissions.hosts.`);
+      asked.push({ url, options });
+      if (down) throw Object.assign(new Error('HTTP request failed.'), { code: 'http-error' });
+      const page = pages[new URL(url).pathname];
+      if (page === undefined) return { status: 404, headers: {}, text: 'absent' };
+      if (typeof page === 'object') {
+        if (page.refused) throw refused('ailleurs.example is not declared in permissions.hosts.');
+        return { status: page.status, headers: {}, text: '' };
+      }
+      return { status: 200, headers: { 'content-type': 'text/html' }, text: page };
+    },
+  };
+  return { http, asked };
+}
+
+/** Page d'index d'un serveur (Apache). */
+export const indexPage = (links) =>
+  `<html><head><title>Index of /</title></head><body><pre><a href="../">../</a>\n<a href="?C=N;O=D">Name</a>\n${links
+    .map((l) => `<a href="${l}">${l}</a>\n`)
+    .join('')}</pre></body></html>`;
