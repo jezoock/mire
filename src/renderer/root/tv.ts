@@ -12,13 +12,7 @@ import type { Data } from '../controllers/types.ts';
 import { search, shell } from './screens.ts';
 import { render, takePendingFocus } from './navigation.ts';
 import { pauseAudio } from './playback.ts';
-
-/** État de la télévision après la lecture de la liste des chaînes : chaînes, portail web, ou erreur. */
-export function channelsState(r: Data | null): { channels: Data[] | null; tvWeb: Data[] | null; tvError: string | null } {
-  if (r?.ok && r.web) return { channels: null, tvWeb: r.web, tvError: null };
-  if (r?.ok) return { channels: r.channels, tvWeb: null, tvError: null };
-  return { channels: null, tvWeb: null, tvError: r?.error || t('app.tv.unknownError') };
-}
+import { channelsState } from './model.ts';
 
 export async function loadChannels(): Promise<void> {
   S.tvLoading = true;
@@ -26,7 +20,7 @@ export async function loadChannels(): Promise<void> {
   if (S.section === 'tv') render();
   const r = (await api.tvChannels()) as Data | null;
   S.tvLoading = false;
-  Object.assign(S, channelsState(r));
+  Object.assign(S, channelsState(r, t('app.tv.unknownError')));
   if (S.section === 'tv') {
     render();
     if (takePendingFocus()) focusFirst();

@@ -10,7 +10,8 @@ import { startGamepad } from '../nav/gamepad.ts';
 import { setVolume } from '../players/volume.ts';
 import { HOME_VIEW, targetOfLegacyView } from '../shell/index.ts';
 import type { Data } from '../controllers/types.ts';
-import { assistant, initScreens, rescue, shell } from './screens.ts';
+import { initScreens, rescue, shell } from './screens.ts';
+import { assistant, initTools } from './tools.ts';
 import { applyMenu, applyTheme, initConfig, watchPluginPalettes } from './config.ts';
 import { go, initNavigation, tick } from './navigation.ts';
 import { initLibrary, scan } from './library.ts';
@@ -23,6 +24,7 @@ import { loadUsage } from './usage.ts';
 
 initConfig();
 initScreens();
+initTools();
 initNavigation();
 initSites();
 initTv();

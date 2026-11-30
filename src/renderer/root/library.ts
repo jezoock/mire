@@ -8,66 +8,13 @@ import { api } from '../api/index.ts';
 import { t } from '../i18n/index.ts';
 import { toast } from '../ui/toast.ts';
 import * as dialogs from '../ui/dialogs.ts';
-import { collator } from '../domain/index.ts';
 import { HOME_VIEW, SETTINGS_VIEW } from '../shell/index.ts';
 import type { Data } from '../controllers/types.ts';
-import { pluralOf, settings, shell } from './screens.ts';
+import { pluralOf, shell } from './screens.ts';
+import { settings } from './tools.ts';
 import { render } from './navigation.ts';
 import { romAddedNotice, romProgressNotice } from '../centre/index.ts';
-
-type Kind = 'video' | 'audio' | 'image' | 'game' | string;
-
-/** Fichiers de la bibliothèque rangés par genre, chacun par dossier puis par nom. */
-export function splitLibrary(items: MediaItem[]): { videos: MediaItem[]; tracks: MediaItem[]; images: MediaItem[] } {
-  const byDirName = (a: Data, b: Data) => collator.compare(a.dir, b.dir) || collator.compare(a.name, b.name);
-  const of = (kind: string) => items.filter((x) => x.kind === kind).sort(byDirName);
-  return { videos: of('video'), tracks: of('audio'), images: of('image') };
-}
-
-/** Configuration avec une source de plus ; `null` si elle y est déjà. */
-export function withSource(config: MireConfig, kind: Kind, location: string): MireConfig | null {
-  const next = structuredClone(config);
-  const list: { location: string }[] = kind === 'game' ? next.gameSources : next.library.sources.filter((x) => x.kind === kind);
-  if (list.some((x) => x.location === location)) return null;
-  if (kind === 'game') next.gameSources.push({ location } as MireConfig['gameSources'][number]);
-  else next.library.sources.push({ kind, location } as MireConfig['library']['sources'][number]);
-  return next;
-}
-
-/** Configuration sans la source désignée par son identifiant. */
-export function withoutSource(config: MireConfig, kind: Kind, id: string): MireConfig {
-  const next = structuredClone(config);
-  if (kind === 'game') next.gameSources = next.gameSources.filter((x) => x.id !== id);
-  else next.library.sources = next.library.sources.filter((x) => x.id !== id);
-  return next;
-}
-
-/** Travaux d'une récupération d'infos : vidéos, albums (un par dossier) et jeux PC (ajoutés à la main, puis trouvés). */
-export function scrapeJobs(kinds: string[], data: { videos: Data[]; tracks: Data[]; games: Data[]; autoGames: Data[] }) {
-  const albums: { dir: unknown; folder: unknown }[] = [];
-  const seen = new Set<unknown>();
-  for (const tr of data.tracks)
-    if (!seen.has(tr.dir)) {
-      seen.add(tr.dir);
-      albums.push({ dir: tr.dir, folder: tr.folder });
-    }
-  const manual = data.games.map((g) => ({ name: g.name, path: g.path }));
-  const known = new Set(manual.map((g) => g.path));
-  const pcGames = [...manual, ...data.autoGames.filter((g) => !known.has(g.path)).map((g) => ({ name: g.name, path: g.path }))];
-  return {
-    kinds,
-    videos: kinds.includes('videos') ? data.videos.map((v) => ({ path: v.path, name: v.name, dir: v.dir })) : [],
-    albums: kinds.includes('music') ? albums : [],
-    pcGames: kinds.includes('games') ? pcGames.sort((a, b) => collator.compare(a.name, b.name)) : [],
-  };
-}
-
-/** Message de fin d'une récupération d'infos : rien à faire, ou ce qui a été trouvé ; les sources ignorées. */
-export function scrapeDoneMessage(p: Data, tr: typeof t, plural: (key: string, n: number) => string): string {
-  const skipped = p.skipped?.length ? tr('app.scrape.skipped', { list: p.skipped.join(', ') }) : '';
-  if (!p.total) return `${tr('app.scrape.upToDate')}${skipped}`;
-  return `${tr('app.scrape.done', { found: plural('app.scrape.found', p.found || 0), missing: plural('app.scrape.missing', p.missing || 0) })}${skipped}`;
-}
+import { scrapeDoneMessage, scrapeJobs, splitLibrary, withSource, withoutSource } from './model.ts';
 
 // État des sources affiché par les Réglages (P4-20).
 function refreshSources(): void {
@@ -98,7 +45,7 @@ export async function scan(): Promise<void> {
   if (S.config!.scrape?.auto !== false) void startScrape(['videos', 'music', 'games'], { quiet: true });
 }
 
-async function addSource(kind: Kind, location: string): Promise<void> {
+async function addSource(kind: string, location: string): Promise<void> {
   if (!location) return;
   const next = withSource(S.config!, kind, location);
   if (!next) return toast(t('app.sources.already'));
@@ -111,7 +58,7 @@ async function addSource(kind: Kind, location: string): Promise<void> {
   void scan();
 }
 
-export async function askSourceAddress(kind: Kind): Promise<void> {
+export async function askSourceAddress(kind: string): Promise<void> {
   const res = await dialogs.openForm({
     title: t('app.sources.address.title'),
     help: t('app.sources.address.help'),
@@ -125,12 +72,12 @@ export async function askSourceAddress(kind: Kind): Promise<void> {
   if (location) await addSource(kind, location);
 }
 
-export async function addSourceFolder(kind: Kind): Promise<void> {
+export async function addSourceFolder(kind: string): Promise<void> {
   const p = await api.pickFolder();
   if (typeof p === 'string' && p) await addSource(kind, p);
 }
 
-export async function removeSource(kind: Kind, id: string): Promise<void> {
+export async function removeSource(kind: string, id: string): Promise<void> {
   S.config = (await api.saveConfig(withoutSource(S.config!, kind, id))) as MireConfig;
   refreshSources();
   toast(t('app.sources.removed'));

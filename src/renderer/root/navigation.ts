@@ -10,7 +10,8 @@ import { focusFirst } from '../nav/focus.ts';
 import { pendingFocusDue } from '../nav/targets.ts';
 import { DEMO_SECTION, demoTitle, isDemoHash, loadDemoTexts, viewDemo } from '../demo/index.ts';
 import { CENTRE_VIEW, EXPLORER_VIEW, HOME_VIEW, PAGE_VIEW, SEARCH_VIEW, SETTINGS_VIEW, legacySectionOf } from '../shell/index.ts';
-import { ASSISTANT_VIEW, assistant, centre, explorer, home, pages, rescue, search, settings, shell, web } from './screens.ts';
+import { explorer, home, pages, rescue, search, shell } from './screens.ts';
+import { ASSISTANT_VIEW, assistant, centre, settings, web } from './tools.ts';
 import { fillDrmStatus, refreshAdblock } from './config.ts';
 import { loadChannels } from './tv.ts';
 import { openWebHome, renderRailSessions, syncWeb, webHome } from './sites.ts';
@@ -68,11 +69,16 @@ export function go(section: string, { focus = 'keep' }: { focus?: string } = {})
   // Le contenu de la Recherche est son champ (ci-dessus).
   if (focus === 'content' && section === EXPLORER_VIEW) explorer.focusFirst();
   else if (focus === 'content' && section !== SEARCH_VIEW) {
-    focusFirst();
+    const placed = focusFirst();
     // Vue encore en chargement (télé) : le focus ira au contenu dès qu'il arrive. L'accueil rend ses rangées après
     // avoir lu le catalogue : le focus ira à la première barre une fois rendues.
     S.pendingFocus = section === HOME_VIEW || !viewEl().contains(document.activeElement);
     pendingFocusFrom = document.activeElement;
+    // Focus différé jusqu'au rendu des composants : le contenu, rendu ensuite, le reprend là où il a été posé (le
+    // menu, quand le contenu n'avait encore rien à focaliser), et pas là où il était avant.
+    void placed.then((done) => {
+      if (done && S.pendingFocus) pendingFocusFrom = document.activeElement;
+    });
   }
 }
 

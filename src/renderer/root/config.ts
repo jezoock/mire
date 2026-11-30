@@ -13,9 +13,11 @@ import { toast } from '../ui/toast.ts';
 import { HOME_VIEW, PAGE_VIEW, SETTINGS_VIEW, settingsPartOf } from '../shell/index.ts';
 import { drmStatusText } from '../settings/index.ts';
 import type { Data } from '../controllers/types.ts';
-import { home, pages, search, settings, shell } from './screens.ts';
+import { home, pages, search, shell } from './screens.ts';
+import { settings } from './tools.ts';
 import { go } from './navigation.ts';
 import { syncWeb, webHome } from './sites.ts';
+import { withSetting } from './model.ts';
 
 // Le réglage « thème » désigne une palette (P4-02) ; le chargeur suit aussi le mode du système (« Automatique »).
 const palette = createPaletteLoader();
@@ -52,19 +54,6 @@ export function applyMenu(): void {
   const themed = pages.engine.current().menu;
   shell.setMenu(themed ? { ...menuSettings(), position: themed } : menuSettings());
   if (S.section === 'web') setTimeout(syncWeb, 300);
-}
-
-/** Copie de la configuration où le champ désigné par son chemin (`tv.playlist`) prend la valeur donnée. */
-export function withSetting(config: MireConfig, pathStr: string, value: unknown): MireConfig {
-  const next = structuredClone(config) as unknown as Data;
-  const keys = pathStr.split('.');
-  let o = next;
-  for (const k of keys.slice(0, -1)) {
-    o[k] = o[k] || {};
-    o = o[k];
-  }
-  o[keys[keys.length - 1] as string] = value;
-  return next as MireConfig;
 }
 
 /** Enregistre un champ de la configuration et applique ce qui en dépend. */

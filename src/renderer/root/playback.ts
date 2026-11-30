@@ -23,20 +23,7 @@ import { rescue } from './screens.ts';
 import { render } from './navigation.ts';
 import { webShouldShow } from './sites.ts';
 import { removeRecent } from './usage.ts';
-
-/** Liste à lire pour un fichier : les fichiers du même genre de son dossier, et sa place ; lui seul s'il n'y est pas. */
-export function contextOf(item: Data, pool: Data[]): { list: Data[]; index: number } {
-  const list = pool.filter((x) => x.dir === item.dir);
-  const index = list.findIndex((x) => x.path === item.path);
-  return index < 0 ? { list: [item], index: 0 } : { list, index };
-}
-
-/** Fichiers à lire d'une sélection : ceux du genre du premier ; `context` quand il n'y en a qu'un. */
-export function selectionOf(items: Data[]): { list: Data[]; context: boolean } {
-  const kind = items[0]?.kind;
-  const list = items.filter((x) => x.kind === kind);
-  return { list, context: list.length === 1 };
-}
+import { contextOf, selectionOf } from './model.ts';
 
 export function pauseAudio(): void {
   audio.pause();

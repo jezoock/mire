@@ -13,23 +13,9 @@ import { render } from './navigation.ts';
 import { syncWeb } from './sites.ts';
 import { scan } from './library.ts';
 import { loadDownloads } from './centre.ts';
+import { readableUrl, titleOfPage } from './model.ts';
 
 const b = (key: string, vars?: Record<string, string | number>) => t(`app.bookmarks.${key}`, vars);
-
-/** Titre proposé pour une page : son titre sans le nom du site (« Film - Site » → « Film »). */
-export const titleOfPage = (title: unknown): string =>
-  String(title || '')
-    .replace(/\s*[-|–].*$/, '')
-    .trim();
-
-/** Adresse lisible (caractères spéciaux décodés) ; telle quelle si elle ne se décode pas. */
-export function readableUrl(url: string): string {
-  try {
-    return decodeURI(url);
-  } catch {
-    return url;
-  }
-}
 
 /** État du site affiché, et la page à mettre en marque-page (son adresse de marque-page, sinon son adresse). */
 function currentPage(): { st: Data | undefined; url: string | undefined } {

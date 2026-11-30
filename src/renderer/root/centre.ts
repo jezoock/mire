@@ -13,7 +13,8 @@ import { activeDownloads } from '../shell/menu.ts';
 import { CENTRE_VIEW } from '../shell/index.ts';
 import { applyDownload, downloadAddedNotice } from '../centre/index.ts';
 import type { Data } from '../controllers/types.ts';
-import { assistant, centre, shell } from './screens.ts';
+import { shell } from './screens.ts';
+import { assistant, centre } from './tools.ts';
 import { render } from './navigation.ts';
 import { controllers } from './ui.ts';
 

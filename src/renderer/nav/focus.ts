@@ -105,10 +105,12 @@ let latestRequest = 0;
  * Focus automatique différé jusqu'au rendu du contenu. Abandonné si une demande plus récente est venue entre-temps
  * (une flèche pressée pendant l'attente) ou si le focus a été placé ailleurs (`deferredFocusStands`).
  */
-function whenViewHydrated(run: () => void): void {
+function whenViewHydrated(run: () => void): Promise<boolean> {
   const req = { ticket: ++latestRequest, from: document.activeElement };
-  void whenHydrated(viewEl()).then(() => {
-    if (deferredFocusStands(req, latestRequest, document.activeElement, document.body)) run();
+  return whenHydrated(viewEl()).then(() => {
+    const stands = deferredFocusStands(req, latestRequest, document.activeElement, document.body);
+    if (stands) run();
+    return stands;
   });
 }
 
@@ -203,14 +205,14 @@ function focusFirstNow(): void {
 
 /**
  * Premier élément du contenu ; le panneau d'infos, les onglets et ce qui porte `data-focus-last` (chemin parcouru de
- * la vue de page) ne passent qu'en dernier recours.
+ * la vue de page) ne passent qu'en dernier recours. Différé tant que les composants du contenu ne sont pas rendus :
+ * la promesse dit, une fois le choix fait, si le focus a été posé (faux : une demande plus récente l'a remplacé).
  */
-export function focusFirst(): void {
-  if (hasPending(viewEl())) whenViewHydrated(focusFirstNow);
-  else {
-    latestRequest++;
-    focusFirstNow();
-  }
+export function focusFirst(): Promise<boolean> {
+  if (hasPending(viewEl())) return whenViewHydrated(focusFirstNow);
+  latestRequest++;
+  focusFirstNow();
+  return Promise.resolve(true);
 }
 
 /* ------------------------------------------------------------------ */
