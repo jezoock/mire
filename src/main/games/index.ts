@@ -4,11 +4,11 @@
  * nettoyage, suppression et marque-pages de jeux. Les dépendances (configuration, lanceur, téléchargements…) sont
  * injectées : le service ne connaît ni Electron ni la fenêtre.
  */
-import type { GameRef, GameBookmarkInput } from '@mire/shared/ipc';
+import type { GameBookmarkInput } from '@mire/shared/ipc';
 import * as bookmarks from './bookmarks.ts';
 import { cleanupGames } from './cleanup.ts';
-import { deleteGame, deleteGameElement } from './delete.ts';
-import { addGame, launchGame, launchGamePath, launchProgram } from './pc/launch.ts';
+import { deleteGameElement } from './delete.ts';
+import { addGame, launchProgram } from './pc/launch.ts';
 import { scanPcFolders } from './pc/folders.ts';
 import { downloadGame } from './roms/download.ts';
 import { launchRom } from './roms/launch.ts';
@@ -34,8 +34,6 @@ export function createGames(deps: GamesDeps) {
   return {
     /** Jeux PC des dossiers de jeux (interface historique) : ceux que les plugins ont rangés au catalogue. */
     scanGameSources: () => scanPcFolders(deps.config.get().gameSources, deps.pcFolders, deps.platform),
-    launchGame: (index: number) => launchGame(deps, index),
-    launchGamePath: (target: unknown) => launchGamePath(deps, target),
     /** Programme d'un élément du catalogue, désigné par sa clé (le chemin vient du catalogue). */
     launchProgram: (target: string) => launchProgram(deps, target),
     addGame: () => addGame(deps),
@@ -43,7 +41,6 @@ export function createGames(deps: GamesDeps) {
     listRoms: (consoleId: unknown, opts?: ListOptions) => listRoms({ ...deps, onScanned }, consoleId, opts),
     launchRom: (consoleId: unknown, romPath: string, emulator?: unknown) => launchRom(deps, consoleId, romPath, emulator),
     downloadGame: (consoleId: string, url: string) => downloadGame(deps, consoleId, url),
-    deleteGame: (ref: GameRef) => deleteGame(deps, ref),
     deleteGameElement: (lookup: Parameters<typeof deleteGameElement>[1], key: string) => deleteGameElement(deps, lookup, key),
     cleanup: (online?: boolean) => cleanupGames(deps, online),
     // Marque-pages : l'ajout est immédiat ; seule la recherche de la fiche est asynchrone.

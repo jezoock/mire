@@ -1,8 +1,7 @@
-/** Boîtes de dialogue système ouvertes au-dessus de la fenêtre principale : dossier, fichier, médias, image. */
+/** Boîtes de dialogue système ouvertes au-dessus de la fenêtre principale : dossier, fichier, médias. */
 import { EXT } from '@mire/shared';
 import type { LibraryItem } from '../library/types.ts';
 import type { ElectronApis } from '../ipc/context.ts';
-import type { ImageField } from '../meta/user-meta.ts';
 import { t } from '../i18n/current.ts';
 
 type Filter = { name: string; extensions: string[] };
@@ -62,16 +61,6 @@ export function createDialogs({ dialog, window, platform = process.platform, ite
       });
       if (r.canceled) return [];
       return (await Promise.all(r.filePaths.map(itemFromPath))).filter((x): x is LibraryItem => !!x);
-    },
-    /** Image ou fond d'écran d'un élément (infos modifiées à la main) : chemin choisi, ou `null`. */
-    async chooseMetaImage(field: ImageField): Promise<string | null> {
-      const r = await dialog.showOpenDialog(window(), {
-        title: field === 'image' ? t('dialogs.chooseImage') : t('dialogs.chooseBackground'),
-        properties: ['openFile'],
-        filters: [{ name: t('dialogs.filters.images'), extensions: ['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif'] }],
-      });
-      if (r.canceled || !r.filePaths[0]) return null;
-      return r.filePaths[0];
     },
   };
 }

@@ -9,7 +9,7 @@ import { createConfigService, DEFAULT_CONFIG } from '../../src/main/config/index
 import { exportConfig, importConfig } from '../../src/main/ipc/handlers/config.ts';
 import { createAccessPolicy } from '../../src/main/security/access-policy.ts';
 import { createUsageService } from '../../src/main/usage/index.ts';
-import { addBookmark, removeBookmark } from '../../src/main/ipc/handlers/bookmarks.ts';
+import { addBookmark } from '../../src/main/ipc/handlers/bookmarks.ts';
 import type { MainContext } from '../../src/main/ipc/context.ts';
 
 let tmp: string;
@@ -74,8 +74,6 @@ describe('marque-pages de streaming', () => {
     );
     assert.deepEqual(ctx.config.get().bookmarks, [r.bookmark]);
     assert.deepEqual(log[1], ['scrape', 'Série', { type: 'tv', title: 'Série', year: '' }]);
-    assert.deepEqual(removeBookmark(ctx, r.bookmark.id), { ok: true, config: ctx.config.get() });
-    assert.deepEqual(ctx.config.get().bookmarks, []);
   });
 
   it('s’ajoutent même si le scraping échoue', async () => {

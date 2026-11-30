@@ -16,7 +16,6 @@ import type { Games } from '../games/index.ts';
 import type { LanguageService } from '../i18n/index.ts';
 import { locationError } from '../library/index.ts';
 import type { LibraryService } from '../library/service.ts';
-import type { UserMetaService } from '../meta/user-meta.ts';
 import type { AccessPolicy } from '../security/access-policy.ts';
 import type { DataPaths } from '../storage/paths.ts';
 import type { UsageService } from '../usage/index.ts';
@@ -47,7 +46,6 @@ export interface MainServices {
   access: AccessPolicy;
   window: Pick<MainWindow, 'get' | 'themeBackground'>;
   pending: PendingFiles;
-  meta: UserMetaService;
   files: Pick<DataPaths, 'config' | 'metaDir'>;
   library: LibraryService;
   dialogs: Pick<Dialogs, 'openMedia' | 'pickFolder' | 'pickFile'>;
@@ -91,9 +89,6 @@ export function mainContext(s: MainServices): MainContext {
     set pendingFiles(next) {
       s.pending.set(next);
     },
-    get userMeta() {
-      return s.meta.all();
-    },
     web: s.web,
     scraper: s.scraper,
     store: s.store,
@@ -110,9 +105,6 @@ export function mainContext(s: MainServices): MainContext {
     pickFolder: s.dialogs.pickFolder,
     pickFile: s.dialogs.pickFile,
     metaDir: () => s.files.metaDir,
-    resetMeta: s.meta.reset,
-    setMeta: s.meta.set,
-    pickMetaImage: s.meta.pickImage,
     playExternal: s.players.playExternal,
     externalPlayers: s.players.list,
     detectTvService: s.tv.detect,

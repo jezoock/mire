@@ -225,6 +225,29 @@ const ADDED_METHODS: Record<string, string> = {
   palettesList: 'palettes:list',
 };
 
+// Méthodes retirées en P4-24a2 (retrait de l'interface historique) : plus aucun appelant dans l'interface.
+const REMOVED_METHODS: Record<string, string> = {
+  bookmarkRemove: 'bookmarks:remove',
+  gameDelete: 'games:delete',
+  downloadsPickDir: 'downloads:pickDir',
+  launchGamePath: 'games:launchPath',
+  metaAll: 'meta:all',
+  metaSet: 'meta:set',
+  metaPickImage: 'meta:pickImage',
+  metaReset: 'meta:reset',
+  pickImageFile: 'image:pick',
+  scrapeCancel: 'scrape:cancel',
+  scrapeForget: 'scrape:forget',
+  launchGame: 'games:launch',
+  launchRom: 'emu:launch',
+  listsGet: 'lists:get',
+  listsRemoveItems: 'lists:removeItems',
+  listsMove: 'lists:move',
+};
+
+/** Méthodes de la table attendues : celles de l'ancien preload et celles ajoutées depuis, moins celles retirées. */
+const EXPECTED_METHODS = Object.fromEntries(Object.entries({ ...ORIGINAL_METHODS, ...ADDED_METHODS }).filter(([name]) => !(name in REMOVED_METHODS)));
+
 // Événements ajoutés après P1-08.
 const ADDED_EVENTS: Record<string, string> = {
   onLanguageChange: 'i18n:changed', // P1-28 : changement de langue à chaud
@@ -246,9 +269,17 @@ const LOCAL_METHODS = ['pathForFile'];
 const fakeContext = () => new Proxy({}, { get: () => () => undefined }) as unknown as MainContext;
 
 describe('contrat IPC : la table', () => {
-  it('reprend les 85 méthodes et leurs canaux, sans en retirer, plus les méthodes ajoutées depuis', () => {
+  it('reprend les 85 méthodes de l’ancien preload et leurs canaux, plus celles ajoutées depuis, moins celles retirées', () => {
     assert.equal(Object.keys(ORIGINAL_METHODS).length, 85);
-    assert.deepEqual({ ...IPC_METHODS }, { ...ORIGINAL_METHODS, ...ADDED_METHODS });
+    assert.deepEqual({ ...IPC_METHODS }, EXPECTED_METHODS);
+  });
+
+  it('les méthodes retirées (P4-24a2) ne sont plus dans la table, ni leurs canaux', () => {
+    assert.equal(Object.keys(REMOVED_METHODS).length, 16);
+    for (const [name, channel] of Object.entries(REMOVED_METHODS)) {
+      assert.equal(name in IPC_METHODS, false, name);
+      assert.equal(Object.values<string>(IPC_METHODS).includes(channel), false, channel);
+    }
   });
 
   it('reprend les 17 événements et leurs canaux, plus les événements ajoutés depuis', () => {
@@ -282,10 +313,11 @@ describe('contrat IPC : window.api', () => {
 
   it('a exactement les noms de l’ancien preload, plus les méthodes ajoutées', () => {
     const names = [...Object.keys(api), ...LOCAL_METHODS].sort();
-    assert.deepEqual(
-      names,
-      [...Object.keys(ORIGINAL_METHODS), ...Object.keys(ADDED_METHODS), ...Object.keys(ORIGINAL_EVENTS), ...Object.keys(ADDED_EVENTS), ...LOCAL_METHODS].sort(),
-    );
+    assert.deepEqual(names, [...Object.keys(EXPECTED_METHODS), ...Object.keys(ORIGINAL_EVENTS), ...Object.keys(ADDED_EVENTS), ...LOCAL_METHODS].sort());
+  });
+
+  it('n’expose plus les méthodes retirées (P4-24a2)', () => {
+    for (const name of Object.keys(REMOVED_METHODS)) assert.equal(name in api, false, name);
   });
 
   it('le preload expose createApi et pathForFile, et rien d’autre', () => {

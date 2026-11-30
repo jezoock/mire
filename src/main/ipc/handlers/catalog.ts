@@ -2,13 +2,30 @@
  * Catalogue d'éléments (P2-01), moteur de tags et d'infos (P2-04), pages (P2-07), listes (P2-08) et recherche (P2-09) : nouvelles méthodes, sans usage dans
  * l'interface historique.
  */
+import crypto from 'node:crypto';
+import fsp from 'node:fs/promises';
+import path from 'node:path';
 import { listIdOfPage } from '@mire/shared';
 import type { MainContext } from '../context.ts';
 import { editGroup, groupFacts, groupOf, setGroupImages } from '../../catalog/groups.ts';
 import { IMAGE_FIELDS } from '../../catalog/tags/engine.ts';
 import { t } from '../../i18n/current.ts';
-import { pickImageFile } from './meta.ts';
 import type { IpcImplementations } from '../register.ts';
+
+// Image choisie sur le disque (image d'un élément ou d'un regroupement) : copiée dans les données de Mire.
+async function pickImageFile(ctx: MainContext, title?: string) {
+  const r = await ctx.electron.dialog.showOpenDialog(ctx.mainWindow, {
+    title: title || t('dialogs.chooseAnImage'),
+    properties: ['openFile'],
+    filters: [{ name: t('dialogs.filters.images'), extensions: ['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif'] }],
+  });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const src = r.filePaths[0];
+  const dest = path.join(ctx.metaDir(), 'img', `${crypto.createHash('sha1').update(`${src}|${Date.now()}`).digest('hex')}${path.extname(src).toLowerCase()}`);
+  await fsp.mkdir(path.dirname(dest), { recursive: true });
+  await fsp.copyFile(src, dest);
+  return dest;
+}
 
 export function catalogHandlers(ctx: MainContext) {
   return {
@@ -66,14 +83,11 @@ export function catalogHandlers(ctx: MainContext) {
     catalogFolder: (source, path, cursor) => ctx.folders.folder(source, path, cursor),
     // Listes (P2-08).
     listsList: () => ctx.lists.list(),
-    listsGet: (id) => ctx.lists.get(id),
     listsCreate: (name) => ctx.lists.create(name),
     listsRename: (id, name) => ctx.lists.rename(id, name),
     listsRemove: (id) => ctx.lists.remove(id),
     listsReorder: (ids) => ctx.lists.reorder(ids),
     listsAdd: (id, keys, at?: number) => ctx.lists.add(id, keys, at),
-    listsRemoveItems: (id, keys) => ctx.lists.removeItems(id, keys),
-    listsMove: (id, key, to) => ctx.lists.move(id, key, to),
     // Recherche dans le catalogue (P2-09).
     catalogSearch: (query, options?) => ctx.search.search(query, options),
   } satisfies Partial<IpcImplementations>;

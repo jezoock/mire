@@ -703,15 +703,12 @@
       },
       "chooseFolder": "Choisir un dossier",
       "openFiles": "Ouvrir des fichiers",
-      "chooseImage": "Choisir l’image",
-      "chooseBackground": "Choisir le fond d’écran",
       "chooseAnImage": "Choisir une image",
       "exportConfig": "Exporter la configuration",
       "importConfig": "Importer une configuration",
       "importGames": "Importer des jeux pour {console}",
       "chooseBios": "Choisir le ou les fichiers BIOS",
-      "chooseTorrent": "Choisir un fichier .torrent",
-      "downloadFolder": "Dossier des téléchargements"
+      "chooseTorrent": "Choisir un fichier .torrent"
     },
     "forms": {
       "browse": "Parcourir",

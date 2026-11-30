@@ -27,12 +27,5 @@ export function downloadsHandlers(ctx: MainContext) {
     downloadsClear: () => ctx.downloads.clearFinished(),
     downloadsReveal: (id) => ctx.downloads.reveal(id),
     downloadsRunInstaller: (id, file) => ctx.downloads.runInstaller(id, file),
-    downloadsPickDir: async () => {
-      const r = await ctx.electron.dialog.showOpenDialog(ctx.mainWindow, {
-        title: t('dialogs.downloadFolder'),
-        properties: ['openDirectory', 'createDirectory'],
-      });
-      return r.canceled ? null : r.filePaths[0];
-    },
   } satisfies Partial<IpcImplementations>;
 }

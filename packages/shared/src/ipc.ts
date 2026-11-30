@@ -24,7 +24,7 @@ import type {
   PageSaveResult,
   PagesChange,
 } from './pages.ts';
-import type { ListsChange, ListSummary, ListView } from './lists.ts';
+import type { ListsChange, ListSummary } from './lists.ts';
 import type { SearchOptions, SearchResult } from './search.ts';
 import type { CatalogSources, FolderLevel } from './browse.ts';
 import type { Catalog, CatalogMeta } from './i18n/types.ts';
@@ -525,14 +525,12 @@ export interface IpcMethods {
   /** Systèmes de jeu connus (référentiel de @mire/shared), pour le choix du système d'une console. */
   gameSystems(): GameSystemInfo[];
   bookmarkAdd(data: BookmarkInput): Outcome<{ bookmark: Bookmark; scraped: boolean; config: MireConfig }>;
-  bookmarkRemove(id: string): Outcome<{ config: MireConfig }>;
   bookmarkOpen(id: string): unknown;
   gameBookmarkAdd(data: GameBookmarkInput): Outcome<{ bookmark: GameBookmark; needSystem: boolean; scraped: boolean; config: MireConfig }>;
   gameBookmarkSetConsole(id: string, console: ConsoleRef): Outcome<{ scraped: boolean; config: MireConfig }>;
   gameBookmarkRemove(id: string): Outcome<{ config: MireConfig }>;
   gameBookmarkDownload(id: string): Outcome;
   romListSource(console: string, only?: string): Outcome<Record<string, unknown>>;
-  gameDelete(ref: GameRef): Outcome<{ config?: MireConfig }>;
   gamesCleanup(online?: boolean): Outcome<CleanupReport>;
 
   // Téléchargements
@@ -546,7 +544,6 @@ export interface IpcMethods {
   downloadsClear(): unknown;
   downloadsReveal(id: string): unknown;
   downloadsRunInstaller(id: string, file?: string): unknown;
-  downloadsPickDir(): string | null;
 
   // Boutique : BIOS
   biosAdd(id: string): unknown;
@@ -574,22 +571,14 @@ export interface IpcMethods {
 
   // Jeux
   scanGameSources(): { games: unknown[]; status: Record<string, unknown> };
-  launchGamePath(target: string): Outcome;
 
   // Métadonnées saisies à la main
-  metaAll(): Record<string, UserMeta>;
-  metaSet(key: string, patch: UserMeta): UserMeta | null;
-  metaPickImage(key: string, field: 'image' | 'backdrop'): UserMeta | null;
-  metaReset(key: string): boolean;
 
   // Récupération d'infos (scraping)
   scrapeData(): Record<string, unknown>;
   scrapeRun(opts?: Record<string, unknown>): unknown;
   scrapeOne(job?: Record<string, unknown>): unknown;
   scrapeCandidates(job?: Record<string, unknown>): unknown;
-  pickImageFile(title?: string): string | null;
-  scrapeCancel(): unknown;
-  scrapeForget(key: string): unknown;
   scrapeClear(): unknown;
 
   // Boutique
@@ -601,11 +590,9 @@ export interface IpcMethods {
   storePickRoot(): MireConfig | null;
 
   // Lancement des jeux
-  launchGame(index: number): Outcome;
   addGame(): MireConfig | null;
   listRoms(console: string, opts?: { online?: boolean; only?: string }): Outcome<Record<string, unknown>>;
   /** `emulator` : identifiant d'une console du même système dont l'émulateur lance ce jeu, pour cette fois (D-21). */
-  launchRom(console: string, romPath: string, emulator?: string): Outcome;
 
   // Consoles et émulateurs (P4-17) : jeux désignés par leur clé d'élément
   consoleSave(input: ConsoleInput, id?: string): Outcome<{ id: string; config: MireConfig }>;
@@ -669,7 +656,6 @@ export interface IpcMethods {
   catalogFolder(source: string, path?: string, cursor?: string | null): FolderLevel | null;
   // Listes (P2-08) : `lists.*` de l'architecture cible. `null` / `false` : liste inconnue ou valeur invalide.
   listsList(): ListSummary[];
-  listsGet(id: string): ListView | null;
   listsCreate(name: string | { key: string }): ListSummary | null;
   listsRename(id: string, name: string | { key: string }): boolean;
   listsRemove(id: string): boolean;
@@ -677,8 +663,6 @@ export interface IpcMethods {
   listsReorder(ids: string[]): boolean;
   // Rendent le nombre d'éléments ajoutés ou retirés.
   listsAdd(id: string, keys: string[], at?: number): number | null;
-  listsRemoveItems(id: string, keys: string[]): number | null;
-  listsMove(id: string, key: string, to: number): boolean;
   // Recherche dans le catalogue (P2-09) : noms, infos texte et noms des tags, résultats groupés par page.
   catalogSearch(query: string, options?: SearchOptions): SearchResult;
   // Gestion des fichiers (P2-10) : `files.*` de l'architecture cible, seulement sous les dossiers locaux de la
@@ -779,14 +763,12 @@ export const IPC_METHODS = {
   romDownload: 'roms:download',
   gameSystems: 'games:systems',
   bookmarkAdd: 'bookmarks:add',
-  bookmarkRemove: 'bookmarks:remove',
   bookmarkOpen: 'bookmarks:open',
   gameBookmarkAdd: 'gameBookmarks:add',
   gameBookmarkSetConsole: 'gameBookmarks:setConsole',
   gameBookmarkRemove: 'gameBookmarks:remove',
   gameBookmarkDownload: 'gameBookmarks:download',
   romListSource: 'roms:listSource',
-  gameDelete: 'games:delete',
   consoleSave: 'consoles:save',
   consoleRemove: 'consoles:remove',
   consoleEmulators: 'consoles:emulators',
@@ -806,7 +788,6 @@ export const IPC_METHODS = {
   downloadsClear: 'downloads:clear',
   downloadsReveal: 'downloads:reveal',
   downloadsRunInstaller: 'downloads:runInstaller',
-  downloadsPickDir: 'downloads:pickDir',
   configExport: 'config:export',
   configImport: 'config:import',
   tvDetect: 'tv:detect',
@@ -822,20 +803,12 @@ export const IPC_METHODS = {
   searchStreaming: 'search:streaming',
 
   scanGameSources: 'games:scanSources',
-  launchGamePath: 'games:launchPath',
-  metaAll: 'meta:all',
-  metaSet: 'meta:set',
-  metaPickImage: 'meta:pickImage',
-  metaReset: 'meta:reset',
   checkLocation: 'location:check',
 
   scrapeData: 'scrape:data',
   scrapeRun: 'scrape:run',
   scrapeOne: 'scrape:one',
   scrapeCandidates: 'scrape:candidates',
-  pickImageFile: 'image:pick',
-  scrapeCancel: 'scrape:cancel',
-  scrapeForget: 'scrape:forget',
   scrapeClear: 'scrape:clear',
 
   storeCatalog: 'store:catalog',
@@ -845,10 +818,8 @@ export const IPC_METHODS = {
   storeImport: 'store:import',
   storePickRoot: 'store:pickRoot',
 
-  launchGame: 'games:launch',
   addGame: 'games:add',
   listRoms: 'emu:roms',
-  launchRom: 'emu:launch',
 
   toggleFullscreen: 'window:fullscreen',
   quit: 'app:quit',
@@ -898,14 +869,11 @@ export const IPC_METHODS = {
   catalogSources: 'catalog:sources',
   catalogFolder: 'catalog:folder',
   listsList: 'lists:list',
-  listsGet: 'lists:get',
   listsCreate: 'lists:create',
   listsRename: 'lists:rename',
   listsRemove: 'lists:remove',
   listsReorder: 'lists:reorder',
   listsAdd: 'lists:add',
-  listsRemoveItems: 'lists:removeItems',
-  listsMove: 'lists:move',
   catalogSearch: 'catalog:search',
   filesRename: 'files:rename',
   filesMove: 'files:move',

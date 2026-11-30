@@ -59,7 +59,6 @@ import { managedRoots } from './files/roots.ts';
 import { createFolders } from './catalog/folders.ts';
 import { createFilesService } from './files/service.ts';
 import { registerMediaProtocol, registerMediaScheme } from './media-protocol/index.ts';
-import { createUserMeta } from './meta/user-meta.ts';
 import {
   createContextHandler,
   createJournal,
@@ -169,7 +168,6 @@ function start(pending: PendingFiles): Running {
   });
   const dialogs = createDialogs({ dialog, window: window.get, itemFromPath: library.itemFromPath });
   // Façade de l'interface historique sur les modifications faites à la main.
-  const meta = createUserMeta({ overrides, imgDir: files.metaImg, chooseImage: dialogs.chooseMetaImage });
   const tv = createTv({ config, http, toUi, catalog });
 
   // Lancement de programmes (jeux, émulateurs, lecteur externe) ; « réduire pendant le jeu ».
@@ -509,7 +507,6 @@ function start(pending: PendingFiles): Running {
     access,
     window,
     pending,
-    meta,
     files,
     library,
     dialogs,

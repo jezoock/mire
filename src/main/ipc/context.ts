@@ -86,7 +86,6 @@ export interface MainContext {
   // Lus (et écrits) au moment de l'appel.
   readonly mainWindow: any;
   pendingFiles: string[];
-  readonly userMeta: Record<string, any>;
 
   // Services créés au démarrage.
   readonly scraper: any;
@@ -107,9 +106,6 @@ export interface MainContext {
   pickFolder: Fn;
   pickFile: Fn;
   metaDir: () => string;
-  resetMeta: Fn;
-  setMeta: Fn;
-  pickMetaImage: Fn;
 
   // Lecteur externe et télévision.
   playExternal: Fn;

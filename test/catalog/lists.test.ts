@@ -245,13 +245,13 @@ describe('Listes', () => {
     const h = catalogHandlers({ tags: s.engine, pages, lists: s.lists } as unknown as MainContext);
     const { id } = h.listsCreate('Ma liste')!;
     assert.equal(h.listsAdd(id, [key(FILMS[1]), key(FILMS[0])]), 2);
-    assert.equal(h.listsMove(id, key(FILMS[0]), 0), true);
+    assert.equal(s.lists.move(id, key(FILMS[0]), 0), true);
     assert.equal(h.listsRename(id, 'Renommée'), true);
     assert.deepEqual(names(h.catalogPage(listPageId(id), [], null)), ['Alien', 'Brazil']);
     assert.equal(h.catalogPage('movies', [], null)?.kind, 'groups');
-    assert.equal(h.listsRemoveItems(id, [key(FILMS[1])]), 1);
+    assert.equal(s.lists.removeItems(id, [key(FILMS[1])]), 1);
     assert.deepEqual(h.listsList(), [{ id, name: 'Renommée', count: 1 }]);
-    assert.equal(h.listsGet(id)!.items.length, 1);
+    assert.equal(s.lists.get(id)!.items.length, 1);
     assert.equal(h.listsRemove(id), true);
   });
 });
