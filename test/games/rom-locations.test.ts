@@ -37,7 +37,7 @@ const SNES = {
 } as Emulator;
 
 describe('dossiers des consoles → emplacements `rom`', () => {
-  it('un emplacement par dossier local, avec sa console ; ni adresse, ni chemin relatif, ni doublon', () => {
+  it('un emplacement par dossier local ou source en ligne, avec sa console ; ni chemin relatif, ni doublon', () => {
     const list = romLocations([SNES, { id: '', sources: [at('x')] } as unknown as Emulator]);
     const console = {
       id: 'snes-1',
@@ -48,7 +48,12 @@ describe('dossiers des consoles → emplacements `rom`', () => {
     assert.deepEqual(list, [
       { key: romLocationKey('snes-1', at('snes')), location: { location: at('snes'), path: at('snes'), network: false, kinds: ['rom'], console } },
       { key: romLocationKey('snes-1', at('extra')), location: { location: at('extra'), path: at('extra'), network: false, kinds: ['rom'], console } },
+      {
+        key: romLocationKey('snes-1', 'https://jeux.exemple.org/snes/'),
+        location: { location: 'https://jeux.exemple.org/snes/', url: 'https://jeux.exemple.org/snes/', network: false, kinds: ['rom'], console },
+      },
     ]);
+    assert.equal(list[2].key, 'rom:snes-1|https://jeux.exemple.org/snes/');
     assert.equal(list[0].key, `rom:snes-1|${at('snes')}`);
   });
 
@@ -96,7 +101,7 @@ describe('pont : jeux de console d’un plugin de code limité', () => {
     assert.deepEqual(r.elements[0].open, { kind: 'game', console: 'snes-1', path: zelda });
   });
 
-  it('refusé : console inconnue, adresse en ligne, fichier hors des dossiers accordés, chemin relatif', () => {
+  it('refusé : console inconnue, adresse hors d’une source en ligne analysée, fichier hors des dossiers accordés, chemin relatif', () => {
     const raw = [
       { ...game(zelda), open: { kind: 'game', console: 'autre', path: zelda } },
       { ...game(zelda), open: { kind: 'game', console: 'snes-1', path: 'https://jeux.exemple.org/snes/Zelda.sfc' } },
@@ -121,6 +126,50 @@ describe('pont : jeux de console d’un plugin de code limité', () => {
       real.elements.map((e) => e.name),
       ['Zelda.sfc'],
     );
+  });
+});
+
+describe('pont : jeux d’une source en ligne d’une console (P5-14b)', () => {
+  const P = 'mire.games.test';
+  const src = 'http://192.168.1.10:8080/roms/snes';
+  const location = { location: src, url: src, network: false, kinds: ['rom' as const], console: { id: 'snes-1', extensions: ['.sfc'] } };
+  const rights = { consoles: new Set(['snes-1', 'nes']), location };
+  const game = (url: string, console = 'snes-1') => ({ key: romKey(console, url), name: 'Jeu', open: { kind: 'game', console, path: url } });
+
+  it('adresse sous l’emplacement analysé, console connue : gardée avec la clé `rom:` du cœur ; autre clé préfixée', () => {
+    const url = `${src}/Sous/Zelda%20(France).sfc`;
+    const r = checkElements(P, 'code', [], [game(url), { ...game(url), key: romKey('snes-1', `${src}/Autre.sfc`) }], process.platform, rights);
+    assert.deepEqual(
+      r.elements.map((e) => e.key),
+      [romKey('snes-1', url), `plugin:${P}|${romKey('snes-1', `${src}/Autre.sfc`)}`],
+    );
+    assert.equal(r.elements[0].key, 'rom:snes-1|http://192.168.1.10:8080/roms/snes/Sous/Zelda%20(France).sfc');
+    assert.deepEqual(r.elements[0].open, { kind: 'game', console: 'snes-1', path: url });
+  });
+
+  it('refusé : autre origine, chemin voisin, au-dessus, séparateur encodé, console inconnue ou d’une autre console, sans emplacement', () => {
+    const raw = [
+      game('https://192.168.1.10:8080/roms/snes/Zelda.sfc'),
+      game('http://192.168.1.10:8081/roms/snes/Zelda.sfc'),
+      game('http://autre.example/roms/snes/Zelda.sfc'),
+      game('http://192.168.1.10:8080/roms/snes-2/Zelda.sfc'),
+      game('http://192.168.1.10:8080/roms/Zelda.sfc'),
+      game(`${src}/..%2fZelda.sfc`),
+      game(`${src}/Zelda.sfc`, 'inconnue'),
+      game(`${src}/Zelda.sfc`, 'nes'),
+    ];
+    const r = checkElements(P, 'code', [], raw, process.platform, rights);
+    assert.deepEqual(r.elements, []);
+    assert.equal(r.dropped, raw.length);
+    // Sans emplacement analysé (ou un dossier) : aucune adresse.
+    assert.equal(checkElements(P, 'code', [], [game(`${src}/Zelda.sfc`)], process.platform, { consoles: rights.consoles }).elements.length, 0);
+    const folder = { location: at('snes'), path: at('snes'), network: false, kinds: ['rom' as const], console: location.console };
+    assert.equal(checkElements(P, 'code', [], [game(`${src}/Zelda.sfc`)], process.platform, { ...rights, location: folder }).elements.length, 0);
+  });
+
+  it('chemin réel : une adresse n’est pas un fichier local, elle passe', async () => {
+    const written = checkElements(P, 'code', [], [game(`${src}/Zelda.sfc`)], process.platform, rights);
+    assert.equal((await keepReal(written.elements, 'code', [])).elements.length, 1);
   });
 });
 
