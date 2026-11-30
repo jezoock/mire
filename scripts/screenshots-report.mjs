@@ -15,7 +15,7 @@ for (const file of files.sort()) {
     if (r.failed) failed++;
     const text = r.written
       ? 'référence écrite'
-      : `${(r.ratio * 100).toFixed(3)} % (> 64 : ${pct(r.over?.[64])}, > 128 : ${pct(r.over?.[128])}, écart max ${r.maxDelta})${r.sizeMismatch ? ', tailles différentes' : ''}`;
+      : `${(r.ratio * 100).toFixed(3)} % (> 64 : ${pct(r.over?.[64])}, > 128 : ${pct(r.over?.[128])}, écart max ${r.maxDelta}${r.area ? `, zone ${r.area.left},${r.area.top}–${r.area.right},${r.area.bottom}` : ''})${r.sizeMismatch ? ', tailles différentes' : ''}`;
     lines.push(`  ${r.failed ? '✗' : ' '} ${r.name} : ${text}`);
   }
 }

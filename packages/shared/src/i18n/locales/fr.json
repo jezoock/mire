@@ -2038,6 +2038,7 @@
     },
     "player": {
       "video": {
+        "name": "Lecteur vidéo",
         "close": "Fermer le lecteur",
         "external": "Lecteur externe",
         "seek": "Position dans la vidéo",
@@ -2084,6 +2085,7 @@
         "unsupportedNoExternal": "{name} : format non lu par le lecteur intégré"
       },
       "images": {
+        "name": "Visionneuse d’images",
         "close": "Fermer la visionneuse",
         "prev": "Image précédente",
         "next": "Image suivante",

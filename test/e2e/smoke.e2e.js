@@ -12,6 +12,7 @@ const path = require('node:path');
 const http = require('node:http');
 const { _electron: electron } = require('playwright-core');
 const { createMatcher, RENDER_ARGS } = require('./screenshots');
+const { auditPage } = require('./a11y');
 
 const ROOT = path.join(__dirname, '..', '..');
 const FIXTURES = path.join(__dirname, 'fixtures');
@@ -4807,6 +4808,81 @@ describe('Test de fumée de Mire', () => {
       await page.locator(`${MINI} ds-trigger[action="stop"] button`).click();
       await page.waitForFunction((s) => document.querySelector(s).hidden, MINI);
       assert.deepEqual(errors, []);
+    });
+  });
+
+  // Accessibilité (P4-24b) : sur les parcours principaux, chaque élément focalisable a un rôle et un nom, chaque boîte un
+  // titre (arbre d'accessibilité de Chromium), et le focus ne retombe jamais sur la page après une touche.
+  describe('accessibilité (P4-24b)', () => {
+    const PLAYER = 'mire-video-player';
+    const FORM = 'mire-dialogs mire-form';
+    const problems = [];
+    const audit = async (where) => {
+      for (const p of await auditPage(page)) problems.push(`${where} : ${p}`);
+    };
+    const focusLost = () => page.evaluate(() => !document.activeElement || document.activeElement === document.body);
+    // Une touche, le temps d'un rendu, puis le focus doit être sur un élément.
+    const press = async (key, where) => {
+      await page.keyboard.press(key);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      await page.waitForTimeout(150);
+      if (await focusLost()) problems.push(`${where} : focus perdu après ${key}`);
+    };
+    const visit = async (section, title, keys = []) => {
+      await goByKeyboard(section);
+      if (title) await expectSection(section, title);
+      else await page.waitForFunction((s) => document.body.dataset.section === s, section);
+      await settle();
+      if (await focusLost()) problems.push(`${section} : focus perdu à l’ouverture`);
+      await audit(section);
+      for (const key of keys) await press(key, section);
+      await audit(`${section} (après ${keys.join(', ')})`);
+    };
+
+    after(async () => {
+      if (await page.evaluate((sel) => !document.querySelector(sel).hidden, PLAYER)) await page.keyboard.press('Escape');
+    });
+
+    it('accueil, Recherche, page, fiche, Réglages et Centre : rôles, noms, titres et focus', async () => {
+      problems.length = 0;
+      await visit('home', null, ['ArrowRight', 'ArrowDown', 'ArrowRight']);
+      await visit('search', 'Rechercher', ['ArrowDown', 'ArrowDown']);
+      await visit('movies', 'Films', ['ArrowRight', 'ArrowDown']);
+      // Fiche d'un élément : la boîte de ses infos (touche E sur une carte), puis Échap.
+      const group = page.locator('#view mire-page-view mire-group-card ds-trigger.hydrated').first();
+      if (await group.count()) {
+        await group.focus();
+        await press('Enter', 'regroupement');
+      }
+      const card = page.locator('#view mire-page-view mire-card ds-trigger.hydrated').first();
+      await card.waitFor({ timeout: 15000 });
+      await card.focus();
+      await page.keyboard.press('e');
+      await page.waitForFunction((sel) => document.querySelector(`${sel} ds-modal.hydrated`), FORM);
+      await settle();
+      await audit('fiche');
+      await press('Tab', 'fiche');
+      await press('Escape', 'fiche');
+      await page.waitForFunction((sel) => !document.querySelector(sel), FORM);
+      await visit('settings', 'Réglages', ['ArrowRight', 'ArrowDown', 'ArrowDown']);
+      await visit('downloads', 'Centre', ['ArrowRight', 'ArrowDown']);
+      assert.deepEqual(problems, []);
+    });
+
+    it('lecteur vidéo : rôle et nom, focus rendu à la fermeture', async () => {
+      problems.length = 0;
+      const file = path.join(tmp, 'fixtures', 'media', 'Démonstration.webm');
+      await app.evaluate(({ app: a }, f) => a.emit('second-instance', {}, ['electron', '.', f]), file);
+      await page.waitForFunction((sel) => {
+        const el = document.querySelector(sel);
+        return el?.classList.contains('hydrated') && !el.hidden && el.querySelector('video').readyState >= 1;
+      }, PLAYER);
+      await settle();
+      await audit('lecteur');
+      await press('ArrowRight', 'lecteur');
+      await press('Escape', 'lecteur');
+      await page.waitForFunction((sel) => document.querySelector(sel).hidden, PLAYER);
+      assert.deepEqual(problems, []);
     });
   });
 

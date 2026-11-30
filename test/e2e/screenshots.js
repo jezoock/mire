@@ -127,6 +127,8 @@ function compareImages(expected, actual, { delta = DEFAULTS.delta } = {}) {
   let maxDelta = 0;
   // Pixels au-delà d'écarts plus forts : distinguer le lissage des polices (écarts moyens) d'un vrai changement.
   const strong = { 64: 0, 128: 0 };
+  // Rectangle qui contient les pixels différents : où regarder sans télécharger l'image des différences.
+  const box = { left: width, top: height, right: -1, bottom: -1 };
   for (let i = 0; i < diff.length; i += 4) {
     let d = 0;
     for (let k = 0; k < 4; k++) d = Math.max(d, Math.abs(expected.data[i + k] - actual.data[i + k]));
@@ -135,6 +137,12 @@ function compareImages(expected, actual, { delta = DEFAULTS.delta } = {}) {
     if (d > 128) strong[128]++;
     if (d > delta) {
       count++;
+      const p = i / 4;
+      const [x, y] = [p % width, Math.floor(p / width)];
+      box.left = Math.min(box.left, x);
+      box.right = Math.max(box.right, x);
+      box.top = Math.min(box.top, y);
+      box.bottom = Math.max(box.bottom, y);
       diff[i] = 255;
     } else {
       const faded = 192 + (Math.round((expected.data[i] + expected.data[i + 1] + expected.data[i + 2]) / 3) >> 2);
@@ -144,7 +152,8 @@ function compareImages(expected, actual, { delta = DEFAULTS.delta } = {}) {
   }
   const pixels = width * height;
   const over = { 64: strong[64] / pixels, 128: strong[128] / pixels };
-  return { ratio: count / pixels, count, maxDelta, over, sizeMismatch: false, diff: { width, height, data: diff } };
+  const area = count ? box : null;
+  return { ratio: count / pixels, count, maxDelta, over, area, sizeMismatch: false, diff: { width, height, data: diff } };
 }
 
 const readNumber = (name, fallback) => {
@@ -176,7 +185,7 @@ function createMatcher(dir, options = {}) {
       fs.writeFileSync(path.join(dir, `${name}.actual.png`), png);
       if (result.diff) fs.writeFileSync(path.join(dir, `${name}.diff.png`), encodePng(result.diff));
     }
-    results.push({ name, failed, ratio: result.ratio, over: result.over, maxDelta: result.maxDelta, sizeMismatch: result.sizeMismatch });
+    results.push({ name, failed, ratio: result.ratio, over: result.over, area: result.area, maxDelta: result.maxDelta, sizeMismatch: result.sizeMismatch });
   }
 
   const failures = () => results.filter((r) => r.failed);

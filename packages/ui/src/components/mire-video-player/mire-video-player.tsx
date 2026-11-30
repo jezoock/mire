@@ -129,7 +129,7 @@ export class MireVideoPlayer {
     const l = readJson<VideoPlayerLabels>(this.labels) ?? ({} as VideoPlayerLabels);
     const icons = readRecord<string>(this.icons as Record<string, string> | string) as VideoPlayerIcons;
     return (
-      <Host class="mire-video-player" tabindex="-1">
+      <Host class="mire-video-player" tabindex="-1" role="dialog" aria-modal="true" aria-label={l.name || undefined}>
         <video class="mire-video-player__video" preload="metadata" />
         <div class={{ 'mire-video-player__osd': true, 'is-shown': this.osdShown }} aria-live="polite">
           {this.osd}
