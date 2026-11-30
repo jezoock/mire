@@ -15,8 +15,9 @@ const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 // Canaux par pixel selon le type de couleur du PNG (gris, RVB, gris + alpha, RVBA), en 8 bits.
 const CHANNELS = { 0: 1, 2: 3, 4: 2, 6: 4 };
 
-// Seuils choisis d'après l'écart mesuré entre la CI et les sessions de travail (voir la PR de P4-24b).
-const DEFAULTS = { delta: 32, ratio: 0.005 };
+// Seuils choisis d'après l'écart mesuré entre la CI et une session de travail (PR de P4-24b) : avec RENDER_ARGS, au
+// plus 0,30 % des pixels s'écartent de plus de 64 (lissage des polices) ; d'un passage à l'autre au même endroit, 0 %.
+const DEFAULTS = { delta: 64, ratio: 0.01 };
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   let c = n;

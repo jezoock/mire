@@ -2781,6 +2781,11 @@ describe('Test de fumée de Mire', () => {
       await page.waitForFunction((sel) => !document.querySelector(`${sel} .mire-video-player__osd`).classList.contains('is-shown'), PLAYER);
       await page.evaluate((sel) => (document.querySelector(`${sel} video`).currentTime = 45), PLAYER);
       await page.waitForFunction((sel) => document.querySelector(`${sel} .mire-video-player__time`)?.textContent === '0:45 / 6:00', PLAYER);
+      // Image de la vidéo décodée à la nouvelle position : la capture ne dépend pas du moment où elle est prise (P4-24b).
+      await page.waitForFunction((sel) => {
+        const v = document.querySelector(`${sel} video`);
+        return !v.seeking && v.readyState >= 2;
+      }, PLAYER);
       // Pas de message en cours (« Manette déconnectée », laissé par un bloc précédent) sur la capture.
       await page.waitForFunction(() => !document.querySelector('.toast.show'), null, { timeout: 8000 });
       await settle();
@@ -4828,15 +4833,16 @@ describe('Test de fumée de Mire', () => {
       await page.waitForTimeout(150);
       if (await focusLost()) problems.push(`${where} : focus perdu après ${key}`);
     };
-    const visit = async (section, title, keys = []) => {
-      await goByKeyboard(section);
-      if (title) await expectSection(section, title);
-      else await page.waitForFunction((s) => document.body.dataset.section === s, section);
+    // Écran ouvert par le contrôleur de l'application (le menu au clavier est vérifié plus haut), puis parcouru au clavier.
+    const visit = async (target, section, keys = []) => {
+      await page.evaluate((t) => document.querySelector('mire-app').open({ target: t }), target);
+      await page.waitForFunction((s) => document.body.dataset.section === s, section);
+      await page.locator('#view ds-trigger.hydrated, #view input').first().waitFor({ timeout: 15000 });
       await settle();
-      if (await focusLost()) problems.push(`${section} : focus perdu à l’ouverture`);
-      await audit(section);
-      for (const key of keys) await press(key, section);
-      await audit(`${section} (après ${keys.join(', ')})`);
+      if (await focusLost()) problems.push(`${target} : focus perdu à l’ouverture`);
+      await audit(target);
+      for (const key of keys) await press(key, target);
+      await audit(`${target} (après ${keys.join(', ')})`);
     };
 
     after(async () => {
@@ -4845,9 +4851,9 @@ describe('Test de fumée de Mire', () => {
 
     it('accueil, Recherche, page, fiche, Réglages et Centre : rôles, noms, titres et focus', async () => {
       problems.length = 0;
-      await visit('home', null, ['ArrowRight', 'ArrowDown', 'ArrowRight']);
-      await visit('search', 'Rechercher', ['ArrowDown', 'ArrowDown']);
-      await visit('movies', 'Films', ['ArrowRight', 'ArrowDown']);
+      await visit('screen:home', 'home', ['ArrowDown', 'ArrowRight', 'ArrowDown']);
+      await visit('screen:search', 'search', ['ArrowDown', 'ArrowDown']);
+      await visit('movies', 'page', ['ArrowRight', 'ArrowDown']);
       // Fiche d'un élément : la boîte de ses infos (touche E sur une carte), puis Échap.
       const group = page.locator('#view mire-page-view mire-group-card ds-trigger.hydrated').first();
       if (await group.count()) {
@@ -4864,8 +4870,8 @@ describe('Test de fumée de Mire', () => {
       await press('Tab', 'fiche');
       await press('Escape', 'fiche');
       await page.waitForFunction((sel) => !document.querySelector(sel), FORM);
-      await visit('settings', 'Réglages', ['ArrowRight', 'ArrowDown', 'ArrowDown']);
-      await visit('downloads', 'Centre', ['ArrowRight', 'ArrowDown']);
+      await visit('screen:settings', 'settings', ['ArrowDown', 'ArrowDown', 'ArrowRight']);
+      await visit('screen:center', 'downloads', ['ArrowDown', 'ArrowRight']);
       assert.deepEqual(problems, []);
     });
 
