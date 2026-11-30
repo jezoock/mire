@@ -149,7 +149,7 @@ Fiches dans `phase-4.md`. P4-01 à P4-04 ne dépendent pas des phases 2 et 3.
 | P4-24a1 | Retrait de l'interface historique : vues, pont, panneau, boîtes, styles | M | P4-08…P4-23, P4-29 | 🧑 | faite | [#119](https://github.com/jezoock/mire/pull/119) |
 | P4-24a2 | Retrait de l'interface historique : racine de composition, méthodes IPC, `domain/` | M | P4-24a1 | 🧑 | faite | [#123](https://github.com/jezoock/mire/pull/123) |
 | P4-24b | Audits : accessibilité, performance, comparaison des captures | M | P4-24a2 |  | à faire | |
-| P4-25 | Guide « Créer un thème » | S | P4-11, P4-24a2 |  | faite | |
+| P4-25 | Guide « Créer un thème » | S | P4-11, P4-24a2 |  | faite | [#126](https://github.com/jezoock/mire/pull/126) |
 | P4-26 | Sélecteur de langue et finitions de la localisation | S | P4-20, P4-24a2, P1-28, P1-29 |  | à faire | |
 | P4-27 | Thèmes avec leur propre code : cadre et API | L | P4-11, P4-24a2, P3-04 | 🧑 | à faire | |
 | P4-28 | Thème d'exemple avec code et guide | M | P4-27, P4-25 |  | à faire | |
