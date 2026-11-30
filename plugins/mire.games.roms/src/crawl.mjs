@@ -71,7 +71,7 @@ export async function crawl(http, startUrl, onDir, { t, maxPages = MAX_PAGES } =
       if (res.status < 200 || res.status > 299) throw Object.assign(new Error(`status ${res.status}`), { status: res.status });
       html = res.text;
     } catch (err) {
-      if (first) throw new Error(t('addressUnavailable', { reason: reasonOf(err, t) }));
+      if (first) throw new Error(t('addressUnavailable', { reason: reasonOf(err, t) }), { cause: err });
       continue;
     }
     first = false;
