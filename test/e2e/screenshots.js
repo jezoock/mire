@@ -172,7 +172,8 @@ function createMatcher(dir, options = {}) {
   const ratio = options.ratio ?? readNumber('MIRE_SCREENSHOTS_RATIO', DEFAULTS.ratio);
   const results = [];
 
-  function check(name, png) {
+  // `only.ratio` : tolérance propre à une capture dont une partie varie d'un passage à l'autre (à justifier sur place).
+  function check(name, png, only = {}) {
     const file = path.join(dir, `${name}.png`);
     for (const extra of ['actual', 'diff']) fs.rmSync(path.join(dir, `${name}.${extra}.png`), { force: true });
     if (update || !fs.existsSync(file)) {
@@ -181,12 +182,22 @@ function createMatcher(dir, options = {}) {
       return;
     }
     const result = compareImages(decodePng(fs.readFileSync(file)), decodePng(png), { delta });
-    const failed = result.ratio > ratio;
+    const limit = only.ratio ?? ratio;
+    const failed = result.ratio > limit;
     if (failed) {
       fs.writeFileSync(path.join(dir, `${name}.actual.png`), png);
       if (result.diff) fs.writeFileSync(path.join(dir, `${name}.diff.png`), encodePng(result.diff));
     }
-    results.push({ name, failed, ratio: result.ratio, over: result.over, area: result.area, maxDelta: result.maxDelta, sizeMismatch: result.sizeMismatch });
+    results.push({
+      name,
+      failed,
+      limit,
+      ratio: result.ratio,
+      over: result.over,
+      area: result.area,
+      maxDelta: result.maxDelta,
+      sizeMismatch: result.sizeMismatch,
+    });
   }
 
   const failures = () => results.filter((r) => r.failed);

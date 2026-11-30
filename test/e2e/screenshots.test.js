@@ -138,6 +138,17 @@ describe('createMatcher', () => {
     assert.ok(!fs.existsSync(path.join(d, 'b.diff.png')));
   });
 
+  it('une capture peut avoir sa propre tolérance', () => {
+    const d = dir();
+    fs.writeFileSync(path.join(d, 'v.png'), encodePng(image(10, 10, [0, 0, 0, 255])));
+    const changed = image(10, 10, [0, 0, 0, 255]);
+    changed.data.fill(255, 0, 12); // trois pixels : 3 %
+    const m = createMatcher(d, { update: false, delta: 64, ratio: 0.01 });
+    m.check('v', encodePng(changed), { ratio: 0.04 });
+    assert.deepEqual(m.failures(), []);
+    assert.equal(m.results[0].limit, 0.04);
+  });
+
   it('mise à jour : la référence est réécrite sans comparaison', () => {
     const d = dir();
     fs.writeFileSync(path.join(d, 'c.png'), encodePng(image(2, 2, [0, 0, 0, 255])));

@@ -16,7 +16,8 @@ for (const file of files.sort()) {
     const text = r.written
       ? 'référence écrite'
       : `${(r.ratio * 100).toFixed(3)} % (> 64 : ${pct(r.over?.[64])}, > 128 : ${pct(r.over?.[128])}, écart max ${r.maxDelta}${r.area ? `, zone ${r.area.left},${r.area.top}–${r.area.right},${r.area.bottom}` : ''})${r.sizeMismatch ? ', tailles différentes' : ''}`;
-    lines.push(`  ${r.failed ? '✗' : ' '} ${r.name} : ${text}`);
+    const own = r.limit !== undefined && r.limit !== ratio ? ` [seuil propre ${(r.limit * 100).toFixed(2)} %]` : '';
+    lines.push(`  ${r.failed ? '✗' : ' '} ${r.name} : ${text}${own}`);
   }
 }
 if (!lines.length) lines.push('Aucune comparaison de captures trouvée.');

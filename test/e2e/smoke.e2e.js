@@ -116,8 +116,8 @@ function prepareData() {
 // #RRGGBB → rgb(r, g, b), comme le rend getComputedStyle.
 const hexToRgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
 
-async function shot(name) {
-  shots.check(name, await page.screenshot());
+async function shot(name, only) {
+  shots.check(name, await page.screenshot(), only);
 }
 
 // Attend qu'une vérification (fonction de Node, qui peut lire la page) soit vraie. waitForFunction ne convient pas
@@ -2779,17 +2779,30 @@ describe('Test de fumée de Mire', () => {
       // Pause (Espace) : l'affichage reste ; le message au centre s'efface avant la capture.
       await pause();
       await page.waitForFunction((sel) => !document.querySelector(`${sel} .mire-video-player__osd`).classList.contains('is-shown'), PLAYER);
-      await page.evaluate((sel) => (document.querySelector(`${sel} video`).currentTime = 45), PLAYER);
+      // Position fixe ; l'image présentée à cette position est attendue (P4-24b : la capture n'en dépend plus du moment).
+      await page.evaluate(
+        (sel) =>
+          new Promise((resolve) => {
+            const v = document.querySelector(`${sel} video`);
+            v.requestVideoFrameCallback(() => resolve());
+            v.currentTime = 45;
+            setTimeout(resolve, 5000);
+          }),
+        PLAYER,
+      );
       await page.waitForFunction((sel) => document.querySelector(`${sel} .mire-video-player__time`)?.textContent === '0:45 / 6:00', PLAYER);
-      // Image de la vidéo décodée à la nouvelle position : la capture ne dépend pas du moment où elle est prise (P4-24b).
+      // Sous-titre affiché (P4-24b).
       await page.waitForFunction((sel) => {
         const v = document.querySelector(`${sel} video`);
-        return !v.seeking && v.readyState >= 2;
+        const track = [...v.textTracks].find((t) => t.mode === 'showing');
+        return !v.seeking && v.readyState >= 2 && track?.activeCues?.length > 0;
       }, PLAYER);
       // Pas de message en cours (« Manette déconnectée », laissé par un bloc précédent) sur la capture.
       await page.waitForFunction(() => !document.querySelector('.toast.show'), null, { timeout: 8000 });
       await settle();
-      await shot('lecteur-video');
+      // La place du sous-titre suit l'affichage des commandes, qui dépend d'une minuterie : jusqu'à 2,4 % des pixels
+      // changent d'un passage à l'autre (P4-24b), d'où une tolérance propre à cette capture.
+      await shot('lecteur-video', { ratio: 0.04 });
       // Échap ferme et rend le focus là où il était.
       await page.keyboard.press('Escape');
       await page.waitForFunction((sel) => document.querySelector(sel).hidden, PLAYER);
