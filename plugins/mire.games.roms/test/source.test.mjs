@@ -32,7 +32,7 @@ const at = (dir, console = {}) => ({
 
 test('manifeste : code limité, dossiers seulement, une source', () => {
   assert.equal(manifest.id, 'mire.games.roms');
-  assert.equal(manifest.version, '1.0.0');
+  assert.equal(manifest.version, '1.1.0');
   assert.equal(manifest.level, 'code');
   assert.deepEqual(manifest.permissions, { folders: true });
   assert.deepEqual(
@@ -41,7 +41,7 @@ test('manifeste : code limité, dossiers seulement, une source', () => {
   );
 });
 
-test('emplacements acceptés : un dossier de console (type `rom` et console), rien d’autre', () => {
+test('emplacements acceptés : un dossier ou une source en ligne de console (type `rom` et console), rien d’autre', () => {
   const source = createSource(fakeContext().ctx);
   assert.equal(source.handles(at(root)), true);
   assert.equal(source.handles({ ...at(root), kinds: ['game'] }), false, 'dossier de jeux PC');
@@ -55,6 +55,12 @@ test('emplacements acceptés : un dossier de console (type `rom` et console), ri
       kinds: ['rom'],
       console: { id: 'snes', extensions: [] },
     }),
+    true,
+    'source en ligne d’une console',
+  );
+  assert.equal(source.handles({ location: 'https://exemple.org/films/', url: 'https://exemple.org/films/', network: false, kinds: ['video'] }), false);
+  assert.equal(
+    source.handles({ location: 'ftp://exemple.org/', url: 'ftp://exemple.org/', network: false, kinds: ['rom'], console: { id: 'snes', extensions: [] } }),
     false,
   );
   assert.equal(source.handles(null), false);

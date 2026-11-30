@@ -10,7 +10,7 @@ import type { Config, Emulator, GameBookmark } from '@mire/shared';
 import { createCatalog } from '../../src/main/catalog/index.ts';
 import { gameBookmarkKey, pcGameKey, romKey } from '../../src/main/catalog/keys.ts';
 import { syncFeeds } from '../../src/main/catalog/sync.ts';
-import { gameBookmarkElement, gameConfigFeed, manualGameElement, romInstance } from '../../src/main/games/element-sources.ts';
+import { gameBookmarkElement, gameConfigFeed, manualGameElement } from '../../src/main/games/element-sources.ts';
 import { createGames } from '../../src/main/games/index.ts';
 import { gameLocationKey } from '../../src/main/games/pc/locations.ts';
 import { romLocationKey } from '../../src/main/games/roms/locations.ts';
@@ -205,18 +205,17 @@ describe('jeux de console → éléments (`jeux-roms`)', () => {
     assert.deepEqual(errors, []);
   });
 
-  it('continuité : les jeux rangés par le cœur pour un dossier local sont retirés, ceux d\u2019une source en ligne gardés', () => {
+  it('continuité : les jeux rangés par le cœur (dossier local, source en ligne) sont retirés ; le plugin les remet', () => {
     const url = 'https://jeux.exemple.org/snes/';
     const { catalog, cfg } = setup({ emulators: [{ ...SNES, sources: [at('extra'), url] }] });
+    // Instances de `jeux-roms` d'avant P5-14 : `<console>|<emplacement normalisé>`.
     const old = (instance: string, key: string) =>
       catalog.setSource({ plugin: 'jeux-roms', instance }, [
         { key, name: 'Ancien', open: { kind: 'game', console: 'snes-1', path: at('snes', 'x.sfc') }, tags: ['game'], infos: {}, images: {} },
       ]);
-    old(romInstance('snes-1', at('snes'), P), romKey('snes-1', at('snes', 'x.sfc'), P));
-    old(romInstance('snes-1', url, P), romKey('snes-1', `${url}y.sfc`, P));
+    old(`snes-1|${at('snes')}`, romKey('snes-1', at('snes', 'x.sfc'), P));
+    old(`snes-1|${url}`, romKey('snes-1', `${url}y.sfc`, P));
     syncFeeds(catalog, [gameConfigFeed(cfg, P)]);
-    assert.deepEqual(catalog.keys(), [romKey('snes-1', `${url}y.sfc`, P)]);
-    syncFeeds(catalog, [gameConfigFeed({ ...cfg, emulators: [] }, P)]);
     assert.deepEqual(catalog.keys(), []);
   });
 });

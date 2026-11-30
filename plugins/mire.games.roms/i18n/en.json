@@ -7,7 +7,13 @@
   "messages": {
     "plugin": {
       "name": "Console games",
-      "description": "Finds the games in each console's folders, with their box art. A game on several discs shows up only once."
+      "description": "Finds the games in each console's folders and online sources, with their box art. A game on several discs shows up only once."
+    },
+    "source": {
+      "addressUnavailable": "can't open this address ({reason})",
+      "status": "the server responded with code {status}",
+      "unreachable": "server unreachable",
+      "elsewhere": "the server sends you to another address"
     }
   }
 }

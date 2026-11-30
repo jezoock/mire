@@ -3,7 +3,11 @@
  * et P5-13a) : un par dossier local ou partage réseau de chaque console (dossier principal et dossiers ajoutés), avec
  * le type `rom` et la console (identifiant, système, extensions, dossier des jaquettes). Mêmes règles que les
  * emplacements de la bibliothèque : plugins inclus ou officiels, permission `folders`, dossier (et dossier des
- * jaquettes) accordé tant qu'il reste configuré. Les sources en ligne d'une console restent lues par le cœur (P5-14b).
+ * jaquettes) accordé tant qu'il reste configuré.
+ *
+ * Sources en ligne d'une console (P5-14b) : chaque adresse est proposée de la même façon, avec son `url` et la console,
+ * sous l'instance `rom:<console>|<adresse normalisée>`. Le plugin qui la prend reçoit l'accord d'adresses de P5-12
+ * (origine exacte, chemin de départ ou en dessous), tant qu'elle reste dans la configuration.
  */
 import path from 'node:path';
 import type { SourceConsole } from '@mire/plugin-sdk';
@@ -43,13 +47,34 @@ export function sourceConsole(emu: Emulator, platform: NodeJS.Platform = process
   return { id: emu.id, ...(system ? { system } : {}), extensions, ...(images ? { images: images.path } : {}) };
 }
 
+/** Adresse d'une source en ligne d'une console, si l'emplacement en est une (`http:` ou `https:`). */
+export function romAddress(location: unknown): string | null {
+  const resolved = resolveLocation(location);
+  return resolved.type === 'url' ? resolved.url : null;
+}
+
+/** Instance d'un emplacement d'une console (dossier ou adresse), ou `null` s'il n'est ni l'un ni l'autre. */
+export function romPlaceKey(consoleId: string, location: unknown, platform: NodeJS.Platform = process.platform): string | null {
+  const url = romAddress(location);
+  if (url) return romLocationKey(consoleId, url, platform);
+  const folder = romFolder(location, platform);
+  return folder ? romLocationKey(consoleId, folder.path, platform) : null;
+}
+
 export function romLocations(emulators: readonly Emulator[], platform: NodeJS.Platform = process.platform): KeyedLocation[] {
   const out = new Map<string, KeyedLocation>();
   for (const emu of emulators) {
     if (!emu?.id) continue;
     const console = sourceConsole(emu, platform);
     for (const { location, remote } of consoleLocations(emu)) {
+      const url = remote ? romAddress(location) : null;
       const folder = remote ? null : romFolder(location, platform);
+      if (url) {
+        const key = romLocationKey(emu.id, url, platform);
+        if (!out.has(key))
+          out.set(key, { key, location: { location: String(location), url, network: false, kinds: ['rom'], console: structuredClone(console) } });
+        continue;
+      }
       if (!folder) continue;
       const key = romLocationKey(emu.id, folder.path, platform);
       if (!out.has(key))
