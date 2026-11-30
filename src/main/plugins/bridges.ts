@@ -34,7 +34,8 @@
  * résultat) : un élément qui lance un programme demande le code sensible et la permission `launch` ; un plugin de code
  * limité ne peut fournir ni un fichier ou une image locale hors des dossiers qui lui sont accordés, vérifiés une
  * seconde fois sur le chemin réel (liens symboliques), ni un jeu de console (P5-14a) autre qu'un fichier local de ces
- * dossiers, d'une console connue (celle d'un dossier de jeux proposé) : le cœur lance alors l'émulateur par la clé de
+ * dossiers ou une adresse sous la source en ligne de la même console qu'il analyse (P5-14b), d'une console connue
+ * (celle d'un emplacement de jeux proposé) : le cœur lance alors l'émulateur par la clé de
  * l'élément, le plugin ne lance rien. Ses clés sont préfixées par `plugin:<id>|` pour ne jamais prendre la place d'un
  * élément du cœur ou d'un autre plugin, sauf la clé d'un fichier local (`local:<chemin>`) ou d'un jeu de console
  * (`rom:<console>|<chemin>`), d'un fichier en ligne sous l'adresse de l'emplacement analysé (`remote:<adresse>`) ou
@@ -155,11 +156,11 @@ function insideGranted(granted: readonly string[]): (p: string) => boolean {
 export interface ElementRights {
   /** Permission `launch` déclarée (et permise par le niveau) : élément « programme ». */
   launch?: boolean;
-  /** Consoles connues (celles des dossiers de jeux proposés) : élément « jeu » d'un plugin de code limité. */
+  /** Consoles connues (celles des emplacements de jeux proposés) : élément « jeu » d'un plugin de code limité. */
   consoles?: ReadonlySet<string>;
   /**
-   * Emplacement de la bibliothèque analysé (P5-12) : un fichier en ligne sous son adresse garde la clé `remote:` du
-   * cœur, une entrée de liste la clé `m3u:<liste>|<flux>`.
+   * Emplacement analysé (P5-12) : un fichier en ligne sous son adresse garde la clé `remote:` du cœur, une entrée de
+   * liste la clé `m3u:<liste>|<flux>`, un jeu d'une source en ligne de sa console la clé `rom:<console>|<adresse>`.
    */
   location?: SourceLocation | null;
 }
@@ -185,9 +186,10 @@ function openSpec(raw: unknown, level: PluginLevel, granted: readonly string[], 
       return localAllowed(raw.path, level, granted) ? { kind: 'file', path: raw.path } : null;
     case 'game':
       // Jeu de console : le cœur lance l'émulateur de la console par la clé de l'élément. Un plugin de code limité ne
-      // désigne qu'un fichier local de ses dossiers accordés, d'une console connue ; une adresse lui reste refusée.
+      // désigne, pour une console connue, qu'un fichier local de ses dossiers accordés, ou une adresse sous la source
+      // en ligne de cette console qu'il analyse (P5-14b).
       if (!text(raw.path) || !text(raw.console)) return null;
-      if (!sensitive && !(rights.consoles?.has(raw.console) && localAllowed(raw.path, level, granted))) return null;
+      if (!sensitive && !(rights.consoles?.has(raw.console) && gameAllowed(raw.console, raw.path, level, granted, rights.location))) return null;
       return { kind: 'game', console: raw.console, path: raw.path };
     case 'program':
       // Lancer un programme : permission sensible `launch`, code sensible seulement.
@@ -196,6 +198,15 @@ function openSpec(raw: unknown, level: PluginLevel, granted: readonly string[], 
     default:
       return null;
   }
+}
+
+/**
+ * Fichier d'un jeu de console d'un plugin de code limité : local dans ses dossiers accordés, ou adresse sous la source
+ * en ligne analysée, quand elle est de la même console.
+ */
+function gameAllowed(consoleId: string, p: string, level: PluginLevel, granted: readonly string[], location: SourceLocation | null | undefined): boolean {
+  if (!isWebUrl(p)) return localAllowed(p, level, granted);
+  return !!location?.url && location.console?.id === consoleId && underLocation(p, location);
 }
 
 /** Image d'un élément : adresse web, ou fichier local que le plugin a le droit de désigner. */
@@ -244,6 +255,7 @@ function coreKeysOf(open: OpenSpec, platform: NodeJS.Platform, location: SourceL
   }
   if (!location) return [];
   if (open.kind === 'file' && underLocation(open.path, location)) return [remoteFileKey(open.path)];
+  if (open.kind === 'game' && underLocation(open.path, location)) return [romKey(open.console, open.path, platform)];
   const where = location.url ?? location.path;
   if (open.kind === 'stream' && where) return [m3uEntryKey(where, open.url, platform)];
   return [];

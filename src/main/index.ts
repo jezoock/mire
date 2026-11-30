@@ -211,18 +211,19 @@ function start(pending: PendingFiles): Running {
     romCacheDir: () => files.romCache,
     pickFile: dialogs.pickFile,
     toUi,
-    catalog,
     // Jeux PC des dossiers de jeux (P5-13) : trouvés par les sources des plugins (pont créé plus bas).
     pcFolders: {
       rescan: () => pluginBridges?.rescan() ?? Promise.resolve(),
       claimed: (key) => pluginBridges?.claimed(key) ?? false,
       catalog,
     },
-    // Dossiers locaux des consoles (P5-14a) : lus par les sources des plugins, comme les dossiers de jeux PC.
+    // Dossiers et sources en ligne des consoles (P5-14a, P5-14b) : lus par les sources des plugins, comme les dossiers
+    // de jeux PC ; une source en ligne injoignable donne le message du plugin.
     romFolders: {
       ready: () => pluginsStart.then(() => pluginBridges?.idle()),
       rescan: (keys) => pluginBridges?.rescanLocations(keys) ?? Promise.resolve(),
       claimed: (key) => pluginBridges?.claimed(key) ?? false,
+      failure: (key) => pluginBridges?.failure(key) ?? null,
       catalog,
     },
   });

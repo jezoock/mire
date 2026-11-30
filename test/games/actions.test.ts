@@ -171,14 +171,15 @@ describe('downloadGame', () => {
     assert.match((await downloadGame(deps, 'nes', 'https://exemple.org/jeu.nes')).error!, /dossier principal de NES/);
   });
 
+  // Une adresse n'est acceptée que sous une source en ligne de la console (P5-14b, `test/games/roms.test.ts`).
   it('confie un fichier simple au gestionnaire de téléchargements', async () => {
-    const { deps, log } = makeDeps({ emulators: [{ id: 'nes', name: 'NES', path: 'nes.exe', romsDir: tmp }] });
+    const { deps, log } = makeDeps({ emulators: [{ id: 'nes', name: 'NES', path: 'nes.exe', romsDir: tmp, sources: ['https://exemple.org/'] }] });
     assert.deepEqual(await downloadGame(deps, 'nes', 'https://exemple.org/jeu.nes'), { ok: true, id: 'd1', count: 1 });
     assert.deepEqual(log, [['addUrl', 'https://exemple.org/jeu.nes', { console: 'nes' }]]);
   });
 
   it('télécharge l’index d’un jeu sur disque et les pistes manquantes dans un dossier au nom du jeu', async () => {
-    const { deps, log, dl } = makeDeps({ emulators: [{ id: 'ps1', name: 'PS1', path: 'ps1.exe', romsDir: tmp }] });
+    const { deps, log, dl } = makeDeps({ emulators: [{ id: 'ps1', name: 'PS1', path: 'ps1.exe', romsDir: tmp, sources: ['https://exemple.org/jeux'] }] });
     write('jeu/jeu.bin'); // déjà là : pas retéléchargé
     dl.fetchText = async () => 'FILE "jeu.bin" BINARY\nFILE "jeu 2.bin" BINARY\n';
     const r = await downloadGame(deps, 'ps1', 'https://exemple.org/jeux/jeu.cue');

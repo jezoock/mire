@@ -13,24 +13,13 @@ import { scanPcFolders } from './pc/folders.ts';
 import { downloadGame } from './roms/download.ts';
 import { launchRom } from './roms/launch.ts';
 import { consoleLocations, listRoms, type ListOptions } from './roms/list.ts';
-import { gameCatalogFeed } from './element-sources.ts';
 import type { GamesDeps } from './types.ts';
 
-export { consoleLocations, listRoms, citedByPlaylists } from './roms/list.ts';
+export { consoleLocations, listRoms } from './roms/list.ts';
 export { bookmarkKey, identifyGameFile } from './bookmarks.ts';
 export type * from './types.ts';
 
 export function createGames(deps: GamesDeps) {
-  const feed = deps.catalog ? gameCatalogFeed(deps.catalog, deps.platform) : null;
-  /** Le catalogue ne doit jamais empêcher une liste de jeux de répondre. */
-  const guarded = (fn: () => void) => {
-    try {
-      fn();
-    } catch (err) {
-      (deps.onCatalogError ?? ((e: Error) => console.error('Catalogue (jeux) :', e.message)))(err as Error);
-    }
-  };
-  const onScanned = feed ? (...args: Parameters<typeof feed.roms>) => guarded(() => feed.roms(...args)) : undefined;
   return {
     /** Jeux PC des dossiers de jeux (interface historique) : ceux que les plugins ont rangés au catalogue. */
     scanGameSources: () => scanPcFolders(deps.config.get().gameSources, deps.pcFolders, deps.platform),
@@ -38,7 +27,7 @@ export function createGames(deps: GamesDeps) {
     launchProgram: (target: string) => launchProgram(deps, target),
     addGame: () => addGame(deps),
     consoleLocations,
-    listRoms: (consoleId: unknown, opts?: ListOptions) => listRoms({ ...deps, onScanned }, consoleId, opts),
+    listRoms: (consoleId: unknown, opts?: ListOptions) => listRoms(deps, consoleId, opts),
     launchRom: (consoleId: unknown, romPath: string, emulator?: unknown) => launchRom(deps, consoleId, romPath, emulator),
     downloadGame: (consoleId: string, url: string) => downloadGame(deps, consoleId, url),
     deleteGameElement: (lookup: Parameters<typeof deleteGameElement>[1], key: string) => deleteGameElement(deps, lookup, key),

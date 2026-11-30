@@ -1,6 +1,5 @@
 /** Types du domaine des jeux : jeux PC trouvés dans les dossiers, jeux de console (ROMs) et dépendances du service. */
 import type { Config } from '@mire/shared';
-import type { ElementInput } from '../catalog/types.ts';
 import type { ConfigService } from '../config/service.ts';
 import type { CacheResult, DownloadContext } from '../downloads/types.ts';
 import type { Launcher } from '../platform/index.ts';
@@ -71,13 +70,9 @@ export interface GamesDeps {
   toUi: (channel: string, payload: unknown) => void;
   /** Jeux PC des dossiers de jeux, trouvés par les sources des plugins (P5-13). */
   pcFolders?: PcFolderDeps;
-  /** Dossiers locaux des consoles, lus par les sources des plugins (P5-14a). */
+  /** Dossiers et sources en ligne des consoles, lus par les sources des plugins (P5-14a, P5-14b). */
   romFolders?: RomFolderDeps;
   platform?: NodeJS.Platform;
-  /** Catalogue d'éléments que chaque liste de jeux alimente (`element-sources.ts`). */
-  catalog?: { setSource(source: { plugin: string; instance: string }, elements: ElementInput[]): unknown };
-  /** Le catalogue n'a pas pu être alimenté (journal par défaut) ; la liste répond quand même. */
-  onCatalogError?: (err: Error) => void;
 }
 
 export type { Config };
