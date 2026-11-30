@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "code": "fr",
+    "name": "Français",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "melonDS",
+      "description": "melonDS dans la boutique de Mire : installation depuis sa page GitHub officielle, console Nintendo DS et rappel du BIOS. Mire ne fournit aucun BIOS, firmware ni clé."
+    },
+    "apps": {
+      "melonds": {
+        "name": "melonDS",
+        "description": "Nintendo DS.",
+        "bios": "bios7.bin, bios9.bin et firmware.bin (facultatif : melonDS a un BIOS libre intégré). Indiquez-les ensuite dans melonDS, Configuration, Émulation."
+      }
+    }
+  }
+}

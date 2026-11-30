@@ -1,0 +1,32 @@
+{
+  "kind": "emulator",
+  "site": "https://pcsx2.net",
+  "source": {
+    "github": "PCSX2/pcsx2",
+    "files": {
+      "windows": "*-windows-x64-Qt.7z",
+      "linux": "*-linux-appimage-x64-Qt.AppImage"
+    }
+  },
+  "program": {
+    "windows": "pcsx2-qt.exe",
+    "linux": "*.AppImage"
+  },
+  "args": ["-batch", "-fullscreen", "{rom}"],
+  "consoles": [
+    {
+      "id": "ps2",
+      "libretro": "Sony - PlayStation 2",
+      "folder": "PlayStation 2",
+      "extensions": [".iso", ".chd", ".cso", ".gz"]
+    }
+  ],
+  "bios": {
+    "portable": {
+      "markers": ["portable.ini", "portable.txt"],
+      "dir": ["bios"]
+    },
+    "windows": ["documents", "PCSX2", "bios"],
+    "linux": ["xdgConfig", "PCSX2", "bios"]
+  }
+}

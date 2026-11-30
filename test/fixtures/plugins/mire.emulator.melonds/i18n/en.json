@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "code": "en",
+    "name": "English",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "melonDS",
+      "description": "melonDS in the Mire store: installed from its official GitHub page, with the Nintendo DS console and a BIOS reminder. Mire never provides any BIOS, firmware or keys."
+    },
+    "apps": {
+      "melonds": {
+        "name": "melonDS",
+        "description": "Nintendo DS.",
+        "bios": "bios7.bin, bios9.bin and firmware.bin (optional: melonDS has a free built-in BIOS). Then set them in melonDS, Config, Emu settings."
+      }
+    }
+  }
+}

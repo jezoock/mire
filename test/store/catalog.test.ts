@@ -1,7 +1,12 @@
-// Catalogue de la boutique une fois les plugins RetroArch et DuckStation installés (P5-19a) : mêmes émulateurs, mêmes
-// consoles et mêmes programmes qu'avant leur extraction.
+// Catalogue de la boutique une fois les huit plugins d'émulateurs installés (P5-19a, P5-19b) : mêmes émulateurs, mêmes
+// consoles et mêmes programmes qu'avant leur extraction ; sans eux, plus aucun émulateur.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { DEFAULT_CONFIG } from '../../src/main/config/index.ts';
+import { createStore } from '../../src/main/store/index.ts';
 import { allEmulators } from './emulator-fixtures.ts';
 
 // Aucun accès réseau pendant les tests : le moindre appel à fetch fait échouer le test.
@@ -52,6 +57,69 @@ test('catalogue : DuckStation comme avant P5-19a (site, source, arguments, conso
     [['ps1', ['.cue', '.chd', '.m3u', '.pbp', '.iso'], undefined, undefined]],
   );
   assert.ok(duck.source && 'github' in duck.source && duck.source.github === 'stenzek/duckstation');
+});
+
+test('catalogue : PCSX2, PPSSPP, Dolphin, melonDS, Azahar et Cemu comme avant P5-19b (site, source, arguments, consoles)', () => {
+  const view = (id: string) => {
+    const e = EMULATORS.find((x) => x.id === id)!;
+    const src = e.source && ('github' in e.source ? e.source.github : e.source.page);
+    return [e.name, e.site, src, e.args, e.systems.map((s) => [s.id, s.libretro, s.folder, s.ext])];
+  };
+  assert.deepEqual(view('pcsx2'), [
+    'PCSX2',
+    'https://pcsx2.net',
+    'PCSX2/pcsx2',
+    ['-batch', '-fullscreen', '{rom}'],
+    [['ps2', 'Sony - PlayStation 2', 'PlayStation 2', ['.iso', '.chd', '.cso', '.gz']]],
+  ]);
+  assert.deepEqual(view('ppsspp'), [
+    'PPSSPP',
+    'https://www.ppsspp.org',
+    'hrydgard/ppsspp',
+    ['--fullscreen', '{rom}'],
+    [['psp', 'Sony - PlayStation Portable', 'PSP', ['.iso', '.cso', '.pbp', '.chd']]],
+  ]);
+  assert.deepEqual(view('dolphin'), [
+    'Dolphin',
+    'https://dolphin-emu.org',
+    'https://dolphin-emu.org/download/',
+    ['-b', '-e', '{rom}'],
+    [
+      ['gc', 'Nintendo - GameCube', 'GameCube', ['.iso', '.gcm', '.rvz', '.ciso', '.gcz']],
+      ['wii', 'Nintendo - Wii', 'Wii', ['.wbfs', '.rvz', '.iso']],
+    ],
+  ]);
+  assert.deepEqual(view('melonds'), [
+    'melonDS',
+    'https://melonds.kuribo64.net',
+    'melonDS-emu/melonDS',
+    ['-f', '{rom}'],
+    [['nds', 'Nintendo - Nintendo DS', 'Nintendo DS', ['.nds', '.zip']]],
+  ]);
+  assert.deepEqual(view('azahar'), [
+    'Azahar',
+    'https://azahar-emu.org',
+    'azahar-emu/azahar',
+    ['{rom}'],
+    [['3ds', 'Nintendo - Nintendo 3DS', 'Nintendo 3DS', ['.3ds', '.cci', '.cxi', '.3dsx']]],
+  ]);
+  assert.deepEqual(view('cemu'), [
+    'Cemu',
+    'https://cemu.info',
+    'cemu-project/Cemu',
+    ['-f', '-g', '{rom}'],
+    [['wiiu', 'Nintendo - Wii U', 'Wii U', ['.wud', '.wux', '.wua', '.rpx']]],
+  ]);
+});
+
+test('catalogue : sans plugin d’émulateur, la boutique n’en propose plus aucun', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-boutique-vide-'));
+  try {
+    const store = createStore({ dataDir: dir, defaultRomsRoot: dir, getConfig: () => DEFAULT_CONFIG, saveConfig: () => {}, extract: async () => {} } as never);
+    assert.deepEqual(store.catalog().emulators, []);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('catalogue : chaque programme et chaque fichier reconnus comme avant P5-19a', () => {
