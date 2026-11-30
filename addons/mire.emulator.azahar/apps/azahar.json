@@ -1,0 +1,30 @@
+{
+  "kind": "emulator",
+  "site": "https://azahar-emu.org",
+  "source": {
+    "github": "azahar-emu/azahar",
+    "files": {
+      "windows": "azahar-windows-msvc-*.zip"
+    }
+  },
+  "program": {
+    "windows": "azahar.exe"
+  },
+  "args": ["{rom}"],
+  "consoles": [
+    {
+      "id": "3ds",
+      "libretro": "Nintendo - Nintendo 3DS",
+      "folder": "Nintendo 3DS",
+      "extensions": [".3ds", ".cci", ".cxi", ".3dsx"]
+    }
+  ],
+  "bios": {
+    "portable": {
+      "markers": ["user"],
+      "dir": ["user", "sysdata"]
+    },
+    "windows": ["appData", "Azahar", "sysdata"],
+    "linux": ["xdgData", "azahar-emu", "sysdata"]
+  }
+}

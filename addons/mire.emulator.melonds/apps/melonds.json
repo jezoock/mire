@@ -1,0 +1,28 @@
+{
+  "kind": "emulator",
+  "site": "https://melonds.kuribo64.net",
+  "source": {
+    "github": "melonDS-emu/melonDS",
+    "files": {
+      "windows": "*-windows-x86_64.zip",
+      "linux": "*-appimage-x86_64.zip"
+    }
+  },
+  "program": {
+    "windows": "melonDS.exe",
+    "linux": "*.AppImage"
+  },
+  "args": ["-f", "{rom}"],
+  "consoles": [
+    {
+      "id": "nds",
+      "libretro": "Nintendo - Nintendo DS",
+      "folder": "Nintendo DS",
+      "extensions": [".nds", ".zip"]
+    }
+  ],
+  "bios": {
+    "windows": ["install", "bios"],
+    "linux": ["xdgConfig", "melonDS", "bios"]
+  }
+}

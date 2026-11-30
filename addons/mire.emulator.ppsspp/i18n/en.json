@@ -1,0 +1,19 @@
+{
+  "meta": {
+    "code": "en",
+    "name": "English",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "PPSSPP",
+      "description": "PPSSPP in the Mire store: installed from its official GitHub page, with the PlayStation Portable console. Mire never provides any BIOS, firmware or keys."
+    },
+    "apps": {
+      "ppsspp": {
+        "name": "PPSSPP",
+        "description": "PlayStation Portable."
+      }
+    }
+  }
+}

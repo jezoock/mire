@@ -1,0 +1,16 @@
+{
+  "name": "mire.emulator.pcsx2",
+  "private": true,
+  "description": "PCSX2 (PlayStation 2) pour la boutique de Mire (données seules)",
+  "files": [
+    "mire-plugin.json",
+    "i18n/",
+    "apps/"
+  ],
+  "scripts": {
+    "validate": "mire-plugin validate . --official"
+  },
+  "devDependencies": {
+    "@mire/plugin-sdk": "0.1.0"
+  }
+}

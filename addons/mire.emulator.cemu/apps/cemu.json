@@ -1,0 +1,32 @@
+{
+  "kind": "emulator",
+  "site": "https://cemu.info",
+  "source": {
+    "github": "cemu-project/Cemu",
+    "files": {
+      "windows": "*-windows-x64.zip",
+      "linux": "*-x86_64.AppImage"
+    }
+  },
+  "program": {
+    "windows": "Cemu.exe",
+    "linux": "*.AppImage"
+  },
+  "args": ["-f", "-g", "{rom}"],
+  "consoles": [
+    {
+      "id": "wiiu",
+      "libretro": "Nintendo - Wii U",
+      "folder": "Wii U",
+      "extensions": [".wud", ".wux", ".wua", ".rpx"]
+    }
+  ],
+  "bios": {
+    "portable": {
+      "markers": ["portable"],
+      "dir": ["portable"]
+    },
+    "windows": ["appData", "Cemu"],
+    "linux": ["xdgData", "Cemu"]
+  }
+}

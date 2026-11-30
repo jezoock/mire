@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "code": "en",
+    "name": "English",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Dolphin",
+      "description": "Dolphin in the Mire store: installed from its official download page, with the GameCube and Wii consoles and a BIOS reminder. Mire never provides any BIOS, firmware or keys."
+    },
+    "apps": {
+      "dolphin": {
+        "name": "Dolphin",
+        "description": "GameCube and Wii. On Windows, needs the Microsoft \"Visual C++ Redistributable\".",
+        "bios": "IPL.bin from your GameCube (optional), placed in the subfolder for its region (EUR, USA, JAP)."
+      }
+    }
+  }
+}
