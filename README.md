@@ -501,7 +501,7 @@ Il faut Node.js 22.18 ou plus récent : les fichiers TypeScript (`.ts`) s’exé
 src/
   main/        processus principal (TypeScript), un dossier par domaine ; index.ts relie les services
   preload/     preload.js (fenêtre principale) et web-preload.js (sites ouverts dans Mire)
-  renderer/    interface : app.js (interface historique), core/, state/, api/, domain/, nav/, players/, ui/, demo/
+  renderer/    interface : main.ts, root/ (racine de composition), core/, state/, api/, domain/, nav/, players/, ui/, demo/
 packages/
   shared/      @mire/shared : types, fonctions pures, contrat IPC, schéma des réglages, catalogues de textes
   ui/          @mire/ui : composants mire-* (Stencil) et feuille de style compilée avec le moteur de dot-stash

@@ -11,7 +11,8 @@ composants web `ds-*` en light DOM (Stencil) et un moteur SCSS de jetons. Les co
 vivent dans Mire, dans le paquet `@mire/ui` (`packages/ui/`). Avant d'écrire ces composants, P4-01 prouve la chaîne
 complète dans Electron, sous la CSP de la fenêtre principale (`script-src 'self'`, page chargée en `file://`), et
 fixe les conventions. L'interface historique (`app.js`, `styles.css`) reste en place et cohabite avec les composants
-jusqu'à son retrait (P4-24).
+jusqu'à son retrait (P4-24 : vues et styles en P4-24a1 ; `app.js`, remplacé par la racine de composition
+`src/renderer/root/`, en P4-24a2).
 
 ## Décisions
 
@@ -151,8 +152,9 @@ utilisés par Mire dans les cinq palettes : chaque cadre porte le `data-palette`
   clic ne la relance pas. (dot-stash n'a pas d'état « en cours » pour `ds-trigger` ; l'habillage de P4-02 pourra
   s'appuyer sur `[aria-busy="true"]`.)
 - **Navigation et lecteurs** : `nav/` et `players/` reçoivent les contrôleurs à leur initialisation et appellent leurs
-  méthodes (retour, rechercher, modifier, écran suivant, lecteur externe, « Reprendre », vue web) ; `app.js` ne leur
-  fournit plus que ce qu'ils doivent savoir de l'affichage (boîte de dialogue ouverte, lecteur ouvert, contexte).
+  méthodes (retour, rechercher, modifier, écran suivant, lecteur externe, « Reprendre », vue web) ; la racine de
+  composition (`src/renderer/root/`, P4-24a2) ne leur fournit que ce qu'ils doivent savoir de l'affichage (boîte de
+  dialogue ouverte, lecteur ouvert, contexte).
 - **Pont temporaire** (`controllers/bridge.ts`, de P4-04 à P4-24a1) : chaque `data-action` des vues historiques
   appelait la même méthode qu'un `ds-trigger`. Il est retiré avec les vues historiques (P4-24a1) ; `npm run
   check:actions` ne vérifie plus que les `ds-trigger`, et signale tout `data-action` restant.
