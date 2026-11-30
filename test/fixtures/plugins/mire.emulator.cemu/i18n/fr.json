@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "code": "fr",
+    "name": "Français",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Cemu",
+      "description": "Cemu dans la boutique de Mire : installation depuis sa page GitHub officielle, console Wii U et rappel des clés. Mire ne fournit aucun BIOS, firmware ni clé."
+    },
+    "apps": {
+      "cemu": {
+        "name": "Cemu",
+        "description": "Wii U.",
+        "bios": "keys.txt, avec les clés de vos jeux Wii U (pour les jeux chiffrés)."
+      }
+    }
+  }
+}

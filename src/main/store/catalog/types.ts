@@ -44,7 +44,7 @@ export interface StoreEmulator {
   /** Nom affiché (déjà traduit pour un émulateur de plugin). */
   name: string;
   site: string;
-  /** Plugin qui apporte l'émulateur ; absent pour ceux encore dans le cœur (`EMULATORS`). */
+  /** Plugin qui apporte l'émulateur (absent seulement pour des données lues hors plugin, dans les tests). */
   plugin?: string;
   /** RetroArch : installé depuis le buildbot, avec un cœur par console choisie. */
   retroarch?: boolean;

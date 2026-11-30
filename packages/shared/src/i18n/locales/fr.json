@@ -656,21 +656,6 @@
       }
     },
     "store": {
-      "emulators": {
-        "pcsx2": "PlayStation 2. Demande le BIOS de votre console.",
-        "ppsspp": "PlayStation Portable.",
-        "dolphin": "GameCube et Wii. Sous Windows, demande le « Visual C++ Redistributable » de Microsoft.",
-        "melonds": "Nintendo DS.",
-        "azahar": "Nintendo 3DS.",
-        "cemu": "Wii U."
-      },
-      "bios": {
-        "pcsx2": "Le BIOS de votre PlayStation 2, par exemple SCPH-70004.bin (obligatoire).",
-        "melonds": "bios7.bin, bios9.bin et firmware.bin (facultatif : melonDS a un BIOS libre intégré). Indiquez-les ensuite dans melonDS, Configuration, Émulation.",
-        "dolphin": "IPL.bin de votre GameCube (facultatif), à placer dans le sous-dossier de sa région (EUR, USA, JAP).",
-        "azahar": "aes_keys.txt et fichiers système de votre 3DS (facultatif).",
-        "cemu": "keys.txt, avec les clés de vos jeux Wii U (pour les jeux chiffrés)."
-      },
       "basedOn": "{author}, d’après {original}",
       "errors": {
         "unknownEmulator": "Émulateur inconnu.",

@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "code": "en",
+    "name": "English",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Cemu",
+      "description": "Cemu in the Mire store: installed from its official GitHub page, with the Wii U console and a keys reminder. Mire never provides any BIOS, firmware or keys."
+    },
+    "apps": {
+      "cemu": {
+        "name": "Cemu",
+        "description": "Wii U.",
+        "bios": "keys.txt, with the keys of your Wii U games (for encrypted games)."
+      }
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "kind": "emulator",
+  "site": "https://dolphin-emu.org",
+  "source": {
+    "page": "https://dolphin-emu.org/download/",
+    "links": {
+      "windows": "https://dl.dolphin-emu.org/releases/*/dolphin-*-x64.7z"
+    }
+  },
+  "program": {
+    "windows": "Dolphin.exe"
+  },
+  "args": ["-b", "-e", "{rom}"],
+  "consoles": [
+    {
+      "id": "gc",
+      "libretro": "Nintendo - GameCube",
+      "folder": "GameCube",
+      "extensions": [".iso", ".gcm", ".rvz", ".ciso", ".gcz"]
+    },
+    {
+      "id": "wii",
+      "libretro": "Nintendo - Wii",
+      "folder": "Wii",
+      "extensions": [".wbfs", ".rvz", ".iso"]
+    }
+  ],
+  "bios": {
+    "portable": {
+      "markers": ["portable.txt"],
+      "dir": ["User", "GC"]
+    },
+    "windows": ["documents", "Dolphin Emulator", "GC"],
+    "linux": ["xdgData", "dolphin-emu", "GC"]
+  }
+}

@@ -9,7 +9,7 @@ import path from 'node:path';
 import type { ContributionEntry } from '../../src/main/plugins/registry.ts';
 import { readPluginEmulator, readPluginEmulators } from '../../src/main/plugins/emulators.ts';
 import { filePattern, linkPattern, readArgs } from '../../src/main/store/catalog/read.ts';
-import { EMULATORS } from '../../src/main/store/catalog/index.ts';
+import type { StoreEmulator } from '../../src/main/store/catalog/index.ts';
 import { createStore } from '../../src/main/store/index.ts';
 import { findDownloadLink } from '../../src/main/store/installers/download-page.ts';
 import { createJournal } from '../../src/main/plugins/journal.ts';
@@ -195,8 +195,9 @@ describe('lecture des émulateurs', () => {
     assert.deepEqual([b.portable, b.win32], [undefined, ALPHA.bios.windows]);
   });
 
-  it('deux émulateurs du même identifiant : celui du cœur, puis le premier plugin', () => {
-    const list = readPluginEmulators([entry(ALPHA, 'org.zeta'), entry(ALPHA, 'org.beta'), entry({ ...ALPHA }, 'org.beta', 'pcsx2')], EMULATORS, (k) => k);
+  it('deux émulateurs du même identifiant : celui déjà connu, puis le premier plugin', () => {
+    const known = [{ id: 'pcsx2' } as StoreEmulator];
+    const list = readPluginEmulators([entry(ALPHA, 'org.zeta'), entry(ALPHA, 'org.beta'), entry({ ...ALPHA }, 'org.beta', 'pcsx2')], known, (k) => k);
     assert.deepEqual(
       list.map((e) => [e.id, e.plugin]),
       [['alpha', 'org.beta']],
@@ -277,7 +278,12 @@ function pluginService(name: string) {
 }
 
 /** Boutique dont les émulateurs sont ceux du service des plugins, avec une configuration en mémoire. */
-function storeWith(name: string, emulators: () => readonly Any[], cfg: Any = { ...DEFAULT_CONFIG, emulators: [] }) {
+function storeWith(
+  name: string,
+  emulators: () => readonly Any[],
+  cfg: Any = { ...DEFAULT_CONFIG, emulators: [] },
+  extract: (file: string, dir: string) => Promise<void> = async () => {},
+) {
   let config = cfg;
   const dataDir = path.join(root, name, 'data');
   const store = createStore({
@@ -286,7 +292,7 @@ function storeWith(name: string, emulators: () => readonly Any[], cfg: Any = { .
     getConfig: () => config,
     saveConfig: (c) => (config = c),
     onProgress: () => {},
-    extract: async () => {},
+    extract,
     emulators,
   });
   return { store, config: () => config, dataDir };
@@ -309,7 +315,7 @@ describe('émulateurs dans le service des plugins et la boutique', () => {
       system: 'Sony - PlayStation',
       store: 'alpha:ps1',
     };
-    const { store, config } = storeWith('inclus', () => [...s.emulators(EMULATORS), ...EMULATORS], { ...DEFAULT_CONFIG, emulators: [ps1] });
+    const { store, config } = storeWith('inclus', () => s.emulators(), { ...DEFAULT_CONFIG, emulators: [ps1] });
     const card = store.catalog().emulators.find((e: Any) => e.id === 'alpha');
     assert.ok(card);
     assert.deepEqual(
@@ -357,149 +363,214 @@ describe('émulateurs dans le service des plugins et la boutique', () => {
 });
 
 // Installation simulée (pas de réseau : le fetch répond comme GitHub et le buildbot) : mêmes adresses, mêmes fichiers
-// et mêmes consoles qu'avant P5-19a, pour la plateforme de la machine de test (Linux ou Windows).
+// et mêmes consoles qu'avant P5-19a et P5-19b, pour la plateforme de la machine de test (Linux ou Windows).
 const PLATFORM = process.platform === 'win32' ? 'win32' : process.platform === 'linux' ? 'linux' : null;
 
-describe(
-  'installation de RetroArch et DuckStation depuis leurs plugins (source simulée)',
-  { skip: !PLATFORM && 'boutique : Windows et Linux seulement' },
-  () => {
-    const fetched: string[] = [];
-    const realFetch = globalThis.fetch;
-    after(() => {
-      globalThis.fetch = realFetch;
+describe('installation des émulateurs depuis leurs plugins (source simulée)', { skip: !PLATFORM && 'boutique : Windows et Linux seulement' }, () => {
+  const fetched: string[] = [];
+  const realFetch = globalThis.fetch;
+  after(() => {
+    globalThis.fetch = realFetch;
+  });
+
+  function mockFetch(routes: Record<string, () => Response>) {
+    globalThis.fetch = (async (url: string | URL) => {
+      const u = String(url);
+      fetched.push(u);
+      const r = routes[u];
+      if (!r) throw new Error(`accès réseau inattendu : ${u}`);
+      return r();
+    }) as typeof fetch;
+  }
+  const redirect = (to: string) => () => new Response(null, { status: 302, headers: { location: to } });
+  const html = (body: string) => () => new Response(body, { headers: { 'content-type': 'text/html' } });
+  const bytes = () => new Response(new Uint8Array(16), { headers: { 'content-length': '16' } });
+
+  it('DuckStation : dernière version GitHub, fichier de la plateforme, console PlayStation', { skip: PLATFORM !== 'linux' && 'Linux seulement' }, async () => {
+    fetched.length = 0;
+    const repo = 'https://github.com/stenzek/duckstation';
+    const file = 'DuckStation-x64.AppImage';
+    const others = ['duckstation-windows-arm64-release.zip', 'DuckStation-x64.AppImage', 'duckstation-windows-x64-release.zip'];
+    mockFetch({
+      [`${repo}/releases/latest`]: redirect(`${repo}/releases/tag/v0.1-9669`),
+      [`${repo}/releases/expanded_assets/v0.1-9669`]: html(others.map((f) => `<a href="/stenzek/duckstation/releases/download/v0.1-9669/${f}">`).join('')),
+      [`${repo}/releases/download/v0.1-9669/${file}`]: bytes,
     });
-
-    function mockFetch(routes: Record<string, () => Response>) {
-      globalThis.fetch = (async (url: string | URL) => {
-        const u = String(url);
-        fetched.push(u);
-        const r = routes[u];
-        if (!r) throw new Error(`accès réseau inattendu : ${u}`);
-        return r();
-      }) as typeof fetch;
-    }
-    const redirect = (to: string) => () => new Response(null, { status: 302, headers: { location: to } });
-    const html = (body: string) => () => new Response(body, { headers: { 'content-type': 'text/html' } });
-    const bytes = () => new Response(new Uint8Array(16), { headers: { 'content-length': '16' } });
-
-    it(
-      'DuckStation : dernière version GitHub, fichier de la plateforme, console PlayStation',
-      { skip: PLATFORM !== 'linux' && 'Linux seulement' },
-      async () => {
-        fetched.length = 0;
-        const repo = 'https://github.com/stenzek/duckstation';
-        const file = 'DuckStation-x64.AppImage';
-        const others = ['duckstation-windows-arm64-release.zip', 'DuckStation-x64.AppImage', 'duckstation-windows-x64-release.zip'];
-        mockFetch({
-          [`${repo}/releases/latest`]: redirect(`${repo}/releases/tag/v0.1-9669`),
-          [`${repo}/releases/expanded_assets/v0.1-9669`]: html(others.map((f) => `<a href="/stenzek/duckstation/releases/download/v0.1-9669/${f}">`).join('')),
-          [`${repo}/releases/download/v0.1-9669/${file}`]: bytes,
-        });
-        const { store, config, dataDir } = storeWith('duck', pluginEmulators);
-        const r = await store.install('duckstation');
-        {
-          assert.equal(r.ok, true, r.error);
-          const exe = path.join(dataDir, 'emulators', 'duckstation', 'DuckStation-x64.AppImage');
-          assert.deepEqual(fetched, [`${repo}/releases/latest`, `${repo}/releases/expanded_assets/v0.1-9669`, `${repo}/releases/download/v0.1-9669/${file}`]);
-          assert.deepEqual(config().emulators, [
-            {
-              name: 'PlayStation',
-              path: exe,
-              args: ['-batch', '-fullscreen', '{rom}'],
-              romsDir: path.join(root, 'duck', 'roms', 'PlayStation'),
-              extensions: ['.cue', '.chd', '.m3u', '.pbp', '.iso'],
-              system: 'Sony - PlayStation',
-              store: 'duckstation:ps1',
-            },
-          ]);
-          const card: Any = store.catalog().emulators.find((e: Any) => e.id === 'duckstation');
-          assert.deepEqual([card.installed, card.version, card.name], [true, 'v0.1-9669', 'DuckStation']);
-          assert.equal(card.bios.hint, 'pluginTexts.mire_emulator_duckstation.apps.duckstation.bios');
-        }
-      },
-    );
-
-    it('RetroArch : programme et cœurs du buildbot, une console par système choisi', { skip: PLATFORM !== 'linux' && 'Linux seulement' }, async () => {
-      fetched.length = 0;
-      const repo = 'https://github.com/libretro/RetroArch';
-      const bb = 'https://buildbot.libretro.com';
-      mockFetch({
-        [`${repo}/releases/latest`]: redirect(`${repo}/releases/tag/v1.21.0`),
-        [`${repo}/releases/expanded_assets/v1.21.0`]: html(''),
-        [`${bb}/stable/1.21.0/linux/x86_64/RetroArch.7z`]: bytes,
-        [`${bb}/nightly/linux/x86_64/latest/fceumm_libretro.so.zip`]: bytes,
-        [`${bb}/nightly/linux/x86_64/latest/genesis_plus_gx_libretro.so.zip`]: bytes,
-      });
-      let config: Any = { ...DEFAULT_CONFIG, emulators: [] };
-      const dataDir = path.join(root, 'ra', 'data');
-      // Extraction factice : l'archive du programme donne le programme, celle d'un cœur donne le cœur.
-      const extract = async (archive: string, dest: string) => {
-        fs.mkdirSync(dest, { recursive: true });
-        const name = path.basename(archive).startsWith('RetroArch') ? 'RetroArch-Linux-x86_64.AppImage' : `${path.basename(archive, '.zip')}_libretro.so`;
-        fs.writeFileSync(path.join(dest, name), '');
-      };
-      const store = createStore({
-        dataDir,
-        defaultRomsRoot: path.join(root, 'ra', 'roms'),
-        getConfig: () => config,
-        saveConfig: (c) => (config = c),
-        onProgress: () => {},
-        extract,
-        emulators: pluginEmulators,
-      });
-      assert.equal((await store.install('retroarch', [])).ok, false, 'au moins une console');
-      const r = await store.install('retroarch', ['nes', 'md', 'sms']);
+    const { store, config, dataDir } = storeWith('duck', pluginEmulators);
+    const r = await store.install('duckstation');
+    {
       assert.equal(r.ok, true, r.error);
-      assert.deepEqual(fetched, [
-        `${repo}/releases/latest`,
-        `${repo}/releases/expanded_assets/v1.21.0`,
-        `${bb}/stable/1.21.0/linux/x86_64/RetroArch.7z`,
-        `${bb}/nightly/linux/x86_64/latest/fceumm_libretro.so.zip`,
-        `${bb}/nightly/linux/x86_64/latest/genesis_plus_gx_libretro.so.zip`,
-      ]);
-      const dir = path.join(dataDir, 'emulators', 'retroarch');
-      const exe = path.join(dir, 'RetroArch-Linux-x86_64.AppImage');
-      const core = (c: string) => path.join(dir, 'cores', `${c}_libretro.so`);
-      const roms = (f: string) => path.join(root, 'ra', 'roms', f);
-      assert.deepEqual(config.emulators, [
+      const exe = path.join(dataDir, 'emulators', 'duckstation', 'DuckStation-x64.AppImage');
+      assert.deepEqual(fetched, [`${repo}/releases/latest`, `${repo}/releases/expanded_assets/v0.1-9669`, `${repo}/releases/download/v0.1-9669/${file}`]);
+      assert.deepEqual(config().emulators, [
         {
-          name: 'NES',
+          name: 'PlayStation',
           path: exe,
-          args: ['-f', '-L', core('fceumm'), '{rom}'],
-          romsDir: roms('NES'),
-          extensions: ['.nes', '.fds', '.unf', '.zip'],
-          system: 'Nintendo - Nintendo Entertainment System',
-          store: 'retroarch:nes',
-        },
-        {
-          name: 'Mega Drive',
-          path: exe,
-          args: ['-f', '-L', core('genesis_plus_gx'), '{rom}'],
-          romsDir: roms('Mega Drive'),
-          extensions: ['.md', '.gen', '.smd', '.bin', '.zip'],
-          system: 'Sega - Mega Drive - Genesis',
-          store: 'retroarch:md',
-        },
-        {
-          name: 'Master System',
-          path: exe,
-          args: ['-f', '-L', core('genesis_plus_gx'), '{rom}'],
-          romsDir: roms('Master System'),
-          extensions: ['.sms', '.zip'],
-          system: 'Sega - Master System - Mark III',
-          store: 'retroarch:sms',
+          args: ['-batch', '-fullscreen', '{rom}'],
+          romsDir: path.join(root, 'duck', 'roms', 'PlayStation'),
+          extensions: ['.cue', '.chd', '.m3u', '.pbp', '.iso'],
+          system: 'Sony - PlayStation',
+          store: 'duckstation:ps1',
         },
       ]);
-      const card: Any = store.catalog().emulators.find((e: Any) => e.id === 'retroarch');
-      assert.deepEqual([card.installed, card.version, card.retroarch, card.available], [true, '1.21.0', true, true]);
-      assert.equal(card.bios.dir, path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'retroarch', 'system'));
-      assert.equal(card.bios.hint, 'pluginTexts.mire_emulator_retroarch.apps.retroarch.bios');
-      // Deuxième installation : le programme et les cœurs déjà là sont réutilisés.
-      fetched.length = 0;
-      assert.equal((await store.install('retroarch', ['gg'])).ok, true);
-      assert.deepEqual(fetched, []);
-      assert.equal(config.emulators.length, 4);
+      const card: Any = store.catalog().emulators.find((e: Any) => e.id === 'duckstation');
+      assert.deepEqual([card.installed, card.version, card.name], [true, 'v0.1-9669', 'DuckStation']);
+      assert.equal(card.bios.hint, 'pluginTexts.mire_emulator_duckstation.apps.duckstation.bios');
+    }
+  });
+
+  it('RetroArch : programme et cœurs du buildbot, une console par système choisi', { skip: PLATFORM !== 'linux' && 'Linux seulement' }, async () => {
+    fetched.length = 0;
+    const repo = 'https://github.com/libretro/RetroArch';
+    const bb = 'https://buildbot.libretro.com';
+    mockFetch({
+      [`${repo}/releases/latest`]: redirect(`${repo}/releases/tag/v1.21.0`),
+      [`${repo}/releases/expanded_assets/v1.21.0`]: html(''),
+      [`${bb}/stable/1.21.0/linux/x86_64/RetroArch.7z`]: bytes,
+      [`${bb}/nightly/linux/x86_64/latest/fceumm_libretro.so.zip`]: bytes,
+      [`${bb}/nightly/linux/x86_64/latest/genesis_plus_gx_libretro.so.zip`]: bytes,
     });
-  },
-);
+    let config: Any = { ...DEFAULT_CONFIG, emulators: [] };
+    const dataDir = path.join(root, 'ra', 'data');
+    // Extraction factice : l'archive du programme donne le programme, celle d'un cœur donne le cœur.
+    const extract = async (archive: string, dest: string) => {
+      fs.mkdirSync(dest, { recursive: true });
+      const name = path.basename(archive).startsWith('RetroArch') ? 'RetroArch-Linux-x86_64.AppImage' : `${path.basename(archive, '.zip')}_libretro.so`;
+      fs.writeFileSync(path.join(dest, name), '');
+    };
+    const store = createStore({
+      dataDir,
+      defaultRomsRoot: path.join(root, 'ra', 'roms'),
+      getConfig: () => config,
+      saveConfig: (c) => (config = c),
+      onProgress: () => {},
+      extract,
+      emulators: pluginEmulators,
+    });
+    assert.equal((await store.install('retroarch', [])).ok, false, 'au moins une console');
+    const r = await store.install('retroarch', ['nes', 'md', 'sms']);
+    assert.equal(r.ok, true, r.error);
+    assert.deepEqual(fetched, [
+      `${repo}/releases/latest`,
+      `${repo}/releases/expanded_assets/v1.21.0`,
+      `${bb}/stable/1.21.0/linux/x86_64/RetroArch.7z`,
+      `${bb}/nightly/linux/x86_64/latest/fceumm_libretro.so.zip`,
+      `${bb}/nightly/linux/x86_64/latest/genesis_plus_gx_libretro.so.zip`,
+    ]);
+    const dir = path.join(dataDir, 'emulators', 'retroarch');
+    const exe = path.join(dir, 'RetroArch-Linux-x86_64.AppImage');
+    const core = (c: string) => path.join(dir, 'cores', `${c}_libretro.so`);
+    const roms = (f: string) => path.join(root, 'ra', 'roms', f);
+    assert.deepEqual(config.emulators, [
+      {
+        name: 'NES',
+        path: exe,
+        args: ['-f', '-L', core('fceumm'), '{rom}'],
+        romsDir: roms('NES'),
+        extensions: ['.nes', '.fds', '.unf', '.zip'],
+        system: 'Nintendo - Nintendo Entertainment System',
+        store: 'retroarch:nes',
+      },
+      {
+        name: 'Mega Drive',
+        path: exe,
+        args: ['-f', '-L', core('genesis_plus_gx'), '{rom}'],
+        romsDir: roms('Mega Drive'),
+        extensions: ['.md', '.gen', '.smd', '.bin', '.zip'],
+        system: 'Sega - Mega Drive - Genesis',
+        store: 'retroarch:md',
+      },
+      {
+        name: 'Master System',
+        path: exe,
+        args: ['-f', '-L', core('genesis_plus_gx'), '{rom}'],
+        romsDir: roms('Master System'),
+        extensions: ['.sms', '.zip'],
+        system: 'Sega - Master System - Mark III',
+        store: 'retroarch:sms',
+      },
+    ]);
+    const card: Any = store.catalog().emulators.find((e: Any) => e.id === 'retroarch');
+    assert.deepEqual([card.installed, card.version, card.retroarch, card.available], [true, '1.21.0', true, true]);
+    assert.equal(card.bios.dir, path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'retroarch', 'system'));
+    assert.equal(card.bios.hint, 'pluginTexts.mire_emulator_retroarch.apps.retroarch.bios');
+    // Deuxième installation : le programme et les cœurs déjà là sont réutilisés.
+    fetched.length = 0;
+    assert.equal((await store.install('retroarch', ['gg'])).ok, true);
+    assert.deepEqual(fetched, []);
+    assert.equal(config.emulators.length, 4);
+  });
+
+  // P5-19b sous Linux : fichier de la dernière version GitHub, programme trouvé, consoles écrites comme avant.
+  const LINUX: [string, string, string, string, [string, string, string, string[], string][]][] = [
+    [
+      'pcsx2',
+      'PCSX2/pcsx2',
+      'pcsx2-v2.4.0-linux-appimage-x64-Qt.AppImage',
+      '-batch -fullscreen {rom}',
+      [['PlayStation 2', 'PlayStation 2', 'Sony - PlayStation 2', ['.iso', '.chd', '.cso', '.gz'], 'ps2']],
+    ],
+    [
+      'ppsspp',
+      'hrydgard/ppsspp',
+      'PPSSPP-v1.19-anylinux-x86_64.AppImage',
+      '--fullscreen {rom}',
+      [['PSP', 'PSP', 'Sony - PlayStation Portable', ['.iso', '.cso', '.pbp', '.chd'], 'psp']],
+    ],
+    [
+      'melonds',
+      'melonDS-emu/melonDS',
+      'melonDS-1.0-appimage-x86_64.zip',
+      '-f {rom}',
+      [['Nintendo DS', 'Nintendo DS', 'Nintendo - Nintendo DS', ['.nds', '.zip'], 'nds']],
+    ],
+    [
+      'cemu',
+      'cemu-project/Cemu',
+      'Cemu-2.6-x86_64.AppImage',
+      '-f -g {rom}',
+      [['Wii U', 'Wii U', 'Nintendo - Wii U', ['.wud', '.wux', '.wua', '.rpx'], 'wiiu']],
+    ],
+  ];
+  for (const [id, gh, file, args, consoles] of LINUX) {
+    it(`${id} : dernière version GitHub, fichier Linux, consoles comme avant`, { skip: PLATFORM !== 'linux' && 'Linux seulement' }, async () => {
+      fetched.length = 0;
+      const repo = `https://github.com/${gh}`;
+      const assets = [file, 'autre-windows-x64.zip', `${file}.zsync`];
+      mockFetch({
+        [`${repo}/releases/latest`]: redirect(`${repo}/releases/tag/v9`),
+        [`${repo}/releases/expanded_assets/v9`]: html(assets.map((f) => `<a href="/${gh}/releases/download/v9/${f}">`).join('')),
+        [`${repo}/releases/download/v9/${file}`]: bytes,
+      });
+      // Archive (melonDS) : l'extraction simulée y dépose le programme.
+      const extract = async (_f: string, dir: string) => fs.writeFileSync(path.join(dir, 'melonDS-x86_64.AppImage'), '');
+      const { store, config, dataDir } = storeWith(`p519b-${id}`, pluginEmulators, undefined, extract);
+      const r = await store.install(
+        id,
+        consoles.map((c) => c[4]),
+      );
+      assert.equal(r.ok, true, r.error);
+      assert.deepEqual(fetched, [`${repo}/releases/latest`, `${repo}/releases/expanded_assets/v9`, `${repo}/releases/download/v9/${file}`]);
+      const exe = path.join(dataDir, 'emulators', id, file.endsWith('.zip') ? 'melonDS-x86_64.AppImage' : file);
+      assert.deepEqual(
+        config().emulators,
+        consoles.map(([name, folder, system, extensions, sys]) => ({
+          name,
+          path: exe,
+          args: args.split(' '),
+          romsDir: path.join(root, `p519b-${id}`, 'roms', folder),
+          extensions,
+          system,
+          store: `${id}:${sys}`,
+        })),
+      );
+    });
+  }
+
+  it('Dolphin et Azahar : Windows seulement, comme avant', () => {
+    for (const id of ['dolphin', 'azahar']) {
+      const emu = pluginEmulators().find((e) => e.id === id)!;
+      assert.deepEqual([!!emu.source?.win32, !!emu.exe.win32, emu.source?.linux, emu.exe.linux], [true, true, undefined, undefined], id);
+    }
+  });
+});

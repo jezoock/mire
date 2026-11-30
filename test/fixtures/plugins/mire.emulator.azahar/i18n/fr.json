@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "code": "fr",
+    "name": "Français",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Azahar",
+      "description": "Azahar dans la boutique de Mire : installation depuis sa page GitHub officielle, console Nintendo 3DS et rappel des fichiers système. Mire ne fournit aucun BIOS, firmware ni clé."
+    },
+    "apps": {
+      "azahar": {
+        "name": "Azahar",
+        "description": "Nintendo 3DS.",
+        "bios": "aes_keys.txt et fichiers système de votre 3DS (facultatif)."
+      }
+    }
+  }
+}
