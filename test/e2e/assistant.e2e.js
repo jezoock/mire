@@ -16,7 +16,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { _electron: electron } = require('playwright-core');
 const { fakeRepository } = require('./fake-repo.js');
-const { createMatcher } = require('./screenshots');
+const { createMatcher, RENDER_ARGS } = require('./screenshots');
 
 const ROOT = path.join(__dirname, '..', '..');
 const FIXTURES = path.join(__dirname, 'fixtures');
@@ -30,7 +30,7 @@ after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 async function launch(data) {
   const app = await electron.launch({
     cwd: ROOT,
-    args: ['-r', path.join(__dirname, 'offline.js'), ROOT, '--no-sandbox'],
+    args: ['-r', path.join(__dirname, 'offline.js'), ROOT, '--no-sandbox', ...RENDER_ARGS],
     env: { ...process.env, MIRE_USER_DATA: data, TZ: 'Europe/Paris' },
     timeout: 60000,
   });

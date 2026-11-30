@@ -125,10 +125,14 @@ function compareImages(expected, actual, { delta = DEFAULTS.delta } = {}) {
   const diff = Buffer.alloc(width * height * 4);
   let count = 0;
   let maxDelta = 0;
+  // Pixels au-delà d'écarts plus forts : distinguer le lissage des polices (écarts moyens) d'un vrai changement.
+  const strong = { 64: 0, 128: 0 };
   for (let i = 0; i < diff.length; i += 4) {
     let d = 0;
     for (let k = 0; k < 4; k++) d = Math.max(d, Math.abs(expected.data[i + k] - actual.data[i + k]));
     maxDelta = Math.max(maxDelta, d);
+    if (d > 64) strong[64]++;
+    if (d > 128) strong[128]++;
     if (d > delta) {
       count++;
       diff[i] = 255;
@@ -138,7 +142,9 @@ function compareImages(expected, actual, { delta = DEFAULTS.delta } = {}) {
     }
     diff[i + 3] = 255;
   }
-  return { ratio: count / (width * height), count, maxDelta, sizeMismatch: false, diff: { width, height, data: diff } };
+  const pixels = width * height;
+  const over = { 64: strong[64] / pixels, 128: strong[128] / pixels };
+  return { ratio: count / pixels, count, maxDelta, over, sizeMismatch: false, diff: { width, height, data: diff } };
 }
 
 const readNumber = (name, fallback) => {
@@ -170,7 +176,7 @@ function createMatcher(dir, options = {}) {
       fs.writeFileSync(path.join(dir, `${name}.actual.png`), png);
       if (result.diff) fs.writeFileSync(path.join(dir, `${name}.diff.png`), encodePng(result.diff));
     }
-    results.push({ name, failed, ratio: result.ratio, maxDelta: result.maxDelta, sizeMismatch: result.sizeMismatch });
+    results.push({ name, failed, ratio: result.ratio, over: result.over, maxDelta: result.maxDelta, sizeMismatch: result.sizeMismatch });
   }
 
   const failures = () => results.filter((r) => r.failed);
@@ -188,4 +194,8 @@ function createMatcher(dir, options = {}) {
   return { check, failures, summary, writeReport, results, settings: { delta, ratio, update } };
 }
 
-module.exports = { decodePng, encodePng, compareImages, createMatcher, crc32, DEFAULTS };
+// Options de Chromium passées au lancement d'Electron par le test : rendu des polices sans lissage sous-pixel ni
+// hinting du système, couleurs en sRGB, pour que les captures dépendent le moins possible de la machine.
+const RENDER_ARGS = ['--font-render-hinting=none', '--disable-lcd-text', '--force-color-profile=srgb'];
+
+module.exports = { decodePng, encodePng, compareImages, createMatcher, crc32, DEFAULTS, RENDER_ARGS };

@@ -11,7 +11,7 @@ const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
 const { _electron: electron } = require('playwright-core');
-const { createMatcher } = require('./screenshots');
+const { createMatcher, RENDER_ARGS } = require('./screenshots');
 
 const ROOT = path.join(__dirname, '..', '..');
 const FIXTURES = path.join(__dirname, 'fixtures');
@@ -189,7 +189,7 @@ describe('Test de fumée de Mire', () => {
       cwd: ROOT,
       // --no-sandbox : le bac à sable de Chromium n'est pas disponible sous root ni dans les conteneurs de CI.
       // -r : le journal réseau est chargé avant le processus principal (dist/main/index.js), comme le chargeur de Playwright.
-      args: ['-r', path.join(__dirname, 'net-guard.js'), ROOT, '--no-sandbox', `--proxy-server=http://127.0.0.1:${proxy.address().port}`],
+      args: ['-r', path.join(__dirname, 'net-guard.js'), ROOT, '--no-sandbox', ...RENDER_ARGS, `--proxy-server=http://127.0.0.1:${proxy.address().port}`],
       env: {
         ...process.env,
         MIRE_USER_DATA: data,

@@ -6,13 +6,16 @@ import path from 'node:path';
 const dir = path.join(import.meta.dirname, '..', 'test', 'e2e', '__screenshots__');
 const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /^comparaison\..+\.json$/.test(f)) : [];
 const lines = [];
+const pct = (v) => (v === undefined ? '?' : `${(v * 100).toFixed(3)} %`);
 let failed = 0;
 for (const file of files.sort()) {
   const { suite, delta, ratio, results } = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
   lines.push(`${suite} (écart de couleur > ${delta}, seuil ${(ratio * 100).toFixed(2)} %)`);
   for (const r of [...results].sort((a, b) => (b.ratio ?? -1) - (a.ratio ?? -1))) {
     if (r.failed) failed++;
-    const text = r.written ? 'référence écrite' : `${(r.ratio * 100).toFixed(3)} % (écart max ${r.maxDelta})${r.sizeMismatch ? ', tailles différentes' : ''}`;
+    const text = r.written
+      ? 'référence écrite'
+      : `${(r.ratio * 100).toFixed(3)} % (> 64 : ${pct(r.over?.[64])}, > 128 : ${pct(r.over?.[128])}, écart max ${r.maxDelta})${r.sizeMismatch ? ', tailles différentes' : ''}`;
     lines.push(`  ${r.failed ? '✗' : ' '} ${r.name} : ${text}`);
   }
 }
