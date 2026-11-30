@@ -1904,6 +1904,11 @@ describe('Test de fumée de Mire', () => {
       await page.evaluate(() => document.getElementById('toast').classList.remove('show'));
       await page.locator(`${VIEW} .mire-centre-view__tab[data-tab="plugins"]`).focus();
       await page.mouse.move(1, 1);
+      // Le focus fait défiler la vue en douceur, de quelques pixels : elle est remise en haut d'un coup, pour que la
+      // capture ne dépende pas du moment où le défilement s'arrête (P4-24b).
+      await page.evaluate(() => {
+        for (let el = document.activeElement; el; el = el.parentElement) el.scrollTo({ top: 0, behavior: 'instant' });
+      });
       await settle();
       await shot('centre-plugins');
       // Fiche : ouverte par Entrée sur « Voir la fiche », le focus sur « Retour aux plugins ».

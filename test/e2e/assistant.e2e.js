@@ -17,6 +17,7 @@ const path = require('node:path');
 const { _electron: electron } = require('playwright-core');
 const { fakeRepository } = require('./fake-repo.js');
 const { createMatcher, RENDER_ARGS } = require('./screenshots');
+const { auditPage } = require('./a11y');
 
 const ROOT = path.join(__dirname, '..', '..');
 const FIXTURES = path.join(__dirname, 'fixtures');
@@ -116,6 +117,9 @@ describe('Assistant du premier lancement', () => {
       assert.equal(await page.locator('.mire-assistant-view__primary.--install').count(), 1);
       assert.ok(!(await page.evaluate(() => window.api.pluginsList())).some((p) => p.id.startsWith('org.essai.')));
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      // Accessibilité (P4-24b) : chaque élément focalisable a un rôle et un nom, et le focus est sur un élément.
+      assert.deepEqual(await auditPage(page), []);
+      assert.ok(await page.evaluate(() => document.activeElement && document.activeElement !== document.body), 'focus perdu');
       shots.check('assistant-recapitulatif', await page.screenshot());
 
       // « Ne rien installer » : retour à l'accueil, l'assistant ne reviendra plus au démarrage.
