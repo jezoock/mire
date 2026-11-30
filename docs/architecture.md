@@ -819,7 +819,7 @@ déduisent de la configuration :
 
 | Source | Emplacement (`instance`) | Tags | Élément | Quand |
 | --- | --- | --- | --- | --- |
-| `jeux-roms` | console et l'un de ses dossiers ou sources en ligne (`<console>\|<emplacement>`) | `game` | `rom:<console>\|<fichier>`, `open.kind` `game`, info `system`, jaquette (`poster`) | chaque `listRoms` (jeux sur disque : la liste `.m3u`, pas ses disques) |
+| `jeux-roms` | retirée par P5-14 : dossiers (P5-14a) et sources en ligne (P5-14b) d'une console lus par le plugin inclus `mire.games.roms`, instance `rom:<console>\|<emplacement>` | `game` | `rom:<console>\|<fichier ou adresse>`, `open.kind` `game`, info `system`, jaquette (`poster`) | analyse du plugin, relancée par chaque `listRoms` (jeux sur disque : la liste `.m3u`, pas ses disques) |
 | `jeux-pc` | dossier de jeux | `game` | `pc:<programme>`, `program`, `system` = `pc` | chaque `scanGameSources` |
 | `jeux-pc-manuel` | `config` | `game` | `pc:<programme ou adresse>`, `program` (arguments), `system` = `pc`, image | configuration (`games`) |
 | `jeux-marque` | `config` | `game` | `gamebm:<id>`, ouvert comme son lien (`site`), `system` du marque-page ou de sa console | configuration (`gameBookmarks` en attente) |
