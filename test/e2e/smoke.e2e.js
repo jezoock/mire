@@ -242,6 +242,8 @@ describe('Test de fumée de Mire', () => {
         await page.keyboard.type('Amélie');
       }
       await expectSection(section, title);
+      // « Amélie » est aussi dans la rangée des sites : les résultats du catalogue sont attendus avant la capture (P4-24b).
+      if (section === 'search') await page.locator('#view mire-search-view [data-group="movies"] mire-card ds-trigger.hydrated').first().waitFor();
       await settle();
       await shot(`section-${SHOT_NAMES[section] ?? section}`);
     }
