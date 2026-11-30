@@ -1,8 +1,8 @@
 /**
  * Clavier et télécommande : correspondance touche → action selon le contexte (listes, lecteur vidéo,
  * visionneuse d'images), puis traitement des touches. La manette passe par le même chemin (`fromPad`).
- * Les actions (retour, rechercher, modifier, lecteurs…) sont des méthodes des contrôleurs (P4-04) ; app.js ne fournit
- * plus que ce que le clavier doit savoir de l'affichage (boîte de dialogue, lecteur ouvert, barre d'un site).
+ * Les actions (retour, rechercher, modifier, lecteurs…) sont des méthodes des contrôleurs (P4-04) ; la racine de
+ * composition (`root/playback.ts`) ne fournit que ce que le clavier doit savoir de l'affichage (boîte de dialogue, lecteur ouvert, barre d'un site).
  */
 import { $ } from '../core/dom.ts';
 import type { Controllers } from '../controllers/index.ts';

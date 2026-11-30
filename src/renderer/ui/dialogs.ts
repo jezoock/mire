@@ -6,7 +6,7 @@
  * Les boîtes ouvertes forment une pile (`DialogStack`) : la dernière reçoit le clavier et la manette (portée de la
  * navigation, P4-03), Échap ou B ne ferme qu'elle, et `ds-modal` rend le focus à l'élément qui l'avait. Tant qu'une
  * boîte est ouverte, `onOpenChange` le signale à l'interface, qui masque la vue web native puis la réaffiche
- * (`syncWeb` d'app.js, comme pour les couches plein écran). Une boîte ouverte depuis une boîte historique
+ * (`syncWeb` de `root/sites.ts`, comme pour les couches plein écran). Une boîte ouverte depuis une boîte historique
  * (`<dialog>` modal) est placée dans celle-ci, seule partie de la page qui n'est pas inerte.
  *
  * Les boutons des boîtes appellent l'action `act` du contrôleur `mire-dialogs` (controllers/dialogs.ts), qui la
