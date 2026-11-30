@@ -15,7 +15,6 @@ import { fileTagRules } from '../../src/main/catalog/tags/file-rules.ts';
 import { createRegistry } from '../../src/main/catalog/tags/registry.ts';
 import { createTargetFinder, pcNameTarget } from '../../src/main/catalog/targets.ts';
 import type { ElementInput } from '../../src/main/catalog/types.ts';
-import { createUserMeta } from '../../src/main/meta/user-meta.ts';
 
 const HTTP: ElementSourceRef = { plugin: 'src-http', instance: 'https://nas/films' };
 const TV: ElementSourceRef = { plugin: 'src-m3u', instance: 'http://box/liste.m3u' };
@@ -68,14 +67,13 @@ function setup(legacy: Record<string, unknown> | null = LEGACY, prepare?: (catal
   const overrides = createOverrides({ file, legacyFile, platform: 'linux', find: createTargetFinder(catalog), onIgnored: () => {} });
   const report = overrides.load();
   const engine = createTagEngine({ catalog, overrides, registry: createRegistry((k) => k), rules: () => fileTagRules(undefined) });
-  const meta = createUserMeta({ overrides, imgDir: path.join(dir, 'meta', 'img'), chooseImage: async () => null });
-  return { dir, file, legacyFile, catalog, overrides, report, engine, meta };
+  return { dir, file, legacyFile, catalog, overrides, report, engine };
 }
 
 describe('reprise de meta.json', () => {
   it('sans perte : la façade rend exactement les mêmes fiches, sous les mêmes clés', () => {
-    const { meta, legacyFile } = setup();
-    assert.deepEqual(meta.all(), LEGACY);
+    const { overrides, legacyFile } = setup();
+    assert.deepEqual(overrides.legacyAll(), LEGACY);
     // L'ancien fichier est laissé en place, intact.
     assert.deepEqual(JSON.parse(fs.readFileSync(legacyFile, 'utf8')), LEGACY);
   });
@@ -115,14 +113,14 @@ describe('reprise de meta.json', () => {
   });
 
   it('une adresse analysée plus tard rejoint son élément ; la façade la rend toujours sous son ancienne clé', () => {
-    const { catalog, overrides, engine, meta } = setup();
+    const { catalog, overrides, engine } = setup();
     assert.ok(overrides.unmatched().includes('v:http://box/stream?id=9'));
     catalog.setSource(TV, [stream('http://box/stream?id=9')]);
     const key = `m3u:${TV.instance}|http://box/stream?id=9`;
     assert.ok(!overrides.unmatched().includes('v:http://box/stream?id=9'));
     assert.equal(overrides.get(key)!.legacy, 'v:http://box/stream?id=9');
     assert.equal(engine.element(key)!.infos.title, 'Pas encore analysée');
-    assert.deepEqual(meta.all(), LEGACY);
+    assert.deepEqual(overrides.legacyAll(), LEGACY);
   });
 
   it('une seule fois : relu ensuite depuis overrides.json, même si meta.json change', () => {
@@ -147,10 +145,10 @@ describe('reprise de meta.json', () => {
 
   it('deux anciennes clés pour un même élément : la seconde reste à part, rien n’est perdu', () => {
     const legacy = { 'v:/films/a.mkv': { title: 'A' }, 'v:/films/./a.mkv': { title: 'A bis' } };
-    const { overrides, meta } = setup(legacy);
+    const { overrides } = setup(legacy);
     assert.deepEqual(overrides.keys(), ['local:/films/a.mkv']);
     assert.deepEqual(overrides.unmatched(), ['v:/films/./a.mkv']);
-    assert.deepEqual(meta.all(), legacy);
+    assert.deepEqual(overrides.legacyAll(), legacy);
   });
 });
 

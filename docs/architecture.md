@@ -21,7 +21,7 @@ Le code partagé (types, fonctions pures, contrat IPC, textes) est dans le paque
 ```text
 ┌──────────────────────── Fenêtre principale ────────────────────────┐
 │  Interface (src/renderer/)            Vue web (un site)            │
-│  app.js + core/ state/ api/           WebContentsView              │
+│  main.ts + root/ core/ state/ api/    WebContentsView              │
 │  domain/ nav/ players/                session persist:web          │
 │        │ window.api                   preload : web-preload.js     │
 │  preload.js (contextBridge)                  │                     │
@@ -131,15 +131,15 @@ deux secondes au plus.
 ## Interface (renderer)
 
 `src/renderer/index.html` charge le script de l'interface, `dist/renderer/main.js`, construit par esbuild à partir
-de `main.js` (format IIFE, sans script en ligne ni `eval`, à cause de la CSP). La page ne contient que `<mire-app>`, la
-coquille (P4-07) : `main.js` définit les composants `mire-*` de `@mire/ui`, attend le rendu de la coquille (menu,
-en-tête, lecteurs), puis importe `app.js`, qui importe les modules. La page charge aussi, en module, le chargeur des
+de `main.ts` (format IIFE, sans script en ligne ni `eval`, à cause de la CSP). La page ne contient que `<mire-app>`, la
+coquille (P4-07) : `main.ts` définit les composants `mire-*` de `@mire/ui`, attend le rendu de la coquille (menu,
+en-tête, lecteurs), puis importe la racine de composition (`root/index.ts`), qui importe les modules. La page charge aussi, en module, le chargeur des
 composants `ds-*` de dot-stash (`vendor/dot-stash/`), et la feuille de `@mire/ui` (`ui/mire-ui.css`) : voir
 `docs/adr/0001-dot-stash.md`.
 
 | Dossier ou fichier | Rôle |
 | --- | --- |
-| `app.js` | Racine de la page, en JavaScript : création des écrans, chargement des données, opérations que les contrôleurs demandent (`legacyUi`), réception des événements du processus principal. Les vues historiques, leur panneau et leurs boîtes en sont retirés (P4-24a1) ; elle deviendra une racine de composition en TypeScript (P4-24a2). |
+| `root/` | Racine de composition de la page, en TypeScript (P4-24a2, à la place d'`app.js`), un module par rôle : `index.ts` (démarrage : configuration, textes, pages du menu, données, premier écran) ; `screens.ts` (coquille, accueil, Recherche, explorateur, vue de page, mode secours) et `tools.ts` (Centre, assistant, Réglages, vue web) créent les écrans, `common.ts` porte ce qu'ils partagent ; `navigation.ts` (section affichée et son hôte dans `#view`, en-tête, focus demandé au contenu, retour, page de démonstration) ; `ui.ts` (contrôleurs et opérations qu'ils demandent, `RootUi`) ; `config.ts` (palette, thème des pages, menu, réglages enregistrés, état du bloqueur et de la lecture protégée) ; `library.ts` (analyse des sources, sources ajoutées ou retirées, récupération des infos) ; `playback.ts` (lecteurs, clavier, manette, touches multimédias, glisser-déposer) ; `sites.ts` (vues web et leurs événements) ; `bookmarks.ts` (marque-pages pris depuis la barre d'un site) ; `tv.ts` (chaînes) ; `centre.ts` (téléchargements, boutique, plugins) ; `usage.ts` (« Reprendre », recherches récentes) ; `model.ts` (leur logique sans DOM ni état, testée sous Node). Règle : un module ne lit les valeurs d'un autre (écrans, contrôleurs) que dans ses fonctions, jamais au premier niveau (les imports sont circulaires : l'ordre d'évaluation n'est pas garanti). |
 | `shell/` | Coquille (P4-07), côté page : montage de `<mire-app>`, entrées du menu (écrans du cœur et pages épinglées, `menu.ts`), en-tête, aide de la manette, zone de dépôt des fichiers, et routeur par état (cible de `@mire/shared` et chemin dans les regroupements, `router.ts`) ; une page s'affiche dans la vue de page (section `page`, P4-11), un écran du cœur dans la sienne. Le rouage de l'en-tête ouvre les Réglages sur la partie de la page affichée (`settingsPartOf`, P4-24a1). |
 | `pages/` | Vue de page (P4-11) : l'hôte `<mire-page>` et sa `mire-page-view`, remplis d'après la route (page et chemin) ; niveaux chargés par tranches (`catalog.page`), regroupements (« Autres », « Saison 1 »), chemin parcouru, rangées (`model.ts`, sans DOM). |
 | `explorer/` | Explorateur (P4-08) : l'hôte `<mire-explorer>` et sa `mire-explorer-view` ; colonnes Pages, Listes, Tags, Sources et Dossiers, puis les niveaux de `catalog.page` (page, `list:<id>`, `tag:<id>`) ou les dossiers de `catalog.folder` (source et chemin relatif) par tranches, et l'aperçu d'un élément (`model.ts`, sans DOM). Une ligne qui reçoit le focus montre ce qu'elle ouvre ; B revient à la colonne précédente. Affichage fixe : habillage du cœur, jamais le thème. Gérer ses fichiers (P4-09, `files.ts` sans DOM) : renommer, déplacer, mettre à la corbeille depuis l'aperçu, avec confirmation, désactivés hors des dossiers autorisés (`filesCheck`) ; sélection multiple (Ctrl + clic, Maj + clic pour une plage, Espace, Y à la manette) avec une barre : ajouter ou retirer un tag, ranger dans une liste, mettre à la corbeille. |
@@ -151,7 +151,7 @@ composants `ds-*` de dot-stash (`vendor/dot-stash/`), et la feuille de `@mire/ui
 | `core/` | Outils sans état : accès au DOM et échappement (`dom.ts`), mise en forme (`format.ts`), icônes (`icons.ts`), couleurs (`colors.ts`), adresse de lecture d'un média (`media.ts`). |
 | `state/` | État partagé par toutes les vues : `S` (section, données reçues, caches, choix en cours), `Q` (file de musique), `V` (lecteur vidéo), `I` (visionneuse d'images), et `PAGE` (nombre d'éléments affichés d'abord, puis à chaque « Afficher plus »). |
 | `api/` | Seul accès à `window.api` (`api`), typé par le contrat IPC. |
-| `domain/` | Logique sans DOM ni état : éléments, vidéos et séries, jeux, recherche, sites, états des téléchargements. Les fonctions reçoivent leurs données en paramètre ; elles sont testées sous Node. |
+| `domain/` | Logique sans DOM ni état : ordre alphabétique, sites et arguments saisis en texte, états des téléchargements. Les fonctions reçoivent leurs données en paramètre ; elles sont testées sous Node. Ce qui ne servait qu'aux vues historiques (vidéos et séries, jeux, recherche, infos fusionnées) est retiré (P4-24a2). |
 | `nav/` | Navigation : choix du voisin à l'écran (`spatial.ts`, `pickNeighbor`), service de focus sur les composants `ds-*` / `mire-*` (`focus.ts`, règles sans DOM dans `targets.ts`, P4-03 ; voir l'ADR 0001, § 10), clavier et télécommande (`keyboard.ts`), manette (`gamepad.ts` et ses données `gamepad-data.ts`). |
 | `players/` | Lecteurs intégrés : vidéo (`video.ts`, qui pilote `mire-video-player` ; règles sans DOM dans `video-model.ts`, P4-14), musique (`audio.ts`, qui pilote `mire-mini-player` ; règles dans `music-model.ts`, P4-15), visionneuse d'images (`images.ts`, qui pilote `mire-image-viewer` ; règles dans `images-model.ts`, P4-15), volume commun (`volume.ts`). |
 | `ui/` | `toast.ts` : message bref en bas de l'écran (`#toast` de la coquille), avec un bouton d'action ; `dialogs.ts` : boîtes sur `ds-modal` (P4-06). |
@@ -161,12 +161,11 @@ composants `ds-*` de dot-stash (`vendor/dot-stash/`), et la feuille de `@mire/ui
 
 Les modules `nav/` et `players/` ne connaissent pas l'interface : ils reçoivent les contrôleurs à leur
 initialisation (`initKeyboard`, `initVideo`…) et appellent leurs méthodes (retour, modifier, ouvrir le lecteur
-externe…) ; `app.js` ne leur fournit plus que ce qu'ils doivent savoir de l'affichage (lecteur ouvert, site
-affiché) ; la boîte au premier plan, un `ds-modal`, est trouvée par `nav/focus.ts`.
+externe…) ; la racine de composition (`root/playback.ts`) ne leur fournit que ce qu'ils doivent savoir de
+l'affichage (lecteur ouvert, site affiché) ; la boîte au premier plan, un `ds-modal`, est trouvée par `nav/focus.ts`.
 
 Le service de traduction (`i18n/`) reçoit les catalogues au démarrage et suit les changements de langue ; la langue
-de l'interface est sur `<html lang>`. Les messages encore écrits en dur dans `app.js` (en français) passeront par
-les catalogues avec la racine de composition (P4-24a2).
+de l'interface est sur `<html lang>`. Les messages de la racine de composition viennent des catalogues (`app.*`).
 
 ## `@mire/shared`
 
@@ -475,7 +474,7 @@ L'interface demande une récupération groupée (`scrapeRun`), une fiche (`scrap
 4. enregistre chaque fiche sous la clé du fournisseur (`v:<chemin>`, `a:<dossier>`…) dans la base des infos en ligne
    du catalogue (`catalog/metadata.json`, voir « Tags et infos » ; `ScrapeStore`) ; les images sont copiées dans
    `scrape/img/`. L'interface les affiche par `media://` ;
-5. annonce la progression (événement `scrape-progress`) ; « Arrêter » appelle `scrapeCancel`.
+5. annonce la progression (événement `scrape-progress`).
 
 Les sources d'infos en ligne sont toutes des plugins à installer (films et séries : `mire.tmdb`, P5-15 ; albums :
 `mire.musicbrainz`, jeux de console : `mire.libretro`, jeux PC : `mire.steam`, P5-16), branchés par les ponts des
@@ -712,8 +711,8 @@ reçoivent le dossier de données (`dataDir`) et en tirent leurs chemins par cet
 | `usage.json` | « Reprendre », positions de reprise des vidéos (par clé d'élément depuis P2-11), volume, recherches récentes | service des données d'usage, stockage JSON |
 | `catalog/sources/<plugin>--<emplacement>-<empreinte>.json` | Catalogue d'éléments : résultat de la dernière analyse de chaque emplacement de source (`{ version, source, scanned, elements }`) | catalogue (`src/main/catalog/`), stockage JSON (écriture différée) |
 | `catalog/overrides.json` | Modifications faites à la main : tags ajoutés ou retirés, infos et images, par clé d'élément ; tags créés par l'utilisateur ; fiches de l'ancien `meta.json` sans élément (`{ version, tags, elements, unmatched }`) | `src/main/catalog/overrides.ts`, stockage JSON |
-| `meta/meta.json` | Ancien fichier des infos modifiées à la main : repris dans `catalog/overrides.json` au premier démarrage, puis laissé en place sans être écrit | `src/main/meta/user-meta.ts` jusqu'à P2-04 |
-| `meta/img/` | Images choisies à la main | `src/main/meta/user-meta.ts` |
+| `meta/meta.json` | Ancien fichier des infos modifiées à la main : repris dans `catalog/overrides.json` au premier démarrage, puis laissé en place sans être écrit | `src/main/catalog/overrides.ts` (`legacy-meta.ts`) |
+| `meta/img/` | Images choisies à la main (élément, regroupement) | `src/main/ipc/handlers/catalog.ts` (`pickImageFile`) |
 | `catalog/metadata.json` | Infos récupérées en ligne (films, séries, albums, jeux), par clé d'élément puis clé du fournisseur ; fiches sans élément ; titres introuvables (`{ version, elements, unmatched, misses }`) | `src/main/catalog/metadata.ts`, stockage JSON |
 | `catalog/pages.json` | Pages créées ou modifiées par l'utilisateur, par identifiant, et pages prêtes à l'emploi supprimées (`{ version, pages, removed }`) ; absent tant que rien n'a changé | `src/main/catalog/pages/`, stockage JSON (écriture immédiate) |
 | `catalog/lists.json` | Listes faites à la main, dans l'ordre de création ; pour chaque élément, sa clé et de quoi l'afficher s'il disparaît (`{ version, lists: [{ id, name, items: [{ key, name, source, open, added, poster? }] }] }`) ; absent tant qu'aucune liste n'a été créée | `src/main/catalog/lists/`, stockage JSON (écriture immédiate) |
@@ -849,7 +848,7 @@ déduisent de la configuration :
   arguments : `consoleEmulators(id)` propose le sien puis ceux des consoles du même système,
   `consoleSetEmulator(id, autre | null)` choisit celui qui lance ses jeux (`emulator`), `gameSetEmulator(clé, autre |
   null)` celui d'un jeu (`gameEmulators`, par clé d'élément) ; `gameEmulators(clé)` rend les propositions et les deux
-  choix. Au lancement (`launchRom`, `gameLaunch(clé, autre?)`), l'ordre est : celui demandé pour cette fois, celui du
+  choix. Au lancement (`gameLaunch(clé, autre?)`), l'ordre est : celui demandé pour cette fois, celui du
   jeu, celui de la console, le sien. Un choix qui ne fait plus partie des propositions est ignoré, et retiré au
   prochain enregistrement.
 - **Suppression d'un jeu** (P4-17) : `gameDeleteElement(clé)`. Le processus principal retrouve l'élément ; un jeu de
@@ -948,9 +947,9 @@ les règles par extension de la configuration.
   - **Ordre des fournisseurs** : une contribution par fournisseur, dans l'ordre de `catalog.metadataProviders`
     (`["steam", "tmdb"]`), puis les autres dans l'ordre par défaut (`tmdb`, `musicbrainz`, `libretro`, `steam`). La
     section est facultative : la version de la configuration ne change pas. Un changement recalcule tout.
-- **Façade** : `src/main/meta/user-meta.ts` garde l'API de l'interface historique (`metaAll`, `metaSet`,
-  `metaPickImage`, `metaReset`), sous les anciennes clés et avec les anciens champs. « Réinitialiser » efface les
-  infos et images de la fiche, pas les tags modifiés à la main.
+- **Façade** : `overrides.legacyAll` et `overrides.legacySet` lisent et écrivent les fiches sous leurs anciennes clés
+  et avec les anciens champs (reprise de `meta.json`). L'API de l'interface historique qui s'en servait (`metaAll`,
+  `metaSet`, `metaPickImage`, `metaReset`, `src/main/meta/user-meta.ts`) est retirée (P4-24a2).
 
 ### Pages et regroupements
 
@@ -1036,18 +1035,19 @@ démarrage et ne calcule rien d'autre.
   (`overrides.movePath`, `metadata.movePath`). Les anciens éléments quittent le catalogue (`catalog.forget`) et une
   analyse de la bibliothèque est relancée peu après. Un fichier mis à la corbeille quitte le catalogue ; les listes
   le gardent, indisponible.
-- **IPC** : `listsList()` (`{ id, name, count }`), `listsGet(id)` (éléments avec `available`), `listsCreate(name)`,
-  `listsRename(id, name)`, `listsRemove(id)`, `listsAdd(id, keys, at?)`, `listsRemoveItems(id, keys)`,
-  `listsMove(id, key, to)` ; `name` : un texte ou une clé des catalogues (`{ key }`). Événement `onListsChange`
+- **IPC** : `listsList()` (`{ id, name, count }`), `listsCreate(name)`, `listsRename(id, name)`, `listsRemove(id)`,
+  `listsAdd(id, keys, at?)`, `listsReorder(ids)` ; `name` : un texte ou une clé des catalogues (`{ key }`). Le service
+  garde `get`, `removeItems` et `move`, sans méthode IPC depuis P4-24a2 (aucun écran ne s'en servait) ; une liste
+  s'affiche par sa page `list:<id>`. Événement `onListsChange`
   (`lists:changed`, `{ lists: [...] }`) : ces listes, et leur page `list:<id>`, sont à redemander.
 
 ### Recherche
 
 Le service (`catalog/search/`, `createSearch`, `catalog.search(query, options)` de l'architecture cible) cherche dans
 les éléments effectifs du moteur de tags. Les fournisseurs « Où regarder » (`SearchProvider`) restent interrogés à
-part, comme avant ; l'interface historique garde sa propre recherche (`src/renderer/domain/search.ts`).
+part, comme avant.
 
-- **Comparaison** : celle de l'interface historique (`matcher`) : un élément est trouvé s'il contient tous les mots de
+- **Comparaison** : celle de l'ancienne recherche de l'interface : un élément est trouvé s'il contient tous les mots de
   la recherche, dans n'importe quel ordre, sans tenir compte des accents ni de la casse (`fold`). Une recherche vide
   ou faite d'espaces ne trouve rien.
 - **Ce qui est cherché** : le nom de l'élément, ses infos texte cherchables (type `text` du registre, éléments texte

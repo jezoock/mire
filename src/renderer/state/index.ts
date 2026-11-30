@@ -74,8 +74,7 @@ export interface State {
   scraping: Data | null;
   /** Récupération lancée en silence : le message de fin ne s'affiche que si des infos ont été trouvées. */
   scrapeQuiet: boolean;
-  // Sources, modifications manuelles, genres, manette
-  meta: Dict<Data>;
+  // Sources, genres, manette
   sourceStatus: Dict;
   autoGames: Data[];
   gameSourceStatus: Dict;
@@ -146,7 +145,6 @@ export const S: State = {
   scrape: {},
   scraping: null,
   scrapeQuiet: false,
-  meta: {},
   sourceStatus: {},
   autoGames: [],
   gameSourceStatus: {},

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { addGame, launchGame, launchGamePath, launchProgram } from '../../src/main/games/pc/launch.ts';
+import { addGame, launchGame, launchProgram } from '../../src/main/games/pc/launch.ts';
 import { createConfigService } from '../../src/main/config/index.ts';
 import { createAccessPolicy } from '../../src/main/security/access-policy.ts';
 
@@ -44,15 +44,6 @@ test('launchGame : fichier présent ou adresse, avec arguments et dossier de tra
     ['openTarget', exe, ['-plein'], { cwd: path.dirname(exe), hideWhileRunning: true }],
     ['openTarget', 'steam://rungameid/42', [], { cwd: undefined, hideWhileRunning: true }],
   ]);
-});
-
-test('launchGamePath : seulement un fichier des dossiers de jeux autorisés', async () => {
-  const exe = write('autorise/Jeu.exe');
-  const { deps, calls } = launchDeps([], [path.join(root, 'autorise')]);
-  assert.match((await launchGamePath(deps, write('ailleurs/Jeu.exe'))).error!, /ne fait pas partie/);
-  assert.match((await launchGamePath(deps, 42)).error!, /ne fait pas partie/);
-  assert.deepEqual(await launchGamePath(deps, exe), { ok: true });
-  assert.deepEqual(calls, [['openTarget', exe, [], { cwd: path.dirname(exe), hideWhileRunning: true }]]);
 });
 
 test('addGame : ajoute le fichier choisi sous son nom, ou rien si l’utilisateur renonce', async () => {

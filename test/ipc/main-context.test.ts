@@ -7,7 +7,6 @@ import { locationError } from '../../src/main/library/index.ts';
 
 function services() {
   let win: unknown = null;
-  let meta: Record<string, unknown> = { a: { title: 'A' } };
   const fn = (name: string) => () => name;
   const s = {
     electron: { app: { quit() {} } },
@@ -19,7 +18,6 @@ function services() {
     access: { name: 'access' },
     window: { get: () => win, themeBackground: fn('theme') },
     pending: createPendingFiles(['a.mkv']),
-    meta: { all: () => meta, reset: fn('reset'), set: fn('set'), pickImage: fn('pickImage') },
     files: { config: '/data/config.json', metaDir: '/data/meta' },
     library: { scan: fn('scan'), findSubtitles: fn('subs'), itemFromPath: fn('item') },
     dialogs: { openMedia: fn('openMedia'), pickFolder: fn('pickFolder'), pickFile: fn('pickFile') },
@@ -37,13 +35,12 @@ function services() {
   return {
     s: s as unknown as MainServices,
     setWindow: (w: unknown) => (win = w),
-    setMeta: (m: Record<string, unknown>) => (meta = m),
   };
 }
 
 describe('mainContext', () => {
-  it('fenêtre, fichiers en attente et infos manuelles : lus au moment de l’appel', () => {
-    const { s, setWindow, setMeta } = services();
+  it('fenêtre et fichiers en attente : lus au moment de l’appel', () => {
+    const { s, setWindow } = services();
     const ctx = mainContext(s);
     assert.equal(ctx.mainWindow, null);
     setWindow('fenêtre');
@@ -51,8 +48,6 @@ describe('mainContext', () => {
     assert.deepEqual(ctx.pendingFiles, ['a.mkv']);
     ctx.pendingFiles = [];
     assert.deepEqual(s.pending.get(), []);
-    setMeta({ b: {} });
-    assert.deepEqual(ctx.userMeta, { b: {} });
   });
 
   it('chaque fonction du contexte vient du service qui la porte', () => {
@@ -65,9 +60,6 @@ describe('mainContext', () => {
       openMediaDialog: 'openMedia',
       pickFolder: 'pickFolder',
       pickFile: 'pickFile',
-      resetMeta: 'reset',
-      setMeta: 'set',
-      pickMetaImage: 'pickImage',
       playExternal: 'play',
       detectTvService: 'detect',
       fetchChannels: 'channels',

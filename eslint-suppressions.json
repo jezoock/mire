@@ -1,7 +1,1 @@
-{
-  "src/renderer/app.js": {
-    "no-useless-assignment": {
-      "count": 1
-    }
-  }
-}
+{}

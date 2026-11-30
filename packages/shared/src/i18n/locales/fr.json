@@ -13,6 +13,90 @@
     "app": {
       "errors": {
         "actionFailed": "Cette action n’a pas abouti."
+      },
+      "sources": {
+        "already": "Cette source est déjà dans la liste.",
+        "unreachable": "elle est inaccessible pour le moment.",
+        "added": "Source ajoutée. Analyse en cours…",
+        "addedBut": "Source ajoutée, mais {why}",
+        "removed": "Source retirée",
+        "address": {
+          "title": "Ajouter une adresse",
+          "help": "Partage réseau : \\\\NAS\\Films ou smb://nas/films. Serveur web : l’adresse d’une page qui liste les fichiers (http://192.168.1.10/films/) ou d’une liste de lecture M3U.",
+          "label": "Adresse",
+          "add": "Ajouter"
+        }
+      },
+      "scrape": {
+        "upToDate": "Tout est déjà à jour.",
+        "skipped": " Ignorées : {list}.",
+        "done": "{found}, {missing}.",
+        "found": {
+          "one": "{count} élément complété",
+          "other": "{count} éléments complétés"
+        },
+        "missing": {
+          "one": "{count} introuvable",
+          "other": "{count} introuvables"
+        }
+      },
+      "play": {
+        "nothing": "Aucun fichier lisible dans la sélection.",
+        "gone": "Fichier introuvable : {name}. Il a été retiré de la liste.",
+        "external": "{name} s’ouvre dans le lecteur externe"
+      },
+      "tv": {
+        "detected": "Service de télévision détecté : {name}.",
+        "unknownError": "Erreur inconnue."
+      },
+      "games": {
+        "pc": "Jeux PC",
+        "added": "Jeu ajouté. Vous pouvez lui donner une jaquette dans Réglages.",
+        "noPcSite": "Aucun site de jeux PC configuré. Ajoutez-en dans Réglages, partie Jeux.",
+        "noSite": "Aucun site n’est configuré pour {name}. Ajoutez-en dans « Modifier la console ».",
+        "openingSites": "Ouverture des sites de jeux pour {name}…"
+      },
+      "web": {
+        "adRedirect": "Redirection publicitaire bloquée",
+        "adRedirectFrom": "Redirection publicitaire bloquée ({host})"
+      },
+      "bookmarks": {
+        "noPage": "Aucune page à mettre en marque-page.",
+        "addFailed": "Ajout impossible.",
+        "downloadFailed": "Téléchargement impossible.",
+        "downloadStarted": "Téléchargement lancé. Suivez-le dans le Centre.",
+        "page": {
+          "title": "Ajouter cette page aux vidéos",
+          "search": "Titre à rechercher (film ou série)",
+          "type": "Type",
+          "movie": "Film",
+          "series": "Série",
+          "season": "Saison (séries)",
+          "seasonHint": "ex. 1",
+          "episode": "Épisode (séries)",
+          "episodeHint": "ex. 3",
+          "add": "Ajouter et récupérer les infos",
+          "noTitle": "Donnez un titre à rechercher.",
+          "adding": "Ajout et récupération des infos…",
+          "added": "Ajouté aux vidéos et infos récupérées : {title}.",
+          "addedNoInfo": "Ajouté aux vidéos : {title}. Infos non trouvées (à corriger via Modifier)."
+        },
+        "game": {
+          "title": "Ajouter ce jeu (à télécharger)",
+          "help": "La page du jeu (sa fiche torrent), un lien de téléchargement direct, ou un lien magnet. Le jeu apparaîtra dans la liste avec un bouton Télécharger.",
+          "name": "Titre du jeu",
+          "source": "Lien (page, téléchargement direct, ou magnet)",
+          "add": "Ajouter",
+          "noLink": "Indiquez un lien.",
+          "adding": "Ajout du jeu…",
+          "added": "Jeu ajouté à la liste. Téléchargez-le quand vous voulez."
+        },
+        "system": {
+          "title": "Système du jeu",
+          "help": "Le système n’a pas pu être déterminé automatiquement. À quel système ce jeu appartient-il ?",
+          "label": "Système",
+          "ok": "Valider"
+        }
       }
     },
     "demo": {
@@ -604,15 +688,12 @@
       },
       "chooseFolder": "Choisir un dossier",
       "openFiles": "Ouvrir des fichiers",
-      "chooseImage": "Choisir l’image",
-      "chooseBackground": "Choisir le fond d’écran",
       "chooseAnImage": "Choisir une image",
       "exportConfig": "Exporter la configuration",
       "importConfig": "Importer une configuration",
       "importGames": "Importer des jeux pour {console}",
       "chooseBios": "Choisir le ou les fichiers BIOS",
-      "chooseTorrent": "Choisir un fichier .torrent",
-      "downloadFolder": "Dossier des téléchargements"
+      "chooseTorrent": "Choisir un fichier .torrent"
     },
     "forms": {
       "browse": "Parcourir",

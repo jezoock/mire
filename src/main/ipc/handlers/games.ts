@@ -25,11 +25,8 @@ export function gamesHandlers(ctx: MainContext) {
   const gameGone = () => ({ ok: false as const, error: t('games.errors.gameGone') });
   return {
     scanGameSources: () => games.scanGameSources(),
-    launchGamePath: (target) => games.launchGamePath(target),
-    launchGame: (index) => games.launchGame(index),
     addGame: () => games.addGame(),
     listRoms: (consoleId, opts) => games.listRoms(consoleId, opts),
-    launchRom: (consoleId, romPath, emulator) => games.launchRom(consoleId, romPath, emulator),
     // Consoles et émulateurs (P4-17) : la page ne modifie plus la liste des consoles elle-même.
     consoleSave: (input, id) => commit(saveConsole(ctx.config.get().emulators, input, id)),
     consoleRemove: (id) => commit(removeConsole(ctx.config.get().emulators, id)),
@@ -67,7 +64,6 @@ export function gamesHandlers(ctx: MainContext) {
       return r;
     },
     romListSource: (consoleId, only) => games.listRoms(consoleId, { online: true, only }),
-    gameDelete: (ref) => games.deleteGame(ref),
     gamesCleanup: (online) => games.cleanup(online),
     romSites: (consoleId) => {
       const emu = consoleId === 'pc' ? null : findConsole(ctx.config.get(), consoleId);

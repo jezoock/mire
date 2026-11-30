@@ -8,8 +8,6 @@ export function scrapeHandlers(ctx: MainContext) {
     scrapeRun: (opts) => ctx.scraper.run(opts || {}),
     scrapeOne: (job) => ctx.scraper.one(job || {}),
     scrapeCandidates: (job) => ctx.scraper.candidates(job || {}),
-    scrapeCancel: () => ctx.scraper.cancel(),
-    scrapeForget: (key) => ctx.scraper.forget(key),
     scrapeClear: () => ctx.scraper.clear(),
   } satisfies Partial<IpcImplementations>;
 }

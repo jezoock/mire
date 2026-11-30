@@ -37,7 +37,7 @@ async function whenRendered(el: Rendered): Promise<void> {
   while (!el.classList.contains('hydrated')) await new Promise((r) => requestAnimationFrame(r));
 }
 
-/** Monte la coquille : attend le rendu de `<mire-app>` (menu, en-tête, lecteurs). La page (`app.js`) ne démarre qu'après. */
+/** Monte la coquille : attend le rendu de `<mire-app>` (menu, en-tête, lecteurs). La racine de composition (`root/`) ne démarre qu'après. */
 export async function mountShell(doc: Document = document): Promise<void> {
   const app = doc.querySelector('mire-app') as Rendered;
   await whenRendered(app);

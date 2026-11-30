@@ -24,13 +24,6 @@ export async function launchGame(deps: Deps, index: number): Promise<LaunchResul
   });
 }
 
-/** Jeu trouvé dans un dossier de jeux : l'interface n'est pas crue sur parole, le fichier doit être autorisé. */
-export async function launchGamePath(deps: Deps, target: unknown): Promise<LaunchResult> {
-  if (typeof target !== 'string' || !deps.access.isAllowed(target)) return { ok: false, error: t('games.errors.notInGameFolders') };
-  if (!fs.existsSync(target)) return { ok: false, error: t('games.errors.fileNotFound', { path: target }) };
-  return deps.launcher.openTarget(target, [], { cwd: path.dirname(target), hideWhileRunning: true });
-}
-
 /** « Ajouter un jeu » : l'utilisateur choisit le fichier ; rend la configuration, ou null s'il a renoncé. */
 export async function addGame(deps: Pick<GamesDeps, 'config' | 'pickFile'>): Promise<Config | null> {
   const p = await deps.pickFile('game');

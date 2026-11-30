@@ -62,14 +62,4 @@ describe('createDialogs', () => {
     assert.deepEqual(calls[0][1].filters[1], ALL);
     assert.deepEqual(await setup({ canceled: true, filePaths: [] }).dialogs.openMedia(), []);
   });
-
-  it('image d’un élément : titre selon le champ', async () => {
-    const { calls, dialogs } = setup({ canceled: false, filePaths: ['/i.png'] });
-    assert.equal(await dialogs.chooseMetaImage('image'), '/i.png');
-    assert.equal(await dialogs.chooseMetaImage('backdrop'), '/i.png');
-    assert.equal(calls[0][1].title, 'Choisir l’image');
-    assert.equal(calls[1][1].title, 'Choisir le fond d’écran');
-    assert.deepEqual(calls[0][1].filters, [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif'] }]);
-    assert.equal(await setup({ canceled: false, filePaths: [] }).dialogs.chooseMetaImage('image'), null);
-  });
 });

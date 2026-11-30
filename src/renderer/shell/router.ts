@@ -135,7 +135,7 @@ export function routeOf(target: unknown, path: PagePath = []): Route | null {
 export const sameRoute = (a: Route, b: Route): boolean => a.target === b.target && a.path.length === b.path.length && a.path.every((v, i) => v === b.path[i]);
 
 export interface RouterHost {
-  /** Affiche une section historique (le `go` de `app.js`). */
+  /** Affiche une section (le `go` de `root/navigation.ts`). */
   show(section: string, opts: { focus: string }): void;
 }
 

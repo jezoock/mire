@@ -1,12 +1,12 @@
 /**
  * Page de démonstration interne de l'interface (P4-01), cachée : aucune entrée du menu n'y mène. On l'ouvre avec
  * l'adresse `#demo` (dans les outils de développement, F12 : `location.hash = 'demo'`). Elle montre le composant
- * `mire-demo` de `@mire/ui` dans le gabarit historique, et les composants ds-* utilisés par Mire dans les cinq
+ * `mire-demo` de `@mire/ui`, et les composants ds-* utilisés par Mire dans les cinq
  * palettes (P4-02). Ses textes viennent des catalogues, dans la langue de l'interface.
  */
 import { CORE_PALETTES } from '@mire/shared';
 import type { CardElement, GridGroup } from '@mire/ui/utils';
-import { esc } from '../core/dom.ts';
+import { h } from '../core/dom.ts';
 import { i18n, t } from '../i18n/index.ts';
 import { S } from '../state/index.ts';
 import { confirmDialog, notify, openForm, pickCandidate } from '../ui/dialogs.ts';
@@ -42,25 +42,33 @@ export async function loadDemoTexts(): Promise<void> {
 
 export const demoTitle = (): string => t('demo.title');
 
-function palette(id: (typeof PALETTES)[number], index: number): string {
-  const range = `demo-range-${index}`;
-  return `<section class="mire-ui-demo__palette" data-palette="${id}" aria-labelledby="demo-palette-${index}">
-    <p class="mire-ui-demo__name" id="demo-palette-${index}">${esc(t(`palettes.${id}`))}</p>
-    <div class="mire-ui-demo__row">
-      <ds-trigger type="button" mods="stl-1">${esc(t('demo.samples.button'))}</ds-trigger>
-      <ds-trigger type="link">${esc(t('demo.samples.link'))}</ds-trigger>
-      <ds-badge type="info">${esc(t('demo.samples.badge'))}</ds-badge>
-    </div>
-    <div class="mire-ui-demo__row">
-      <ds-toggle type="switch" checked label="${esc(t('demo.samples.toggle'))}"></ds-toggle>
-      <span aria-hidden="true">${esc(t('demo.samples.toggle'))}</span>
-      <ds-range><input type="range" id="${range}" min="0" max="100" value="40" aria-label="${esc(t('demo.samples.range'))}"></ds-range>
-    </div>
-    <div class="mire-ui-demo__row">
-      <ds-loader value="60" label="${esc(t('demo.samples.loader'))}" inline></ds-loader>
-      <ds-thumb class="mire-ui-demo__thumb" ratio="2/3" label="${esc(t('demo.samples.thumb'))}"></ds-thumb>
-    </div>
-  </section>`;
+function palette(id: (typeof PALETTES)[number], index: number): HTMLElement {
+  const name = `demo-palette-${index}`;
+  return h(
+    'section',
+    { class: 'mire-ui-demo__palette', 'data-palette': id, 'aria-labelledby': name },
+    h('p', { class: 'mire-ui-demo__name', id: name }, t(`palettes.${id}`)),
+    h(
+      'div',
+      { class: 'mire-ui-demo__row' },
+      h('ds-trigger', { type: 'button', mods: 'stl-1' }, t('demo.samples.button')),
+      h('ds-trigger', { type: 'link' }, t('demo.samples.link')),
+      h('ds-badge', { type: 'info' }, t('demo.samples.badge')),
+    ),
+    h(
+      'div',
+      { class: 'mire-ui-demo__row' },
+      h('ds-toggle', { type: 'switch', checked: true, label: t('demo.samples.toggle') }),
+      h('span', { 'aria-hidden': 'true' }, t('demo.samples.toggle')),
+      h('ds-range', {}, h('input', { type: 'range', id: `demo-range-${index}`, min: 0, max: 100, value: 40, 'aria-label': t('demo.samples.range') })),
+    ),
+    h(
+      'div',
+      { class: 'mire-ui-demo__row' },
+      h('ds-loader', { value: 60, label: t('demo.samples.loader'), inline: true }),
+      h('ds-thumb', { class: 'mire-ui-demo__thumb', ratio: '2/3', label: t('demo.samples.thumb') }),
+    ),
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -84,7 +92,7 @@ export function sampleElements(count: number, prefix: string): CardElement[] {
 
 const byKey = new Map<string, CardElement>();
 const keep = (list: CardElement[]) => (list.forEach((el) => byKey.set(el.key, el)), list);
-const attr = (value: unknown) => esc(JSON.stringify(value));
+const json = (value: unknown) => JSON.stringify(value);
 
 /** Le panneau d'infos et le fond suivent la carte qui a le focus. */
 function watchFocus(): void {
@@ -101,7 +109,7 @@ function watchFocus(): void {
   });
 }
 
-function elementsDemo(): string {
+function elementsDemo(): HTMLElement {
   const row = keep(sampleElements(12, 'rangee'));
   const groups: GridGroup[] = [1, 2, 3].map((n) => ({
     key: `groupe-${n}`,
@@ -116,23 +124,40 @@ function elementsDemo(): string {
     count: n * 7,
     poster: row[n]?.images.poster,
   }));
-  const labels = esc(forms.card);
-  return `<section class="mire-ui-demo__elements" aria-label="${esc(t('demo.elements.heading'))}">
-    <p class="mire-ui-demo__name">${esc(t('demo.elements.heading'))}</p>
-    <div class="mire-ui-demo__stage">
-      <mire-backdrop class="mire-ui-demo__backdrop"></mire-backdrop>
-      <mire-focus-info class="mire-ui-demo__info" infos="year,genres" labels="${esc(forms.card)}"></mire-focus-info>
-    </div>
-    <mire-row heading="${esc(t('demo.elements.row'))}" target="mire-demo" action="pick" labels="${labels}" elements="${attr(row)}" progress="${attr(progress)}" scroller-labels="${esc(forms.scroller)}"></mire-row>
-    <p class="mire-ui-demo__name">${esc(t('demo.elements.groups'))}</p>
-    <div class="mire-ui-demo__row">
-      ${groupCards.map((g) => `<mire-group-card class="mire-ui-demo__group" target="mire-demo" action="pick" group="${attr(g)}" count-labels="${esc(forms.group)}"></mire-group-card>`).join('')}
-    </div>
-    <p class="mire-ui-demo__name">${esc(t('demo.elements.lines'))}</p>
-    <mire-grid variant="line" target="mire-demo" action="pick" labels="${labels}" elements="${attr(lines)}"></mire-grid>
-    <p class="mire-ui-demo__name">${esc(t('demo.elements.grid'))}</p>
-    <mire-grid target="mire-demo" action="pick" labels="${labels}" limit="12" more-labels="${esc(forms.more)}" groups="${attr(groups)}"></mire-grid>
-  </section>`;
+  const labels = forms.card;
+  const name = (text: string) => h('p', { class: 'mire-ui-demo__name' }, text);
+  return h(
+    'section',
+    { class: 'mire-ui-demo__elements', 'aria-label': t('demo.elements.heading') },
+    name(t('demo.elements.heading')),
+    h(
+      'div',
+      { class: 'mire-ui-demo__stage' },
+      h('mire-backdrop', { class: 'mire-ui-demo__backdrop' }),
+      h('mire-focus-info', { class: 'mire-ui-demo__info', infos: 'year,genres', labels: forms.card }),
+    ),
+    h('mire-row', {
+      heading: t('demo.elements.row'),
+      target: 'mire-demo',
+      action: 'pick',
+      labels,
+      elements: json(row),
+      progress: json(progress),
+      'scroller-labels': forms.scroller,
+    }),
+    name(t('demo.elements.groups')),
+    h(
+      'div',
+      { class: 'mire-ui-demo__row' },
+      ...groupCards.map((g) =>
+        h('mire-group-card', { class: 'mire-ui-demo__group', target: 'mire-demo', action: 'pick', group: json(g), 'count-labels': forms.group }),
+      ),
+    ),
+    name(t('demo.elements.lines')),
+    h('mire-grid', { variant: 'line', target: 'mire-demo', action: 'pick', labels, elements: json(lines) }),
+    name(t('demo.elements.grid')),
+    h('mire-grid', { target: 'mire-demo', action: 'pick', labels, limit: 12, 'more-labels': forms.more, groups: json(groups) }),
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -251,22 +276,35 @@ export function initDemoDialogs(): void {
   });
 }
 
-function dialogsDemo(): string {
+function dialogsDemo(): HTMLElement {
   const button = (kind: DialogKind) =>
-    `<ds-trigger type="button" mods="stl-2" data-demo-dialog="${kind}" target="mire-demo" action='openDialog:[{"kind":"${kind}"}]'>${esc(d(`open.${kind}`))}</ds-trigger>`;
-  return `<section class="mire-ui-demo__dialogs" aria-labelledby="demo-dialogs">
-    <p class="mire-ui-demo__name" id="demo-dialogs">${esc(d('heading'))}</p>
-    <div class="mire-ui-demo__row">${DIALOG_KINDS.map(button).join('')}</div>
-    <p class="mire-ui-demo__result" role="status"></p>
-  </section>`;
+    h(
+      'ds-trigger',
+      { type: 'button', mods: 'stl-2', 'data-demo-dialog': kind, target: 'mire-demo', action: `openDialog:[{"kind":"${kind}"}]` },
+      d(`open.${kind}`),
+    );
+  return h(
+    'section',
+    { class: 'mire-ui-demo__dialogs', 'aria-labelledby': 'demo-dialogs' },
+    h('p', { class: 'mire-ui-demo__name', id: 'demo-dialogs' }, d('heading')),
+    h('div', { class: 'mire-ui-demo__row' }, ...DIALOG_KINDS.map(button)),
+    h('p', { class: 'mire-ui-demo__result', role: 'status' }),
+  );
 }
 
-/** Contenu de la page, inséré dans la vue de l'interface historique. */
-export function viewDemo(): string {
-  return `<div class="mire-ui-demo" lang="${esc(i18n.language || 'fr')}">
-    <mire-demo heading="${esc(t('demo.component.heading'))}" action-label="${esc(t('demo.component.action'))}" count-labels="${esc(countForms)}" picked-label="${esc(t('demo.elements.picked'))}"></mire-demo>
-    ${elementsDemo()}
-    <div class="mire-ui-demo__palettes">${PALETTES.map(palette).join('')}</div>
-    ${dialogsDemo()}
-  </div>`;
+/** Contenu de la page, construit par le DOM (sans `innerHTML`), placé dans `#view` par la racine de composition. */
+export function viewDemo(): HTMLElement {
+  return h(
+    'div',
+    { class: 'mire-ui-demo', lang: i18n.language || 'fr' },
+    h('mire-demo', {
+      heading: t('demo.component.heading'),
+      'action-label': t('demo.component.action'),
+      'count-labels': countForms,
+      'picked-label': t('demo.elements.picked'),
+    }),
+    elementsDemo(),
+    h('div', { class: 'mire-ui-demo__palettes' }, ...PALETTES.map(palette)),
+    dialogsDemo(),
+  );
 }
