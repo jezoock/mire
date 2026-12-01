@@ -1,8 +1,8 @@
 /**
  * Aiguilleur de l'API des thèmes avec code (P4-27a), côté interface de Mire : reçoit les messages du port d'un thème,
  * négocie la version, puis répond aux appels d'une liste fermée de méthodes en lecture. Chaque méthode vérifie ses
- * arguments (types, bornes, tailles) et n'appelle que des méthodes existantes de `window.api` : aucune nouvelle
- * méthode IPC, aucun accès aux fichiers, aux réglages de Mire ou des plugins, ni aux secrets.
+ * arguments (types, bornes, tailles) et n'appelle que des méthodes existantes de l'API de l'interface (`api/`) :
+ * aucune nouvelle méthode IPC, aucun accès aux fichiers, aux réglages de Mire ou des plugins, ni aux secrets.
  *
  * Ce que le thème reçoit est filtré : un élément est désigné par un identifiant opaque (sa clé contient souvent un
  * chemin), sans `open` (chemin ou adresse), sans source, sans images (P4-27b : adresses délivrées par le cœur) et sans
@@ -26,7 +26,7 @@ import type {
   ThemeTag,
 } from '../../../../packages/plugin-sdk/src/theme-api.ts';
 
-/** Méthodes de `window.api` dont l'aiguilleur a besoin, et rien d'autre. */
+/** Méthodes de l'API de l'interface (`api/`) dont l'aiguilleur a besoin, et rien d'autre. */
 export type ThemeApiSource = Pick<
   MireApi,
   'pagesList' | 'catalogPage' | 'catalogElement' | 'tagsList' | 'listsList' | 'catalogSearch' | 'onPagesChange' | 'onListsChange' | 'onLanguageChange'
@@ -148,7 +148,7 @@ export function serveThemePort(port: PortLike, deps: DispatcherDeps): ThemeConne
     groups: r.groups.map((g) => ({ page: g.page, name: g.name, total: g.total, elements: g.elements.map(element) })),
   });
 
-  /** Résultat d'une méthode de `window.api` : une erreur du processus principal devient `failed`. */
+  /** Résultat d'une méthode de l'API de l'interface (`api/`) : une erreur du processus principal devient `failed`. */
   async function call<T>(p: Promise<unknown>): Promise<T> {
     const r = await p;
     if (isFailure(r)) throw new Error('failed');

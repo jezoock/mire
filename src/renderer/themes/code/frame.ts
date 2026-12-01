@@ -1,7 +1,8 @@
 /**
  * Cadre d'un thème avec son propre code (P4-27a, D-23) : une `iframe` plein fenêtre, chargée depuis
  * `mire-theme://<id>/…`, sandboxée avec `allow-scripts` seul (origine opaque : ni `allow-same-origin`, ni fenêtres, ni
- * navigation du haut, ni formulaires). Le cadre ne reçoit ni le préchargement ni `window.api` : seulement un port.
+ * navigation du haut, ni formulaires). Le cadre ne reçoit ni le préchargement ni l'API de l'interface (`api/`) :
+ * seulement un port.
  *
  * Poignée de main : seul un message `ready` venu du `contentWindow` de ce cadre crée un `MessageChannel` ; un port est
  * transféré à ce même `contentWindow` (l'origine du cadre est opaque : la cible `'*'` est inévitable, d'où la
