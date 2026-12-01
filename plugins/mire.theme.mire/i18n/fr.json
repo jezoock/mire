@@ -1,0 +1,19 @@
+{
+  "meta": {
+    "code": "fr",
+    "name": "Français",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Thème Mire",
+      "description": "L’apparence habituelle de Mire : accueil en rangées, pages en grille, fond tiré de l’élément choisi."
+    },
+    "themes": {
+      "mire": {
+        "name": "Mire",
+        "description": "L’apparence habituelle de Mire, avec la palette choisie."
+      }
+    }
+  }
+}

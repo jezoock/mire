@@ -15,6 +15,12 @@ export const THEME_FORMAT = 1;
 /** Thème par défaut, et repli d'un réglage inconnu. */
 export const DEFAULT_THEME = 'mire';
 
+/** Plugin inclus qui apporte le thème par défaut (P5-10) ; sans lui, l'interface garde un repli minimal. */
+export const MIRE_THEME_PLUGIN = 'mire.theme.mire';
+
+/** Thèmes intégrés à l'interface, qu'aucun plugin ne remplace (« Papier », thème d'essai de P4-11). */
+export const CORE_THEMES: readonly string[] = ['papier'];
+
 export type ThemeLayout = 'rows' | 'grid';
 /** Carte des éléments : celle qu'indique la page (`auto`, d'après son `display`), ou une forme imposée. */
 export type ThemeCard = 'auto' | 'poster' | 'thumbnail' | 'line';

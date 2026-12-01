@@ -172,6 +172,9 @@ export const CONTINUITY_RULES: readonly ContinuityRule[] = [
   { id: 'P5-03-streaming', plugin: 'mire.page.streaming', mode: 'bundled', applies: always },
   { id: 'P5-03-tv', plugin: 'mire.page.tv', mode: 'bundled', applies: always },
   { id: 'P5-03-games', plugin: 'mire.page.games', mode: 'bundled', applies: always },
+  // P5-10 : thème Mire, plugin inclus ; c'était le thème de tout le monde (ou le repli d'un autre). Le réglage
+  // `ui.pageTheme` reste en place : rien à déplacer.
+  { id: 'P5-10', plugin: 'mire.theme.mire', mode: 'bundled', applies: always },
   // P5-20 : lecteurs externes mpv et VLC, plugin inclus ; tout le monde pouvait s'en servir (formats non lus,
   // télévision). Le programme choisi (`externalPlayer`) reste un réglage du cœur : rien à déplacer.
   { id: 'P5-20', plugin: 'mire.players.external', mode: 'bundled', applies: always },

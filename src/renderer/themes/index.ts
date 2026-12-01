@@ -1,14 +1,18 @@
 /**
- * Thèmes intégrés (P4-11) et branchement du moteur sur la page. Le thème Mire reprend l'apparence de Mire ; il
- * deviendra un plugin inclus (P5-10). « Papier », thème d'essai très différent (palette claire, polices à empattements,
- * rangées de vignettes, menu en haut, fond dessiné), vérifie que les composants sont assez souples.
+ * Thèmes de l'interface et branchement du moteur sur la page.
  *
- * Chaque thème est un dossier `themes/<id>/` (copié tel quel dans `dist/renderer/themes/`) : son `theme.json`, lu et
- * vérifié ici, et ses fichiers, désignés par des chemins relatifs à ce dossier.
+ * - **Mire** (thème par défaut) vient du plugin inclus `mire.theme.mire` (P5-10), reçu du processus principal avec
+ *   les palettes des plugins (`palettesList`), déjà vérifié. Sans lui (plugin désactivé ou thème invalide), l'interface
+ *   garde un repli minimal du même identifiant (`FALLBACK_THEME`), pour rester utilisable ;
+ * - **Papier**, thème d'essai très différent (P4-11 : palette claire, polices à empattements, rangées de vignettes,
+ *   menu en haut, fond dessiné), vérifie que les composants sont assez souples. C'est un dossier `themes/papier/`
+ *   (copié tel quel dans `dist/renderer/themes/`) : son `theme.json`, lu et vérifié ici, et ses fichiers, désignés par
+ *   des chemins relatifs à ce dossier ;
+ * - les thèmes des autres plugins actifs suivent, sans fichiers (le processus principal les retire).
  */
-import { isCorePalette, validateTheme } from '@mire/shared';
+import { CORE_THEMES, DEFAULT_THEME, isCorePalette, validateTheme } from '@mire/shared';
+import type { PluginTheme } from '@mire/shared/ipc';
 import { documentHost, paletteHref } from '@mire/ui/palettes';
-import mire from './mire/theme.json' with { type: 'json' };
 import papier from './papier/theme.json' with { type: 'json' };
 import { sharedScope } from './engine.ts';
 import type { ThemeEntry, ThemeHost } from './engine.ts';
@@ -27,7 +31,28 @@ export function readThemes(sources: Readonly<Record<string, unknown>>, base = 't
   return out;
 }
 
-export const BUILTIN_THEMES: readonly ThemeEntry[] = readThemes({ mire, papier });
+/** Repli du thème Mire quand son plugin n'est pas là : la mise en page par défaut, la palette des réglages. */
+export const FALLBACK_THEME = {
+  format: 1,
+  id: DEFAULT_THEME,
+  name: { key: 'themes.mire.name' },
+  description: { key: 'themes.mire.description' },
+} as const;
+
+export const BUILTIN_THEMES: readonly ThemeEntry[] = readThemes({ [DEFAULT_THEME]: FALLBACK_THEME, papier });
+
+/**
+ * Thèmes connus : ceux de l'interface, puis ceux des plugins. Le thème Mire d'un plugin prend la place du repli ; un
+ * thème des plugins ne remplace jamais Papier. Chaque thème reçu est vérifié de nouveau (un thème invalide est écarté).
+ */
+export function mergeThemes(builtin: readonly ThemeEntry[], plugins: readonly PluginTheme[]): ThemeEntry[] {
+  const fromPlugins = readThemes(Object.fromEntries(plugins.map((p) => [p.theme.id, p.theme])), 'plugins').filter(
+    (e) => !CORE_THEMES.includes(e.theme.id) && !e.theme.images && !e.theme.sounds && !Object.values(e.theme.fonts ?? {}).some((f) => f.file),
+  );
+  const byId = new Map(fromPlugins.map((e) => [e.theme.id, e]));
+  const out = builtin.map((e) => byId.get(e.theme.id) ?? e);
+  return [...out, ...fromPlugins.filter((e) => !builtin.some((b) => b.theme.id === e.theme.id))];
+}
 
 /**
  * La page réelle : les portées habillées (l'hôte des pages et celui de l'accueil, P4-12), les feuilles de palettes du

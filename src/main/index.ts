@@ -394,7 +394,8 @@ function start(pending: PendingFiles): Running {
   };
   plugins.onContributionsChange((kinds) => {
     if (kinds.includes('metadata')) tags.setContributors(contributors());
-    if (kinds.includes('palettes')) palettesChanged();
+    // Thèmes des plugins (P5-10) : même canal que les palettes ; l'interface redemande les deux.
+    if (kinds.includes('palettes') || kinds.includes('themes')) palettesChanged();
     // Profils de manettes (P5-04) : l'interface les redemande.
     if (kinds.includes('gamepads')) toUi('gamepads:changed');
     // Pages prêtes à l'emploi (P5-03) : celles des plugins actifs ; le menu et l'Accueil se rafraîchissent par `pages:changed`.

@@ -29,6 +29,7 @@ import type { SearchOptions, SearchResult } from './search.ts';
 import type { CatalogSources, FolderLevel } from './browse.ts';
 import type { Catalog, CatalogMeta } from './i18n/types.ts';
 import type { RescueRequest } from './rescue.ts';
+import type { ThemeDefinition } from './theme.ts';
 
 // Types de la configuration, exposés aussi par le contrat sous leurs noms d'origine.
 export type { Bookmark, ConsoleRef, GameBookmark };
@@ -408,10 +409,25 @@ export interface PluginPalette {
   tokens: Record<string, string>;
 }
 
-/** Palettes des plugins actifs ; `ready` : les plugins ont démarré (avant, une palette absente n'est pas manquante). */
+/**
+ * Thème d'un plugin actif (contribution `themes`, P5-10), vérifié par le processus principal (`validateTheme`) : des
+ * données, jamais du CSS ni du code. Son nom et sa description sont des clés des catalogues du plugin
+ * (`pluginTexts.<plugin>.…`) ou des textes.
+ */
+export interface PluginTheme {
+  /** Plugin qui l'apporte. */
+  plugin: string;
+  theme: ThemeDefinition;
+}
+
+/**
+ * Habillage apporté par les plugins actifs : palettes (P5-02) et thèmes (P5-10). `ready` : les plugins ont démarré
+ * (avant, une palette ou un thème absent n'est pas manquant).
+ */
 export interface PluginPalettes {
   ready: boolean;
   palettes: PluginPalette[];
+  themes: PluginTheme[];
 }
 
 /** Fournisseur d'infos en ligne d'un plugin actif (contribution `metadata`), pour l'ordre des fournisseurs (P4-20). */
