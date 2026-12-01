@@ -24,7 +24,7 @@ import { readWebApps, type WebApp } from './web-apps.ts';
 import type { ExternalPlayerSpec } from '../platform/types.ts';
 import { readPluginPalettes } from './palettes.ts';
 import { readCodeThemes } from './code-themes.ts';
-import type { CodeTheme } from './theme-protocol.ts';
+import { themeEntryUrl, type CodeTheme } from './theme-protocol.ts';
 import { readPluginThemes } from './themes.ts';
 import type { Messages } from '@mire/shared/i18n';
 import type { Contributor } from '../catalog/tags/engine.ts';
@@ -188,7 +188,20 @@ export function createPluginService(opts: PluginServiceOptions) {
   registry.onChange((kinds) => {
     if (kinds.includes('themes')) themes = null;
   });
-  const pluginThemes = (): PluginTheme[] => (themes ??= readPluginThemes(registry.list('themes')));
+  const pluginThemes = (): PluginTheme[] => (themes ??= withEntries(readPluginThemes(registry.list('themes'))));
+  // Thèmes avec leur propre code (P4-27) : seuls ceux que la lecture des thèmes a gardés sont servis.
+  let code: CodeTheme[] = [];
+  function withEntries(list: PluginTheme[]): PluginTheme[] {
+    const all = readCodeThemes(registry.list('themes'), (id) => {
+      const p = active.get(id)?.plugin;
+      return p ? { dir: p.dir, level: p.manifest.level, hosts: [...grantedPermissions(p.manifest).hosts] } : null;
+    });
+    code = all.filter((c) => list.some((t) => t.plugin === c.plugin && t.theme.id === c.id));
+    return list.map((t) => {
+      const c = code.find((x) => x.plugin === t.plugin && x.id === t.theme.id);
+      return c ? { ...t, entry: themeEntryUrl(c) } : t;
+    });
+  }
 
   const taggers = createPluginTaggers({
     refresh: (keys) => opts.refresh(keys),
@@ -686,11 +699,10 @@ export function createPluginService(opts: PluginServiceOptions) {
     },
 
     /** Thèmes avec leur propre code des plugins actifs (P4-27), servis par `mire-theme://`. */
-    codeThemes: (): CodeTheme[] =>
-      readCodeThemes(registry.list('themes'), (id) => {
-        const p = active.get(id)?.plugin;
-        return p ? { dir: p.dir, level: p.manifest.level, hosts: [...grantedPermissions(p.manifest).hosts] } : null;
-      }),
+    codeThemes: (): CodeTheme[] => {
+      pluginThemes();
+      return code;
+    },
 
     /** Profils de manettes des plugins actifs (contributions `gamepads`, P5-04), vérifiés, dans l'ordre d'essai. */
     gamepadProfiles: (): GamepadProfile[] => readGamepadProfiles(registry.list('gamepads')),

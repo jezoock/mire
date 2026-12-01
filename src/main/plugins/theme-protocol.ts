@@ -56,6 +56,8 @@ export const THEME_MIME: Readonly<Record<string, string>> = {
 export interface CodeTheme {
   /** Identifiant du thème (contribution `themes`) : le nom d'hôte de ses adresses. */
   id: string;
+  /** Plugin qui l'apporte. */
+  plugin: string;
   /** Dossier réel du plugin (liens résolus). */
   root: string;
   /** Page d'entrée, relative au dossier du plugin. */

@@ -30,7 +30,7 @@ symlinkSync(path.join(other, 'secret.json'), path.join(root, 'lien.json'));
 symlinkSync(path.join(root, 'app.js'), path.join(root, 'alias.js'));
 symlinkSync(other, path.join(root, 'dossier'));
 
-const theme: CodeTheme = { id: 'neon', root, entry: 'index.html', hosts: ['api.exemple.org', '*.images.exemple.org'] };
+const theme: CodeTheme = { id: 'neon', plugin: 'org.exemple.neon', root, entry: 'index.html', hosts: ['api.exemple.org', '*.images.exemple.org'] };
 const lookup = (id: string) => (id === 'neon' ? theme : null);
 const get = (url: string, method = 'GET') => resolveThemeRequest(method, url, lookup);
 const status = (url: string, method?: string) => {

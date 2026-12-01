@@ -1,0 +1,202 @@
+'use strict';
+/**
+ * Thème avec son propre code (P4-27a), de bout en bout : le thème d'essai (test/fixtures/themes/org.exemple.theme-neon),
+ * posé comme un plugin installé dans un dossier de données temporaire (MIRE_USER_DATA), est choisi dans la
+ * configuration. Son cadre dessine son menu et son accueil à partir du catalogue lu par l'API ; il n'a ni `window.api`,
+ * ni accès au parent ; la CSP de son cadre bloque un hôte non déclaré et le script en ligne ; le protocole
+ * `mire-theme://` refuse `..`, les liens et les autres thèmes ; la navigation du cadre reste sur son thème ; le mode
+ * secours passe malgré un cadre qui avale toutes les touches, et l'explorateur s'affiche à la place du cadre.
+ * Lancement : npm run test:e2e, ou seul après npm run build (sous Linux sans écran : xvfb-run -a …).
+ */
+const { describe, it, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const http = require('node:http');
+const esbuild = require('esbuild');
+const { _electron: electron } = require('playwright-core');
+
+const ROOT = path.join(__dirname, '..', '..');
+const FIXTURES = path.join(__dirname, 'fixtures');
+const THEME = path.join(ROOT, 'test', 'fixtures', 'themes', 'org.exemple.theme-neon');
+const THEME_URL = 'mire-theme://neon/web/index.html';
+
+let tmp;
+let app;
+let page;
+let proxy;
+const chromiumRequests = [];
+
+function startProxy() {
+  const server = http.createServer((req, res) => {
+    chromiumRequests.push(req.url);
+    res.writeHead(403).end();
+  });
+  server.on('connect', (req, socket) => {
+    chromiumRequests.push(`https://${req.url}`);
+    socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
+  });
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
+}
+
+function prepareData() {
+  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-e2e-theme-code-'));
+  const fixtures = path.join(tmp, 'fixtures');
+  const data = path.join(tmp, 'data');
+  fs.cpSync(FIXTURES, fixtures, { recursive: true });
+  fs.mkdirSync(data, { recursive: true });
+  const prefix = JSON.stringify(fixtures).slice(1, -1);
+  const config = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'config.json'), 'utf8').replaceAll('@FIXTURES@', prefix));
+  config.ui = { ...config.ui, pageTheme: 'neon' };
+  fs.writeFileSync(path.join(data, 'config.json'), JSON.stringify(config, null, 2));
+  // Le thème, installé à la main (userData/plugins/<id>/<version>/), avec le client du SDK construit à côté de son code.
+  const dir = path.join(data, 'plugins', 'org.exemple.theme-neon', '1.0.0');
+  fs.cpSync(THEME, dir, { recursive: true });
+  esbuild.buildSync({
+    entryPoints: [path.join(ROOT, 'packages', 'plugin-sdk', 'src', 'theme-client.ts')],
+    outfile: path.join(dir, 'web', 'mire-theme-client.js'),
+    bundle: true,
+    format: 'esm',
+    logLevel: 'silent',
+  });
+  // Lien vers un fichier du thème lui-même : refusé quand même par le protocole.
+  fs.symlinkSync('style.css', path.join(dir, 'web', 'lien.css'));
+  return data;
+}
+
+before(async () => {
+  proxy = await startProxy();
+  const data = prepareData();
+  app = await electron.launch({
+    cwd: ROOT,
+    args: [ROOT, '--no-sandbox', `--proxy-server=http://127.0.0.1:${proxy.address().port}`],
+    env: { ...process.env, MIRE_USER_DATA: data, TZ: 'Europe/Paris' },
+    timeout: 60000,
+  });
+  app.process().stderr.on('data', (d) => process.stderr.write(d));
+  page = await app.firstWindow();
+  await app.evaluate(({ BrowserWindow }) => {
+    const win = BrowserWindow.getAllWindows().find((w) => !w.webContents.getURL().startsWith('mire-plugin:'));
+    win.setFullScreen(false);
+    win.setContentSize(1600, 900);
+  });
+});
+
+after(async () => {
+  await app?.close();
+  proxy?.close();
+  if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+const themeFrame = () => page.frames().find((f) => f.url().startsWith('mire-theme://neon/'));
+
+async function until(check, { timeout = 30000 } = {}) {
+  const end = Date.now() + timeout;
+  for (;;) {
+    const value = await check();
+    if (value) return value;
+    if (Date.now() > end) throw new Error(`Attente dépassée (${timeout} ms) : ${check.toString().slice(0, 160)}`);
+    await new Promise((r) => setTimeout(r, 50));
+  }
+}
+
+/** Requête `mire-theme://` faite par le processus principal, sur la session de la fenêtre : son statut. */
+const status = (url) => app.evaluate(async ({ session }, u) => (await session.defaultSession.fetch(u)).status, url);
+
+describe('Thème avec son propre code', () => {
+  it('le cadre isolé remplace l’accueil et dessine son menu et son accueil à partir du catalogue', async () => {
+    const iframe = page.locator('iframe.mire-theme-frame');
+    await iframe.waitFor({ timeout: 30000 });
+    assert.equal(await iframe.getAttribute('sandbox'), 'allow-scripts');
+    assert.equal(await iframe.getAttribute('allow'), 'gamepad; autoplay; fullscreen');
+    assert.equal(await iframe.getAttribute('src'), THEME_URL);
+    assert.equal(await page.evaluate(() => document.body.dataset.codeTheme), 'neon');
+    assert.equal(await page.locator('mire-app .app').evaluate((el) => el.inert), true);
+    const frame = await until(themeFrame);
+    // Menu : les pages épinglées ; accueil : une rangée par page, avec les éléments du catalogue.
+    await frame.locator('#menu button', { hasText: 'Films' }).waitFor({ timeout: 30000 });
+    await frame.locator('#home li', { hasText: 'Voyage dans la Lune' }).waitFor({ timeout: 30000 });
+    const ids = await frame.locator('#home li[data-element]').evaluateAll((els) => els.map((e) => e.dataset.element));
+    assert.ok(ids.length > 0 && ids.every((id) => /^e[0-9a-f]{32}$/.test(id)), 'identifiants opaques');
+    const html = await frame.locator('body').innerHTML();
+    assert.doesNotMatch(html, /mire-e2e-theme-code|media:|local:/, 'aucun chemin ni clé du catalogue');
+  });
+
+  it('le cadre n’a ni window.api ni window.mire, ni accès au parent ; sa CSP bloque le script en ligne et un hôte non déclaré', async () => {
+    const frame = themeFrame();
+    const probes = JSON.parse(await until(() => frame.evaluate(() => document.body.dataset.probes)));
+    assert.equal(probes.version, 1);
+    assert.equal(probes.api, 'undefined');
+    assert.equal(probes.mire, 'undefined');
+    assert.equal(probes.parent, 'blocked');
+    assert.equal(probes.top, 'blocked');
+    assert.equal(probes.origin, 'null');
+    assert.ok(
+      probes.cspBlocked.some((u) => u.startsWith('https://non-declare.exemple.com')),
+      `hôte non déclaré bloqué : ${probes.cspBlocked}`,
+    );
+    assert.ok(!probes.cspBlocked.some((u) => u.includes('api.exemple.org')), 'hôte déclaré permis');
+    assert.equal(await frame.evaluate(() => document.body.dataset.inline), undefined, 'script en ligne bloqué');
+    // L'hôte déclaré a bien été demandé (au proxy du test, qui refuse tout) ; l'autre jamais.
+    assert.ok(chromiumRequests.some((u) => u.includes('api.exemple.org')));
+    assert.ok(!chromiumRequests.some((u) => u.includes('non-declare.exemple.com')));
+  });
+
+  it('mire-theme:// refuse `..`, les liens, les types inconnus et les autres thèmes', async () => {
+    assert.equal(await status(THEME_URL), 200);
+    assert.equal(await status('mire-theme://neon/web/..%2Fmire-plugin.json'), 403);
+    assert.equal(await status('mire-theme://neon/web/lien.css'), 403);
+    assert.equal(await status('mire-theme://neon/i18n/fr.json'), 200);
+    assert.equal(await status('mire-theme://autre/web/index.html'), 404);
+    assert.equal(await status('mire-theme://mire/index.html'), 404);
+  });
+
+  it('la navigation du cadre reste sur son thème', async () => {
+    const frame = themeFrame();
+    await frame.evaluate(() => {
+      location.href = 'mire-theme://autre/web/index.html';
+    });
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('iframe.mire-theme-frame').evaluate((f) => f.contentWindow !== null), true);
+    assert.ok(themeFrame(), 'le cadre est toujours sur mire-theme://neon/');
+    assert.ok(!page.frames().some((f) => f.url().startsWith('mire-theme://autre/')));
+  });
+
+  it('un message de Mire passe par-dessus le cadre', async () => {
+    await app.evaluate(({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows().find((w) => !w.webContents.getURL().startsWith('mire-plugin:'));
+      win.webContents.send('plugins:continuity-changed', { notice: 'Message par-dessus le thème', items: [] });
+    });
+    const toast = page.locator('#toast, ds-toast', { hasText: 'Message par-dessus le thème' }).first();
+    await toast.waitFor({ timeout: 10000 });
+    const onTop = await toast.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !!hit && !hit.closest('iframe') && el.contains(hit);
+    });
+    assert.equal(onTop, true);
+  });
+
+  it('le mode secours passe malgré un cadre qui avale les touches ; l’explorateur s’affiche à la place du cadre', async () => {
+    const frame = themeFrame();
+    await frame.locator('#menu button').first().focus();
+    await frame.evaluate(() => document.activeElement?.tagName).then((tag) => assert.equal(tag, 'BUTTON'));
+    // Le cadre reçoit bien les touches ordinaires (et les avale).
+    await page.keyboard.press('ArrowDown');
+    await until(() => frame.evaluate(() => Number(document.body.dataset.keys ?? 0) > 0));
+    // Touche envoyée par la fenêtre, comme le clavier (et non injectée dans la page) : le focus est dans le cadre, qui
+    // avale tout ; le processus principal la lit avant (`before-input-event`).
+    await app.evaluate(({ BrowserWindow }) => {
+      const wc = BrowserWindow.getAllWindows().find((w) => !w.webContents.getURL().startsWith('mire-plugin:')).webContents;
+      for (const type of ['keyDown', 'keyUp']) wc.sendInputEvent({ type, keyCode: 'E', modifiers: ['control', 'shift'] });
+    });
+    await until(() => page.evaluate(() => document.body.dataset.section === 'explorer'), { timeout: 10000 });
+    await page
+      .locator('#view mire-rescue mire-rescue-view .mire-rescue-view__message', { hasText: 'Explorateur ouvert par le raccourci du mode secours.' })
+      .waitFor({ timeout: 10000 });
+    assert.equal(await page.locator('iframe.mire-theme-frame').isHidden(), true);
+    assert.equal(await page.evaluate(() => document.body.dataset.codeTheme), undefined);
+    assert.equal(await page.locator('mire-app .app').evaluate((el) => el.inert), false);
+  });
+});
