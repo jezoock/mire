@@ -146,6 +146,14 @@ Règles communes à chaque extraction :
 | P5-20 | Lecteurs externes mpv et VLC | `lec-externes` | inclus | P5-01 | S | |
 | P5-21 | Bilan du cœur | — | — | P5-02 à P5-20 | S | |
 
+- **P5-10** (fait) : plugin inclus `mire.theme.mire`, niveau `data`, aucune permission (son `theme.json`, repris tel
+  quel de `src/renderer/themes/mire/`, ne contient que des données). Socle (décision de la session de pilotage) : le
+  cœur lit la contribution `themes` des plugins actifs comme `palettes` (`src/main/plugins/themes.ts`, `validateTheme`,
+  thème invalide ignoré avec une entrée de journal) et la transmet par le même canal (`palettesList`, champ `themes`) ;
+  aucune nouvelle méthode IPC, SDK inchangé. Papier ne se remplace pas ; `mire` ne vient que de `mire.theme.mire`. Les
+  fichiers d'un thème de plugin (polices, images, sons) ne sont pas encore servis : champs retirés, avec un journal.
+  L'interface garde un repli minimal du thème Mire (plugin désactivé ou invalide), sans mode secours. Continuité :
+  `P5-10` (mode `bundled`, toute installation).
 - **P5-12** (fait) : plugins à installer `mire.source.http` (pages d'index d'un serveur web) et `mire.source.m3u`
   (liste M3U en ligne, ou de cet ordinateur), niveau `code`, sans hôte ni réseau local (`folders` pour une liste
   locale). Socle (décision de la session de pilotage) : une adresse de `library.sources` prise par un plugin inclus ou

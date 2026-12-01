@@ -10,7 +10,8 @@
  * - **sons** : joués à la demande (`play`) ;
  * - **mise en page** : transmise aux composants par les abonnés (`onChange`), qui la donnent en attributs.
  *
- * Les fichiers d'un thème intégré sont des fichiers de la page (`themes/<id>/…`, `'self'` dans la CSP). Sans DOM : la
+ * Les fichiers d'un thème intégré sont des fichiers de la page (`themes/<id>/…`, `'self'` dans la CSP) ; un thème de
+ * plugin (P5-10) n'en a pas encore. Les thèmes des plugins arrivent après le démarrage (`setThemes`). Sans DOM : la
  * page réelle est derrière `ThemeHost` (voir `documentThemeHost`).
  */
 import { DEFAULT_THEME, resolveTheme, themeAssetUrl } from '@mire/shared';
@@ -77,6 +78,11 @@ export interface ThemeEngine {
   current(): ActiveTheme;
   /** Thèmes connus, dans l'ordre. */
   list(): ThemeDefinition[];
+  /**
+   * Remplace les thèmes connus (thèmes des plugins arrivés ou retirés, P5-10) et réapplique le réglage reçu.
+   * `ready` : les plugins ont démarré ; avant, un thème demandé absent n'est pas encore signalé « introuvable ».
+   */
+  setThemes(entries: readonly ThemeEntry[], ready: boolean): void;
   /** Joue un son du thème (`move`, `select`, `back`), s'il en a un. */
   play(sound: 'move' | 'select' | 'back'): void;
   onChange(listener: (active: ActiveTheme) => void): () => void;
@@ -135,10 +141,18 @@ export function fontStack(loaded: string | null, family: string | undefined): st
   return [loaded ? `"${loaded}"` : '', family ?? ''].filter(Boolean).join(', ');
 }
 
-export function createThemeEngine(entries: readonly ThemeEntry[], host: ThemeHost): ThemeEngine {
-  const byId = new Map(entries.map((e) => [e.theme.id, e]));
-  const fallback = byId.get(DEFAULT_THEME) ?? entries[0];
+/** Même thème, au contenu près : un thème relu à l'identique n'est pas réappliqué (la page ne se recharge pas). */
+const sameEntry = (a: ThemeEntry, b: ThemeEntry) => a === b || (a.base === b.base && JSON.stringify(a.theme) === JSON.stringify(b.theme));
+
+/** `ready` : les thèmes sont tous connus (faux tant que ceux des plugins peuvent encore arriver). */
+export function createThemeEngine(initial: readonly ThemeEntry[], host: ThemeHost, options: { ready?: boolean } = {}): ThemeEngine {
+  let entries = initial;
+  let byId = new Map(entries.map((e) => [e.theme.id, e]));
+  const fallbackOf = () => byId.get(DEFAULT_THEME) ?? entries[0];
+  let fallback = fallbackOf();
   if (!fallback) throw new Error('Moteur de thèmes : aucun thème.');
+  let ready = options.ready ?? true;
+  let shown: ThemeEntry = fallback;
   let active = activeTheme(fallback);
   let generation = 0;
   const listeners = new Set<(a: ActiveTheme) => void>();
@@ -146,6 +160,7 @@ export function createThemeEngine(entries: readonly ThemeEntry[], host: ThemeHos
   const { scope } = host;
   // Dernier réglage reçu : un thème introuvable n'est signalé qu'une fois par demande.
   let requested: string | null = null;
+  let missingSaid = false;
   // État du chargement du thème affiché, redit à une nouvelle demande du même thème.
   let status: ThemeLoad['state'] = 'loading';
   const loaded = (theme: string, state: ThemeLoad['state']) => {
@@ -193,6 +208,7 @@ export function createThemeEngine(entries: readonly ThemeEntry[], host: ThemeHos
 
   function apply(entry: ThemeEntry) {
     const gen = ++generation;
+    shown = entry;
     active = activeTheme(entry);
     scope.dataset.theme = entry.theme.id;
     loaded(entry.theme.id, 'loading');
@@ -204,23 +220,39 @@ export function createThemeEngine(entries: readonly ThemeEntry[], host: ThemeHos
     for (const l of listeners) l(active);
   }
 
+  /** Affiche le thème du réglage reçu (ou le repli) ; `changed` : le réglage vient de changer. */
+  function sync(changed: boolean): ActiveTheme {
+    const wanted = requested ?? '';
+    const entry = byId.get(resolveTheme(wanted, [...byId.keys()])) ?? fallback!;
+    if (ready && !missingSaid && wanted && wanted !== entry.theme.id) {
+      missingSaid = true;
+      loaded(wanted, 'missing');
+    }
+    if (!sameEntry(entry, shown) || scope.dataset.theme !== entry.theme.id) apply(entry);
+    // Le thème demandé est déjà affiché : son état est redit à qui suit les chargements.
+    else if (changed && wanted === entry.theme.id) loaded(entry.theme.id, status);
+    return active;
+  }
+
   return {
     set(setting) {
-      const entry = byId.get(resolveTheme(setting, [...byId.keys()])) ?? fallback;
       const wanted = typeof setting === 'string' ? setting : '';
       const changed = wanted !== requested;
       requested = wanted;
-      if (changed && wanted && wanted !== entry.theme.id) loaded(wanted, 'missing');
-      if (entry.theme.id !== active.id || scope.dataset.theme !== entry.theme.id) apply(entry);
-      // Le thème demandé est déjà affiché : son état est redit à qui suit les chargements.
-      else if (changed && wanted === entry.theme.id) loaded(entry.theme.id, status);
-      return active;
+      if (changed) missingSaid = false;
+      return sync(changed);
     },
     current: () => active,
     list: () => entries.map((e) => e.theme),
+    setThemes(next, isReady) {
+      entries = next;
+      byId = new Map(entries.map((e) => [e.theme.id, e]));
+      fallback = fallbackOf() ?? fallback;
+      ready = isReady;
+      sync(false);
+    },
     play(sound) {
-      const entry = byId.get(active.id);
-      const url = entry ? themeAssetUrl(entry.base, entry.theme.sounds?.[sound], 'sound') : '';
+      const url = themeAssetUrl(shown.base, shown.theme.sounds?.[sound], 'sound');
       if (url) host.playSound(url);
     },
     onChange(listener) {

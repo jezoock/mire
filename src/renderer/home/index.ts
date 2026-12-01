@@ -5,7 +5,7 @@
  * entre deux affichages, et se met à jour quand les réglages, les pages, la langue ou le thème changent.
  */
 import type { HomeSettings, ListSummary, PagesChange } from '@mire/shared';
-import type { ThemeEngine } from '../themes/index.ts';
+import type { ActiveTheme, ThemeEngine } from '../themes/index.ts';
 import { homeSections } from './model.ts';
 import type { HomeSources } from './model.ts';
 
@@ -62,6 +62,9 @@ export function createHome(opts: HomeOptions, doc: Document = document): Home {
     const { t } = opts;
     return { bars: t('home.bars.label'), open: t('home.sites.open'), seeAll: t('home.rows.seeAll'), empty: t('home.empty'), customize: t('home.customize') };
   }
+
+  /** Ce que l'accueil prend du thème : mise en page, carte, taille, fond « image ». */
+  const homeLook = (a: ActiveTheme) => [a.home.layout, a.page.card, a.page.size, a.page.background === 'image'].join('|');
 
   function applyTheme() {
     const active = engine?.current();
@@ -120,8 +123,14 @@ export function createHome(opts: HomeOptions, doc: Document = document): Home {
     attach(next) {
       engine = next;
       applyTheme();
-      next.onChange(() => {
+      // Seul ce que l'accueil emploie du thème demande de relire ses rangées : le thème Mire qui remplace son repli au
+      // démarrage (P5-10) ne redessine pas l'accueil.
+      let look = homeLook(next.current());
+      next.onChange((active) => {
         applyTheme();
+        const now = homeLook(active);
+        if (now === look) return;
+        look = now;
         void refresh();
       });
     },
