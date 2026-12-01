@@ -29,7 +29,8 @@
     "test": "node --test \"test/**/*.test.js\" \"test/**/*.test.ts\" \"plugins/*/test/**/*.test.mjs\"",
     "test:e2e": "node scripts/build.mjs && node --test --test-concurrency=1 test/e2e/smoke.e2e.js test/e2e/plugins.e2e.js test/e2e/assistant.e2e.js",
     "dist": "node -e \"require('electron')\" && node scripts/build.mjs && npx --yes electron-builder@26.17.0 --publish never",
-    "perf": "node scripts/build.mjs && node test/perf/catalog.perf.js"
+    "perf": "node scripts/build.mjs && node test/perf/catalog.perf.js",
+    "lang:pack": "node scripts/lang-pack.mjs"
   },
   "dependencies": {
     "@ghostery/adblocker-electron": "2.20.1",

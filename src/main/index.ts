@@ -408,6 +408,8 @@ function start(pending: PendingFiles): Running {
     if (kinds.includes('palettes') || kinds.includes('themes')) palettesChanged();
     // Profils de manettes (P5-04) : l'interface les redemande.
     if (kinds.includes('gamepads')) toUi('gamepads:changed');
+    // Packs de langue (P5-08) : langues proposées par le sélecteur ; la langue retenue peut changer (`i18n:changed`).
+    if (kinds.includes('languages')) i18n.setLanguagePacks(plugins.languagePacks());
     // Pages prêtes à l'emploi (P5-03) : celles des plugins actifs ; le menu et l'Accueil se rafraîchissent par `pages:changed`.
     if (kinds.includes('pages')) catalogPages.setBuiltin(plugins.pageDefinitions());
     // Services de streaming (P5-05) : les sites de la configuration suivent les plugins actifs.

@@ -8,3 +8,4 @@ export * from './manifest.ts';
 export * from './semver.ts';
 export * from './validate.ts';
 export * from './theme-api.ts';
+export * from './languages.ts';

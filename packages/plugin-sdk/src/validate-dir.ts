@@ -4,6 +4,7 @@
  */
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { readLanguageCatalog } from './languages.ts';
 import { MANIFEST_FILE, type PluginManifest } from './manifest.ts';
 import { declaredFiles, requiredTexts, validateManifest, type ValidateOptions, type ValidationIssue, type ValidationResult } from './validate.ts';
 
@@ -44,6 +45,31 @@ async function checkCatalog(dir: string, m: PluginManifest, lang: string, issues
 }
 
 /**
+ * Catalogue d'un pack de langue (P5-08) : métadonnées (code BCP 47 de l'identifiant, nom, version de Mire) et textes
+ * sûrs. La comparaison au catalogue anglais de Mire (clés, variables, couverture) est faite par `mire-plugin i18n check`.
+ */
+async function checkLanguagePack(dir: string, e: { id: string; file: string }, where: string, issues: ValidationIssue[]): Promise<void> {
+  const read = await readJson(path.join(dir, e.file));
+  // Fichier absent : déjà signalé (`missing-file`).
+  if (!read.ok) {
+    if (read.error !== 'absent') issues.push({ code: 'invalid-json', path: e.file, message: `Catalogue illisible (${read.error}).` });
+    return;
+  }
+  const own = (read.value as { messages?: unknown })?.messages;
+  const report = readLanguageCatalog(read.value, { messages: own }, e.id);
+  for (const i of report.issues) issues.push({ ...i, path: `${e.file}#${i.path}` });
+  for (const d of report.dropped) {
+    if (d.reason === 'unsafe-text' || d.reason === 'wrong-shape')
+      issues.push({
+        code: d.reason,
+        path: `${e.file}#messages.${d.key}`,
+        message: d.reason === 'unsafe-text' ? 'Texte refusé : balise, caractère de contrôle ou texte trop long.' : 'Ni un texte ni un pluriel.',
+      });
+  }
+  if (!report.issues.length && !report.translated) issues.push({ code: 'empty-language', path: e.file, message: `${where} : aucun texte traduit.` });
+}
+
+/**
  * Vérifie un dossier de plugin : manifeste, cohérence entre niveau et contributions, fichiers déclarés présents,
  * textes anglais (et français pour le dépôt officiel) présents.
  */
@@ -61,6 +87,7 @@ export async function validatePluginDir(dir: string, opts: ValidateOptions = {})
   for (const { path: where, file } of declaredFiles(m)) {
     if (!(await isFile(path.join(dir, file)))) issues.push({ code: 'missing-file', path: where, message: `Fichier déclaré absent : ${file}.` });
   }
+  for (const [i, e] of (m.contributes.languages ?? []).entries()) await checkLanguagePack(dir, e, `contributes.languages[${i}]`, issues);
   await checkCatalog(dir, m, 'en', issues);
   if (opts.official) await checkCatalog(dir, m, 'fr', issues);
   return { ok: issues.length === 0, issues };

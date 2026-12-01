@@ -22,6 +22,7 @@ import { readPluginEmulators } from './emulators.ts';
 import type { StoreEmulator } from '../store/catalog/index.ts';
 import { readWebApps, type WebApp } from './web-apps.ts';
 import type { ExternalPlayerSpec } from '../platform/types.ts';
+import { readPluginLanguages, type PluginLanguage } from './languages.ts';
 import { readPluginPalettes } from './palettes.ts';
 import { readCodeThemes } from './code-themes.ts';
 import type { CodeTheme } from './theme-protocol.ts';
@@ -692,6 +693,8 @@ export function createPluginService(opts: PluginServiceOptions) {
         return p ? { dir: p.dir, level: p.manifest.level, hosts: [...grantedPermissions(p.manifest).hosts] } : null;
       }),
 
+    /** Langues des packs actifs (contributions `languages`, P5-08), vérifiées ; celles du cœur restent les siennes. */
+    languagePacks: (): PluginLanguage[] => readPluginLanguages(registry.list('languages')),
     /** Profils de manettes des plugins actifs (contributions `gamepads`, P5-04), vérifiés, dans l'ordre d'essai. */
     gamepadProfiles: (): GamepadProfile[] => readGamepadProfiles(registry.list('gamepads')),
     /** Sites de jeux proposés pour un système par les packs `romSites` des plugins actifs (P5-07), vérifiés. */
