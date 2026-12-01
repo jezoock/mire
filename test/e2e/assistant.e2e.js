@@ -16,10 +16,14 @@ const os = require('node:os');
 const path = require('node:path');
 const { _electron: electron } = require('playwright-core');
 const { fakeRepository } = require('./fake-repo.js');
+const { createMatcher, RENDER_ARGS } = require('./screenshots');
+const { auditPage } = require('./a11y');
 
 const ROOT = path.join(__dirname, '..', '..');
 const FIXTURES = path.join(__dirname, 'fixtures');
 const SHOTS = path.join(__dirname, '__screenshots__');
+// Captures comparées à leur référence (P4-24b) ; MIRE_UPDATE_SCREENSHOTS=1 réécrit les références.
+const shots = createMatcher(SHOTS);
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-e2e-assistant-'));
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -27,7 +31,7 @@ after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 async function launch(data) {
   const app = await electron.launch({
     cwd: ROOT,
-    args: ['-r', path.join(__dirname, 'offline.js'), ROOT, '--no-sandbox'],
+    args: ['-r', path.join(__dirname, 'offline.js'), ROOT, '--no-sandbox', ...RENDER_ARGS],
     env: { ...process.env, MIRE_USER_DATA: data, TZ: 'Europe/Paris' },
     timeout: 60000,
   });
@@ -113,7 +117,10 @@ describe('Assistant du premier lancement', () => {
       assert.equal(await page.locator('.mire-assistant-view__primary.--install').count(), 1);
       assert.ok(!(await page.evaluate(() => window.api.pluginsList())).some((p) => p.id.startsWith('org.essai.')));
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-      await page.screenshot({ path: path.join(SHOTS, 'assistant-recapitulatif.png') });
+      // Accessibilité (P4-24b) : chaque élément focalisable a un rôle et un nom, et le focus est sur un élément.
+      assert.deepEqual(await auditPage(page), []);
+      assert.ok(await page.evaluate(() => document.activeElement && document.activeElement !== document.body), 'focus perdu');
+      shots.check('assistant-recapitulatif', await page.screenshot());
 
       // « Ne rien installer » : retour à l'accueil, l'assistant ne reviendra plus au démarrage.
       await reach(page, 'skip', [], 'ArrowLeft');
@@ -142,5 +149,14 @@ describe('Assistant du premier lancement', () => {
     } finally {
       await app.close();
     }
+  });
+
+  it('la capture ressemble à sa référence', () => {
+    shots.writeReport('assistant');
+    console.log(shots.summary());
+    assert.deepEqual(
+      shots.failures().map((f) => `${f.name} : ${(f.ratio * 100).toFixed(3)} %`),
+      [],
+    );
   });
 });

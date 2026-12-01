@@ -1,8 +1,23 @@
 /**
  * Noms et clés des jeux, comme dans le cœur de Mire (`src/main/catalog/keys.ts`, `@mire/shared` `cleanRomName`).
  * Les chemins rendus par `ctx.files.walk` sont déjà normalisés par le système : il reste, sous Windows, les barres
- * obliques et la casse.
+ * obliques et la casse. Une adresse (source en ligne) est normalisée comme dans le cœur (`normalizeUrl`).
  */
+
+/** Adresse web (`http:` ou `https:`). */
+export const isUrl = (p) => /^https?:\/\//i.test(String(p));
+
+/** Adresse sous forme de clé (`normalizeUrl` du cœur) : telle que l'analyse `URL`, sans ancre. */
+export function urlKey(u) {
+  const s = String(u).trim();
+  try {
+    const url = new URL(s);
+    url.hash = '';
+    return url.href;
+  } catch {
+    return s;
+  }
+}
 
 /** Chemin Windows (`C:\…`, `\\serveur\…`). */
 export const isWindowsPath = (p) => /^[a-zA-Z]:[\\/]/.test(p) || /^\\\\[^\\]/.test(p);
@@ -30,8 +45,9 @@ export function pathKey(p, win = isWindowsPath(p)) {
 
 const escapePart = (s) => s.replace(/%/g, '%25').replace(/\|/g, '%7C');
 
-/** Clé d'un jeu de console : `rom:<console>|<chemin>` (`romKey` du cœur). */
-export const romKey = (consoleId, file, win = isWindowsPath(file)) => `rom:${escapePart(String(consoleId).trim())}|${pathKey(file, win)}`;
+/** Clé d'un jeu de console : `rom:<console>|<chemin ou adresse>` (`romKey` du cœur). */
+export const romKey = (consoleId, file, win = isWindowsPath(file)) =>
+  `rom:${escapePart(String(consoleId).trim())}|${isUrl(file) ? urlKey(file) : pathKey(file, win)}`;
 
 /** Retire les mentions entre parenthèses ou crochets : « Tetris (Europe) [!] » → « Tetris ». */
 const stripTags = (s) => s.replace(/\s*[([][^)\]]*[)\]]/g, '').trim();

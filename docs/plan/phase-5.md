@@ -155,8 +155,8 @@ Règles communes à chaque extraction :
   séparateur encodé. Un emplacement qui désigne un fichier (liste locale) accorde aussi son dossier. Clés gardées :
   `remote:<adresse>` (fichier sous l'adresse de l'emplacement) et `m3u:<liste>|<flux>` (liste analysée). Le cœur ne
   lit plus aucun emplacement (`DEFAULT_PROVIDERS` vide) ; un emplacement qu'aucun plugin actif ne lit le dit dans son
-  état (`note`, sans erreur) ; `crawlHttp` reste au cœur (`net/crawl.ts`) pour les sources en ligne d'une console
-  (P5-14b, qui reprendra le même accord). `mire.source.local` 1.0.2 laisse les listes `.m3u` à `mire.source.m3u`.
+  état (`note`, sans erreur) ; `crawlHttp` est resté au cœur (`net/crawl.ts`) jusqu'à P5-14b, qui l'a retiré en
+  reprenant le même accord. `mire.source.local` 1.0.2 laisse les listes `.m3u` à `mire.source.m3u`.
   Emplacement injoignable (décision de la session de pilotage : pas de changement du SDK, le cœur respecte le contrat
   de `scan`) : l'exception levée par la source à l'analyse d'un emplacement ne désactive plus le plugin
   (`keepOnPluginError` ; délai dépassé, hôte disparu ou réponse trop grosse restent des pannes), le catalogue garde
@@ -181,8 +181,17 @@ Règles communes à chaque extraction :
     `rom:<console>|<chemin>`. Un plugin `code` peut rendre un élément `game` d'une console connue, sur un fichier local
     de ses dossiers accordés (vérifié aussi sur le chemin réel) ; sa clé `rom:<console>|<chemin>` n'est gardée que si
     elle vaut celle de son `open`. Le pont vérifie aussi la permission `launch` d'un élément `program`.
-  - **P5-14b — Sources en ligne d'une console** : les adresses saisies par l'utilisateur ne sont pas des hôtes du
-    manifeste ; demande un accord d'hôtes tiré de la configuration, décidé avec P5-12. D'ici là, le cœur les lit.
+  - **P5-14b — Sources en ligne d'une console** (fait) : `mire.games.roms` 1.1.0 (toujours `code` + `folders`, sans
+    `hosts` ni `localNetwork`) lit les pages d'index par `ctx.http` et cache les disques cités par une liste `.m3u` en
+    ligne. Socle : chaque adresse d'une console est proposée comme emplacement `rom` avec son `url` et sa console, sous
+    l'instance `rom:<console>|<adresse>`, et accordée au plugin qui la prend par l'accord de P5-12 (`assignedUrls`,
+    `urlGranted`) tant qu'elle reste configurée. Le pont n'accepte un `game` en ligne d'un plugin de code que pour la
+    console de la source analysée et sous son adresse ; sa clé `rom:<console>|<adresse>` (celle du cœur avant) n'est
+    gardée que si elle vaut celle de son `open`. Le cœur ne lit plus aucune source en ligne (`collect`, `listIn`,
+    `net/crawl.ts` et le flux `jeux-roms` retirés) ; `listRoms` lit le catalogue et montre « Emplacement inaccessible :
+    <message du plugin> » pour une source injoignable. Continuité : la règle `P5-14a` (plugin inclus) suffit, les clés
+    ne changent pas. `romDownload` n'accepte plus qu'une adresse sous une source en ligne de la console (`urlGranted`),
+    et pour un jeu sur disque, que les fichiers cités sous la même source.
   - **P5-14c — Marque-pages de jeux** : reportée jusqu'à une extension du SDK pour les téléchargements
     (`ctx.downloads`, fin d'un téléchargement, action de l'interface vers un plugin), à décider avec P5-18.
   - **Jeux sur disque** (`jeux-disque`) : reclassés « Cœur » (formats lus par les téléchargements, la copie locale et

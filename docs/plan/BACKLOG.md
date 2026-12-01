@@ -148,7 +148,7 @@ Fiches dans `phase-4.md`. P4-01 à P4-04 ne dépendent pas des phases 2 et 3.
 | P4-23 | Assistant du premier lancement | M | P4-19, P4-20 | 🧑 | faite | [#106](https://github.com/jezoock/mire/pull/106) |
 | P4-24a1 | Retrait de l'interface historique : vues, pont, panneau, boîtes, styles | M | P4-08…P4-23, P4-29 | 🧑 | faite | [#119](https://github.com/jezoock/mire/pull/119) |
 | P4-24a2 | Retrait de l'interface historique : racine de composition, méthodes IPC, `domain/` | M | P4-24a1 | 🧑 | faite | [#123](https://github.com/jezoock/mire/pull/123) |
-| P4-24b | Audits : accessibilité, performance, comparaison des captures | M | P4-24a2 |  | à faire | |
+| P4-24b | Audits : accessibilité, performance, comparaison des captures | M | P4-24a2 |  | faite | [#125](https://github.com/jezoock/mire/pull/125) |
 | P4-25 | Guide « Créer un thème » | S | P4-11, P4-24a2 |  | à faire | |
 | P4-26 | Sélecteur de langue et finitions de la localisation | S | P4-20, P4-24a2, P1-28, P1-29 |  | faite | [#127](https://github.com/jezoock/mire/pull/127) |
 | P4-27 | Thèmes avec leur propre code : cadre et API | L | P4-11, P4-24a2, P3-04 | 🧑 | à faire | |
@@ -198,7 +198,7 @@ Fiches dans `phase-5.md`. Chaque tâche publie un ou plusieurs plugins dans `jez
 | P5-13a | Jeux PC : dossiers de jeux | M | P5-01, P5-11a | 🧑 | faite | [#111](https://github.com/jezoock/mire/pull/111) |
 | P5-13b | Jeux PC : jeu ajouté à la main | M | P5-13a | 🧑 | à faire | |
 | P5-14a | Jeux de console : dossiers d'une console | M | P5-01, P5-11a |  | faite | |
-| P5-14b | Jeux de console : sources en ligne d'une console | S | P5-14a, P5-12 |  | à faire | |
+| P5-14b | Jeux de console : sources en ligne d'une console | S | P5-14a, P5-12 |  | faite | [#124](https://github.com/jezoock/mire/pull/124) |
 | P5-14c | Marque-pages de jeux (reportée : SDK des téléchargements, avec P5-18) | M | P5-14a, P5-18 |  | à faire | |
 | P5-15 | Infos en ligne TMDB et « Où regarder » | M | P5-01, P2-06 |  | faite | [#101](https://github.com/jezoock/mire/pull/101) |
 | P5-16 | Infos en ligne MusicBrainz, libretro, Steam | M | P5-01, P2-06 |  | faite | [#112](https://github.com/jezoock/mire/pull/112) |

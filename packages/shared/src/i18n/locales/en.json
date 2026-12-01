@@ -395,10 +395,6 @@
         "folderNotFound": "Folder not found: {path}",
         "sourceFailed": "Location unavailable: {details}",
         "sourceFailedPlain": "Location unavailable.",
-        "addressUnavailable": "Can't open this address ({reason}).",
-        "crawlTimeout": "timed out",
-        "crawlUnreachable": "server unreachable",
-        "crawlStatus": "the server responded with code {status}",
         "serverStatus": "The server responded with code {status}.",
         "addressUnreachable": "Can't reach this address."
       },
@@ -462,6 +458,8 @@
         "pcLocation": "PC games must be on a disk or a network share.",
         "pcNoPlugin": "No active plugin reads this game folder. Check in Settings that the PC games plugin is turned on.",
         "romNoPlugin": "No active plugin reads the folder “{location}”. Check in Settings that the console games plugin is turned on.",
+        "romNoPluginOnline": "No active plugin reads the address “{location}”. Check in Settings that the console games plugin is turned on.",
+        "notFromRomSource": "This address isn’t one of the online sources of {console}.",
         "consoleGone": "This console is no longer in the configuration.",
         "setMainFolderFirst": "First set the main folder for {console} (Edit console).",
         "indexUnreadable": "Can't read the game index ({reason}).",
@@ -2059,6 +2057,7 @@
     },
     "player": {
       "video": {
+        "name": "Video player",
         "close": "Close the player",
         "external": "External player",
         "seek": "Position in the video",
@@ -2105,6 +2104,7 @@
         "unsupportedNoExternal": "{name}: format not supported by the built-in player"
       },
       "images": {
+        "name": "Image viewer",
         "close": "Close the viewer",
         "prev": "Previous image",
         "next": "Next image",
