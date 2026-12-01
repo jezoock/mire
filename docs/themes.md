@@ -113,6 +113,38 @@ Leur valeur par défaut est dans l'habillage (`packages/ui/src/theme/_palettes.s
 
 Une palette ne définit rien d'autre : ni règle sur un élément, ni jeton `--ds-…` du moteur.
 
+### Valeurs des palettes fournies
+
+Les palettes du cœur (`src/renderer/palettes/<id>/<id>.css`) et celle du thème d'exemple
+(`docs/exemples/theme-exemple/palette.json`). Un tiret : jeton facultatif non défini, la valeur par défaut s'applique.
+`npm test` (`test/docs/themes.test.ts`) vérifie que ce tableau et la liste des jetons ci-dessus suivent le code. Les
+palettes Plein jour, Minuit et Velours sont des plugins du dépôt `jezoock/mire-addons` (`palettes/<id>.json`).
+
+| Jeton | `ecran` | `contraste` | `exemple` |
+| --- | --- | --- | --- |
+| `color-scheme` | `dark` | `dark` | `dark` |
+| `--bg` | `#1f2321` | `#000000` | `#16202c` |
+| `--bg-rail` | `#1a1d1c` | `#000000` | `#111923` |
+| `--surface` | `#282d2a` | `#141414` | `#1e2a38` |
+| `--surface-2` | `#323834` | `#222222` | `#273545` |
+| `--line` | `#3b423d` | `#8a8a8a` | `#33435a` |
+| `--line-strong` | `#59625b` | `#d0d0d0` | `#6a7f99` |
+| `--text` | `#eeefea` | `#ffffff` | `#eef2f7` |
+| `--muted` | `#a4aba4` | `#e0e0e0` | `#a9b6c6` |
+| `--ink` | `#171a18` | `#000000` | `#0f151d` |
+| `--bar-white` | `#e9e7df` | `#ffffff` | `#e6eaf0` |
+| `--bar-yellow` | `#f1d347` | `#ffe600` | `#f2cf5b` |
+| `--bar-cyan` | `#46d3d6` | `#00f0ff` | `#5fd0e0` |
+| `--bar-green` | `#67cf66` | `#00e676` | `#74d38a` |
+| `--bar-magenta` | `#dc62dc` | `#ff40ff` | `#e08ae6` |
+| `--bar-red` | `#ee5a55` | `#ff3b30` | `#f47f78` |
+| `--bar-blue` | `#6e88f7` | `#5c8dff` | `#8fa8ff` |
+| `--ring-mix` | `100%` | `100%` | `100%` |
+| `--ring-w` | – | `4px` | – |
+| `--ring-from` | – | `#ffe600` | – |
+| `--mire-edge` | – | – | – |
+| `--mono-mix` | – | – | – |
+
 ## Comment l'habillage lit une palette
 
 - `index.html` lie la feuille de l'habillage (`ui/mire-ui.css`), puis les palettes du cœur, dans cet ordre : à
@@ -196,21 +228,24 @@ relatifs à ce dossier. Le schéma (`THEME_SCHEMA`) et la lecture (`validateThem
 }
 ```
 
-| Champ | Rôle |
-| --- | --- |
-| `format` | Version du format : `1`. |
-| `id` | Identifiant (minuscules, chiffres, tirets) : le nom du dossier. |
-| `name`, `description` | Un texte, ou une clé des catalogues de textes (`{ "key": "themes.<id>.name" }`). |
-| `palette` | Palette posée sur les pages seulement (`data-palette` de `<mire-page>`). Sans elle, les pages suivent la palette des réglages. |
-| `fonts.body`, `fonts.heading` | Police du texte et des titres : un fichier du thème (`woff2`, `woff`, `ttf`, `otf`), chargé par `FontFace`, et des familles de repli (`family`), ou seulement des familles du système. |
-| `images.background`, `images.logo` | Images du thème (`svg`, `png`, `jpg`, `webp`, `avif`, `gif`). |
-| `sounds.move`, `sounds.select`, `sounds.back` | Sons (`ogg`, `opus`, `wav`, `mp3`, `m4a`) : `move` quand le focus passe d'une carte à l'autre, `select` à l'ouverture d'un regroupement, `back` au retour d'un niveau. |
-| `menu.position` | Place du menu (`left`, `right`, `top`, `bottom`) ; elle l'emporte sur celle des réglages tant que le thème est choisi. |
-| `home.layout` | Mise en page de l'accueil : `rows` (la mire en bandes, les rangées défilantes) ou `grid` (la mire en tuiles, les rangées en grilles). L'accueil suit aussi `page.card` (carte de « Reprendre » et des rangées), `page.size` et le fond `image`. |
-| `page.layout` | `grid` : grilles de cartes ; `rows` : chaque regroupement du dernier niveau devient une rangée de ses premiers éléments. Une page dont le `display` vaut `rows` est toujours en rangées. |
-| `page.card` | `auto` (la carte qu'indique le `display` de la page : affiches, vignettes, lignes), ou `poster`, `thumbnail`, `line`. |
-| `page.size` | Taille des cartes : `s`, `m`, `l`. |
-| `page.background` | `none`, `backdrop` (l'image de fond de l'élément sélectionné, en fondu) ou `image` (`images.background`, répétée). |
+Seuls `format`, `id` et `name` sont obligatoires. Un champ inconnu refuse le thème. La dernière colonne donne ce qui
+s'applique quand le champ est absent (`activeTheme` et `DEFAULT_PAGE_LAYOUT` de `src/renderer/themes/engine.ts`).
+
+| Champ | Rôle | Sans le champ |
+| --- | --- | --- |
+| `format` | Version du format : `1`. | obligatoire |
+| `id` | Identifiant (minuscules, chiffres, tirets) : le nom du dossier, et celui de la contribution `themes` d'un plugin. Il ne doit pas reprendre celui d'un thème intégré (`mire`, `papier`). | obligatoire |
+| `name`, `description` | Un texte, ou une clé des catalogues de textes (`{ "key": "themes.<id>.name" }`). Dans un plugin, la clé est cherchée dans ses propres catalogues (`i18n/fr.json`, `i18n/en.json`). | `name` obligatoire ; pas de description |
+| `palette` | Palette posée sur les pages seulement (`data-palette` de `<mire-page>`) : une palette du cœur, ou celle d'un plugin (le même plugin peut l'apporter, contribution `palettes`). | la palette des réglages |
+| `fonts.body`, `fonts.heading` | Police du texte et des titres : un fichier du thème (`woff2`, `woff`, `ttf`, `otf`), chargé par `FontFace`, et des familles de repli (`family`), ou seulement des familles du système. | la police de Mire |
+| `images.background`, `images.logo` | Images du thème (`svg`, `png`, `jpg`, `webp`, `avif`, `gif`). | aucune |
+| `sounds.move`, `sounds.select`, `sounds.back` | Sons (`ogg`, `opus`, `wav`, `mp3`, `m4a`) : `move` quand le focus passe d'une carte à l'autre, `select` à l'ouverture d'un regroupement, `back` au retour d'un niveau. | aucun son |
+| `menu.position` | Place du menu (`left`, `right`, `top`, `bottom`) ; elle l'emporte sur celle des réglages tant que le thème est choisi. | celle des réglages |
+| `home.layout` | Mise en page de l'accueil : `rows` (la mire en bandes, les rangées défilantes) ou `grid` (la mire en tuiles, les rangées en grilles). L'accueil suit aussi `page.card` (carte de « Reprendre » et des rangées), `page.size` et le fond `image`. | `rows` |
+| `page.layout` | `grid` : grilles de cartes ; `rows` : chaque regroupement du dernier niveau devient une rangée de ses premiers éléments. Une page dont le `display` vaut `rows` est toujours en rangées. | `grid` |
+| `page.card` | `auto` (la carte qu'indique le `display` de la page : affiches, vignettes, lignes), ou `poster`, `thumbnail`, `line`. | `auto` |
+| `page.size` | Taille des cartes : `s`, `m`, `l`. | `m` |
+| `page.background` | `none`, `backdrop` (l'image de fond de l'élément sélectionné, en fondu) ou `image` (`images.background`, répétée ; ce fichier est alors obligatoire). | `none` |
 
 Un chemin qui sortirait du dossier du thème (`..`, chemin absolu, adresse, lecteur Windows, `\`) est refusé, comme
 une extension qui ne correspond pas au rôle du fichier. Les familles de polices n'admettent que des lettres, chiffres,
@@ -229,3 +264,44 @@ dans la CSP, qui ne change pas).
 Le réglage `ui.pageTheme` (Réglages, Apparence, « Thème des pages ») contient l'identifiant du thème ; un identifiant
 inconnu revient au thème Mire. Le changement s'applique sans redémarrage.
 
+
+## Créer un thème
+
+Un thème se publie comme un **plugin de données** (`level: "data"`) : un dossier sans aucun code, qui apporte son
+`theme.json` (contribution `themes`) et, s'il le veut, sa palette (contribution `palettes`). Le dossier
+`docs/exemples/theme-exemple/` est un plugin complet, prêt à copier :
+
+| Fichier | Contenu |
+| --- | --- |
+| `mire-plugin.json` | Manifeste : identifiant `com.exemple.theme`, niveau `data`, contributions `themes` (`exemple`, fichier `theme.json`) et `palettes` (`exemple`, fichier `palette.json`). |
+| `theme.json` | Le thème : palette `exemple`, polices du système, menu à gauche, accueil en rangées, grandes affiches en grille, fond de l'élément sélectionné. |
+| `palette.json` | Une palette sombre bleu nuit (valeurs plus haut). Ses contrastes passent le niveau AA : texte au moins 4,5:1 sur le fond et les surfaces, bordures des boutons et des champs au moins 3:1. |
+| `i18n/fr.json`, `i18n/en.json` | Les textes : `plugin.name`, `plugin.description`, `themes.exemple.name`, `themes.exemple.description`, `palettes.exemple.name`. |
+
+`npm test` (`test/docs/themes.test.ts`) valide ce dossier avec le validateur du SDK et la lecture de `theme.json`, et
+recalcule ses contrastes : l'exemple suit toujours le format.
+
+### Pas à pas
+
+1. **Copier l'exemple.** Copier `docs/exemples/theme-exemple/` tel quel, dans un dossier à soi ou dans un clone du
+   dépôt de plugins.
+2. **Changer les identifiants.** L'identifiant du plugin (`id` de `mire-plugin.json`) : un nom à l'envers d'un domaine
+   ou d'un compte à soi (`org.monsite.theme-velours`), jamais `mire.`, réservé au dépôt officiel. L'identifiant du
+   thème : `id` de `theme.json`, `id` de la contribution `themes`, et les clés `themes.<id>.…` des deux catalogues.
+   Celui de la palette, s'il y en a une : `palette` de `theme.json`, `id` de la contribution `palettes`, et la clé
+   `palettes.<id>.name`. Un identifiant de palette ne peut pas être `ecran` ni `contraste`.
+3. **Dessiner.** Changer `theme.json` (champs plus haut) et les couleurs de `palette.json` (jetons plus haut, tous les
+   obligatoires sont à donner). Ajouter des polices, images ou sons dans le dossier du plugin, désignés par des chemins
+   relatifs au dossier de `theme.json`. Écrire les textes en français et en anglais.
+4. **Valider.** `npx mire-plugin validate <dossier>` (outil du SDK, `packages/plugin-sdk/README.md`) vérifie le
+   manifeste, les fichiers déclarés et les textes ; il rend 0 si le plugin est valide. Vérifier aussi les contrastes
+   de la palette : au moins 4,5:1 pour le texte (`--text`, `--muted`, couleurs des sections) sur `--bg`, `--bg-rail`,
+   `--surface` et `--surface-2`, et pour `--ink` sur chaque barre ; au moins 3:1 pour `--line-strong`.
+5. **Installer en local.** Copier le dossier dans les données de Mire, sous `plugins/<identifiant du plugin>/<version>/`
+   (par exemple `plugins/org.monsite.theme-velours/1.0.0/`). Un plugin posé là à la main est activé au lancement
+   suivant. Pour essayer sans toucher à ses propres données, lancer Mire avec `MIRE_USER_DATA=<dossier>`. La palette
+   apparaît dans Réglages, Apparence ; le thème rejoint la liste « Thème des pages » quand le cœur lit la contribution
+   `themes` des plugins, qui vient avec le thème Mire en plugin inclus (P5-10).
+6. **Publier.** Proposer le plugin dans un dépôt de plugins : le dépôt officiel `jezoock/mire-addons`, ou un dépôt à
+   soi. La marche à suivre (dossier, version, publication de l'index) est dans `docs/ecrire-un-plugin.md` de
+   `jezoock/mire-addons`.
