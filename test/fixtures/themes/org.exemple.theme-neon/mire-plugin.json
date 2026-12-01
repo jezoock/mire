@@ -1,0 +1,21 @@
+{
+  "id": "org.exemple.theme-neon",
+  "version": "1.0.0",
+  "engines": {
+    "mire": "^1.0.0"
+  },
+  "level": "code",
+  "contributes": {
+    "themes": [
+      {
+        "id": "neon",
+        "file": "theme.json",
+        "entry": "web/index.html"
+      }
+    ]
+  },
+  "permissions": {
+    "hosts": ["api.exemple.org"]
+  },
+  "i18n": "i18n/"
+}

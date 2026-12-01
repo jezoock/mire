@@ -39,6 +39,8 @@ export interface DispatcherDeps {
   language(): string;
   /** Identifiant opaque (par défaut, 128 bits aléatoires). */
   randomId?(): string;
+  /** Fin de la poignée de main : version servie, ou `null` (refus). */
+  onHandshake?(version: number | null): void;
 }
 
 /** Ce que l'aiguilleur utilise d'un `MessagePort`. */
@@ -182,8 +184,7 @@ export function serveThemePort(port: PortLike, deps: DispatcherDeps): ThemeConne
       const e = await call<Element | null>(deps.api.catalogElement(key));
       return e ? element(e) : null;
     },
-    'tags.list': async () =>
-      (await call<TagSummary[]>(deps.api.tagsList())).map((t): ThemeTag => ({ id: t.id, name: t.name, count: t.count })),
+    'tags.list': async () => (await call<TagSummary[]>(deps.api.tagsList())).map((t): ThemeTag => ({ id: t.id, name: t.name, count: t.count })),
     'lists.list': async () =>
       (await call<ListSummary[]>(deps.api.listsList())).map((l): ThemeList => ({
         id: l.id,
@@ -218,6 +219,7 @@ export function serveThemePort(port: PortLike, deps: DispatcherDeps): ThemeConne
   function refuse(code: 'version' | 'protocol') {
     send({ type: 'refused', code });
     close();
+    deps.onHandshake?.(null);
   }
 
   function hello(m: Record<string, unknown>) {
@@ -233,6 +235,7 @@ export function serveThemePort(port: PortLike, deps: DispatcherDeps): ThemeConne
       deps.api.onListsChange(event('lists.changed')),
       deps.api.onLanguageChange(event('language.changed')),
     );
+    deps.onHandshake?.(version);
   }
 
   async function invoke(m: Record<string, unknown>) {

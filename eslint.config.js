@@ -51,4 +51,9 @@ module.exports = [
     files: ['test/e2e/**/*.js'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
+  {
+    // Thèmes d'essai avec code (P4-27) : modules exécutés dans le cadre du thème.
+    files: ['test/fixtures/themes/**/*.js'],
+    languageOptions: { sourceType: 'module', globals: globals.browser },
+  },
 ];

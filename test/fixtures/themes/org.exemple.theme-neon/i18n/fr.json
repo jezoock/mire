@@ -1,0 +1,17 @@
+{
+  "meta": {
+    "code": "fr",
+    "name": "fr",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Thème d’essai avec code"
+    },
+    "themes": {
+      "neon": {
+        "name": "Néon"
+      }
+    }
+  }
+}
