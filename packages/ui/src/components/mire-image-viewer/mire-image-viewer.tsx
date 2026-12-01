@@ -56,7 +56,7 @@ export class MireImageViewer {
     const l = readJson<ImageViewerLabels>(this.labels) ?? ({} as ImageViewerLabels);
     const icons = readRecord<string>(this.icons as Record<string, string> | string) as ImageViewerIcons;
     return (
-      <Host class="mire-image-viewer" tabindex="-1">
+      <Host class="mire-image-viewer" tabindex="-1" role="dialog" aria-modal="true" aria-label={l.name || undefined}>
         <img class="mire-image-viewer__img" alt="" src={this.src || undefined} onError={this.onError} />
         <div class="mire-image-viewer__ui">
           <div class="mire-image-viewer__top">

@@ -3,3 +3,7 @@ dist/
 release/
 .stencil/
 resources/
+# Comparaison des captures (P4-24b) : capture obtenue, image des différences et résumé, artefacts de la CI.
+test/e2e/__screenshots__/*.actual.png
+test/e2e/__screenshots__/*.diff.png
+test/e2e/__screenshots__/comparaison.*.json

@@ -1,0 +1,22 @@
+{
+  "scheme": "dark",
+  "tokens": {
+    "bg": "#16202c",
+    "bg-rail": "#111923",
+    "surface": "#1e2a38",
+    "surface-2": "#273545",
+    "line": "#33435a",
+    "line-strong": "#6a7f99",
+    "text": "#eef2f7",
+    "muted": "#a9b6c6",
+    "ink": "#0f151d",
+    "bar-white": "#e6eaf0",
+    "bar-yellow": "#f2cf5b",
+    "bar-cyan": "#5fd0e0",
+    "bar-green": "#74d38a",
+    "bar-magenta": "#e08ae6",
+    "bar-red": "#f47f78",
+    "bar-blue": "#8fa8ff",
+    "ring-mix": "100%"
+  }
+}

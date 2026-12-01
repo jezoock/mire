@@ -2037,6 +2037,7 @@
     },
     "player": {
       "video": {
+        "name": "Video player",
         "close": "Close the player",
         "external": "External player",
         "seek": "Position in the video",
@@ -2083,6 +2084,7 @@
         "unsupportedNoExternal": "{name}: format not supported by the built-in player"
       },
       "images": {
+        "name": "Image viewer",
         "close": "Close the viewer",
         "prev": "Previous image",
         "next": "Next image",

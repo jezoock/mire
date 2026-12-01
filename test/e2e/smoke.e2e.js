@@ -11,10 +11,14 @@ const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
 const { _electron: electron } = require('playwright-core');
+const { createMatcher, RENDER_ARGS } = require('./screenshots');
+const { auditPage } = require('./a11y');
 
 const ROOT = path.join(__dirname, '..', '..');
 const FIXTURES = path.join(__dirname, 'fixtures');
 const SHOTS = path.join(__dirname, '__screenshots__');
+// Chaque capture est comparée à sa référence (P4-24b) ; MIRE_UPDATE_SCREENSHOTS=1 réécrit les références.
+const shots = createMatcher(SHOTS);
 const THEMES = ['ecran', 'jour', 'minuit', 'velours', 'contraste'];
 // Palettes du cœur (P5-02) ; Plein jour, Minuit et Velours viennent d'un plugin factice (test/e2e/palettes/), posé dans
 // le dossier de données comme un plugin installé.
@@ -117,7 +121,7 @@ async function launchMire(data, netlog) {
     cwd: ROOT,
     // --no-sandbox : le bac à sable de Chromium n'est pas disponible sous root ni dans les conteneurs de CI.
     // -r : le journal réseau est chargé avant le processus principal (dist/main/index.js), comme le chargeur de Playwright.
-    args: ['-r', path.join(__dirname, 'net-guard.js'), ROOT, '--no-sandbox', `--proxy-server=http://127.0.0.1:${proxy.address().port}`],
+    args: ['-r', path.join(__dirname, 'net-guard.js'), ROOT, '--no-sandbox', ...RENDER_ARGS, `--proxy-server=http://127.0.0.1:${proxy.address().port}`],
     env: {
       ...process.env,
       MIRE_USER_DATA: data,
@@ -143,8 +147,8 @@ async function launchMire(data, netlog) {
 // #RRGGBB → rgb(r, g, b), comme le rend getComputedStyle.
 const hexToRgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
 
-async function shot(name) {
-  await page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
+async function shot(name, only) {
+  shots.check(name, await page.screenshot(), only);
 }
 
 // Attend qu'une vérification (fonction de Node, qui peut lire la page) soit vraie. waitForFunction ne convient pas
@@ -246,6 +250,8 @@ describe('Test de fumée de Mire', () => {
         await page.keyboard.type('Amélie');
       }
       await expectSection(section, title);
+      // « Amélie » est aussi dans la rangée des sites : les résultats du catalogue sont attendus avant la capture (P4-24b).
+      if (section === 'search') await page.locator('#view mire-search-view [data-group="movies"] mire-card ds-trigger.hydrated').first().waitFor();
       await settle();
       await shot(`section-${SHOT_NAMES[section] ?? section}`);
     }
@@ -1908,6 +1914,11 @@ describe('Test de fumée de Mire', () => {
       await page.evaluate(() => document.getElementById('toast').classList.remove('show'));
       await page.locator(`${VIEW} .mire-centre-view__tab[data-tab="plugins"]`).focus();
       await page.mouse.move(1, 1);
+      // Le focus fait défiler la vue en douceur, de quelques pixels : elle est remise en haut d'un coup, pour que la
+      // capture ne dépende pas du moment où le défilement s'arrête (P4-24b).
+      await page.evaluate(() => {
+        for (let el = document.activeElement; el; el = el.parentElement) el.scrollTo({ top: 0, behavior: 'instant' });
+      });
       await settle();
       await shot('centre-plugins');
       // Fiche : ouverte par Entrée sur « Voir la fiche », le focus sur « Retour aux plugins ».
@@ -2783,12 +2794,30 @@ describe('Test de fumée de Mire', () => {
       // Pause (Espace) : l'affichage reste ; le message au centre s'efface avant la capture.
       await pause();
       await page.waitForFunction((sel) => !document.querySelector(`${sel} .mire-video-player__osd`).classList.contains('is-shown'), PLAYER);
-      await page.evaluate((sel) => (document.querySelector(`${sel} video`).currentTime = 45), PLAYER);
+      // Position fixe ; l'image présentée à cette position est attendue (P4-24b : la capture n'en dépend plus du moment).
+      await page.evaluate(
+        (sel) =>
+          new Promise((resolve) => {
+            const v = document.querySelector(`${sel} video`);
+            v.requestVideoFrameCallback(() => resolve());
+            v.currentTime = 45;
+            setTimeout(resolve, 5000);
+          }),
+        PLAYER,
+      );
       await page.waitForFunction((sel) => document.querySelector(`${sel} .mire-video-player__time`)?.textContent === '0:45 / 6:00', PLAYER);
+      // Sous-titre affiché (P4-24b).
+      await page.waitForFunction((sel) => {
+        const v = document.querySelector(`${sel} video`);
+        const track = [...v.textTracks].find((t) => t.mode === 'showing');
+        return !v.seeking && v.readyState >= 2 && track?.activeCues?.length > 0;
+      }, PLAYER);
       // Pas de message en cours (« Manette déconnectée », laissé par un bloc précédent) sur la capture.
       await page.waitForFunction(() => !document.querySelector('.toast.show'), null, { timeout: 8000 });
       await settle();
-      await shot('lecteur-video');
+      // La place du sous-titre suit l'affichage des commandes, qui dépend d'une minuterie : jusqu'à 2,4 % des pixels
+      // changent d'un passage à l'autre (P4-24b), d'où une tolérance propre à cette capture.
+      await shot('lecteur-video', { ratio: 0.04 });
       // Échap ferme et rend le focus là où il était.
       await page.keyboard.press('Escape');
       await page.waitForFunction((sel) => document.querySelector(sel).hidden, PLAYER);
@@ -3304,7 +3333,7 @@ describe('Test de fumée de Mire', () => {
       );
       await page.locator(`${VIEW} ds-sortable[data-list="providers"]`).scrollIntoViewIfNeeded();
       await settle();
-      await page.locator(`${VIEW} [data-panel="scrape"]`).screenshot({ path: path.join(SHOTS, 'settings-order.png') });
+      shots.check('settings-order', await page.locator(`${VIEW} [data-panel="scrape"]`).screenshot());
       // Retour à l'ordre d'origine, par le bouton qui monte un élément d'un rang.
       await item(ALBUMS).locator('button').first().click();
       await waitSaved('catalog.metadataProviders', [ALBUMS, JEUX]);
@@ -3522,7 +3551,7 @@ describe('Test de fumée de Mire', () => {
         ['papier', 'Papier'],
       ]);
       await settle();
-      await page.locator(VIEW).screenshot({ path: path.join(SHOTS, 'rescue-banner.png') });
+      shots.check('rescue-banner', await page.locator(VIEW).screenshot());
       // Choix d'un autre thème depuis l'explorateur : enregistré, puis l'accueil.
       await page.locator(`${VIEW} .mire-rescue-view__theme.hydrated[data-key="mire"]`).click();
       await until(() => page.evaluate(async () => (await window.api.getConfig()).config.ui.pageTheme === 'mire'));
@@ -4853,8 +4882,7 @@ describe('Test de fumée de Mire', () => {
 
   // Thème d'exemple du guide (P4-25), installé comme un plugin tiers dans un dossier de données à part (P5-10) : le
   // cœur lit sa contribution `themes`, il rejoint « Thème des pages », et la page Films s'affiche avec lui.
-  // Le thème d'exemple arrive avec #126 (P4-25) : sans lui, ce bloc attend.
-  describe('thème d’exemple installé en local (P5-10)', { skip: !fs.existsSync(EXAMPLE_THEME) && 'attend docs/exemples/theme-exemple/ (#126)' }, () => {
+  describe('thème d’exemple installé en local (P5-10)', () => {
     let other;
     let dir;
 
@@ -4922,8 +4950,95 @@ describe('Test de fumée de Mire', () => {
       await p.waitForFunction(() => !document.getElementById('toast')?.classList.contains('show'), null, { timeout: 5000 });
       await p.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       await p.waitForTimeout(400);
-      await p.screenshot({ path: path.join(SHOTS, 'page-exemple-films.png') });
+      shots.check('page-exemple-films', await p.screenshot());
       assert.deepEqual(errors, []);
+    });
+  });
+
+  // Accessibilité (P4-24b) : sur les parcours principaux, chaque élément focalisable a un rôle et un nom, chaque boîte un
+  // titre (arbre d'accessibilité de Chromium), et le focus ne retombe jamais sur la page après une touche.
+  describe('accessibilité (P4-24b)', () => {
+    const PLAYER = 'mire-video-player';
+    const FORM = 'mire-dialogs mire-form';
+    const problems = [];
+    const audit = async (where) => {
+      for (const p of await auditPage(page)) problems.push(`${where} : ${p}`);
+    };
+    const focusLost = () => page.evaluate(() => !document.activeElement || document.activeElement === document.body);
+    // Une touche, le temps d'un rendu, puis le focus doit être sur un élément.
+    const press = async (key, where) => {
+      await page.keyboard.press(key);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      await page.waitForTimeout(150);
+      if (await focusLost()) problems.push(`${where} : focus perdu après ${key}`);
+    };
+    // Écran ouvert par le contrôleur de l'application (le menu au clavier est vérifié plus haut), puis parcouru au clavier.
+    const visit = async (target, section, keys = []) => {
+      await page.evaluate((t) => document.querySelector('mire-app').open({ target: t }), target);
+      await page.waitForFunction((s) => document.body.dataset.section === s, section);
+      await page.locator('#view ds-trigger.hydrated, #view input').first().waitFor({ timeout: 15000 });
+      await settle();
+      if (await focusLost()) problems.push(`${target} : focus perdu à l’ouverture`);
+      await audit(target);
+      for (const key of keys) await press(key, target);
+      await audit(`${target} (après ${keys.join(', ')})`);
+    };
+
+    after(async () => {
+      if (await page.evaluate((sel) => !document.querySelector(sel).hidden, PLAYER)) await page.keyboard.press('Escape');
+    });
+
+    it('accueil, Recherche, page, fiche, Réglages et Centre : rôles, noms, titres et focus', async () => {
+      problems.length = 0;
+      await visit('screen:home', 'home', ['ArrowDown', 'ArrowRight', 'ArrowDown']);
+      await visit('screen:search', 'search', ['ArrowDown', 'ArrowDown']);
+      await visit('movies', 'page', ['ArrowRight', 'ArrowDown']);
+      // Fiche d'un élément : la boîte de ses infos (touche E sur une carte), puis Échap.
+      const group = page.locator('#view mire-page-view mire-group-card ds-trigger.hydrated').first();
+      if (await group.count()) {
+        await group.focus();
+        await press('Enter', 'regroupement');
+      }
+      const card = page.locator('#view mire-page-view mire-card ds-trigger.hydrated').first();
+      await card.waitFor({ timeout: 15000 });
+      await card.focus();
+      await page.keyboard.press('e');
+      await page.waitForFunction((sel) => document.querySelector(`${sel} ds-modal.hydrated`), FORM);
+      await settle();
+      await audit('fiche');
+      await press('Tab', 'fiche');
+      await press('Escape', 'fiche');
+      await page.waitForFunction((sel) => !document.querySelector(sel), FORM);
+      await visit('screen:settings', 'settings', ['ArrowDown', 'ArrowDown', 'ArrowRight']);
+      await visit('screen:center', 'downloads', ['ArrowDown', 'ArrowRight']);
+      assert.deepEqual(problems, []);
+    });
+
+    it('lecteur vidéo : rôle et nom, focus rendu à la fermeture', async () => {
+      problems.length = 0;
+      const file = path.join(tmp, 'fixtures', 'media', 'Démonstration.webm');
+      await app.evaluate(({ app: a }, f) => a.emit('second-instance', {}, ['electron', '.', f]), file);
+      await page.waitForFunction((sel) => {
+        const el = document.querySelector(sel);
+        return el?.classList.contains('hydrated') && !el.hidden && el.querySelector('video').readyState >= 1;
+      }, PLAYER);
+      await settle();
+      await audit('lecteur');
+      await press('ArrowRight', 'lecteur');
+      await press('Escape', 'lecteur');
+      await page.waitForFunction((sel) => document.querySelector(sel).hidden, PLAYER);
+      assert.deepEqual(problems, []);
+    });
+  });
+
+  // Comparaison des captures (P4-24b) : en dernier, pour que toutes aient été prises.
+  describe('captures (P4-24b)', () => {
+    after(() => shots.writeReport('smoke'));
+    it('chaque capture ressemble à sa référence', () => {
+      console.log(shots.summary());
+      const { delta, ratio } = shots.settings;
+      const failed = shots.failures().map((f) => `${f.name} : ${(f.ratio * 100).toFixed(3)} %`);
+      assert.deepEqual(failed, [], `pixels écartés de plus de ${delta} sur plus de ${ratio * 100} % (images .diff.png à côté des références)`);
     });
   });
 });
