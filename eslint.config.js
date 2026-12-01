@@ -47,8 +47,8 @@ module.exports = [
     languageOptions: { globals: globals.node },
   },
   {
-    // Tests de bout en bout : les fonctions passées à page.evaluate s'exécutent dans la page.
-    files: ['test/e2e/**/*.js'],
+    // Tests de bout en bout et mesures de performance : les fonctions passées à page.evaluate s'exécutent dans la page.
+    files: ['test/e2e/**/*.js', 'test/perf/**/*.js'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
 ];

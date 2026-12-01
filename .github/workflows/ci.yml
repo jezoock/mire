@@ -74,6 +74,10 @@ jobs:
       # test:e2e construit dist/ (esbuild) puis lance Electron sur cette construction.
       - name: Test de fumée
         run: xvfb-run -a -s "-screen 0 1920x1080x24" npm run test:e2e
+      # Écart de chaque capture avec sa référence, en annotation du job (P4-24b).
+      - name: Comparaison des captures
+        if: always()
+        run: node scripts/screenshots-report.mjs
       - name: Captures
         if: always()
         uses: actions/upload-artifact@v4
