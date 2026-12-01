@@ -4927,8 +4927,7 @@ describe('Test de fumée de Mire', () => {
         (sel) => document.querySelector(`${sel} ds-select:has(#set-ui-language) .ds-select__label`)?.textContent === 'English',
         SETTINGS,
       );
-      await settle();
-      assert.equal(await page.evaluate(() => document.activeElement?.id), 'set-ui-language');
+      await page.waitForFunction(() => document.activeElement?.id === 'set-ui-language', null, { timeout: 3000 });
       await page.locator(`${SETTINGS} select#set-ui-language option[value="auto"]`, { hasText: 'Automatic (system language)' }).waitFor({ state: 'attached' });
       // Le processus principal suit : la langue qu'il annonce, et ses textes.
       assert.equal(await page.evaluate(async () => (await window.api.i18nGet()).language), 'en');
