@@ -8,6 +8,20 @@ import path from 'node:path';
 import { PALETTE_OPTIONAL_TOKENS, PALETTE_TOKENS, THEME_SCHEMA, parsePaletteData, parseTheme } from '@mire/shared';
 import { validatePluginDir } from '../../packages/plugin-sdk/src/validate-dir.ts';
 import type { PluginManifest } from '../../packages/plugin-sdk/src/manifest.ts';
+import { createRequire } from 'node:module';
+
+// Contrastes WCAG partagés avec les audits (P4-24b) : module CommonJS des tests d'accessibilité.
+const {
+  AA_LARGE,
+  AA_TEXT,
+  contrastRatio: contrast,
+  palettePairs,
+} = createRequire(import.meta.url)('../a11y/contrast.js') as {
+  AA_LARGE: number;
+  AA_TEXT: number;
+  contrastRatio: (a: string, b: string) => number;
+  palettePairs: (tokens: Record<string, string>) => { label: string; fg: string; bg: string; min: number; ratio: number }[];
+};
 
 const ROOT = path.join(import.meta.dirname, '..', '..');
 const EXAMPLE = path.join(ROOT, 'docs', 'exemples', 'theme-exemple');
@@ -48,19 +62,6 @@ const rows = (md: string): string[][] =>
         .split(' | ')
         .map((c) => c.replace(/`/g, '').trim()),
     );
-
-// Contraste (WCAG 2.x) entre deux couleurs #rrggbb.
-function luminance(hex: string): number {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-}
-function contrast(a: string, b: string): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi! + 0.05) / (lo! + 0.05);
-}
 
 describe("thème d'exemple (docs/exemples/theme-exemple)", () => {
   it('est un plugin de données valide pour un dépôt tiers, textes français compris', async () => {
@@ -112,13 +113,17 @@ describe("thème d'exemple (docs/exemples/theme-exemple)", () => {
     const p = parsePaletteData(readJson('palette.json'));
     assert.ok(p, 'palette.json refusée');
     const t = p.tokens as Record<string, string>;
+    // Texte, texte secondaire et anneau de focus : les paires des audits.
+    const low = palettePairs(t).filter((x) => x.ratio < x.min);
+    assert.deepEqual(low, []);
+    // En plus : couleurs des sections en texte, encre sur les barres, bordures des champs.
     const grounds = ['bg', 'bg-rail', 'surface', 'surface-2'];
     const bars = PALETTE_TOKENS.filter((k) => k.startsWith('bar-'));
-    for (const fg of ['text', 'muted', ...bars]) {
-      for (const bg of grounds) assert.ok(contrast(t[fg]!, t[bg]!) >= 4.5, `${fg} sur ${bg} : ${contrast(t[fg]!, t[bg]!).toFixed(2)}`);
+    for (const bar of bars) {
+      for (const bg of grounds) assert.ok(contrast(t[bar]!, t[bg]!) >= AA_TEXT, `${bar} sur ${bg} : ${contrast(t[bar]!, t[bg]!).toFixed(2)}`);
+      assert.ok(contrast(t.ink!, t[bar]!) >= AA_TEXT, `ink sur ${bar}`);
     }
-    for (const bar of bars) assert.ok(contrast(t.ink!, t[bar]!) >= 4.5, `ink sur ${bar}`);
-    for (const bg of grounds) assert.ok(contrast(t['line-strong']!, t[bg]!) >= 3, `line-strong sur ${bg}`);
+    for (const bg of grounds) assert.ok(contrast(t['line-strong']!, t[bg]!) >= AA_LARGE, `line-strong sur ${bg}`);
   });
 });
 
