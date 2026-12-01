@@ -10,7 +10,7 @@ import { focusFirst } from '../nav/focus.ts';
 import { pendingFocusDue } from '../nav/targets.ts';
 import { DEMO_SECTION, demoTitle, isDemoHash, loadDemoTexts, viewDemo } from '../demo/index.ts';
 import { CENTRE_VIEW, EXPLORER_VIEW, HOME_VIEW, PAGE_VIEW, SEARCH_VIEW, SETTINGS_VIEW, legacySectionOf } from '../shell/index.ts';
-import { explorer, home, pages, rescue, search, shell } from './screens.ts';
+import { codeTheme, explorer, home, pages, rescue, search, shell } from './screens.ts';
 import { ASSISTANT_VIEW, assistant, centre, settings, web } from './tools.ts';
 import { fillDrmStatus, refreshAdblock } from './config.ts';
 import { loadChannels } from './tv.ts';
@@ -57,6 +57,8 @@ export function go(section: string, { focus = 'keep' }: { focus?: string } = {})
   if (changed && section !== EXPLORER_VIEW) rescue.leave();
   S.section = section;
   document.body.dataset.section = section;
+  // Thème avec code (P4-27a) : son cadre à la place de l'accueil et des pages ; les écrans du cœur à sa place.
+  codeTheme.show(section === HOME_VIEW || section === PAGE_VIEW);
   shell.setSection(section, webHome());
   renderRailSessions();
   render({ resetScroll: changed });

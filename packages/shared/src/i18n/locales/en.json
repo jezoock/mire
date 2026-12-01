@@ -954,7 +954,8 @@
       "papier": {
         "name": "Paper",
         "description": "Test theme: light page, rows of thumbnails and the menu at the top."
-      }
+      },
+      "codeFrame": "Theme interface"
     },
     "pageView": {
       "path": "Path",

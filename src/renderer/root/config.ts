@@ -13,7 +13,7 @@ import { toast } from '../ui/toast.ts';
 import { HOME_VIEW, PAGE_VIEW, SETTINGS_VIEW, settingsPartOf } from '../shell/index.ts';
 import { drmStatusText } from '../settings/index.ts';
 import type { Data } from '../controllers/types.ts';
-import { home, pages, search, shell } from './screens.ts';
+import { home, pages, search, setCodeThemes, shell } from './screens.ts';
 import { BUILTIN_THEMES, mergeThemes } from '../themes/index.ts';
 import { settings } from './tools.ts';
 import { go } from './navigation.ts';
@@ -36,6 +36,8 @@ async function loadPluginPalettes(): Promise<void> {
   // Thèmes des plugins (P5-10), dont le thème Mire : le thème choisi est réappliqué, il peut placer le menu.
   const before = pages.engine.current().menu;
   pages.engine.setThemes(mergeThemes(BUILTIN_THEMES, info.themes ?? []), info.ready);
+  // Thèmes avec leur propre code (P4-27a) : seule une adresse mire-theme:// de leur identifiant est retenue.
+  setCodeThemes(new Map((info.themes ?? []).flatMap((p) => (p.entry?.startsWith(`mire-theme://${p.theme.id}/`) ? [[p.theme.id, p.entry]] : []))));
   if (pages.engine.current().menu !== before) applyMenu();
   if (S.section === SETTINGS_VIEW) settings.refresh();
 }
