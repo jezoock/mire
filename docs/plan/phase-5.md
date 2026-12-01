@@ -76,6 +76,26 @@ Règles communes à chaque extraction :
     `mire-plugin i18n check` (couverture, variables) ; la CI de `mire-addons` valide chaque pack.
 - **Critères d'acceptation** : un système en français démarre en français après installation du pack ; désinstaller
   le pack ramène à l'anglais ; un pack incomplet affiche en anglais les textes manquants.
+- **Découpage** (proposé par la PR #131, 01/12/2026) :
+  - **P5-08a — Contribution, lecture, repli, outils, pack** (fait) : contribution `languages` (niveau `data` seulement,
+    catalogue JSON, identifiant = code BCP 47 en minuscules) lue par le SDK et le cœur avec les mêmes règles
+    (`packages/plugin-sdk/src/languages.ts`) : métadonnées vérifiées, textes retenus seulement si la clé existe en
+    anglais avec la même forme et les mêmes variables, jamais de balise ni de caractère de contrôle. Le service de
+    langue ajoute les langues des packs actifs à celles du cœur (une langue du cœur n'est pas remplacée), repli anglais
+    clé par clé, retour à l'anglais quand le pack part. Outils `mire-plugin i18n init <code>` et `i18n check` (référence :
+    `reference/en.json` de l'archive du SDK). `npm run lang:pack` produit `plugins/mire.lang.fr/` à partir de `fr.json`
+    (non inclus dans l'installateur) ; un test vérifie qu'ils ne divergent pas. Le français reste au cœur.
+  - **P5-08b — Installation au premier lancement** : si la langue du système n'est pas disponible et qu'un pack officiel
+    existe (`mire.lang.<code>` dans l'index du dépôt officiel), installation d'office depuis le dépôt officiel seulement,
+    par le chemin d'installation existant (signature vérifiée), sans bloquer le démarrage ; sans connexion, démarrage
+    en anglais et nouvel essai au lancement suivant (pas de nouvelle méthode IPC nécessaire).
+  - **P5-08c — Retrait du français du cœur** (après P5-08b) : `BUILTIN_CATALOGS` réduit à l'anglais, `REFERENCE_LANGUAGE`
+    et repli (`DEFAULT_FALLBACK`) à `en`, traducteur par défaut du processus principal en anglais
+    (`src/main/i18n/current.ts`) ; `npm run i18n:check` continue d'exiger `fr.json` (comparé à l'anglais) ; règle de
+    continuité (P5-01) qui installe `mire.lang.fr` pour une installation existante en français (migration v7 : `ui.language`
+    = `fr`) ; textes propres des plugins lus aussi pour les langues des packs (aujourd'hui : langues du cœur seulement) ;
+    tests et test de fumée qui supposent le français par défaut (le test de fumée installe alors le pack dans son dossier
+    de données ou passe en anglais, captures à refaire).
 
 ---
 
