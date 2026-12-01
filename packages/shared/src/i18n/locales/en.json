@@ -1311,6 +1311,7 @@
           "packs": "Ready-made lists",
           "pages": "Pages",
           "themes": "Themes",
+          "codeThemes": "Themes with their own code: they draw all of Mire’s screen",
           "palettes": "Colour palettes",
           "languages": "Languages",
           "gamepads": "Controller profiles"

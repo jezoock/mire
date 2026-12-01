@@ -81,9 +81,13 @@ export function permissionLines(permissions: Readonly<Record<string, unknown>> |
   return out;
 }
 
-/** Ce que le plugin apporte : natures de contributions rédigées, sans doublon. */
-export function contributesLines(kinds: readonly string[], t: Translate): string[] {
-  const out = [...new Set(kinds)].map((kind) => (CONTRIBUTION_KINDS.has(kind) ? k(t, `contributes.${kind}`) : kind));
+/**
+ * Ce que le plugin apporte : natures de contributions rédigées, sans doublon. Les thèmes d'un plugin de code sont des
+ * thèmes avec leur propre code (P4-27b) : c'est dit, à côté des sites auxquels ils se connectent (permissions).
+ */
+export function contributesLines(kinds: readonly string[], t: Translate, level?: Level): string[] {
+  const text = (kind: string) => (kind === 'themes' && level === 'code' ? k(t, 'contributes.codeThemes') : k(t, `contributes.${kind}`));
+  const out = [...new Set(kinds)].map((kind) => (CONTRIBUTION_KINDS.has(kind) ? text(kind) : kind));
   return [...new Set(out)];
 }
 
@@ -258,6 +262,7 @@ function installedSheet(p: PluginSummary, s: PluginsState, w: Writer): PluginShe
     contributes: contributesLines(
       p.contributions.map((c) => c.kind),
       t,
+      p.level,
     ),
     permissions: permissionLines(p.permissions, t),
     dependencies: dependencyLines(p.dependencies ?? {}, s, t),
@@ -285,7 +290,7 @@ function offerSheet(o: AvailablePlugin, s: PluginsState, w: Writer): PluginSheet
     desc: o.description ?? '',
     badges: badgesOf(o, t),
     facts,
-    contributes: contributesLines(o.contributes, t),
+    contributes: contributesLines(o.contributes, t, o.level),
     permissions: permissionLines(o.permissions, t),
     dependencies: dependencyLines(o.dependencies, s, t),
     warning: o.sensitive ? k(t, 'sheet.warning') : '',

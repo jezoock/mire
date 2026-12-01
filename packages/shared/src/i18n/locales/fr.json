@@ -1311,6 +1311,7 @@
           "packs": "Des listes prêtes à l’emploi",
           "pages": "Des pages",
           "themes": "Des thèmes",
+          "codeThemes": "Des thèmes qui ont leur propre code : ils dessinent tout l’écran de Mire",
           "palettes": "Des palettes de couleurs",
           "languages": "Des langues",
           "gamepads": "Des profils de manettes"

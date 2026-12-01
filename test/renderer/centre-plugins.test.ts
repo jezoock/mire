@@ -245,6 +245,27 @@ describe('Centre (P4-19) : fiche d’un plugin', () => {
     );
   });
 
+  it('thème avec son propre code proposé (P4-27b) : il est dit tel, avec les sites auxquels il se connecte, avant l’installation', () => {
+    const theme = offer({
+      id: 'org.tiers.neon',
+      level: 'code',
+      permissions: { hosts: ['api.exemple.org', 'images.exemple.org'] },
+      dependencies: {},
+      contributes: ['themes'],
+      sensitive: false,
+    });
+    const s = pluginSheet(offerKey('repo-0123456789abcdef', 'org.tiers.neon'), state({ available: [theme] }), fr)!;
+    assert.deepEqual(s.contributes, ['Des thèmes qui ont leur propre code : ils dessinent tout l’écran de Mire']);
+    assert.deepEqual(
+      s.permissions.map((p) => [p.text, p.sensitive]),
+      [['Se connecter à : api.exemple.org, images.exemple.org', false]],
+    );
+    assert.equal(s.buttons[0]?.action, 'installPlugin');
+    // Un thème de données reste « des thèmes ».
+    assert.deepEqual(contributesLines(['themes'], en.t, 'data'), ['Themes']);
+    assert.deepEqual(contributesLines(['themes'], en.t, 'code'), ['Themes with their own code: they draw all of Mire’s screen']);
+  });
+
   it('installation impossible : aucune version compatible, déjà installé d’ailleurs, installation en cours', () => {
     const key = offerKey('repo-0123456789abcdef', 'org.tiers.outil');
     const none = pluginSheet(key, state({ available: [offer({ version: null, latest: '2.0.0' })] }), fr)!;
