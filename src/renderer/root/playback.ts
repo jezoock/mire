@@ -14,13 +14,13 @@ import { audio, initAudio, playQueue, stepTrack } from '../players/audio.ts';
 import { initVideo, isVideoOpen, openVideo, stepVideo, video, videoKey } from '../players/video.ts';
 import { imageKey, initImages, isImagesOpen, openImages } from '../players/images.ts';
 import type { Controllers } from '../controllers/index.ts';
-import type { PadContext } from '../nav/gamepad-data.ts';
+import type { PadButton, PadContext } from '../nav/gamepad-data.ts';
 import type { Playable } from '../players/types.ts';
 import { answer } from './answer.ts';
 import type { Data } from '../controllers/types.ts';
-import { HOME_VIEW } from '../shell/index.ts';
-import { rescue } from './screens.ts';
-import { render } from './navigation.ts';
+import { HOME_VIEW, SETTINGS_VIEW } from '../shell/index.ts';
+import { codeTheme, rescue } from './screens.ts';
+import { go, render } from './navigation.ts';
 import { webShouldShow } from './sites.ts';
 import { removeRecent } from './usage.ts';
 import { contextOf, selectionOf } from './model.ts';
@@ -73,6 +73,25 @@ export async function playRecent(it: Data | undefined): Promise<void> {
 export async function openExternal(it: { path: string; name: string }, start = 0): Promise<void> {
   const r = (await api.playExternal(it.path, it.name, start)) as Data;
   toast(r.ok ? t('app.play.external', { name: it.name }) : r.error, { duration: r.ok ? 3000 : 7000 });
+}
+
+/** Le focus est-il libre pour le thème avec code : sur la page, dans l'interface inerte sous le cadre, ou dans le cadre ? */
+function themeHasKeys(): boolean {
+  const a = document.activeElement;
+  return !a || a === document.body || a.matches('iframe.mire-theme-frame') || !!a.closest('mire-app .app');
+}
+
+/**
+ * Manette sur l'écran d'un thème avec code (P4-27b) : Affichage et le bouton central restent au cœur et ouvrent les
+ * Réglages (on peut toujours changer de thème) ; les autres boutons sont transmis au thème.
+ */
+function themePad(button: PadButton, repeat: boolean): boolean {
+  if (!codeTheme.visible()) return false;
+  if (button === 'select' || button === 'home') {
+    if (!repeat) go(SETTINGS_VIEW, { focus: 'content' });
+    return true;
+  }
+  return codeTheme.input({ device: 'pad', button, repeat });
 }
 
 // Contexte des touches et de la manette : les lecteurs, puis le site affiché (une boîte au premier plan passe avant :
@@ -132,6 +151,8 @@ export function initPlayback(C: Controllers): void {
         C.web.focusSite();
         return true;
       },
+      // Thème avec code (P4-27b) : la touche lui est transmise, puis il reçoit le clavier.
+      themeKey: (key) => codeTheme.visible() && themeHasKeys() && codeTheme.input({ device: 'key', key }),
     },
     C,
   );
@@ -140,6 +161,7 @@ export function initPlayback(C: Controllers): void {
       context: padContext,
       // Mode secours (P4-10) : Affichage + Menu ouvrent l'explorateur, quel que soit le thème.
       rescue: () => rescue.request({ reason: 'pad' }),
+      theme: themePad,
       // Profils de manettes des plugins (P5-04).
       profiles: () => answer(api.gamepadsProfiles()),
       onProfilesChange: (listener) => api.onGamepadsChange(listener),

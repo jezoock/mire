@@ -17,6 +17,7 @@ import { createExplorer } from '../explorer/index.ts';
 import { BUILTIN_THEMES } from '../themes/index.ts';
 import { createRescue, createThemeWatch } from '../rescue/index.ts';
 import { createCodeThemeHost } from '../themes/code/index.ts';
+import { createThemeActions } from './theme-actions.ts';
 import type { Data } from '../controllers/types.ts';
 import { answer } from './answer.ts';
 import { availableSites, focusLost, onLanguageChange, themeText } from './common.ts';
@@ -172,11 +173,12 @@ const themeWatch = createThemeWatch({
 });
 
 // Thème avec son propre code (P4-27a) : son cadre remplace l'accueil et les pages ; les écrans du cœur s'affichent à
-// sa place. Son chargement est suivi comme celui d'un thème (mode secours).
+// sa place. Son chargement est suivi comme celui d'un thème (mode secours). Ses actions (P4-27b) ne sont permises que
+// quand il est affiché.
 export const codeTheme = createCodeThemeHost({
   host: document.body,
   app: () => document.querySelector<HTMLElement>('mire-app .app'),
-  deps: { api, text: themeText, language: () => i18n.language },
+  deps: { api, actions: createThemeActions({ active: () => codeTheme.visible() }), text: themeText, language: () => i18n.language },
   label: () => t('themes.codeFrame'),
   onLoad: (load) => themeWatch.load(load),
 });

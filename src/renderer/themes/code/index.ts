@@ -7,13 +7,17 @@
  *
  * Le chargement est signalé comme celui d'un thème (`ThemeLoadEvent`) : une poignée de main refusée, ou qui ne vient
  * pas, laisse le mode secours prendre le relais (P4-10).
+ *
+ * Entrées (P4-27b) : quand le cadre s'affiche, il reçoit le clavier ; la manette, et les touches reçues par Mire alors
+ * que le cadre est affiché, lui sont transmises par le port (`input`).
  */
 import type { ThemeLoadEvent } from '../../rescue/model.ts';
 import type { DispatcherDeps } from './dispatcher.ts';
 import { mountThemeFrame, type ThemeFrame } from './frame.ts';
 
 export { serveThemePort, HIDDEN_INFOS } from './dispatcher.ts';
-export type { DispatcherDeps, ThemeApiSource, ThemeConnection } from './dispatcher.ts';
+export type { DispatcherDeps, ThemeActionsSource, ThemeApiSource, ThemeConnection } from './dispatcher.ts';
+import type { ThemeInput } from '../../../../packages/plugin-sdk/src/theme-api.ts';
 export { mountThemeFrame, THEME_FRAME_ALLOW, THEME_FRAME_SANDBOX } from './frame.ts';
 
 /** Thème avec code à afficher : son identifiant et l'adresse `mire-theme://` de sa page d'entrée. */
@@ -42,15 +46,32 @@ export interface CodeThemeHost {
   current(): string | null;
   /** Le cadre est-il affiché ? */
   visible(): boolean;
+  /** Transmet une entrée au thème affiché, et lui donne le clavier ; faux si elle n'est pas transmise. */
+  input(input: ThemeInput): boolean;
 }
 
 export function createCodeThemeHost(opts: CodeThemeHostOptions): CodeThemeHost {
   let mounted: { ref: CodeThemeRef; frame: ThemeFrame } | null = null;
   let wanted = false;
+  let shown = false;
+
+  /** Donne le clavier au cadre, sauf si le focus est déjà dedans ou sur ce qui passe par-dessus (dialogue, lecteur). */
+  function focusFrame(force = false) {
+    const frame = mounted?.frame.frame;
+    if (!frame) return;
+    const a = frame.ownerDocument.activeElement;
+    const app = opts.app();
+    if (force || !a || a === frame.ownerDocument.body || (app && app.contains(a))) frame.focus();
+  }
 
   function sync() {
     const on = !!mounted && wanted;
     if (mounted) mounted.frame.frame.hidden = !on;
+    if (on !== shown) {
+      shown = on;
+      mounted?.frame.connection()?.view(on);
+      if (on) focusFrame();
+    }
     const app = opts.app();
     if (app) app.inert = on;
     if (on) opts.host.dataset.codeTheme = mounted!.ref.id;
@@ -62,6 +83,7 @@ export function createCodeThemeHost(opts: CodeThemeHostOptions): CodeThemeHost {
       if (mounted && theme && mounted.ref.id === theme.id && mounted.ref.url === theme.url) return;
       mounted?.frame.destroy();
       mounted = null;
+      shown = false;
       if (theme) {
         const id = theme.id;
         opts.onLoad({ theme: id, state: 'loading' });
@@ -81,5 +103,11 @@ export function createCodeThemeHost(opts: CodeThemeHostOptions): CodeThemeHost {
     },
     current: () => mounted?.ref.id ?? null,
     visible: () => !!mounted && wanted,
+    input(input) {
+      if (!mounted || !wanted) return false;
+      const sent = mounted.frame.connection()?.input(input) ?? false;
+      if (sent) focusFrame(input.device === 'key');
+      return sent;
+    },
   };
 }

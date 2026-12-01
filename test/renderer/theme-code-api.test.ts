@@ -1,11 +1,19 @@
-// API des thèmes avec code (P4-27a) : client du SDK et aiguilleur de l'interface, reliés par un vrai MessageChannel.
-// Poignée de main (version acceptée, refusée), chaque méthode de lecture, arguments refusés, identifiants opaques,
-// événements, bornes.
+// API des thèmes avec code (P4-27a, P4-27b) : client du SDK et aiguilleur de l'interface, reliés par un vrai
+// MessageChannel. Poignée de main (versions 1 et 2, refus), chaque méthode de lecture, les actions et les entrées de la
+// version 2, arguments et messages refusés, identifiants opaques, événements, bornes.
 import { after, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { connect, ThemeApiError, type ThemeClient, type ThemePortLike, type ThemeWindowLike } from '../../packages/plugin-sdk/src/theme-client.ts';
-import { THEME_LIMITS, THEME_METHODS_V1 } from '../../packages/plugin-sdk/src/theme-api.ts';
-import { serveThemePort, type PortLike, type ThemeApiSource, type ThemeConnection } from '../../src/renderer/themes/code/dispatcher.ts';
+import { THEME_EVENTS_V2, THEME_LIMITS, THEME_METHODS_V1, THEME_METHODS_V2 } from '../../packages/plugin-sdk/src/theme-api.ts';
+import type { ThemeInput, ThemePlaybackState } from '../../packages/plugin-sdk/src/theme-api.ts';
+import {
+  serveThemePort,
+  type DispatcherDeps,
+  type PortLike,
+  type ThemeActionsSource,
+  type ThemeApiSource,
+  type ThemeConnection,
+} from '../../src/renderer/themes/code/dispatcher.ts';
 import type { Element } from '../../packages/shared/src/index.ts';
 
 const film = (key: string, name: string, extra: Partial<Element> = {}): Element => ({
@@ -74,11 +82,43 @@ function fakeApi() {
   return { api, calls, listeners };
 }
 
+/** Actions factices (contrôleurs de l'interface) : les appels reçus, le thème affiché ou non, la lecture. */
+function fakeActions() {
+  const calls: unknown[][] = [];
+  const playbackListeners = new Set<Listener>();
+  const state = { active: true, playing: null as ThemePlaybackState | null };
+  const actions: ThemeActionsSource = {
+    active: () => state.active,
+    open: async (key) => {
+      calls.push(['open', key]);
+      return true;
+    },
+    edit: async (key) => {
+      calls.push(['edit', key]);
+      return true;
+    },
+    screen: (name) => void calls.push(['screen', name]),
+    playback: () => state.playing ?? { kind: null, playing: false, position: 0, duration: null, volume: 0.9, title: null },
+    control: (command, value) => {
+      calls.push(['control', command, value]);
+      return !!state.playing;
+    },
+    onPlaybackChange: (l) => {
+      playbackListeners.add(l);
+      return () => void playbackListeners.delete(l);
+    },
+  };
+  return { actions, calls, state, playbackListeners };
+}
+
 /**
  * Fenêtre factice du thème : son parent joue le rôle du cadre de Mire (un `ready` reçu crée le canal, sert un port et
  * transfère l'autre). `fromParent` : la source des messages remis au thème.
  */
-function themeWindow(api: ThemeApiSource, { otherSource = false } = {}) {
+function themeWindow(
+  api: ThemeApiSource,
+  { otherSource = false, actions = fakeActions().actions, log }: { otherSource?: boolean; actions?: ThemeActionsSource; log?: DispatcherDeps['log'] } = {},
+) {
   const handlers = new Set<(e: { source: unknown; data: unknown; ports: readonly ThemePortLike[] }) => void>();
   const connections: ThemeConnection[] = [];
   const win: ThemeWindowLike = {
@@ -88,8 +128,10 @@ function themeWindow(api: ThemeApiSource, { otherSource = false } = {}) {
         const channel = new MessageChannel();
         const conn = serveThemePort(channel.port1 as unknown as PortLike, {
           api,
+          actions,
           text: (n) => (typeof n === 'string' ? n : `«${n.key}»`),
           language: () => 'fr',
+          log: log ?? (() => {}),
         });
         connections.push(conn);
         opened.push(conn);
@@ -105,11 +147,13 @@ function themeWindow(api: ThemeApiSource, { otherSource = false } = {}) {
   return { win, connections };
 }
 
-async function connected(): Promise<{ mire: ThemeClient; fake: ReturnType<typeof fakeApi>; connections: ThemeConnection[] }> {
+async function connected({ versions }: { versions?: number[] } = {}) {
   const fake = fakeApi();
-  const { win, connections } = themeWindow(fake.api);
-  const mire = await connect({ window: win });
-  return { mire, fake, connections };
+  const acts = fakeActions();
+  const logs: string[] = [];
+  const { win, connections } = themeWindow(fake.api, { actions: acts.actions, log: (r) => logs.push(r) });
+  const mire: ThemeClient = await connect({ window: win, ...(versions ? { versions } : {}) });
+  return { mire, fake, acts, logs, connections };
 }
 
 const code = async (p: Promise<unknown>) => {
@@ -122,8 +166,17 @@ const code = async (p: Promise<unknown>) => {
 };
 
 describe('API des thèmes : poignée de main', () => {
-  it('sert la version 1 avec ses méthodes et événements', async () => {
+  it('sert la version 2 (actions et entrées) à un client qui la parle', async () => {
     const { mire, connections } = await connected();
+    assert.equal(mire.version, 2);
+    assert.deepEqual(mire.methods, [...THEME_METHODS_V2]);
+    assert.deepEqual(mire.events, [...THEME_EVENTS_V2]);
+    assert.equal(connections[0].version, 2);
+    mire.close();
+  });
+
+  it('sert la version 1 avec ses méthodes et événements', async () => {
+    const { mire, connections } = await connected({ versions: [1] });
     assert.equal(mire.version, 1);
     assert.deepEqual(mire.methods, [...THEME_METHODS_V1]);
     assert.deepEqual(mire.events, ['pages.changed', 'lists.changed', 'language.changed']);
@@ -134,14 +187,20 @@ describe('API des thèmes : poignée de main', () => {
   it('refuse une version inconnue et ferme le port', async () => {
     const fake = fakeApi();
     const { win, connections } = themeWindow(fake.api);
-    assert.equal(await code(connect({ window: win, versions: [2, 7] })), 'version');
+    assert.equal(await code(connect({ window: win, versions: [3, 7] })), 'version');
     assert.equal(connections[0].version, null);
   });
 
   it('refuse un échange qui ne commence pas par hello', async () => {
     const fake = fakeApi();
     const channel = new MessageChannel();
-    const conn = serveThemePort(channel.port1 as unknown as PortLike, { api: fake.api, text: String, language: () => 'fr' });
+    const conn = serveThemePort(channel.port1 as unknown as PortLike, {
+      api: fake.api,
+      actions: fakeActions().actions,
+      text: String,
+      language: () => 'fr',
+      log: () => {},
+    });
     const reply = new Promise((resolve) => (channel.port2.onmessage = (e) => resolve(e.data)));
     channel.port2.postMessage({ type: 'call', id: 1, method: 'tags.list', args: [] });
     assert.deepEqual(await reply, { type: 'refused', code: 'protocol' });
@@ -159,7 +218,7 @@ describe('API des thèmes : poignée de main', () => {
 describe('API des thèmes : méthodes de lecture', () => {
   it('app.info, pages.list, tags.list, lists.list', async () => {
     const { mire } = await connected();
-    assert.deepEqual(await mire.app.info(), { apiVersion: 1, language: 'fr' });
+    assert.deepEqual(await mire.app.info(), { apiVersion: 2, language: 'fr' });
     assert.deepEqual(await mire.pages.list(), [
       { id: 'movies', name: '«pages.movies»', icon: 'film', pinned: true, order: 2 },
       { id: 'perso', name: 'Ma page', pinned: false },
@@ -315,5 +374,207 @@ describe('API des thèmes : événements', () => {
     connections[0].close();
     assert.equal(fake.listeners.pages.size + fake.listeners.lists.size + fake.listeners.language.size, 0);
     mire.close();
+  });
+});
+
+/** Identifiant opaque des deux films de la page « movies ». */
+async function filmIds(mire: ThemeClient): Promise<string[]> {
+  const top = await mire.pages.level('movies');
+  assert.ok(top?.kind === 'groups');
+  const level = await mire.pages.level('movies', top.groups[0].ref);
+  assert.ok(level?.kind === 'elements');
+  return level.elements.map((e) => e.id);
+}
+
+const tick = () => new Promise((r) => setTimeout(r, 20));
+
+describe('API des thèmes, version 2 : actions', () => {
+  it('elements.open et elements.edit : par identifiant opaque, la clé du catalogue parvient aux contrôleurs', async () => {
+    const { mire, acts } = await connected();
+    const [voyage] = await filmIds(mire);
+    assert.equal(await mire.elements.open(voyage), true);
+    assert.equal(await mire.elements.edit(voyage), true);
+    assert.deepEqual(acts.calls, [
+      ['open', VOYAGE.key],
+      ['edit', VOYAGE.key],
+    ]);
+    // Une clé du catalogue, ou un identifiant inconnu, n'ouvre rien.
+    assert.equal(await mire.elements.open(VOYAGE.key), false);
+    assert.equal(await mire.elements.open('e' + '0'.repeat(32)), false);
+    assert.equal(acts.calls.length, 2);
+    mire.close();
+  });
+
+  it('screens.open : les seuls écrans du cœur permis', async () => {
+    const { mire, acts } = await connected();
+    for (const s of ['settings', 'centre', 'search', 'explorer'] as const) assert.equal(await mire.screens.open(s), true);
+    assert.deepEqual(
+      acts.calls.map((c) => c[1]),
+      ['settings', 'centre', 'search', 'explorer'],
+    );
+    for (const s of ['plugins', 'web', 'Settings', '__proto__']) assert.equal(await code(mire.call('screens.open', s)), 'invalid-args', s);
+    assert.equal(acts.calls.length, 4);
+    mire.close();
+  });
+
+  it('playback : état et commandes vérifiées (pause, reprise, avance, volume)', async () => {
+    const { mire, acts } = await connected();
+    assert.deepEqual(await mire.playback.state(), { kind: null, playing: false, position: 0, duration: null, volume: 0.9, title: null });
+    assert.equal(await mire.playback.pause(), false, 'rien n’est lu');
+    acts.state.playing = { kind: 'video', playing: true, position: 12, duration: 360, volume: 0.5, title: 'Démonstration' };
+    assert.deepEqual(await mire.playback.state(), acts.state.playing);
+    assert.equal(await mire.playback.pause(), true);
+    assert.equal(await mire.playback.resume(), true);
+    assert.equal(await mire.playback.seek(-30), true);
+    assert.equal(await mire.playback.volume(0.25), true);
+    assert.equal(await mire.playback.control('next'), true);
+    assert.deepEqual(acts.calls.slice(1), [
+      ['control', 'pause', null],
+      ['control', 'resume', null],
+      ['control', 'seek', -30],
+      ['control', 'volume', 0.25],
+      ['control', 'next', null],
+    ]);
+    mire.close();
+  });
+
+  it('arguments des actions refusés : types, bornes, nombre', async () => {
+    const { mire, acts } = await connected();
+    const refused = [
+      mire.call('elements.open'),
+      mire.call('elements.open', 42),
+      mire.call('elements.open', { key: VOYAGE.key }),
+      mire.call('elements.open', 'x'.repeat(THEME_LIMITS.id + 1)),
+      mire.call('elements.open', 'e1', 'de trop'),
+      mire.call('elements.edit', null),
+      mire.call('screens.open'),
+      mire.call('playback.control', 'rewind'),
+      mire.call('playback.control', 'seek'),
+      mire.call('playback.control', 'seek', '10'),
+      mire.call('playback.control', 'seek', Number.NaN),
+      mire.call('playback.control', 'seek', THEME_LIMITS.seek + 1),
+      mire.call('playback.control', 'volume', 1.5),
+      mire.call('playback.control', 'volume', -0.1),
+      mire.call('playback.control', 'pause', 3),
+      mire.call('playback.state', 'x'),
+    ];
+    for (const [i, p] of refused.entries()) assert.equal(await code(p), 'invalid-args', String(i));
+    assert.equal(acts.calls.length, 0);
+    mire.close();
+  });
+
+  it('refuse les actions quand le thème n’est pas affiché (inactive), pas la lecture de l’état', async () => {
+    const { mire, acts } = await connected();
+    const [voyage] = await filmIds(mire);
+    acts.state.active = false;
+    assert.equal(await code(mire.elements.open(voyage)), 'inactive');
+    assert.equal(await code(mire.elements.edit(voyage)), 'inactive');
+    assert.equal(await code(mire.screens.open('settings')), 'inactive');
+    assert.equal(await code(mire.playback.pause()), 'inactive');
+    assert.equal(await code(mire.playback.state()), 'ok');
+    assert.equal(acts.calls.length, 0);
+    mire.close();
+  });
+
+  it('un client de la version 1 n’a ni les actions ni les événements de la version 2', async () => {
+    const { mire, acts, connections } = await connected({ versions: [1] });
+    const [voyage] = await filmIds(mire);
+    assert.equal(await code(mire.call('elements.open', voyage)), 'unknown-method');
+    assert.equal(await code(mire.call('playback.state')), 'unknown-method');
+    assert.equal(acts.calls.length, 0);
+    assert.equal(acts.playbackListeners.size, 0);
+    assert.equal(connections[0].input({ device: 'pad', button: 'a', repeat: false }), false);
+    mire.close();
+  });
+});
+
+describe('API des thèmes, version 2 : événements et entrées', () => {
+  it('relaie les changements de lecture, l’affichage du thème et les entrées', async () => {
+    const { mire, acts, connections } = await connected();
+    const seen: unknown[] = [];
+    mire.on('playback.changed', () => seen.push('playback'));
+    mire.on('view.changed', (v) => seen.push(v));
+    mire.on('input', (i) => seen.push(i));
+    acts.playbackListeners.forEach((l) => l());
+    connections[0].view(false);
+    assert.equal(connections[0].input({ device: 'pad', button: 'a', repeat: false }), true);
+    assert.equal(connections[0].input({ device: 'pad', button: 'down', repeat: true }), true);
+    assert.equal(connections[0].input({ device: 'key', key: 'ArrowLeft' }), true);
+    assert.equal(connections[0].input({ device: 'key', key: 'é' }), true);
+    await tick();
+    assert.deepEqual(seen, [
+      'playback',
+      { visible: false },
+      { device: 'pad', button: 'a', repeat: false },
+      { device: 'pad', button: 'down', repeat: true },
+      { device: 'key', key: 'ArrowLeft' },
+      { device: 'key', key: 'é' },
+    ]);
+    connections[0].close();
+    assert.equal(acts.playbackListeners.size, 0, 'désabonné à la fermeture');
+    mire.close();
+  });
+
+  it('ne transmet jamais les boutons réservés au cœur ni une entrée mal formée', async () => {
+    const { mire, connections } = await connected();
+    const seen: unknown[] = [];
+    mire.on('input', (i) => seen.push(i));
+    const bad = [
+      { device: 'pad', button: 'select', repeat: false },
+      { device: 'pad', button: 'home', repeat: false },
+      { device: 'pad', button: 'a' },
+      { device: 'key', key: '' },
+      { device: 'key', key: 'x'.repeat(33) },
+      { device: 'key', key: '\u0007' },
+      { device: 'mouse', x: 1 },
+    ] as unknown as ThemeInput[];
+    for (const i of bad) assert.equal(connections[0].input(i), false, JSON.stringify(i));
+    await tick();
+    assert.deepEqual(seen, []);
+    mire.close();
+  });
+});
+
+describe('API des thèmes : messages mal formés', () => {
+  it('ignorés (ou refusés pour un appel) et signalés une fois par raison', async () => {
+    const { mire, logs } = await connected();
+    for (let n = 0; n < 3; n++) {
+      assert.equal(await code(mire.call('inconnue' as never)), 'unknown-method');
+      assert.equal(await code(mire.call('screens.open', 'web')), 'invalid-args');
+    }
+    assert.deepEqual(logs, ['unknown-method:inconnue', 'invalid-args:screens.open']);
+    mire.close();
+  });
+
+  it('un message d’un type inconnu, sans identifiant ou qui n’est pas un objet est ignoré et signalé une fois', async () => {
+    const fake = fakeApi();
+    const logs: string[] = [];
+    const channel = new MessageChannel();
+    const conn = serveThemePort(channel.port1 as unknown as PortLike, {
+      api: fake.api,
+      actions: fakeActions().actions,
+      text: String,
+      language: () => 'fr',
+      log: (r) => logs.push(r),
+    });
+    opened.push(conn);
+    const replies: unknown[] = [];
+    channel.port2.onmessage = (e) => replies.push(e.data);
+    channel.port2.postMessage({ type: 'hello', versions: [2] });
+    await tick();
+    for (let n = 0; n < 2; n++) {
+      channel.port2.postMessage({ type: 'event', name: 'input' });
+      channel.port2.postMessage({ type: 'call', id: -1, method: 'tags.list', args: [] });
+      channel.port2.postMessage('texte');
+      channel.port2.postMessage([1, 2]);
+    }
+    await tick();
+    assert.deepEqual(
+      replies.map((r) => (r as { type: string }).type),
+      ['welcome'],
+    );
+    assert.deepEqual(logs, ['type:event', 'call-id', 'shape']);
+    assert.equal(conn.version, 2);
+    channel.port2.close();
   });
 });
