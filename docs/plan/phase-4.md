@@ -470,11 +470,26 @@ P4-24a a fait naître P4-29 (fonctions manquantes de la nouvelle interface), à 
   propre menu et sa propre page d'accueil lit tout le catalogue et lance une lecture ; il ne peut ni lire un fichier,
   ni joindre un hôte non déclaré, ni bloquer le mode secours (tests) ; 🧑 thème d'essai à la manette.
 
+### P4-27a — Cadre, protocole et API de lecture
+
+- **Dépend de** : P4-11, P4-24a2, P3-04 · **Taille** : M
+- Page d'entrée d'une contribution `themes` (niveau `code`) ; protocole `mire-theme://` et CSP du cadre ; CSP de la
+  fenêtre (`frame-src mire-theme:`) ; cadre et poignée de main par `MessagePort` ; API v1 en lecture (catalogue,
+  événements de changement) et son client dans `@mire/plugin-sdk` ; refus testés ; thème d'essai qui dessine son menu
+  et son accueil à partir du catalogue (`test/fixtures/themes/`).
+
+### P4-27b — Actions, entrées et ressources
+
+- **Dépend de** : P4-27a · **Taille** : M · 🧑
+- Actions (ouvrir, lire, lancer, piloter la lecture, écrans du cœur, recherche, modifications) ; entrées (clavier,
+  souris, manette en direct) ; ressources (images et aperçus par des adresses du cœur, stockage, réglages déclarés) ;
+  hôtes affichés avant l'installation ; thème d'essai qui lance une lecture ; 🧑 thème d'essai à la manette.
+
 ---
 
 ## P4-28 — Thème d'exemple avec code et guide
 
-- **Dépend de** : P4-27, P4-25 · **Taille** : M
+- **Dépend de** : P4-27b, P4-25 · **Taille** : M
 - **À faire** : un thème d'exemple avec code, prêt à devenir un plugin, qui ne ressemble pas au thème Mire (agencement
   et visuels propres) ; `docs/themes.md` complété : API des thèmes, cycle de vie, entrées, bonnes pratiques
   (performances, navigation à la manette, textes par les catalogues) ; modèle de départ utilisable avec ou sans

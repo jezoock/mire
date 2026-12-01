@@ -19,6 +19,26 @@ npm install --save-dev https://github.com/jezoock/mire/releases/download/<versio
 | `@mire/plugin-sdk` | Types : `Element`, `OpenSpec`, `InfoValue`… ; contributions de code (`ElementSource`, `Tagger`, `InfoDeclaration`, `MetadataProvider`, `SearchProvider`, `SubtitleProvider`, `WebExtension`, `Downloader`) ; contexte d'un plugin (`PluginContext` : `http`, `files`, `storage`, `settings`, `log`, `events`) ; manifeste (`PluginManifest`). Fonctions : cibles (`parseTarget`, `formatTarget`, `CORE_SCREENS`), `validateManifest`. |
 | `@mire/plugin-sdk/validate` | `validatePluginDir(dossier, { official })` (Node). |
 | `@mire/plugin-sdk/mire-plugin.schema.json` | Schéma JSON du manifeste, pour les éditeurs (`"$schema"`). |
+| `@mire/plugin-sdk/theme` | Client de l'API des thèmes avec code (`connect`, sans dépendance), version de l'API (`THEME_API_VERSION`) et types de ce que voit un thème. |
+
+## Thème avec son propre code
+
+Une contribution `themes` peut désigner, en plus de son `theme.json`, la page d'entrée HTML du thème (`"entry":
+"web/index.html"`, niveau `code`). La page est affichée dans un cadre isolé, servi par `mire-theme://<id>/` : ses
+scripts, styles, polices et images viennent du dossier du plugin (pas de script en ligne), et Internet n'est joignable
+que vers les hôtes de `permissions.hosts`, en https. Le thème ne parle à Mire que par l'API :
+
+```js
+import { connect } from '@mire/plugin-sdk/theme'; // à embarquer avec le thème (le cadre ne charge que ses fichiers)
+
+const mire = await connect(); // poignée de main ; refus si aucune version commune
+const pages = await mire.pages.list();
+const level = await mire.pages.level(pages[0].id); // regroupements (ref) ou éléments (id opaques)
+mire.on('pages.changed', redraw);
+```
+
+Version 1 : lecture seule (`app.info`, `pages.list`, `pages.level`, `elements.get`, `tags.list`, `lists.list`,
+`search`) et événements de changement. Les actions, les entrées et les ressources viendront avec la version suivante.
 
 ## Valider un plugin
 
