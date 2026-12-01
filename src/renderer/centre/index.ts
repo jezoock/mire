@@ -182,7 +182,12 @@ export function createCentre(opts: CentreOptions, doc: Document = document): Cen
   }
 
   view.addEventListener('mireCentreRender', () => opts.onRendered());
-  opts.onLanguageChange(() => refresh());
+  opts.onLanguageChange(() => {
+    // Plugins et boutique déjà lus : leurs noms et descriptions sont rédigés par le processus principal, relus.
+    if (opts.plugins?.() && opts.loadPlugins) void opts.loadPlugins();
+    if (opts.catalog()) void opts.loadCatalog();
+    refresh();
+  });
 
   return {
     host,
