@@ -3,7 +3,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { createPendingFiles, filesFromArgv, runApp, setApplicationMenu, type Running } from '../../src/main/app/lifecycle.ts';
+import { BUILTIN_CATALOGS, createI18n } from '@mire/shared/i18n';
+import { createPendingFiles, filesFromArgv, macMenuTemplate, runApp, setApplicationMenu, type Running } from '../../src/main/app/lifecycle.ts';
 
 describe('filesFromArgv', () => {
   const isFile = (p: string) => p.endsWith('.mkv');
@@ -27,12 +28,35 @@ describe('createPendingFiles', () => {
 });
 
 describe('setApplicationMenu', () => {
+  const fr = createI18n({ locale: 'fr', catalogs: BUILTIN_CATALOGS });
+  const en = createI18n({ locale: 'en', catalogs: BUILTIN_CATALOGS });
+  type Item = { role?: string; label?: string; type?: string; submenu?: Item[] };
+  const labels = (menu: Item[]): string[] => menu.flatMap((m) => [m.label ?? '', ...labels(m.submenu ?? [])]).filter(Boolean);
+
   it('macOS : menus application, édition, fenêtre ; ailleurs : aucun menu', () => {
     const set: unknown[] = [];
     const Menu = { setApplicationMenu: (m: unknown) => void set.push(m), buildFromTemplate: (t: unknown) => ({ menu: t }) };
-    setApplicationMenu(Menu as never, 'darwin');
-    setApplicationMenu(Menu as never, 'win32');
-    assert.deepEqual(set, [{ menu: [{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }] }, null]);
+    setApplicationMenu(Menu as never, 'darwin', fr.t, 'Mire');
+    setApplicationMenu(Menu as never, 'win32', fr.t, 'Mire');
+    const menu = (set[0] as { menu: Item[] }).menu;
+    assert.deepEqual(
+      menu.map((m) => m.role),
+      ['appMenu', 'editMenu', 'windowMenu'],
+    );
+    assert.equal(set[1], null);
+  });
+
+  it('libellés tirés des catalogues, dans la langue choisie, avec le nom de l’application', () => {
+    const menuFr = macMenuTemplate(fr.t, 'Mire') as Item[];
+    const menuEn = macMenuTemplate(en.t, 'Mire') as Item[];
+    assert.ok(labels(menuFr).includes('Quitter Mire'));
+    assert.ok(labels(menuEn).includes('Quit Mire'));
+    assert.equal(menuEn[1]!.label, 'Edit');
+    // Chaque rôle (hors séparateurs) a un libellé, et aucun n'est une clé restée sans texte.
+    for (const menu of [menuFr, menuEn]) {
+      const items = menu.flatMap((m) => [m, ...(m.submenu ?? [])]).filter((m) => m.type !== 'separator');
+      for (const m of items) assert.ok(m.label && !m.label.startsWith('app.menu.'), `libellé de ${m.role}`);
+    }
   });
 });
 

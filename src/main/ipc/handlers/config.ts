@@ -3,6 +3,7 @@ import fsp from 'node:fs/promises';
 import { mergeConfig, migrate } from '../../config/index.ts';
 import type { MainContext } from '../context.ts';
 import type { IpcImplementations } from '../register.ts';
+import { LANGUAGE_AUTO, normalizeLanguageSetting } from '@mire/shared/i18n';
 import { t } from '../../i18n/current.ts';
 import { keepSecrets, mergePluginSettings, normalizePluginSettings, withoutSecrets } from '../../plugins/settings.ts';
 
@@ -62,14 +63,30 @@ export async function importConfig(ctx: MainContext, mode?: string) {
   return { ok: true as const, config, usage: ctx.usage.snapshot() };
 }
 
+/**
+ * Langue choisie dans les Réglages : « auto » ou une langue disponible (catalogues de Mire, packs de langue). Une
+ * autre valeur ne s'enregistre pas : la langue en place reste.
+ */
+export function checkedLanguage(next: unknown, current: string, available: readonly string[]): string {
+  const value = normalizeLanguageSetting(next);
+  if (value === LANGUAGE_AUTO || value === current) return value;
+  return available.includes(value) ? value : current;
+}
+
 export function configHandlers(ctx: MainContext) {
   return {
     getConfig: () => ({ config: withoutSecrets(ctx.config.get()), configPath: ctx.configPath(), platform: process.platform }),
     saveConfig: (next) => {
       if (!next || typeof next !== 'object') throw new Error(t('config.errors.invalid'));
-      const wasFullscreen = ctx.config.get().ui.fullscreen;
+      const { ui: currentUi, plugins } = ctx.config.get();
+      const wasFullscreen = currentUi.fullscreen;
+      const available = ctx.i18n.snapshot().available.map((l) => l.code);
+      const ui =
+        next.ui && typeof next.ui === 'object' && 'language' in next.ui
+          ? { ...next.ui, language: checkedLanguage(next.ui.language, currentUi.language, available) }
+          : next.ui;
       // Les réglages des plugins ne passent pas par l'interface (ils ont leurs secrets) : ceux en place restent.
-      const saved = withoutSecrets(ctx.config.replace({ ...next, plugins: ctx.config.get().plugins }));
+      const saved = withoutSecrets(ctx.config.replace({ ...next, ui, plugins }));
       const { mainWindow } = ctx;
       if (mainWindow && saved.ui.fullscreen !== wasFullscreen) mainWindow.setFullScreen(!!saved.ui.fullscreen);
       // Les sites ouverts reprennent leur entrée à jour par l'abonnement à la configuration (src/main/index.ts).

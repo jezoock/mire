@@ -433,7 +433,13 @@ export class MireSettingsView {
       case 'choice':
         return (
           <ds-field class="mire-settings-view__field" label={f.label} hint={hint}>
-            <ds-select name={id} defaultValue={String(f.value ?? '')} onChange={(e: Event) => this.change(f.key, (e.target as HTMLSelectElement).value)}>
+            {/* ds-select ne relit pas le libellé de l'option choisie : quand les libellés changent (bascule de langue), il est recréé. */}
+            <ds-select
+              key={`${id}:${(f.options ?? []).map((o) => o.label).join('|')}`}
+              name={id}
+              defaultValue={String(f.value ?? '')}
+              onChange={(e: Event) => this.change(f.key, (e.target as HTMLSelectElement).value)}
+            >
               {this.renderOptions(f.options ?? [], String(f.value ?? ''))}
             </ds-select>
           </ds-field>
