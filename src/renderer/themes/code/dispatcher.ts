@@ -53,6 +53,11 @@ export type ThemeApiSource = Pick<
 export interface ThemeActionsSource {
   /** Le thème est-il l'écran affiché ? Sinon, ses actions sont refusées (`inactive`). */
   active(): boolean;
+  /**
+   * L'utilisateur vient-il d'agir sur la fenêtre (clic ou touche, dans le cadre compris : activation par l'utilisateur
+   * du navigateur) ? Avec les entrées transmises par Mire, c'est ce qui permet au thème d'ouvrir quelque chose.
+   */
+  userActive(): boolean;
   /** Ouvre, lit ou lance un élément ; faux s'il est introuvable. */
   open(key: string): Promise<boolean>;
   /** Ouvre l'éditeur des infos d'un élément ; faux s'il est introuvable. */
@@ -77,6 +82,8 @@ export interface DispatcherDeps {
   onHandshake?(version: number | null): void;
   /** Message mal formé (une fois par raison) ; par défaut, un avertissement dans la console. */
   log?(reason: string): void;
+  /** Horloge, en millisecondes (par défaut, `Date.now`). */
+  now?(): number;
 }
 
 /** Ce que l'aiguilleur utilise d'un `MessagePort`. */
@@ -95,6 +102,7 @@ const MAX_HANDLES = 100_000;
 
 class ArgsError extends Error {}
 class InactiveError extends Error {}
+class NoInputError extends Error {}
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isFailure = (v: unknown): boolean => isObj(v) && v.ok === false;
@@ -188,6 +196,8 @@ export function serveThemePort(port: PortLike, deps: DispatcherDeps): ThemeConne
   let pending = 0;
   let closed = false;
   const unsubscribe: (() => void)[] = [];
+  const now = deps.now ?? Date.now;
+  let lastInput = -Infinity;
   const logged = new Set<string>();
   const log = (reason: string) => {
     if (logged.has(reason)) return;
@@ -224,6 +234,11 @@ export function serveThemePort(port: PortLike, deps: DispatcherDeps): ThemeConne
   /** Une action n'est permise que si le thème est affiché. */
   const act = () => {
     if (!deps.actions.active()) throw new InactiveError();
+  };
+  /** Ouvrir quelque chose demande en plus une entrée récente de l'utilisateur : un thème ne le fait pas de lui-même. */
+  const actOnInput = () => {
+    act();
+    if (now() - lastInput > THEME_LIMITS.inputWindow && !deps.actions.userActive()) throw new NoInputError();
   };
 
   /** Résultat d'une méthode de l'API de l'interface (`api/`) : une erreur du processus principal devient `failed`. */
@@ -285,17 +300,17 @@ export function serveThemePort(port: PortLike, deps: DispatcherDeps): ThemeConne
     // Version 2 (P4-27b) : actions, par les contrôleurs de l'interface.
     'elements.open': async ([idArg]) => {
       const key = keyOf(idArg);
-      act();
+      actOnInput();
       return key ? deps.actions.open(key) : false;
     },
     'elements.edit': async ([idArg]) => {
       const key = keyOf(idArg);
-      act();
+      actOnInput();
       return key ? deps.actions.edit(key) : false;
     },
     'screens.open': async ([screenArg]) => {
       const screen = oneOf(screenArg, THEME_SCREENS);
-      act();
+      actOnInput();
       deps.actions.screen(screen);
       return true;
     },
@@ -369,7 +384,7 @@ export function serveThemePort(port: PortLike, deps: DispatcherDeps): ThemeConne
       const value = await methods[method as ThemeMethod](args);
       send({ type: 'result', id: id as number, ok: true, value });
     } catch (err) {
-      fail(err instanceof ArgsError ? 'invalid-args' : err instanceof InactiveError ? 'inactive' : 'failed');
+      fail(err instanceof ArgsError ? 'invalid-args' : err instanceof InactiveError ? 'inactive' : err instanceof NoInputError ? 'no-input' : 'failed');
     } finally {
       pending--;
     }
@@ -419,6 +434,7 @@ export function serveThemePort(port: PortLike, deps: DispatcherDeps): ThemeConne
       if (closed || version === null || version < 2 || !validInput(i)) return false;
       const data: ThemeInput = i.device === 'pad' ? { device: 'pad', button: i.button, repeat: i.repeat } : { device: 'key', key: i.key };
       send({ type: 'event', name: 'input', data });
+      lastInput = now();
       return true;
     },
     view(visible) {

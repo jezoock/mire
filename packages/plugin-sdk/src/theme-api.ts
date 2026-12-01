@@ -82,10 +82,19 @@ export const THEME_LIMITS = {
   searchLimit: 200,
   /** Avance ou recul d'une commande `seek`, en secondes, au plus. */
   seek: 24 * 3600,
+  /**
+   * Délai, en millisecondes, après une entrée de l'utilisateur pendant lequel un thème peut ouvrir un élément, son
+   * éditeur ou un écran du cœur (au-delà : `no-input`).
+   */
+  inputWindow: 2000,
 } as const;
 
 /** Raisons d'un refus d'appel. */
-export type ThemeErrorCode = 'unknown-method' | 'invalid-args' | 'too-large' | 'busy' | 'not-found' | 'failed' | 'inactive';
+/**
+ * Raisons d'un refus d'appel. `inactive` : le thème n'est pas affiché ; `no-input` : ouvrir un élément, son éditeur ou
+ * un écran du cœur demande une entrée récente de l'utilisateur (`THEME_LIMITS.inputWindow`).
+ */
+export type ThemeErrorCode = 'unknown-method' | 'invalid-args' | 'too-large' | 'busy' | 'not-found' | 'failed' | 'inactive' | 'no-input';
 
 /** Élément vu par un thème : ni chemin, ni adresse, ni source. */
 export interface ThemeElement {

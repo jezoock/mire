@@ -86,9 +86,10 @@ function fakeApi() {
 function fakeActions() {
   const calls: unknown[][] = [];
   const playbackListeners = new Set<Listener>();
-  const state = { active: true, playing: null as ThemePlaybackState | null };
+  const state = { active: true, userActive: true, playing: null as ThemePlaybackState | null };
   const actions: ThemeActionsSource = {
     active: () => state.active,
+    userActive: () => state.userActive,
     open: async (key) => {
       calls.push(['open', key]);
       return true;
@@ -117,7 +118,12 @@ function fakeActions() {
  */
 function themeWindow(
   api: ThemeApiSource,
-  { otherSource = false, actions = fakeActions().actions, log }: { otherSource?: boolean; actions?: ThemeActionsSource; log?: DispatcherDeps['log'] } = {},
+  {
+    otherSource = false,
+    actions = fakeActions().actions,
+    log,
+    now,
+  }: { otherSource?: boolean; actions?: ThemeActionsSource; log?: DispatcherDeps['log']; now?: () => number } = {},
 ) {
   const handlers = new Set<(e: { source: unknown; data: unknown; ports: readonly ThemePortLike[] }) => void>();
   const connections: ThemeConnection[] = [];
@@ -132,6 +138,7 @@ function themeWindow(
           text: (n) => (typeof n === 'string' ? n : `«${n.key}»`),
           language: () => 'fr',
           log: log ?? (() => {}),
+          ...(now ? { now } : {}),
         });
         connections.push(conn);
         opened.push(conn);
@@ -151,9 +158,10 @@ async function connected({ versions }: { versions?: number[] } = {}) {
   const fake = fakeApi();
   const acts = fakeActions();
   const logs: string[] = [];
-  const { win, connections } = themeWindow(fake.api, { actions: acts.actions, log: (r) => logs.push(r) });
+  const clock = { now: 1_000_000 };
+  const { win, connections } = themeWindow(fake.api, { actions: acts.actions, log: (r) => logs.push(r), now: () => clock.now });
   const mire: ThemeClient = await connect({ window: win, ...(versions ? { versions } : {}) });
-  return { mire, fake, acts, logs, connections };
+  return { mire, fake, acts, logs, clock, connections };
 }
 
 const code = async (p: Promise<unknown>) => {
@@ -484,6 +492,45 @@ describe('API des thèmes, version 2 : actions', () => {
     assert.equal(acts.calls.length, 0);
     assert.equal(acts.playbackListeners.size, 0);
     assert.equal(connections[0].input({ device: 'pad', button: 'a', repeat: false }), false);
+    mire.close();
+  });
+});
+
+describe('API des thèmes, version 2 : entrée récente de l’utilisateur', () => {
+  it('ouvrir un élément, son éditeur ou un écran demande une entrée récente (no-input sinon)', async () => {
+    const { mire, acts, clock, connections } = await connected();
+    const [voyage] = await filmIds(mire);
+    acts.state.userActive = false;
+    assert.equal(await code(mire.elements.open(voyage)), 'no-input');
+    assert.equal(await code(mire.elements.edit(voyage)), 'no-input');
+    assert.equal(await code(mire.screens.open('settings')), 'no-input');
+    // Piloter la lecture ou la lire n'en demande pas.
+    assert.equal(await code(mire.playback.pause()), 'ok');
+    assert.deepEqual(acts.calls, [['control', 'pause', null]]);
+    // Un bouton de la manette transmis par Mire : permis pendant THEME_LIMITS.inputWindow, puis refusé de nouveau.
+    connections[0].input({ device: 'pad', button: 'a', repeat: false });
+    clock.now += THEME_LIMITS.inputWindow;
+    assert.equal(await mire.elements.open(voyage), true);
+    clock.now += 1;
+    assert.equal(await code(mire.elements.open(voyage)), 'no-input');
+    // Une touche transmise compte aussi ; une entrée refusée (bouton réservé) ne compte pas.
+    connections[0].input({ device: 'pad', button: 'select' as never, repeat: false });
+    assert.equal(await code(mire.screens.open('centre')), 'no-input');
+    connections[0].input({ device: 'key', key: 'Enter' });
+    assert.equal(await mire.screens.open('centre'), true);
+    // L'activation par l'utilisateur du navigateur (clic ou touche dans le cadre) suffit.
+    clock.now += 10_000;
+    acts.state.userActive = true;
+    assert.equal(await mire.elements.edit(voyage), true);
+    mire.close();
+  });
+
+  it('un thème caché est refusé (inactive) avant toute question d’entrée', async () => {
+    const { mire, acts } = await connected();
+    const [voyage] = await filmIds(mire);
+    acts.state.active = false;
+    acts.state.userActive = false;
+    assert.equal(await code(mire.elements.open(voyage)), 'inactive');
     mire.close();
   });
 });
