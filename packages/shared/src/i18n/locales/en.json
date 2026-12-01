@@ -97,6 +97,27 @@
           "label": "System",
           "ok": "OK"
         }
+      },
+      "menu": {
+        "about": "About {name}",
+        "services": "Services",
+        "hide": "Hide {name}",
+        "hideOthers": "Hide others",
+        "unhide": "Show all",
+        "quit": "Quit {name}",
+        "edit": "Edit",
+        "undo": "Undo",
+        "redo": "Redo",
+        "cut": "Cut",
+        "copy": "Copy",
+        "paste": "Paste",
+        "pasteAndMatchStyle": "Paste and match style",
+        "delete": "Delete",
+        "selectAll": "Select all",
+        "window": "Window",
+        "minimize": "Minimize",
+        "zoom": "Zoom",
+        "front": "Bring all to front"
       }
     },
     "demo": {
@@ -2036,6 +2057,7 @@
     },
     "player": {
       "video": {
+        "name": "Video player",
         "close": "Close the player",
         "external": "External player",
         "seek": "Position in the video",
@@ -2082,6 +2104,7 @@
         "unsupportedNoExternal": "{name}: format not supported by the built-in player"
       },
       "images": {
+        "name": "Image viewer",
         "close": "Close the viewer",
         "prev": "Previous image",
         "next": "Next image",

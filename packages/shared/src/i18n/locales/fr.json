@@ -97,6 +97,27 @@
           "label": "Système",
           "ok": "Valider"
         }
+      },
+      "menu": {
+        "about": "À propos de {name}",
+        "services": "Services",
+        "hide": "Masquer {name}",
+        "hideOthers": "Masquer les autres",
+        "unhide": "Tout afficher",
+        "quit": "Quitter {name}",
+        "edit": "Édition",
+        "undo": "Annuler",
+        "redo": "Rétablir",
+        "cut": "Couper",
+        "copy": "Copier",
+        "paste": "Coller",
+        "pasteAndMatchStyle": "Coller et adapter le style",
+        "delete": "Supprimer",
+        "selectAll": "Tout sélectionner",
+        "window": "Fenêtre",
+        "minimize": "Placer dans le Dock",
+        "zoom": "Réduire/agrandir",
+        "front": "Tout ramener au premier plan"
       }
     },
     "demo": {
@@ -2036,6 +2057,7 @@
     },
     "player": {
       "video": {
+        "name": "Lecteur vidéo",
         "close": "Fermer le lecteur",
         "external": "Lecteur externe",
         "seek": "Position dans la vidéo",
@@ -2082,6 +2104,7 @@
         "unsupportedNoExternal": "{name} : format non lu par le lecteur intégré"
       },
       "images": {
+        "name": "Visionneuse d’images",
         "close": "Fermer la visionneuse",
         "prev": "Image précédente",
         "next": "Image suivante",

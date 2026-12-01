@@ -148,9 +148,9 @@ Fiches dans `phase-4.md`. P4-01 à P4-04 ne dépendent pas des phases 2 et 3.
 | P4-23 | Assistant du premier lancement | M | P4-19, P4-20 | 🧑 | faite | [#106](https://github.com/jezoock/mire/pull/106) |
 | P4-24a1 | Retrait de l'interface historique : vues, pont, panneau, boîtes, styles | M | P4-08…P4-23, P4-29 | 🧑 | faite | [#119](https://github.com/jezoock/mire/pull/119) |
 | P4-24a2 | Retrait de l'interface historique : racine de composition, méthodes IPC, `domain/` | M | P4-24a1 | 🧑 | faite | [#123](https://github.com/jezoock/mire/pull/123) |
-| P4-24b | Audits : accessibilité, performance, comparaison des captures | M | P4-24a2 |  | à faire | |
-| P4-25 | Guide « Créer un thème » | S | P4-11, P4-24a2 |  | à faire | |
-| P4-26 | Sélecteur de langue et finitions de la localisation | S | P4-20, P4-24a2, P1-28, P1-29 |  | à faire | |
+| P4-24b | Audits : accessibilité, performance, comparaison des captures | M | P4-24a2 |  | faite | [#125](https://github.com/jezoock/mire/pull/125) |
+| P4-25 | Guide « Créer un thème » | S | P4-11, P4-24a2 |  | faite | [#126](https://github.com/jezoock/mire/pull/126) |
+| P4-26 | Sélecteur de langue et finitions de la localisation | S | P4-20, P4-24a2, P1-28, P1-29 |  | faite | [#127](https://github.com/jezoock/mire/pull/127) |
 | P4-27a | Thèmes avec leur propre code : cadre, protocole et API de lecture | M | P4-11, P4-24a2, P3-04 |  | faite | [#129](https://github.com/jezoock/mire/pull/129) |
 | P4-27b | Thèmes avec leur propre code : actions, entrées, ressources, hôtes affichés | M | P4-27a | 🧑 | à faire | |
 | P4-28 | Thème d'exemple avec code et guide | M | P4-27b, P4-25 |  | à faire | |

@@ -1,0 +1,24 @@
+{
+  "$schema": "../../sdk/schema/mire-plugin.schema.json",
+  "id": "com.exemple.theme",
+  "version": "1.0.0",
+  "engines": {
+    "mire": "^1.0.0"
+  },
+  "level": "data",
+  "contributes": {
+    "themes": [
+      {
+        "id": "exemple",
+        "file": "theme.json"
+      }
+    ],
+    "palettes": [
+      {
+        "id": "exemple",
+        "file": "palette.json"
+      }
+    ]
+  },
+  "i18n": "i18n/"
+}

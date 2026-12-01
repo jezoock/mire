@@ -425,7 +425,9 @@ export function createExplorerModel(src: ExplorerSources, onUpdate: (state: Expl
       const oldPreview = preview;
       const next: Column[] = [];
       for (const [i, c] of old.entries()) {
-        let fresh = await load(c.node, c.heading);
+        // Titre repris de la ligne qui ouvre la colonne, relue elle aussi (il suit la langue) ; la racine a le sien.
+        const opener = i ? next[i - 1]?.rows.find((r) => r.node === c.node) : undefined;
+        let fresh = await load(c.node, i ? (opener?.label ?? c.heading) : rootColumn().heading);
         // Autant de tranches que déjà chargées : la ligne choisie peut être plus loin que la première.
         while (fresh && fresh.rows.length < c.rows.length && fresh.next) fresh = await nextSlice(fresh);
         if (id !== seq) return;
