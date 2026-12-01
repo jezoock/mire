@@ -214,7 +214,8 @@ async function listFiles(dir: string): Promise<{ ok: true; files: string[] } | {
 
 /** Le niveau déclaré correspond-il à ce que le dossier contient ? */
 function levelMatches(m: PluginManifest, files: string[]): Refusal | null {
-  const hasCodeContribution = CODE_CONTRIBUTIONS.some((k) => (m.contributes[k] ?? []).length > 0);
+  // Un thème avec sa propre page (P4-27) est du code, comme une contribution de code.
+  const hasCodeContribution = CODE_CONTRIBUTIONS.some((k) => (m.contributes[k] ?? []).length > 0) || (m.contributes.themes ?? []).some((t) => t.entry);
   if (m.level === 'data') {
     const code = files.find((f) => CODE_FILE.test(f));
     return code ? refusal('level', { level: m.level, details: code }) : null;

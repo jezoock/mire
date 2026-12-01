@@ -17,7 +17,12 @@
       "default": "./dist/validate-dir.js"
     },
     "./mire-plugin.schema.json": "./schema/mire-plugin.schema.json",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./theme": {
+      "mire-source": "./src/theme-client.ts",
+      "types": "./dist/theme-client.d.ts",
+      "default": "./dist/theme-client.js"
+    }
   },
   "bin": {
     "mire-plugin": "dist/cli.js"

@@ -81,7 +81,7 @@ export const CONTRIBUTION_FIELDS: Readonly<Record<ContributionKind, readonly str
   systems: ['id', 'file'],
   packs: ['id', 'file'],
   pages: ['id', 'file'],
-  themes: ['id', 'file'],
+  themes: ['id', 'file', 'entry'],
   palettes: ['id', 'file'],
   languages: ['id', 'file'],
   gamepads: ['id', 'file'],
@@ -121,6 +121,16 @@ export interface DataContribution {
   file: string;
 }
 
+/**
+ * Entrée d'une contribution `themes` : son `theme.json` et, pour un thème avec son propre code (P4-27, D-23), la page
+ * d'entrée HTML du thème, affichée dans un cadre isolé (`mire-theme://`). Un thème avec page d'entrée demande le niveau
+ * `code` ; ses hôtes Internet sont ceux de `permissions.hosts`.
+ */
+export interface ThemeContribution extends DataContribution {
+  /** Page d'entrée HTML, relative au dossier du plugin (`index.html`). */
+  entry?: string;
+}
+
 export interface PluginContributions {
   sources?: SourceContribution[];
   metadata?: MetadataContribution[];
@@ -134,7 +144,7 @@ export interface PluginContributions {
   systems?: DataContribution[];
   packs?: DataContribution[];
   pages?: DataContribution[];
-  themes?: DataContribution[];
+  themes?: ThemeContribution[];
   palettes?: DataContribution[];
   languages?: DataContribution[];
   gamepads?: DataContribution[];

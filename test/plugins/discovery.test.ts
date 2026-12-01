@@ -151,6 +151,12 @@ describe('vérification', () => {
     assert.equal(refused(await check(candidate(codePlugin(manifest({ level: 'data' }))))), 'invalid');
   });
 
+  it('accepte au niveau « code » un plugin dont la seule contribution est un thème avec sa page (P4-27)', async () => {
+    const m = manifest({ contributes: { themes: [{ id: 'neon', file: 'theme.json', entry: 'index.html' }] } });
+    const files = { 'mire-plugin.json': m, 'theme.json': { format: 1, id: 'neon', name: 'Néon' }, 'index.html': '<!doctype html>', 'app.js': '' };
+    assert.equal(refused(await check(candidate({ ...files, 'i18n/en.json': catalog('en', { plugin: { name: 'P' } }) }))), null);
+  });
+
   it('refuse un plugin privileged installé, l’accepte inclus', async () => {
     const m = manifest({ id: 'mire.web.bloqueur', level: 'privileged', contributes: { webExtensions: [{ id: 'bloqueur', main: 'ext.js' }] } });
     const files = {
