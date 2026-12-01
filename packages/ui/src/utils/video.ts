@@ -2,6 +2,8 @@
 
 /** Textes du lecteur, déjà traduits par la page. */
 export interface VideoPlayerLabels {
+  /** Nom accessible du lecteur (boîte plein écran). */
+  name: string;
   close: string;
   external: string;
   seek: string;
