@@ -81,6 +81,15 @@ test.describe('migration v10 (P5-01)', () => {
     );
   });
 
+  test('P5-10 : le thème Mire, plugin inclus, pour toute installation existante', () => {
+    for (const raw of [readFixture('config-v9.json'), {}, { ui: 'mal formé' }, { ui: { pageTheme: 'papier' } }]) {
+      const { config } = migrate(structuredClone({ ...raw, version: 9 }));
+      assert.ok((config as Any).continuity.includes('P5-10'));
+    }
+    const rule = CONTINUITY_RULES.find((r) => r.id === 'P5-10')!;
+    assert.deepEqual([rule.plugin, rule.mode, rule.settings ?? []], ['mire.theme.mire', 'bundled', []]);
+  });
+
   test('P5-07 : sites de jeux (selon la configuration) et jeux libres (toute installation), plugins à installer', () => {
     const rule = (id: string) => CONTINUITY_RULES.find((r) => r.id === id)!;
     assert.deepEqual([rule('P5-07-sites').plugin, rule('P5-07-sites').mode, rule('P5-07-sites').settings ?? []], ['mire.game-sites', 'install', []]);

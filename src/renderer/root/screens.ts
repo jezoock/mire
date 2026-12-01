@@ -133,6 +133,8 @@ export const pages = createPages({
   raw: (key) => i18n.raw(key),
   onLanguageChange,
   themes: BUILTIN_THEMES,
+  // Le thème Mire et ceux des plugins arrivent avec les palettes des plugins (`loadPluginPalettes`).
+  themesReady: false,
   // Le thème des pages habille aussi l'accueil (P4-12) : même palette, mêmes polices, même fond.
   themed: [home.host],
   // Niveau rendu : titre de l'en-tête ; le focus, s'il était sur une carte retirée, va au premier élément du contenu.

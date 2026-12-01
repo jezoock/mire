@@ -1,8 +1,19 @@
-// Moteur de thèmes (P4-11) : thèmes intégrés, palette, polices, images, sons et mise en page transmise.
+// Moteur de thèmes (P4-11) : thèmes intégrés, palette, polices, images, sons et mise en page transmise ; thèmes des
+// plugins et repli du thème Mire (P5-10).
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILTIN_THEMES, DEFAULT_PAGE_LAYOUT, activeTheme, createThemeEngine, readThemes, sharedScope } from '../../src/renderer/themes/index.ts';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import type { PluginTheme } from '@mire/shared/ipc';
+import { BUILTIN_THEMES, DEFAULT_PAGE_LAYOUT, activeTheme, createThemeEngine, mergeThemes, readThemes, sharedScope } from '../../src/renderer/themes/index.ts';
 import type { ThemeEntry, ThemeHost, ThemeScope } from '../../src/renderer/themes/index.ts';
+
+/** Le thème Mire tel que le processus principal le transmet (plugin inclus `mire.theme.mire`). */
+const MIRE_PLUGIN: PluginTheme = {
+  plugin: 'mire.theme.mire',
+  theme: JSON.parse(readFileSync(path.join(import.meta.dirname, '..', '..', 'plugins', 'mire.theme.mire', 'theme.json'), 'utf8')),
+};
+const WITH_PLUGIN = mergeThemes(BUILTIN_THEMES, [MIRE_PLUGIN]);
 
 function fakeHost(linked: string[] = ['ecran', 'jour']) {
   const props = new Map<string, string>();
@@ -39,8 +50,8 @@ describe('thèmes intégrés', () => {
     );
   });
 
-  it('Mire garde la palette des réglages et la grille ; Papier change tout', () => {
-    const [mire, papier] = BUILTIN_THEMES.map(activeTheme);
+  it('Mire (plugin) garde la palette des réglages et la grille ; Papier change tout', () => {
+    const [mire, papier] = WITH_PLUGIN.map(activeTheme);
     assert.equal(mire!.theme.palette, undefined);
     assert.equal(mire!.menu, null);
     assert.deepEqual(mire!.page, { layout: 'grid', card: 'auto', size: 'm', background: 'backdrop' });
@@ -48,6 +59,15 @@ describe('thèmes intégrés', () => {
     assert.equal(papier!.menu, 'top');
     assert.deepEqual(papier!.page, { layout: 'rows', card: 'thumbnail', size: 'l', background: 'image' });
     assert.equal(papier!.images.background, 'themes/papier/images/fond.svg');
+  });
+
+  it('repli de Mire sans son plugin : mise en page par défaut, palette des réglages, accueil en rangées', () => {
+    const repli = activeTheme(BUILTIN_THEMES[0]!);
+    assert.equal(repli.id, 'mire');
+    assert.equal(repli.theme.palette, undefined);
+    assert.equal(repli.menu, null);
+    assert.deepEqual(repli.page, DEFAULT_PAGE_LAYOUT);
+    assert.deepEqual(repli.home, { layout: 'rows' });
   });
 
   it('un theme.json invalide est écarté', () => {
@@ -60,6 +80,83 @@ describe('thèmes intégrés', () => {
       console.error = log;
     }
     assert.match(String(errors[0]), /casse.*images\.background/);
+  });
+});
+
+describe('thèmes des plugins (P5-10)', () => {
+  const plugin = (theme: Record<string, unknown>, id = 'org.essai'): PluginTheme => ({
+    plugin: id,
+    theme: { format: 1, name: 'x', ...theme } as PluginTheme['theme'],
+  });
+
+  it('Mire du plugin prend la place du repli ; les autres thèmes suivent ; Papier n’est jamais remplacé', () => {
+    const list = mergeThemes(BUILTIN_THEMES, [MIRE_PLUGIN, plugin({ id: 'papier', page: { layout: 'grid' } }), plugin({ id: 'sable' })]);
+    assert.deepEqual(
+      list.map((e) => e.theme.id),
+      ['mire', 'papier', 'sable'],
+    );
+    assert.equal(list[0]!.theme.page?.background, 'backdrop');
+    assert.equal(list[1], BUILTIN_THEMES[1]);
+    assert.deepEqual(mergeThemes(BUILTIN_THEMES, []), [...BUILTIN_THEMES]);
+  });
+
+  it('vérifié de nouveau : un thème invalide ou avec des fichiers est écarté', () => {
+    const errors: unknown[] = [];
+    const log = console.error;
+    console.error = (m: unknown) => void errors.push(m);
+    try {
+      const list = mergeThemes(BUILTIN_THEMES, [plugin({ id: 'casse', page: { layout: 'carrousel' } }), plugin({ id: 'logo', images: { logo: 'a.svg' } })]);
+      assert.deepEqual(
+        list.map((e) => e.theme.id),
+        ['mire', 'papier'],
+      );
+    } finally {
+      console.error = log;
+    }
+    assert.equal(errors.length, 1);
+  });
+
+  it('thèmes arrivés après le démarrage : rien d’introuvable avant, le thème choisi s’applique à leur arrivée', () => {
+    const host = fakeHost();
+    const engine = createThemeEngine(BUILTIN_THEMES, host, { ready: false });
+    const seen: string[] = [];
+    const changes: string[] = [];
+    engine.onLoad((l) => seen.push(`${l.theme}:${l.state}`));
+    engine.onChange((a) => changes.push(`${a.id}:${a.page.background}`));
+    engine.set('sable');
+    assert.equal(engine.current().id, 'mire');
+    assert.ok(!seen.includes('sable:missing'));
+    engine.setThemes(mergeThemes(BUILTIN_THEMES, [MIRE_PLUGIN, plugin({ id: 'sable', menu: { position: 'top' } })]), true);
+    assert.equal(engine.current().id, 'sable');
+    assert.equal(engine.current().menu, 'top');
+    assert.deepEqual(
+      engine.list().map((t) => t.id),
+      ['mire', 'papier', 'sable'],
+    );
+    // Relus à l'identique : rien n'est réappliqué.
+    engine.setThemes(mergeThemes(BUILTIN_THEMES, [MIRE_PLUGIN, plugin({ id: 'sable', menu: { position: 'top' } })]), true);
+    assert.deepEqual(changes, ['mire:none', 'sable:none']);
+    // Plugin retiré : le thème choisi est introuvable (signalé une fois), Mire s'affiche.
+    engine.setThemes(mergeThemes(BUILTIN_THEMES, [MIRE_PLUGIN]), true);
+    engine.setThemes(mergeThemes(BUILTIN_THEMES, [MIRE_PLUGIN]), true);
+    assert.equal(engine.current().id, 'mire');
+    assert.equal(seen.filter((s) => s === 'sable:missing').length, 1);
+    assert.equal(engine.current().page.background, 'backdrop');
+  });
+
+  it('plugin du thème Mire désactivé : le repli s’affiche, sans mode secours', () => {
+    const host = fakeHost();
+    const engine = createThemeEngine(BUILTIN_THEMES, host, { ready: false });
+    const seen: string[] = [];
+    engine.onLoad((l) => seen.push(`${l.theme}:${l.state}`));
+    engine.set('mire');
+    engine.setThemes(WITH_PLUGIN, true);
+    assert.equal(engine.current().page.background, 'backdrop');
+    engine.setThemes(mergeThemes(BUILTIN_THEMES, []), true);
+    assert.equal(engine.current().id, 'mire');
+    assert.deepEqual(engine.current().page, DEFAULT_PAGE_LAYOUT);
+    assert.equal(host.scope.dataset.theme, 'mire');
+    assert.ok(!seen.some((s) => s.endsWith(':missing') || s.endsWith(':failed')));
   });
 });
 
@@ -105,7 +202,7 @@ describe('moteur', () => {
 
   it('change de thème sans recharger : palette, polices, fond, abonnés prévenus', () => {
     const host = fakeHost();
-    const engine = createThemeEngine(BUILTIN_THEMES, host);
+    const engine = createThemeEngine(WITH_PLUGIN, host);
     const seen: string[] = [];
     engine.onChange((a) => seen.push(`${a.id}:${a.page.layout}`));
     engine.set('mire');

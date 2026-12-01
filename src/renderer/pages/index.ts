@@ -31,6 +31,8 @@ export interface PagesOptions {
   onLanguageChange(listener: () => void): unknown;
   /** Thèmes connus (le premier, ou `mire`, par défaut). */
   themes: readonly ThemeEntry[];
+  /** Faux si d'autres thèmes peuvent encore arriver (ceux des plugins, `engine.setThemes`) ; vrai par défaut. */
+  themesReady?: boolean;
   /** Autres hôtes habillés par le même thème que les pages : l'accueil (`<mire-home>`, P4-12). */
   themed?: readonly HTMLElement[];
   /**
@@ -70,7 +72,7 @@ export function createPages(opts: PagesOptions, doc: Document = document): Pages
   host.append(view);
   // La palette, les polices et le fond du thème habillent l'hôte des pages et celui de l'accueil, jamais les écrans
   // du cœur.
-  const engine = createThemeEngine(opts.themes, documentThemeHost([host, ...(opts.themed ?? [])], doc));
+  const engine = createThemeEngine(opts.themes, documentThemeHost([host, ...(opts.themed ?? [])], doc), { ready: opts.themesReady });
 
   const json = (key: string) => {
     const v = opts.raw(key);

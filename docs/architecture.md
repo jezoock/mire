@@ -145,7 +145,7 @@ composants `ds-*` de dot-stash (`vendor/dot-stash/`), et la feuille de `@mire/ui
 | `explorer/` | Explorateur (P4-08) : l'hôte `<mire-explorer>` et sa `mire-explorer-view` ; colonnes Pages, Listes, Tags, Sources et Dossiers, puis les niveaux de `catalog.page` (page, `list:<id>`, `tag:<id>`) ou les dossiers de `catalog.folder` (source et chemin relatif) par tranches, et l'aperçu d'un élément (`model.ts`, sans DOM). Une ligne qui reçoit le focus montre ce qu'elle ouvre ; B revient à la colonne précédente. Affichage fixe : habillage du cœur, jamais le thème. Gérer ses fichiers (P4-09, `files.ts` sans DOM) : renommer, déplacer, mettre à la corbeille depuis l'aperçu, avec confirmation, désactivés hors des dossiers autorisés (`filesCheck`) ; sélection multiple (Ctrl + clic, Maj + clic pour une plage, Espace, Y à la manette) avec une barre : ajouter ou retirer un tag, ranger dans une liste, mettre à la corbeille. |
 | `home/` | Accueil (P4-12) : l'hôte `<mire-home>` et sa `mire-home-view`, remplis d'après `ui.home` (rangées : barres de la mire vers des cibles, sites épinglés, « Reprendre », pages et listes ; `model.ts`, sans DOM) ; réglages de l'accueil (rangées, barres, sites, ordre ; `settings.ts`, sans DOM). |
 | `centre/` | Centre (P4-18) : l'hôte `<mire-centre>` et sa `mire-centre-view` (onglets Téléchargements et Apps) ; lignes des téléchargements, mises à jour fines (`mire-download-row` : une ligne qui avance ne redessine qu'elle), cartes des émulateurs, consoles de RetroArch, rappels de BIOS, jeux libres, avancement des installations et annonces (« jeu ajouté »), rédigés par les catalogues (`centre.*`) à partir des données du processus principal (`model.ts`, sans DOM). Onglets Plugins et Dépôts (P4-19, `plugins.ts`, sans DOM) : plugins présents, proposés et mises à jour, fiche d'un plugin (apports, origine, niveau, permissions, dépendances), cartes des dépôts ; l'accord pour un plugin tiers de code sensible et l'ajout d'un dépôt en deux temps passent par des boîtes (`controllers/centre.ts`). Les listes des dépôts ne sont lues en ligne que sur « Rechercher des mises à jour ». |
-| `themes/` | Moteur de thèmes (P4-11) et thèmes intégrés (`<id>/theme.json` et leurs fichiers) : palette, polices et fond posés sur `<mire-page>` et `<mire-home>` (portée commune, P4-12), mise en page transmise à la vue de page et à l'accueil. Voir `docs/themes.md`. |
+| `themes/` | Moteur de thèmes (P4-11) et thème intégré Papier (`papier/theme.json` et ses fichiers) : palette, polices et fond posés sur `<mire-page>` et `<mire-home>` (portée commune, P4-12), mise en page transmise à la vue de page et à l'accueil. Le thème Mire vient du plugin inclus `mire.theme.mire` et les autres thèmes des plugins actifs (P5-10, `setThemes`) ; un repli minimal du thème Mire reste dans l'interface. Voir `docs/themes.md`. |
 | `controllers/` | Contrôleurs (P4-04) : un par écran (`mire-app`, `mire-page`…), dont les méthodes publiques sont les actions de Mire, appelées par `ds-trigger`, par la navigation et les lecteurs ; registre des actions (`registry.ts`). Le pont des `data-action` historiques est retiré (P4-24a1). Voir `docs/adr/0001-dot-stash.md` § 8. |
 | `i18n/` | Traduction de l'interface : catalogues reçus du processus principal, `t()`, langue courante, `lang` du document. |
 | `core/` | Outils sans état : accès au DOM et échappement (`dom.ts`), mise en forme (`format.ts`), icônes (`icons.ts`), couleurs (`colors.ts`), adresse de lecture d'un média (`media.ts`). |
@@ -231,8 +231,8 @@ ni dossier, ni fichier, ni hôte.
   se désactive comme les autres mais ne se désinstalle pas ; une version plus haute installée dans
   `userData/plugins/` (mise à jour par le dépôt, P3-07) passe devant, et sa désinstallation lui rend la place.
   Aujourd'hui : `mire.exemple.inclus`, un plugin de données neutre (un pack vide : ni chaîne, ni site, ni jeu), et les
-  profils de manettes `mire.gamepad.xbox`, `mire.gamepad.playstation`, `mire.gamepad.nintendo` (P5-04), et les
-  lecteurs externes mpv et VLC `mire.players.external` (P5-20).
+  profils de manettes `mire.gamepad.xbox`, `mire.gamepad.playstation`, `mire.gamepad.nintendo` (P5-04), les
+  lecteurs externes mpv et VLC `mire.players.external` (P5-20) et le thème Mire `mire.theme.mire` (P5-10).
 - **Ajouter un plugin inclus** (phase 5, mécanisme posé par P5-04) : la source de vérité est `jezoock/mire-addons`
   (`plugins/<id>/`, publié comme les autres) ; Mire en versionne une copie dans `plugins/<id>/`, faite par
   `node scripts/bundle-plugin.mjs <clone de mire-addons> <id…>` : identifiant du dépôt officiel (`mire.`) seulement,
@@ -337,6 +337,19 @@ ni dossier, ni fichier, ni hôte.
   (`palettes:changed`) prévient l'interface. L'interface fabrique elle-même la feuille de chaque palette par le CSSOM,
   après avoir revérifié les jetons ; la CSP ne change pas. Le fond de la fenêtre suit la palette d'un plugin
   (`setPalettes` de `window/main-window.ts`).
+- **Thèmes** (P5-10, `themes.ts`) : lecteur des contributions `themes` (format en tête du fichier, détail dans
+  `docs/themes.md`). Le fichier désigné par le manifeste est lu comme celui d'une palette (sous le dossier du plugin,
+  lien qui en sort refusé, taille bornée) puis vérifié par `validateTheme` de `@mire/shared` ; un thème invalide est
+  ignoré avec une entrée de journal (une seule fois : la liste n'est relue que quand les contributions `themes`
+  changent), sans écarter les autres. Identifiant = celui de la contribution ; Papier (`CORE_THEMES`) ne se remplace
+  pas, `mire` ne vient que du plugin inclus `mire.theme.mire` (`MIRE_THEME_PLUGIN`) ; entre deux plugins, le premier
+  activé l'emporte. Nom et description en clés du plugin (`pluginTexts.<plugin>.…`) ou en texte. Les fichiers d'un
+  thème de plugin (polices, images, sons) ne sont pas encore servis à l'interface : ces champs sont retirés, avec une
+  entrée de journal. Même canal que les palettes, sans nouvelle méthode IPC : `palettesList()` rend
+  `{ ready, palettes, themes }` et `palettes:changed` part aussi quand un plugin de thème est activé ou désactivé.
+  L'interface revérifie chaque thème (`mergeThemes` de `src/renderer/themes/`) et garde un repli minimal du thème
+  Mire (`FALLBACK_THEME` : mise en page par défaut, palette des réglages) quand le plugin manque ; avant le démarrage
+  des plugins, un thème choisi absent n'est pas encore « introuvable » (mode secours).
 - **Lecteurs externes** (P5-20, `apps.ts`) : lecteur des contributions `apps` de genre `player` (format en tête du
   fichier). Le plugin décrit le programme (noms, emplacements par système, options plein écran, titre et position,
   chacune limitée à sa forme) ; le cœur garde le seul mécanisme qui lance un programme (`platform/players.ts`, sans

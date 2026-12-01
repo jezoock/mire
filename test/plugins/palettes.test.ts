@@ -168,7 +168,7 @@ describe('palettes dans le service des plugins', () => {
       refresh: () => {},
       watchdog: { interval: 0, timeout: 0 },
     });
-    assert.deepEqual(s.palettes(), { ready: false, palettes: [] });
+    assert.deepEqual(s.palettes(), { ready: false, palettes: [], themes: [] });
     const changes: string[][] = [];
     s.onContributionsChange((kinds) => changes.push(kinds));
     await s.start();
@@ -179,7 +179,7 @@ describe('palettes dans le service des plugins', () => {
       [['sable', 'org.essai.palettes', 'light', '#102030']],
     );
     await s.setEnabled('org.essai.palettes', false);
-    assert.deepEqual(s.palettes(), { ready: true, palettes: [] });
+    assert.deepEqual(s.palettes(), { ready: true, palettes: [], themes: [] });
     assert.deepEqual(changes, [['palettes'], ['palettes']]);
     await s.stop();
   });

@@ -13,7 +13,7 @@ import path from 'node:path';
 import type { ContributionKind } from '@mire/plugin-sdk';
 import { CODE_CONTRIBUTIONS } from '../../../packages/plugin-sdk/src/manifest.ts';
 import type { Element, PageDefinition } from '@mire/shared';
-import type { GamepadProfile, PluginMetadataProvider, PluginPalettes, PluginSettingsInfo, PluginSummary } from '@mire/shared/ipc';
+import type { GamepadProfile, PluginMetadataProvider, PluginPalettes, PluginSettingsInfo, PluginSummary, PluginTheme } from '@mire/shared/ipc';
 import { readGamepadProfiles } from './gamepads.ts';
 import { freeGamesOf, romSitesFor } from './packs.ts';
 import { readPluginPages } from './pages.ts';
@@ -25,6 +25,7 @@ import type { ExternalPlayerSpec } from '../platform/types.ts';
 import { readPluginPalettes } from './palettes.ts';
 import { readCodeThemes } from './code-themes.ts';
 import type { CodeTheme } from './theme-protocol.ts';
+import { readPluginThemes } from './themes.ts';
 import type { Messages } from '@mire/shared/i18n';
 import type { Contributor } from '../catalog/tags/engine.ts';
 import type { Registry } from '../catalog/tags/registry.ts';
@@ -182,6 +183,12 @@ export function createPluginService(opts: PluginServiceOptions) {
   let stopped = false;
   /** Plugins démarrés (fin de `start`) : les palettes des plugins sont alors connues (P5-02). */
   let started = false;
+  // Thèmes des plugins (P5-10) : relus seulement quand ils changent, pour ne journaliser un thème refusé qu'une fois.
+  let themes: PluginTheme[] | null = null;
+  registry.onChange((kinds) => {
+    if (kinds.includes('themes')) themes = null;
+  });
+  const pluginThemes = (): PluginTheme[] => (themes ??= readPluginThemes(registry.list('themes')));
 
   const taggers = createPluginTaggers({
     refresh: (keys) => opts.refresh(keys),
@@ -710,10 +717,10 @@ export function createPluginService(opts: PluginServiceOptions) {
     emulators: (before: readonly StoreEmulator[] = []): StoreEmulator[] => readPluginEmulators(trustedApps(), before),
 
     /**
-     * Palettes des plugins actifs (contributions `palettes`, P5-02), vérifiées. `ready` : les plugins ont démarré ;
-     * avant, une palette absente n'est pas encore « manquante ».
+     * Habillage des plugins actifs, vérifié : palettes (contributions `palettes`, P5-02) et thèmes (`themes`, P5-10).
+     * `ready` : les plugins ont démarré ; avant, une palette ou un thème absent n'est pas encore « manquant ».
      */
-    palettes: (): PluginPalettes => ({ ready: started, palettes: readPluginPalettes(registry.list('palettes')) }),
+    palettes: (): PluginPalettes => ({ ready: started, palettes: readPluginPalettes(registry.list('palettes')), themes: pluginThemes() }),
 
     /** Dossiers accordés à un plugin (`ctx.files`). */
     folders: (id: string): string[] => state.folders(id),
