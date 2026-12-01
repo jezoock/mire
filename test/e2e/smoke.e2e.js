@@ -4900,6 +4900,19 @@ describe('Test de fumée de Mire', () => {
         return [...found];
       }, texts);
     const lang = () => page.evaluate(() => document.documentElement.lang);
+    // Capture une fois le message « Saved » de l'enregistrement de la langue disparu (il varie d'un passage à l'autre).
+    const enShot = async (name) => {
+      await page.waitForFunction(
+        () => {
+          const el = document.getElementById('toast');
+          return !el || (!el.classList.contains('show') && getComputedStyle(el).opacity === '0');
+        },
+        null,
+        { timeout: 10000 },
+      );
+      await settle();
+      await shot(name);
+    };
     const openSettings = async () => {
       await page.evaluate(() => document.querySelector('mire-app').open({ target: 'screen:settings' }));
       await page.waitForFunction(
@@ -4967,8 +4980,7 @@ describe('Test de fumée de Mire', () => {
       });
       assert.equal(refused, 'en');
       assert.deepEqual(await frenchShown(texts), [], 'aucun texte français dans les Réglages');
-      await settle();
-      await shot('en-reglages');
+      await enShot('en-reglages');
       assert.deepEqual(errors, []);
     });
 
@@ -4980,7 +4992,7 @@ describe('Test de fumée de Mire', () => {
         await settle();
         const found = await frenchShown(texts);
         if (found.length) left[name] = found;
-        if (SHOTS_EN[name]) await shot(SHOTS_EN[name]);
+        if (SHOTS_EN[name]) await enShot(SHOTS_EN[name]);
       };
       await page.evaluate(() => document.querySelector('mire-app').open({ target: 'screen:home' }));
       await page.locator('.mire-home-view__bar.hydrated').first().waitFor();
@@ -5010,11 +5022,10 @@ describe('Test de fumée de Mire', () => {
       await page.waitForFunction((sel) => !document.querySelector(sel), FORM);
       await page.evaluate(() => document.querySelector('mire-app').open({ target: 'screen:center' }));
       await page.waitForFunction((sel) => document.body.dataset.section === 'downloads' && document.querySelector(sel)?.classList.contains('hydrated'), CENTRE);
-      await check('Centre');
-      for (const tab of ['plugins', 'consoles']) {
+      for (const tab of ['downloads', 'plugins', 'consoles']) {
         await page.locator(`${CENTRE} .mire-centre-view__tab.hydrated[data-tab="${tab}"]`).click();
         await page.waitForFunction(([sel, t]) => document.querySelector(sel)?.tab === t, [CENTRE, tab]);
-        await check(`Centre, onglet ${tab}`);
+        await check(tab === 'downloads' ? 'Centre' : `Centre, onglet ${tab}`);
       }
       await page.evaluate(() => document.querySelector('mire-app').open({ target: 'screen:explorer' }));
       await page.waitForFunction(
