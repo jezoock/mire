@@ -36,7 +36,7 @@ export function readCodeThemes(entries: readonly ContributionEntry[], plugin: (i
     const p = plugin(e.pluginId);
     if (typeof entry !== 'string' || !p || p.level === 'data') continue;
     const root = realDir(p.dir);
-    if (root) out.push({ id: e.id, root, entry, hosts: [...p.hosts] });
+    if (root) out.push({ id: e.id, plugin: e.pluginId, root, entry, hosts: [...p.hosts] });
   }
   return out;
 }
