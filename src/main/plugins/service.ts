@@ -11,6 +11,7 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import type { ContributionKind } from '@mire/plugin-sdk';
+import { CODE_CONTRIBUTIONS } from '../../../packages/plugin-sdk/src/manifest.ts';
 import type { Element, PageDefinition } from '@mire/shared';
 import type { GamepadProfile, PluginMetadataProvider, PluginPalettes, PluginSettingsInfo, PluginSummary } from '@mire/shared/ipc';
 import { readGamepadProfiles } from './gamepads.ts';
@@ -22,6 +23,8 @@ import type { StoreEmulator } from '../store/catalog/index.ts';
 import { readWebApps, type WebApp } from './web-apps.ts';
 import type { ExternalPlayerSpec } from '../platform/types.ts';
 import { readPluginPalettes } from './palettes.ts';
+import { readCodeThemes } from './code-themes.ts';
+import type { CodeTheme } from './theme-protocol.ts';
 import type { Messages } from '@mire/shared/i18n';
 import type { Contributor } from '../catalog/tags/engine.ts';
 import type { Registry } from '../catalog/tags/registry.ts';
@@ -333,7 +336,8 @@ export function createPluginService(opts: PluginServiceOptions) {
     active.set(id, a);
     opts.setTexts(pluginTextKey(id), p.texts);
     opts.tagRegistry.declarePlugin(id, { ...declaredTagsAndInfos(p.manifest), textPrefix: pluginTextPrefix(id) });
-    const hasCode = p.manifest.level !== 'data';
+    // Un plugin de code sans contribution de code (thème avec sa page, P4-27) ne démarre pas d'hôte isolé.
+    const hasCode = p.manifest.level !== 'data' && CODE_CONTRIBUTIONS.some((k) => (p.manifest.contributes[k] ?? []).length > 0);
     if (hasCode) {
       try {
         a.runner = await startCode(p);
@@ -673,6 +677,13 @@ export function createPluginService(opts: PluginServiceOptions) {
       const m = active.get(id)?.plugin.manifest;
       return m ? [...grantedPermissions(m).hosts] : [];
     },
+
+    /** Thèmes avec leur propre code des plugins actifs (P4-27), servis par `mire-theme://`. */
+    codeThemes: (): CodeTheme[] =>
+      readCodeThemes(registry.list('themes'), (id) => {
+        const p = active.get(id)?.plugin;
+        return p ? { dir: p.dir, level: p.manifest.level, hosts: [...grantedPermissions(p.manifest).hosts] } : null;
+      }),
 
     /** Profils de manettes des plugins actifs (contributions `gamepads`, P5-04), vérifiés, dans l'ordre d'essai. */
     gamepadProfiles: (): GamepadProfile[] => readGamepadProfiles(registry.list('gamepads')),

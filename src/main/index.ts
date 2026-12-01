@@ -69,6 +69,9 @@ import {
   electronRunners,
   folderPicker,
   PLUGIN_SCHEME_PRIVILEGES,
+  THEME_SCHEME,
+  THEME_SCHEME_PRIVILEGES,
+  themeProtocolHandler,
   pluginStorages,
   safeStorageBox,
 } from './plugins/index.ts';
@@ -108,8 +111,9 @@ app.userAgentFallback = chromeLikeUserAgent(app.userAgentFallback, app.getName()
 
 // Le schéma media:// sert les fichiers locaux à l'interface, avec gestion des plages (avance rapide). Le schéma
 // mire-plugin:// (P3-03, ADR 0002) n'est servi que sur les sessions de l'hôte isolé des plugins, jamais sur celle de
-// la fenêtre ni des vues web : il est enregistré ici parce qu'Electron n'accepte qu'un appel avant `ready`.
-registerMediaScheme(protocol, [PLUGIN_SCHEME_PRIVILEGES]);
+// la fenêtre ni des vues web : il est enregistré ici parce qu'Electron n'accepte qu'un appel avant `ready`. Le schéma
+// mire-theme:// (P4-27) sert les thèmes avec leur propre code au cadre isolé de la fenêtre.
+registerMediaScheme(protocol, [PLUGIN_SCHEME_PRIVILEGES, THEME_SCHEME_PRIVILEGES]);
 
 /** Crée les services dans l'ordre, les relie, enregistre l'IPC et ouvre la fenêtre (application prête). */
 function start(pending: PendingFiles): Running {
@@ -384,6 +388,12 @@ function start(pending: PendingFiles): Running {
     secrets: pluginSettings,
     onChange: (summary) => toUi('plugins:continuity-changed', summary),
   });
+  // Thèmes avec leur propre code (P4-27) : `mire-theme://` sur la session de la fenêtre seulement (celle par défaut),
+  // pour les seuls thèmes actifs qui ont une page d'entrée.
+  protocol.handle(
+    THEME_SCHEME,
+    themeProtocolHandler((id) => plugins.codeThemes().find((t) => t.id === id) ?? null),
+  );
   pluginTaggers = plugins.taggerContributors;
   pluginPlayers = plugins.externalPlayers;
   pluginProviders = () => plugins.metadataProviders().map((p) => p.id);

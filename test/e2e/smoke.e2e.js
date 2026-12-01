@@ -318,11 +318,11 @@ describe('Test de fumée de Mire', () => {
       await page.locator('mire-demo .mire-demo__count', { hasText: countText(2) }).waitFor();
       assert.deepEqual(await page.evaluate(() => window.__mireDemo), [1, 2]);
 
-      // La CSP de la fenêtre principale est inchangée.
+      // La CSP de la fenêtre principale est inchangée, sauf `frame-src mire-theme:` (thèmes avec code, P4-27).
       const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
       assert.equal(
         csp,
-        "default-src 'self'; img-src 'self' media: data: blob: https: http:; media-src 'self' media: blob: http: https:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'self' media:",
+        "default-src 'self'; img-src 'self' media: data: blob: https: http:; media-src 'self' media: blob: http: https:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'self' media:; frame-src mire-theme:",
       );
       await settle();
       await shot('demo-interface');

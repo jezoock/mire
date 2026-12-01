@@ -173,6 +173,24 @@ describe('createMainWindow', () => {
     assert.equal(prevented, true);
   });
 
+  it('cadre d’un thème avec code (P4-27) : ni hors de mire-theme://, ni vers un autre thème', () => {
+    const { window } = setup();
+    window.open();
+    const wc = FakeWindow.last.webContents;
+    const navigate = (from: string, url: string, isMainFrame = false) => {
+      let prevented = false;
+      wc.emit('will-frame-navigate', { url, isMainFrame, frame: { url: from }, preventDefault: () => (prevented = true) });
+      return prevented;
+    };
+    assert.equal(navigate('', 'mire-theme://neon/index.html'), false);
+    assert.equal(navigate('mire-theme://neon/index.html', 'mire-theme://neon/autre.html'), false);
+    assert.equal(navigate('mire-theme://neon/index.html', 'mire-theme://autre/index.html'), true);
+    assert.equal(navigate('mire-theme://neon/index.html', 'https://exemple.fr/'), true);
+    assert.equal(navigate('mire-theme://neon/index.html', 'file:///etc/passwd'), true);
+    // Le cadre principal relève de `will-navigate`, toujours annulé.
+    assert.equal(navigate('file:///app/index.html', 'file:///app/index.html', true), false);
+  });
+
   it('F11 : plein écran ; F12 : outils de développement ; touches relâchées ignorées', () => {
     const { window } = setup();
     window.open();
