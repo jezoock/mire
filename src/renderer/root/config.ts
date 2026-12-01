@@ -99,11 +99,12 @@ export async function afterAdblockChange(st: unknown): Promise<void> {
   await refreshAdblock(st || undefined);
 }
 
-// État de la lecture protégée, rédigé pour les Réglages.
-let drm = '';
-export const drmText = () => drm;
+// État de la lecture protégée, rédigé pour les Réglages dans la langue du moment (il suit la bascule).
+type DrmStatus = Parameters<typeof drmStatusText>[0];
+let drm: DrmStatus | undefined;
+export const drmText = () => (drm === undefined ? '' : drmStatusText(drm, t));
 export async function fillDrmStatus(): Promise<void> {
-  drm = drmStatusText((await api.drmStatus()) as Parameters<typeof drmStatusText>[0], t);
+  drm = (await api.drmStatus()) as DrmStatus;
   if (S.section === SETTINGS_VIEW) settings.refresh();
 }
 

@@ -357,6 +357,15 @@ describe('Explorateur : aperçu', () => {
     assert.equal(last().columns[1]?.selected, null);
     assert.equal(last().preview, null);
   });
+  it('relecture après un changement de langue : les titres des colonnes suivent (P4-26)', async () => {
+    let current = tFr;
+    const { model, headings } = setup((key, vars) => current(key, vars));
+    await model.open('lists');
+    assert.deepEqual(headings(), ['Explorateur', 'Listes']);
+    current = tEn;
+    await model.refresh();
+    assert.deepEqual(headings(), ['Explorer', 'Lists']);
+  });
 });
 
 describe('Explorateur : coquille', () => {
