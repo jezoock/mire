@@ -39,10 +39,61 @@ interface MenuApi {
   buildFromTemplate(template: Electron.MenuItemConstructorOptions[]): Electron.Menu;
 }
 
-/** Menu de l'application : celui de macOS (application, édition, fenêtre) ; aucun ailleurs. */
-export function setApplicationMenu(Menu: MenuApi, platform: NodeJS.Platform): void {
+type Translate = (key: string, vars?: Record<string, string>) => string;
+
+/**
+ * Menus de macOS (application, édition, fenêtre), avec les rôles d'Electron mais nos libellés : ceux d'Electron
+ * restent dans la langue du système, pas dans celle choisie dans Mire.
+ */
+export function macMenuTemplate(t: Translate, name: string): Electron.MenuItemConstructorOptions[] {
+  const item = (role: Electron.MenuItemConstructorOptions['role'], key: string): Electron.MenuItemConstructorOptions => ({
+    role,
+    label: t(`app.menu.${key}`, { name }),
+  });
+  const separator: Electron.MenuItemConstructorOptions = { type: 'separator' };
+  return [
+    {
+      role: 'appMenu',
+      label: name,
+      submenu: [
+        item('about', 'about'),
+        separator,
+        item('services', 'services'),
+        separator,
+        item('hide', 'hide'),
+        item('hideOthers', 'hideOthers'),
+        item('unhide', 'unhide'),
+        separator,
+        item('quit', 'quit'),
+      ],
+    },
+    {
+      role: 'editMenu',
+      label: t('app.menu.edit'),
+      submenu: [
+        item('undo', 'undo'),
+        item('redo', 'redo'),
+        separator,
+        item('cut', 'cut'),
+        item('copy', 'copy'),
+        item('paste', 'paste'),
+        item('pasteAndMatchStyle', 'pasteAndMatchStyle'),
+        item('delete', 'delete'),
+        item('selectAll', 'selectAll'),
+      ],
+    },
+    {
+      role: 'windowMenu',
+      label: t('app.menu.window'),
+      submenu: [item('minimize', 'minimize'), item('zoom', 'zoom'), separator, item('front', 'front')],
+    },
+  ];
+}
+
+/** Menu de l'application : celui de macOS dans la langue de Mire ; aucun ailleurs. À rappeler quand la langue change. */
+export function setApplicationMenu(Menu: MenuApi, platform: NodeJS.Platform, t: Translate, name: string): void {
   if (platform === 'darwin') {
-    Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]));
+    Menu.setApplicationMenu(Menu.buildFromTemplate(macMenuTemplate(t, name)));
   } else {
     Menu.setApplicationMenu(null);
   }

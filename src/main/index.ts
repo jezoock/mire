@@ -484,7 +484,10 @@ function start(pending: PendingFiles): Running {
   downloads.start().catch((err) => console.error('Téléchargements :', err.message));
   // Premier lancement : on repère le service de télévision en place sur le réseau local.
   tv.detectOnce().catch((err) => console.error('Détection TV :', err.message));
-  setApplicationMenu(Menu, PLATFORM);
+  // Menu de macOS dans la langue de Mire, reconstruit quand elle change.
+  const applyMenu = () => setApplicationMenu(Menu, PLATFORM, (key, vars) => i18n.t(key, vars), app.getName());
+  applyMenu();
+  if (PLATFORM === 'darwin') i18n.onChange(applyMenu);
   registerMediaProtocol(protocol, { isAllowed: access.isAllowed, mimeType: (file) => MIME[path.extname(file).toLowerCase()] || 'application/octet-stream' });
   // Bloqueur et connexion Google branchés sur la session des vues web, Widevine.
   const adblock = webLayer.start();
