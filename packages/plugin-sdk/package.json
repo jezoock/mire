@@ -30,13 +30,14 @@
   "files": [
     "dist",
     "schema",
-    "README.md"
+    "README.md",
+    "reference"
   ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "prepack": "npm run build"
+    "prepack": "npm run build && node scripts/copy-reference.mjs"
   }
 }

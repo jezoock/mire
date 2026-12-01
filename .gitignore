@@ -7,3 +7,5 @@ resources/
 test/e2e/__screenshots__/*.actual.png
 test/e2e/__screenshots__/*.diff.png
 test/e2e/__screenshots__/comparaison.*.json
+# Catalogue anglais copié dans l’archive du SDK des plugins (P5-08, `prepack`).
+packages/plugin-sdk/reference/

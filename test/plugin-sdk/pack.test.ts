@@ -63,5 +63,8 @@ describe('archive de @mire/plugin-sdk', () => {
     );
     const bin = path.join(app, 'node_modules', '@mire', 'plugin-sdk', 'dist', 'cli.js');
     assert.match(execFileSync(process.execPath, [bin, 'validate', app], { encoding: 'utf8' }), /valide/);
+    // Packs de langue (P5-08) : la référence anglaise est dans l'archive.
+    assert.match(execFileSync(process.execPath, [bin, 'i18n', 'init', 'de', '--dir', path.join(app, 'de')], { encoding: 'utf8' }), /Pack créé/);
+    assert.ok(readdirSync(path.join(app, 'node_modules', '@mire', 'plugin-sdk', 'reference')).includes('en.json'));
   });
 });
