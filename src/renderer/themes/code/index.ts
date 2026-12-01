@@ -16,7 +16,8 @@ import type { DispatcherDeps } from './dispatcher.ts';
 import { mountThemeFrame, type ThemeFrame } from './frame.ts';
 
 export { serveThemePort, HIDDEN_INFOS } from './dispatcher.ts';
-export type { DispatcherDeps, ThemeActionsSource, ThemeApiSource, ThemeConnection } from './dispatcher.ts';
+export type { DispatcherDeps, ThemeActionsSource, ThemeApiSource, ThemeConnection, ThemeResourcesSource } from './dispatcher.ts';
+import type { ThemeResourcesSource } from './dispatcher.ts';
 import type { ThemeInput } from '../../../../packages/plugin-sdk/src/theme-api.ts';
 export { mountThemeFrame, THEME_FRAME_ALLOW, THEME_FRAME_SANDBOX } from './frame.ts';
 
@@ -24,13 +25,17 @@ export { mountThemeFrame, THEME_FRAME_ALLOW, THEME_FRAME_SANDBOX } from './frame
 export interface CodeThemeRef {
   id: string;
   url: string;
+  /** Plugin qui l'apporte (ses réglages sont ceux du thème). */
+  plugin: string;
 }
 
 export interface CodeThemeHostOptions {
   /** Élément qui reçoit le cadre (le `<body>`), et le reste de l'interface, rendu inerte sous le cadre. */
   host: HTMLElement;
   app(): HTMLElement | null;
-  deps: Omit<DispatcherDeps, 'onHandshake'>;
+  deps: Omit<DispatcherDeps, 'onHandshake' | 'resources'>;
+  /** Ressources propres à un thème : son stockage, ses réglages, les images servies à son cadre. */
+  resources(theme: CodeThemeRef): ThemeResourcesSource;
   /** Libellé accessible du cadre. */
   label(): string;
   /** Chargement du thème (pour la surveillance du mode secours). */
@@ -80,7 +85,7 @@ export function createCodeThemeHost(opts: CodeThemeHostOptions): CodeThemeHost {
 
   return {
     apply(theme) {
-      if (mounted && theme && mounted.ref.id === theme.id && mounted.ref.url === theme.url) return;
+      if (mounted && theme && mounted.ref.id === theme.id && mounted.ref.url === theme.url && mounted.ref.plugin === theme.plugin) return;
       mounted?.frame.destroy();
       mounted = null;
       shown = false;
@@ -91,7 +96,11 @@ export function createCodeThemeHost(opts: CodeThemeHostOptions): CodeThemeHost {
           url: theme.url,
           host: opts.host,
           label: opts.label(),
-          deps: { ...opts.deps, onHandshake: (version) => opts.onLoad({ theme: id, state: version === null ? 'failed' : 'ready' }) },
+          deps: {
+            ...opts.deps,
+            resources: opts.resources(theme),
+            onHandshake: (version) => opts.onLoad({ theme: id, state: version === null ? 'failed' : 'ready' }),
+          },
         });
         mounted = { ref: theme, frame };
       }

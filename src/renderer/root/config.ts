@@ -37,7 +37,9 @@ async function loadPluginPalettes(): Promise<void> {
   const before = pages.engine.current().menu;
   pages.engine.setThemes(mergeThemes(BUILTIN_THEMES, info.themes ?? []), info.ready);
   // Thèmes avec leur propre code (P4-27a) : seule une adresse mire-theme:// de leur identifiant est retenue.
-  setCodeThemes(new Map((info.themes ?? []).flatMap((p) => (p.entry?.startsWith(`mire-theme://${p.theme.id}/`) ? [[p.theme.id, p.entry]] : []))));
+  setCodeThemes(
+    new Map((info.themes ?? []).flatMap((p) => (p.entry?.startsWith(`mire-theme://${p.theme.id}/`) ? [[p.theme.id, { url: p.entry, plugin: p.plugin }]] : []))),
+  );
   if (pages.engine.current().menu !== before) applyMenu();
   if (S.section === SETTINGS_VIEW) settings.refresh();
 }

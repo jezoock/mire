@@ -19,6 +19,7 @@ export { createPluginState } from './state.ts';
 export { createJournal } from './journal.ts';
 export { PLUGIN_SCHEME_PRIVILEGES } from './protocol.ts';
 export { THEME_SCHEME, THEME_SCHEME_PRIVILEGES, frameNavigationAllowed, themeProtocolHandler } from './theme-protocol.ts';
+export { createThemeImages } from './theme-images.ts';
 export { createContextHandler } from './context.ts';
 export { createPluginSettings } from './settings.ts';
 export { createPluginBridges } from './bridges.ts';

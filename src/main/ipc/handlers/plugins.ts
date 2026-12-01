@@ -51,6 +51,9 @@ export function pluginsHandlers(ctx: MainContext) {
     pluginsMetadataProviders: () => ctx.plugins.metadataProviders(),
     // Sans argument ; les données des plugins sont vérifiées par les lecteurs des palettes et des thèmes (`plugins/palettes.ts`, `plugins/themes.ts`).
     palettesList: () => ctx.plugins.palettes(),
+    // Thèmes avec code (P4-27b) : thème, clés et champs vérifiés par `plugins/theme-images.ts` (fichier choisi d'après
+    // l'élément, jamais d'après un chemin venu de l'interface).
+    themesImages: (theme, refs) => ctx.themeImages.issue(theme, refs),
     // Sans argument ; les données des plugins sont vérifiées par le lecteur des profils (`plugins/gamepads.ts`).
     gamepadsProfiles: () => ctx.plugins.gamepadProfiles(),
     pluginsSetSetting: (id, key, value) => {

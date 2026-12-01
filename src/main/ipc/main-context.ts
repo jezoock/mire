@@ -43,6 +43,7 @@ export interface MainServices {
   plugins: MainContext['plugins'];
   repos: MainContext['repos'];
   continuity: MainContext['continuity'];
+  themeImages: MainContext['themeImages'];
   access: AccessPolicy;
   window: Pick<MainWindow, 'get' | 'themeBackground'>;
   pending: PendingFiles;
@@ -79,6 +80,7 @@ export function mainContext(s: MainServices): MainContext {
     plugins: s.plugins,
     repos: s.repos,
     continuity: s.continuity,
+    themeImages: s.themeImages,
     access: s.access,
     get mainWindow() {
       return s.window.get();

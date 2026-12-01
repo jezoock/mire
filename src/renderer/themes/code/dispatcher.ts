@@ -15,6 +15,7 @@ import type { Element, InfoValue, ListSummary, PageDefinition, PagePath, PageLev
 import type { MireApi } from '../../api/index.ts';
 import {
   THEME_API_VERSIONS,
+  THEME_IMAGE_FIELDS,
   THEME_LIMITS,
   THEME_PAD_BUTTONS,
   THEME_PLAYBACK_COMMANDS,
@@ -24,8 +25,11 @@ import {
 } from '../../../../packages/plugin-sdk/src/theme-api.ts';
 import type {
   CoreToTheme,
+  ThemeImageField,
   ThemeInput,
   ThemePlaybackCommand,
+  ThemeSettings,
+  ThemeStorageValue,
   ThemePlaybackState,
   ThemeScreen,
   ThemeElement,
@@ -70,9 +74,20 @@ export interface ThemeActionsSource {
   onPlaybackChange(listener: () => void): () => void;
 }
 
+/** Ressources propres au thème servi (P4-27b) : son stockage, ses réglages, les adresses des images des éléments. */
+export interface ThemeResourcesSource {
+  /** Stockage du thème : le texte JSON gardé, ou `null` ; `write` le remplace. */
+  storage: { read(): string | null; write(text: string): void };
+  /** Réglages déclarés par le plugin du thème, sans les secrets ni les chemins. */
+  settings(): Promise<ThemeSettings>;
+  /** Adresses `mire-theme://<thème>/_core/image/…` d'images d'éléments (même ordre ; `null` : pas d'image servie). */
+  images(refs: { key: string; field: ThemeImageField }[]): Promise<(string | null)[]>;
+}
+
 export interface DispatcherDeps {
   api: ThemeApiSource;
   actions: ThemeActionsSource;
+  resources: ThemeResourcesSource;
   /** Texte d'un nom (texte tel quel, ou clé des catalogues). */
   text(name: string | { key: string }): string;
   language(): string;
@@ -103,6 +118,27 @@ const MAX_HANDLES = 100_000;
 class ArgsError extends Error {}
 class InactiveError extends Error {}
 class NoInputError extends Error {}
+class QuotaError extends Error {}
+
+/** Une valeur est-elle du JSON simple (objets ordinaires, nombres finis), de profondeur bornée ? */
+function isJsonValue(v: unknown, depth = 0): v is ThemeStorageValue {
+  if (depth > THEME_LIMITS.storageDepth) return false;
+  if (v === null || typeof v === 'boolean' || typeof v === 'string') return true;
+  if (typeof v === 'number') return Number.isFinite(v);
+  if (Array.isArray(v)) return v.every((x) => isJsonValue(x, depth + 1));
+  if (typeof v !== 'object' || Object.getPrototypeOf(v) !== Object.prototype) return false;
+  return Object.values(v as Record<string, unknown>).every((x) => isJsonValue(x, depth + 1));
+}
+
+/** Contenu du stockage gardé : un objet ; illisible ou corrompu, il repart vide. */
+function parseStorage(text: string | null): Record<string, ThemeStorageValue> {
+  try {
+    const v: unknown = text ? JSON.parse(text) : {};
+    return isObj(v) ? (v as Record<string, ThemeStorageValue>) : {};
+  } catch {
+    return {};
+  }
+}
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isFailure = (v: unknown): boolean => isObj(v) && v.ok === false;
@@ -210,24 +246,50 @@ export function serveThemePort(port: PortLike, deps: DispatcherDeps): ThemeConne
     if (!closed) port.postMessage(m);
   };
 
-  const element = (e: Element & { unavailable?: true }): ThemeElement => {
-    const out: ThemeElement = { id: elements.of(e.key), name: e.name, kind: e.open.kind, tags: [...e.tags], infos: safeInfos(e.infos), added: e.added };
-    if (e.unavailable) out.unavailable = true;
+  /** Éléments vus par le thème (version 2 : avec les adresses de leurs images, demandées en une fois). */
+  async function elementsOut(list: (Element & { unavailable?: true })[]): Promise<ThemeElement[]> {
+    const out = list.map((e): ThemeElement => {
+      const o: ThemeElement = { id: elements.of(e.key), name: e.name, kind: e.open.kind, tags: [...e.tags], infos: safeInfos(e.infos), added: e.added };
+      if (e.unavailable) o.unavailable = true;
+      return o;
+    });
+    if (version === null || version < 2) return out;
+    const refs: { at: number; key: string; field: ThemeImageField }[] = [];
+    list.forEach((e, at) => {
+      for (const field of THEME_IMAGE_FIELDS) if (typeof e.images?.[field] === 'string' && e.images[field]) refs.push({ at, key: e.key, field });
+    });
+    if (!refs.length) return out;
+    const urls = await deps.resources.images(refs.map(({ key, field }) => ({ key, field }))).catch(() => []);
+    refs.forEach(({ at, field }, i) => {
+      const url = urls[i];
+      if (typeof url === 'string' && url.startsWith(`mire-theme://`)) (out[at].images ??= {})[field] = url;
+    });
     return out;
-  };
+  }
 
-  const level = (l: PageLevel): ThemePageLevel => {
+  const level = async (l: PageLevel): Promise<ThemePageLevel> => {
     const base = { page: l.page, total: l.total, next: l.next };
-    if (l.kind === 'elements') return { ...base, kind: 'elements', elements: l.elements.map(element) };
+    if (l.kind === 'elements') return { ...base, kind: 'elements', elements: await elementsOut(l.elements) };
     const groupsOut: ThemeGroup[] = l.groups.map((g) => ({ ref: groups.of({ page: l.page, path: [...l.path, g.value] }), name: g.name, count: g.count }));
     return { ...base, kind: 'groups', groups: groupsOut };
   };
 
-  const search = (r: SearchResult): ThemeSearchResult => ({
+  const search = async (r: SearchResult): Promise<ThemeSearchResult> => ({
     query: r.query,
     total: r.total,
-    groups: r.groups.map((g) => ({ page: g.page, name: g.name, total: g.total, elements: g.elements.map(element) })),
+    groups: await Promise.all(r.groups.map(async (g) => ({ page: g.page, name: g.name, total: g.total, elements: await elementsOut(g.elements) }))),
   });
+
+  // Stockage propre au thème : lu une fois, réécrit en entier à chaque changement (borné par THEME_LIMITS.storage).
+  let stored: Record<string, ThemeStorageValue> | null = null;
+  const store = () => (stored ??= parseStorage(deps.resources.storage.read()));
+  const storageKey = (v: unknown) => str(v, THEME_LIMITS.storageKey);
+  function saveStorage(next: Record<string, ThemeStorageValue>) {
+    const text = JSON.stringify(next);
+    if (text.length > THEME_LIMITS.storage || Object.keys(next).length > THEME_LIMITS.storageKeys) throw new QuotaError();
+    deps.resources.storage.write(text);
+    stored = next;
+  }
 
   /** Clé d'un élément, d'après son identifiant opaque. */
   const keyOf = (idArg: unknown): string | undefined => elements.get(str(idArg, THEME_LIMITS.id));
@@ -269,13 +331,13 @@ export function serveThemePort(port: PortLike, deps: DispatcherDeps): ThemeConne
         path = g.path;
       }
       const l = await call<PageLevel | null>(deps.api.catalogPage(page, path, cursor));
-      return l ? level(l) : null;
+      return l ? await level(l) : null;
     },
     'elements.get': async ([idArg]) => {
       const key = elements.get(str(idArg, THEME_LIMITS.id));
       if (!key) return null;
       const e = await call<Element | null>(deps.api.catalogElement(key));
-      return e ? element(e) : null;
+      return e ? (await elementsOut([e]))[0] : null;
     },
     'tags.list': async () => (await call<TagSummary[]>(deps.api.tagsList())).map((t): ThemeTag => ({ id: t.id, name: t.name, count: t.count })),
     'lists.list': async () =>
@@ -295,7 +357,7 @@ export function serveThemePort(port: PortLike, deps: DispatcherDeps): ThemeConne
           limit = l as number;
         }
       }
-      return search(await call<SearchResult>(deps.api.catalogSearch(query, limit === undefined ? {} : { limit })));
+      return await search(await call<SearchResult>(deps.api.catalogSearch(query, limit === undefined ? {} : { limit })));
     },
     // Version 2 (P4-27b) : actions, par les contrôleurs de l'interface.
     'elements.open': async ([idArg]) => {
@@ -324,6 +386,26 @@ export function serveThemePort(port: PortLike, deps: DispatcherDeps): ThemeConne
       act();
       return deps.actions.control(command, value);
     },
+    // Ressources (P4-27b) : stockage propre au thème, réglages déclarés par son plugin.
+    'storage.get': async ([keyArg]) => {
+      const key = storageKey(keyArg);
+      return Object.hasOwn(store(), key) ? store()[key] : null;
+    },
+    'storage.set': async ([keyArg, value]) => {
+      const key = storageKey(keyArg);
+      if (!isJsonValue(value)) throw new ArgsError();
+      saveStorage({ ...store(), [key]: value });
+      return true;
+    },
+    'storage.remove': async ([keyArg]) => {
+      const key = storageKey(keyArg);
+      if (!Object.hasOwn(store(), key)) return false;
+      const { [key]: _gone, ...rest } = store();
+      saveStorage(rest);
+      return true;
+    },
+    'storage.keys': async () => Object.keys(store()),
+    'settings.get': async () => deps.resources.settings(),
   };
   /** Nombre d'arguments permis, par méthode. */
   const ARITY: Record<ThemeMethod, number> = {
@@ -339,6 +421,11 @@ export function serveThemePort(port: PortLike, deps: DispatcherDeps): ThemeConne
     'screens.open': 1,
     'playback.state': 0,
     'playback.control': 2,
+    'storage.get': 1,
+    'storage.set': 2,
+    'storage.remove': 1,
+    'storage.keys': 0,
+    'settings.get': 0,
   };
 
   function refuse(code: 'version' | 'protocol') {
@@ -384,7 +471,17 @@ export function serveThemePort(port: PortLike, deps: DispatcherDeps): ThemeConne
       const value = await methods[method as ThemeMethod](args);
       send({ type: 'result', id: id as number, ok: true, value });
     } catch (err) {
-      fail(err instanceof ArgsError ? 'invalid-args' : err instanceof InactiveError ? 'inactive' : err instanceof NoInputError ? 'no-input' : 'failed');
+      fail(
+        err instanceof ArgsError
+          ? 'invalid-args'
+          : err instanceof InactiveError
+            ? 'inactive'
+            : err instanceof NoInputError
+              ? 'no-input'
+              : err instanceof QuotaError
+                ? 'quota'
+                : 'failed',
+      );
     } finally {
       pending--;
     }

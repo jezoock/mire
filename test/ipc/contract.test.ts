@@ -223,6 +223,8 @@ const ADDED_METHODS: Record<string, string> = {
   externalPlayers: 'player:externalList',
   // P5-02 : palettes des plugins
   palettesList: 'palettes:list',
+  // P4-27b : images des éléments servies aux thèmes avec code
+  themesImages: 'themes:images',
 };
 
 // Méthodes retirées en P4-24a2 (retrait de l'interface historique) : plus aucun appelant dans l'interface.

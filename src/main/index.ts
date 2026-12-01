@@ -72,6 +72,7 @@ import {
   THEME_SCHEME,
   THEME_SCHEME_PRIVILEGES,
   themeProtocolHandler,
+  createThemeImages,
   pluginStorages,
   safeStorageBox,
 } from './plugins/index.ts';
@@ -389,10 +390,12 @@ function start(pending: PendingFiles): Running {
     onChange: (summary) => toUi('plugins:continuity-changed', summary),
   });
   // Thèmes avec leur propre code (P4-27) : `mire-theme://` sur la session de la fenêtre seulement (celle par défaut),
-  // pour les seuls thèmes actifs qui ont une page d'entrée.
+  // pour les seuls thèmes actifs qui ont une page d'entrée. Images des éléments (P4-27b) : par jeton, sous `/_core/`.
+  const codeTheme = (id: string) => plugins.codeThemes().find((th) => th.id === id) ?? null;
+  const themeImages = createThemeImages({ theme: codeTheme, element: (key) => tags.element(key), allowed: access.isAllowed });
   protocol.handle(
     THEME_SCHEME,
-    themeProtocolHandler((id) => plugins.codeThemes().find((t) => t.id === id) ?? null),
+    themeProtocolHandler(codeTheme, (theme, kind, token) => (kind === 'image' ? themeImages.resolve(theme, token) : null)),
   );
   pluginTaggers = plugins.taggerContributors;
   pluginPlayers = plugins.externalPlayers;
@@ -521,6 +524,7 @@ function start(pending: PendingFiles): Running {
     plugins,
     repos,
     continuity,
+    themeImages,
     access,
     window,
     pending,

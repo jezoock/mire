@@ -705,6 +705,9 @@ export interface IpcMethods {
   pluginsSetSetting(id: string, key: string, value: unknown): Outcome<{ plugin: PluginSettingsInfo }>;
   // Palettes des plugins actifs (P5-02) : elles rejoignent le choix des Réglages.
   palettesList(): PluginPalettes;
+  // Thèmes avec code (P4-27b) : adresses `mire-theme://<thème>/_core/image/<jeton>` des images d'éléments désignés
+  // par leur clé (même ordre ; `null` : pas d'image servable) ; `null` : arguments refusés.
+  themesImages(theme: string, refs: { key: string; field: string }[]): (string | null)[] | null;
   // Fournisseurs d'infos des plugins actifs (P4-20) : ils rejoignent l'ordre des fournisseurs des Réglages.
   pluginsMetadataProviders(): PluginMetadataProvider[];
   // Profils de manettes des plugins actifs (P5-04) ; sans eux, le cœur garde son profil générique.
@@ -906,6 +909,7 @@ export const IPC_METHODS = {
   pluginsSettings: 'plugins:settings',
   pluginsSetSetting: 'plugins:setSetting',
   palettesList: 'palettes:list',
+  themesImages: 'themes:images',
   pluginsMetadataProviders: 'plugins:metadataProviders',
   gamepadsProfiles: 'gamepads:profiles',
   reposList: 'repos:list',
