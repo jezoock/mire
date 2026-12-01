@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "code": "fr",
+    "name": "Français",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Thème d'exemple",
+      "description": "Un thème simple à copier pour créer le vôtre : bleu nuit, grandes affiches, titres à empattements."
+    },
+    "themes": {
+      "exemple": {
+        "name": "Exemple",
+        "description": "Bleu nuit, grandes affiches et titres à empattements."
+      }
+    },
+    "palettes": {
+      "exemple": {
+        "name": "Bleu nuit"
+      }
+    }
+  }
+}
