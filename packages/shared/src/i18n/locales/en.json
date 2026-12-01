@@ -948,8 +948,8 @@
         "help": "The theme draws the pages: layout, cards, fonts and background. It applies right away."
       },
       "mire": {
-        "name": "Mire",
-        "description": "The usual look of Mire, with the chosen palette."
+        "name": "Mire (basic)",
+        "description": "Fallback look, without the Mire theme: turn on the “Mire theme” plugin in the Centre to get it back."
       },
       "papier": {
         "name": "Paper",

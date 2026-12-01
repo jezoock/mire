@@ -948,8 +948,8 @@
         "help": "Le thème dessine les pages : disposition, cartes, polices et fond. Il s’applique tout de suite."
       },
       "mire": {
-        "name": "Mire",
-        "description": "L’apparence habituelle de Mire, avec la palette choisie."
+        "name": "Mire (de base)",
+        "description": "Apparence de secours, sans le thème Mire : activez le plugin « Thème Mire » dans le Centre pour la retrouver."
       },
       "papier": {
         "name": "Papier",

@@ -284,7 +284,7 @@ L'explorateur montre tout, en colonnes, sans habillage : il marche toujours. Les
 | `theme-moteur` | Moteur de thèmes | Cœur | Socle | Données seules | à créer |  |
 | `theme-donnees` | Thèmes sans code | Cœur | Fonction | Données seules | à créer (format de thème) |  |
 | `theme-code` | Thèmes avec leur propre code | Cœur | Fonction | Dessine l'interface ⚠ | à créer (cadre isolé) | tu peux m'expliquer plus en détail — Tranchée : oui, avec une API large (D-23). |
-| `theme-mire` | Thème Mire | Plugin inclus | Thème | Données seules | src/renderer/ (phase 2) |  |
+| `theme-mire` | Thème Mire | Plugin inclus | Thème | Données seules | plugin `mire.theme.mire` (mire-addons ; copie incluse dans `plugins/`) |  |
 | `theme-affiches` | Thème Mur d'affiches | À installer | Thème | Données seules | à créer |  |
 | `theme-salon` | Thème Salon | À installer | Thème | Données seules | à créer |  |
 | `theme-compact` | Thème Liste compacte | À installer | Thème | Données seules | à créer |  |

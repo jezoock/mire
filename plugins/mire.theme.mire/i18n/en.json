@@ -1,0 +1,19 @@
+{
+  "meta": {
+    "code": "en",
+    "name": "English",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Mire theme",
+      "description": "The usual look of Mire: home in rows, pages in a grid, background taken from the chosen item."
+    },
+    "themes": {
+      "mire": {
+        "name": "Mire",
+        "description": "The usual look of Mire, with the chosen palette."
+      }
+    }
+  }
+}

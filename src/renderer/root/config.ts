@@ -14,6 +14,7 @@ import { HOME_VIEW, PAGE_VIEW, SETTINGS_VIEW, settingsPartOf } from '../shell/in
 import { drmStatusText } from '../settings/index.ts';
 import type { Data } from '../controllers/types.ts';
 import { home, pages, search, shell } from './screens.ts';
+import { BUILTIN_THEMES, mergeThemes } from '../themes/index.ts';
 import { settings } from './tools.ts';
 import { go } from './navigation.ts';
 import { syncWeb, webHome } from './sites.ts';
@@ -32,6 +33,10 @@ async function loadPluginPalettes(): Promise<void> {
   if (!info || !('palettes' in info)) return;
   pluginPalettes = info.palettes;
   palette.setPlugins(info);
+  // Thèmes des plugins (P5-10), dont le thème Mire : le thème choisi est réappliqué, il peut placer le menu.
+  const before = pages.engine.current().menu;
+  pages.engine.setThemes(mergeThemes(BUILTIN_THEMES, info.themes ?? []), info.ready);
+  if (pages.engine.current().menu !== before) applyMenu();
   if (S.section === SETTINGS_VIEW) settings.refresh();
 }
 

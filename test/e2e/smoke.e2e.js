@@ -28,6 +28,8 @@ const PALETTE_PLUGIN = path.join(__dirname, 'palettes', 'org.exemple.palettes');
 const SERVICE_PLUGIN = path.join(__dirname, 'webapps', 'org.exemple.service');
 // Fournisseur d'infos d'un plugin factice (P5-16), sans réseau : les fournisseurs d'infos sont tous des plugins.
 const INFOS_PLUGIN = path.join(__dirname, 'infos', 'org.exemple.infos');
+// Thème d'exemple du guide « Créer un thème » (P4-25), installé comme un plugin tiers (P5-10).
+const EXAMPLE_THEME = path.join(ROOT, 'docs', 'exemples', 'theme-exemple');
 // Fond d'une palette : palette.json pour celles du cœur, jeton `bg` du plugin factice pour les autres.
 const paletteBackground = (id) =>
   CORE_PALETTES.includes(id)
@@ -113,6 +115,35 @@ function prepareData() {
   return data;
 }
 
+// Lance Mire sur un dossier de données, fenêtre à taille fixe, heure figée.
+async function launchMire(data, netlog) {
+  const app = await electron.launch({
+    cwd: ROOT,
+    // --no-sandbox : le bac à sable de Chromium n'est pas disponible sous root ni dans les conteneurs de CI.
+    // -r : le journal réseau est chargé avant le processus principal (dist/main/index.js), comme le chargeur de Playwright.
+    args: ['-r', path.join(__dirname, 'net-guard.js'), ROOT, '--no-sandbox', ...RENDER_ARGS, `--proxy-server=http://127.0.0.1:${proxy.address().port}`],
+    env: {
+      ...process.env,
+      MIRE_USER_DATA: data,
+      TZ: 'Europe/Paris',
+      MIRE_E2E_NETLOG: netlog,
+    },
+    timeout: 60000,
+  });
+  app.process().stderr.on('data', (d) => process.stderr.write(d));
+  const page = await app.firstWindow();
+  // Taille fixe, quel que soit l'écran : les captures restent comparables d'une machine à l'autre.
+  await app.evaluate(({ BrowserWindow }) => {
+    // Fenêtre de Mire : pas celle, cachée, de l'hôte isolé des plugins de code (`mire-plugin://host`, P5-09).
+    const win = BrowserWindow.getAllWindows().find((w) => !w.webContents.getURL().startsWith('mire-plugin:'));
+    win.setFullScreen(false);
+    win.setContentSize(1600, 900);
+  });
+  // Heure figée (celle des aperçus de thèmes) : l'horloge de l'accueil ne change plus d'une capture à l'autre.
+  await page.clock.setFixedTime(new Date('2026-10-30T20:45:00+01:00'));
+  return { app, page };
+}
+
 // #RRGGBB → rgb(r, g, b), comme le rend getComputedStyle.
 const hexToRgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
 
@@ -186,30 +217,7 @@ describe('Test de fumée de Mire', () => {
     proxy = await startProxy();
     const netlog = path.join(tmp, 'reseau.log');
     fs.writeFileSync(netlog, '');
-    app = await electron.launch({
-      cwd: ROOT,
-      // --no-sandbox : le bac à sable de Chromium n'est pas disponible sous root ni dans les conteneurs de CI.
-      // -r : le journal réseau est chargé avant le processus principal (dist/main/index.js), comme le chargeur de Playwright.
-      args: ['-r', path.join(__dirname, 'net-guard.js'), ROOT, '--no-sandbox', ...RENDER_ARGS, `--proxy-server=http://127.0.0.1:${proxy.address().port}`],
-      env: {
-        ...process.env,
-        MIRE_USER_DATA: data,
-        TZ: 'Europe/Paris',
-        MIRE_E2E_NETLOG: netlog,
-      },
-      timeout: 60000,
-    });
-    app.process().stderr.on('data', (d) => process.stderr.write(d));
-    page = await app.firstWindow();
-    // Taille fixe, quel que soit l'écran : les captures restent comparables d'une machine à l'autre.
-    await app.evaluate(({ BrowserWindow }) => {
-      // Fenêtre de Mire : pas celle, cachée, de l'hôte isolé des plugins de code (`mire-plugin://host`, P5-09).
-      const win = BrowserWindow.getAllWindows().find((w) => !w.webContents.getURL().startsWith('mire-plugin:'));
-      win.setFullScreen(false);
-      win.setContentSize(1600, 900);
-    });
-    // Heure figée (celle des aperçus de thèmes) : l'horloge de l'accueil ne change plus d'une capture à l'autre.
-    await page.clock.setFixedTime(new Date('2026-10-30T20:45:00+01:00'));
+    ({ app, page } = await launchMire(data, netlog));
     // L'horloge est rendue par mire-header : elle peut manquer aux premières images (?. : l'attente continue).
     await page.waitForFunction(() => document.getElementById('clock')?.textContent === '20:45', null, { timeout: 10000 });
     // Plugins démarrés, palettes du plugin factice connues de l'interface (P5-02).
@@ -5041,6 +5049,117 @@ describe('Test de fumée de Mire', () => {
       await chooseLanguage('fr');
       await page.waitForFunction(() => document.documentElement.lang === 'fr');
       await page.waitForFunction(() => document.getElementById('title')?.textContent === 'Réglages');
+      assert.deepEqual(errors, []);
+    });
+  });
+
+  // Thème Mire, plugin inclus (P5-10) : le cœur lit la contribution `themes` ; plugin désactivé, l'interface garde un
+  // repli minimal du même nom, sans mode secours ; réactivé, la mise en page du thème revient.
+  describe('thème Mire, plugin inclus (P5-10)', () => {
+    it('le thème Mire vient du plugin ; plugin désactivé : repli sans mode secours ; réactivé : il revient', async () => {
+      const errors = [];
+      const onError = (e) => errors.push(e.message);
+      page.on('pageerror', onError);
+      const list = await page.evaluate(() => window.api.pluginsList());
+      const plugin = list.find((x) => x.id === 'mire.theme.mire');
+      assert.deepEqual([plugin?.origin, plugin?.status, plugin?.level], ['bundled', 'active', 'data']);
+      const { themes } = await page.evaluate(() => window.api.palettesList());
+      assert.deepEqual(
+        themes.map((t) => [t.plugin, t.theme.id]),
+        [['mire.theme.mire', 'mire']],
+      );
+      assert.equal(await page.evaluate(() => window.api.getConfig().then((r) => r.config.ui.pageTheme)), 'mire');
+      await page.evaluate(() => document.querySelector('mire-app').open({ target: 'movies' }));
+      const background = () => page.evaluate(() => document.querySelector('#view mire-page-view')?.background);
+      await page.waitForFunction(() => document.querySelector('#view mire-page-view')?.background === 'backdrop');
+
+      assert.ok(await page.evaluate(() => window.api.pluginsSetEnabled('mire.theme.mire', false)));
+      await page.waitForFunction(() => document.querySelector('#view mire-page-view')?.background === 'none');
+      assert.equal(await page.evaluate(() => document.querySelector('#view mire-page')?.dataset.theme), 'mire');
+      assert.equal(await page.evaluate(() => document.body.dataset.section), 'page');
+      assert.equal(await page.evaluate(() => window.api.getConfig().then((r) => r.config.ui.pageTheme)), 'mire');
+
+      assert.ok(await page.evaluate(() => window.api.pluginsSetEnabled('mire.theme.mire', true)));
+      await page.waitForFunction(() => document.querySelector('#view mire-page-view')?.background === 'backdrop');
+      assert.equal(await background(), 'backdrop');
+      await page.locator('#rail [data-go="home"]').click();
+      await page.waitForFunction(() => document.body.dataset.section === 'home');
+      page.off('pageerror', onError);
+      assert.deepEqual(errors, []);
+    });
+  });
+
+  // Thème d'exemple du guide (P4-25), installé comme un plugin tiers dans un dossier de données à part (P5-10) : le
+  // cœur lit sa contribution `themes`, il rejoint « Thème des pages », et la page Films s'affiche avec lui.
+  describe('thème d’exemple installé en local (P5-10)', () => {
+    let other;
+    let dir;
+
+    before(async () => {
+      dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-e2e-theme-'));
+      const fixtures = path.join(dir, 'fixtures');
+      const data = path.join(dir, 'data');
+      fs.cpSync(FIXTURES, fixtures, { recursive: true });
+      fs.mkdirSync(data, { recursive: true });
+      const prefix = JSON.stringify(fixtures).slice(1, -1);
+      fs.writeFileSync(path.join(data, 'config.json'), fs.readFileSync(path.join(FIXTURES, 'config.json'), 'utf8').replaceAll('@FIXTURES@', prefix));
+      // Comme le dit le guide : <données>/plugins/<id>/<version>/.
+      fs.cpSync(EXAMPLE_THEME, path.join(data, 'plugins', 'com.exemple.theme', '1.0.0'), { recursive: true });
+      const netlog = path.join(dir, 'reseau.log');
+      fs.writeFileSync(netlog, '');
+      other = await launchMire(data, netlog);
+    });
+
+    after(async () => {
+      await other?.app.close();
+      if (dir) fs.rmSync(dir, { recursive: true, force: true });
+    });
+
+    it('le thème rejoint « Thème des pages », se choisit, et habille la page Films', async () => {
+      const p = other.page;
+      const errors = [];
+      p.on('pageerror', (e) => errors.push(e.message));
+      const ready = () => p.evaluate(() => window.api.palettesList()).then((l) => l.ready && l.themes.some((t) => t.theme.id === 'exemple'));
+      await until(ready, { timeout: 20000 });
+      const { themes } = await p.evaluate(() => window.api.palettesList());
+      assert.deepEqual(themes.map((t) => [t.plugin, t.theme.id]).sort(), [
+        ['com.exemple.theme', 'exemple'],
+        ['mire.theme.mire', 'mire'],
+      ]);
+      await p.evaluate(() => document.querySelector('mire-app').open({ target: 'screen:settings' }));
+      const choice = p.locator('#view .mire-settings-view__theme.hydrated[data-key="exemple"]');
+      await choice.waitFor();
+      assert.match(await choice.textContent(), /Exemple/);
+      await choice.click();
+      await p.waitForFunction(() => document.querySelector('#view .mire-settings-view__theme[data-key="exemple"]')?.getAttribute('aria-pressed') === 'true');
+      await until(() => p.evaluate(() => window.api.getConfig().then((r) => r.config.ui.pageTheme === 'exemple')));
+
+      await p.evaluate(() => document.querySelector('mire-app').open({ target: 'movies' }));
+      await p.waitForFunction(() => {
+        const host = document.querySelector('#view mire-page');
+        const v = host?.querySelector('mire-page-view');
+        return host?.dataset.theme === 'exemple' && host.dataset.palette === 'exemple' && v?.card === 'poster' && v.size === 'l' && !v.loading;
+      });
+      // Le regroupement « Autres » (les films de démonstration n'ont pas de genre) : les affiches, en grand.
+      await p.locator('#view mire-page-view mire-group-card ds-trigger.hydrated').first().click();
+      await p.waitForFunction(() => {
+        const v = document.querySelector('#view mire-page-view');
+        return v?.kind === 'elements' && !v.loading;
+      });
+      await p.locator('#view mire-page-view mire-card.hydrated').first().waitFor();
+      const look = await p.evaluate(() => {
+        const host = document.querySelector('#view mire-page');
+        return {
+          bg: getComputedStyle(host).getPropertyValue('--bg').trim(),
+          heading: getComputedStyle(host).getPropertyValue('--mire-font-heading').trim(),
+        };
+      });
+      assert.equal(look.bg, JSON.parse(fs.readFileSync(path.join(EXAMPLE_THEME, 'palette.json'), 'utf8')).tokens.bg);
+      assert.match(look.heading, /Georgia/);
+      await p.waitForFunction(() => !document.getElementById('toast')?.classList.contains('show'), null, { timeout: 5000 });
+      await p.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await p.waitForTimeout(400);
+      shots.check('page-exemple-films', await p.screenshot());
       assert.deepEqual(errors, []);
     });
   });
