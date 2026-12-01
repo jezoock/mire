@@ -385,3 +385,21 @@ body.has-mini .toast {
     animation: none !important;
   }
 }
+
+/* ------------------------------------------------------------------
+   Thème avec son propre code (P4-27) : son cadre couvre la coquille (menu, en-tête, écran) ; les lecteurs (50),
+   l'aide de la manette (60), les messages (100) et les boîtes de dialogue passent par-dessus.
+   ------------------------------------------------------------------ */
+.mire-theme-frame {
+  position: fixed;
+  inset: 0;
+  z-index: 48;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--bg);
+}
+
+.mire-theme-frame[hidden] {
+  display: none;
+}

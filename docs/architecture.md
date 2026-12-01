@@ -203,6 +203,10 @@ de plugins : `packages/plugin-sdk/README.md`.
 - **Manifeste** : `schema/mire-plugin.schema.json` (schéma JSON) et `validate.ts` (validateur écrit à la main,
   `validateManifest`), gardés d'accord par `test/plugin-sdk/schema.test.ts`. `validate-dir.ts` vérifie un dossier
   (fichiers déclarés, textes anglais, et français avec `official`).
+- **Thèmes avec code** (P4-27a) : `theme-api.ts` (version, messages, méthodes et événements, bornes, types de ce que
+  voit un thème) et `theme-client.ts` (client sans dépendance, `@mire/plugin-sdk/theme` : `connect()`, puis
+  `pages.list`, `pages.level`, `elements.get`, `tags.list`, `lists.list`, `search`, `app.info`, `on(événement)`).
+  L'interface de Mire lit les mêmes constantes. Voir « Thèmes avec leur propre code » dans Sécurité.
 - **Valider un plugin** : `node packages/plugin-sdk/src/cli.ts validate <dossier> [--official]` dans Mire,
   `npx mire-plugin validate <dossier>` une fois l'archive installée. `--official` : validation pour le dépôt
   officiel (préfixe `mire.` permis, textes français obligatoires).
@@ -581,7 +585,8 @@ Autres points d'extension du même genre, plus internes :
 - `webPreferences` : `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`
   (`window/main-window.ts`). L'interface n'a pas accès à Node.
 - CSP de `index.html` : `script-src 'self'` (aucun script en ligne, aucun `eval`), `default-src 'self'`. Les images
-  et médias peuvent venir de `media:` et du web ; `connect-src` se limite à `'self'` et `media:`. C'est pourquoi
+  et médias peuvent venir de `media:` et du web ; `connect-src` se limite à `'self'` et `media:` ; `frame-src` à
+  `mire-theme:` (cadre d'un thème avec code, P4-27). C'est pourquoi
   l'interface est un seul script construit par esbuild, plus le chargeur de dot-stash, chargé comme module depuis les
   fichiers de la page.
 - Le preload n'expose que les méthodes et abonnements du contrat, et `pathForFile`. Aucun appel générique sur un
@@ -634,6 +639,54 @@ gestionnaire n'est installé **que sur la session de l'hôte isolé**, jamais su
   du code public, sans secret ; la sandbox du système n'est éprouvée que sur une vraie machine (ADR 0002). Un plugin
   `privileged` (inclus seulement) tourne avec Node dans le processus principal : ce n'est pas un isolement.
 
+### Thèmes avec leur propre code (`mire-theme://`, P4-27a)
+
+Changement de sécurité de P4-27a (D-23). Un thème dont la contribution `themes` désigne une page d'entrée (`entry`,
+fichier `.html` du plugin, niveau `code` exigé par le SDK) s'affiche dans un **cadre isolé** qui couvre la fenêtre.
+Un thème sans page d'entrée reste un thème de données (P5-10).
+
+- **Schéma** : `mire-theme` enregistré avant `ready` dans le même appel que `media` et `mire-plugin` (`standard`,
+  `secure`, `supportFetchAPI`, `corsEnabled` ; ni `bypassCSP`, ni `stream`, ni service workers). Gestionnaire installé
+  sur la session de la fenêtre seulement (celle par défaut), jamais sur `persist:web` ni sur celles de l'hôte isolé.
+- **Protocole** (`plugins/theme-protocol.ts`, thèmes lus par `plugins/code-themes.ts`) : `GET` seulement ;
+  `mire-theme://<id du thème>/<chemin>` ne sert que les thèmes actifs qui ont une page d'entrée, d'un plugin de niveau
+  `code` au moins (sinon 404) ; chemin décodé refusé s'il contient `..`, `\` ou un octet nul ; **tout lien symbolique
+  refusé** (le chemin réel doit être le chemin demandé, sous le dossier réel du plugin) ; type MIME d'après
+  l'extension sur une liste fermée (`THEME_MIME`, autre extension : 403) ; 32 Mio au plus par fichier ;
+  `nosniff`, `no-store`, `access-control-allow-origin: *` (modules chargés depuis l'origine opaque du cadre : des
+  fichiers publics du thème).
+- **CSP du cadre**, sur chaque réponse (`themeFrameCsp`) : `default-src 'none'` ; scripts, styles, polices, images et
+  médias du seul `mire-theme://<id>` (pas de script ni de style en ligne, pas d'`eval`) ; `connect-src` limité aux
+  hôtes de `permissions.hosts` en `https:` (hôte mal formé écarté ; aucun : `'none'`) ; `object-src`, `frame-src`,
+  `worker-src`, `form-action` et `base-uri` à `'none'`.
+- **Cadre** (`renderer/themes/code/frame.ts`) : `iframe` avec `sandbox="allow-scripts"` seul (origine opaque : ni
+  `allow-same-origin`, ni fenêtres, ni navigation du haut, ni formulaires), `allow="gamepad; autoplay; fullscreen"`,
+  `referrerpolicy="no-referrer"`. Il ne reçoit ni le préchargement ni `window.api` : seulement un port. Une navigation
+  d'un cadre hors de `mire-theme://`, ou vers un autre thème, est annulée par le processus principal
+  (`will-frame-navigate`, `frameNavigationAllowed`).
+- **Poignée de main** : seul un message `{ "mire-theme": "ready" }` reçu du `contentWindow` de ce cadre crée un
+  `MessageChannel` ; un port est transféré à ce même `contentWindow` (cible `'*'` inévitable : l'origine est opaque).
+  Sur le port, le thème annonce ses versions (`hello`) ; Mire répond par la version servie (`welcome`) ou un refus
+  (`refused` : `version`, `protocol`), puis ferme le port en cas de refus.
+- **API v1, en lecture** (`renderer/themes/code/dispatcher.ts`, protocole et client dans `@mire/plugin-sdk/theme`) :
+  `app.info`, `pages.list`, `pages.level`, `elements.get`, `tags.list`, `lists.list`, `search`, et les événements
+  `pages.changed`, `lists.changed`, `language.changed`. Liste fermée ; chaque méthode vérifie le nombre, le type et la
+  taille de ses arguments (`THEME_LIMITS` : message 64 Kio, 16 appels en cours, identifiants 256 caractères,
+  recherche 200 caractères et 200 résultats) et n'appelle que des méthodes existantes de `window.api` (aucune
+  méthode IPC nouvelle). Codes d'erreur : `unknown-method`, `invalid-args`, `too-large`, `busy`, `failed`.
+- **Ce que le thème voit** : un élément est désigné par un identifiant opaque (sa clé contient souvent un chemin),
+  sans `open`, sans source, sans images ; les infos `folder`, `server`, `playlist` et `subtitles`, et toute valeur
+  qui ressemble à un chemin ou à une adresse, sont retirées ; un regroupement est désigné par un identifiant opaque.
+  Rien en écriture, aucun fichier, aucun réglage de Mire ni des plugins, aucun secret.
+- **Images et aperçus** : pas encore servis au thème (P4-27b). Les ouvrir par `media://` au cadre est exclu ; piste :
+  un jeton opaque délivré par le cœur pour un élément et un champ, servi par `mire-theme://<id>/~image/<jeton>`, le
+  processus principal vérifiant le chemin par la politique d'accès.
+- **Écrans du cœur et mode secours** : le cadre ne s'affiche qu'à la place de l'accueil et des pages
+  (`renderer/themes/code/index.ts`) ; l'explorateur, les Réglages, le Centre, la recherche et les sites s'affichent à
+  sa place, et la coquille sous le cadre est rendue inerte. Lecteurs, aide de la manette, messages et boîtes de
+  dialogue passent par-dessus. Le raccourci du mode secours est lu par `before-input-event`, avant toute page ou
+  cadre : un thème ne peut pas l'avaler. Une poignée de main refusée compte comme un thème qui échoue (mode secours).
+
 ### Contexte et permissions des plugins
 
 P3-04, ADR 0002 (« Pour P3-04 »). Le plugin ne fait rien lui-même : tout passe par `ctx`, relayé par son port, et
@@ -676,6 +729,9 @@ port est attribué. Aucune vérification n'est laissée à l'hôte.
 - un preload qui n'expose que le contrat ;
 - `media://` toujours derrière la politique d'accès, limitée aux dossiers autorisés ;
 - la séparation des sessions : les sites ne partagent ni la session ni le preload de l'interface ;
+- le cadre des thèmes avec code : `sandbox="allow-scripts"` seul, aucun préchargement, `mire-theme://` en lecture
+  seule (liens refusés) avec sa CSP stricte, navigation du cadre limitée à son thème ; la CSP de la fenêtre ne gagne
+  que `frame-src mire-theme:` ;
 - l'hôte des plugins : `mire-plugin://` seulement sur ses sessions, réseau refusé, un Worker et un port par plugin,
   liste de retrait, plugins `privileged` réservés aux plugins inclus ; `webExtensions` et `downloaders` rendus par
   référence seulement pour un plugin `privileged` inclus (`service.local`).

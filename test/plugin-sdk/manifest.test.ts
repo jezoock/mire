@@ -56,6 +56,22 @@ describe('manifeste de plugin', () => {
     assert.deepEqual(codes(base({ permissions: { launch: false } })), []);
   });
 
+  it('accepte la page d’entrée d’un thème avec code au niveau « code », la refuse en dessous ou mal formée (P4-27)', () => {
+    const theme = (level: string, entry: unknown) =>
+      base({
+        level,
+        permissions: undefined,
+        dependencies: undefined,
+        settings: undefined,
+        contributes: { themes: [{ id: 'neon', file: 'theme.json', entry }] },
+      });
+    assert.deepEqual(codes(theme('code', 'web/index.html')), []);
+    assert.deepEqual(codes(theme('data', 'index.html')), ['level-too-low']);
+    assert.deepEqual(codes(theme('code', '../index.html')), ['invalid-path']);
+    assert.deepEqual(codes(theme('code', 'index.js')), ['invalid-path']);
+    assert.deepEqual(codes(theme('code', 42)), ['invalid-path']);
+  });
+
   it('refuse toute permission pour un plugin de données', () => {
     const data = base({ level: 'data', contributes: { packs: [{ id: 'p', file: 'p.json' }] } });
     assert.deepEqual(codes(data), ['permission-in-data']);

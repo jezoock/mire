@@ -10,6 +10,7 @@ import { DEFAULT_PALETTE, parsePaletteMeta, resolvePalette } from '@mire/shared'
 import type { Config, PaletteMeta, Theme } from '@mire/shared';
 import type { WebManager } from '../web/index.ts';
 import type { Rescue } from '../app/rescue.ts';
+import { frameNavigationAllowed } from '../plugins/theme-protocol.ts';
 
 /** Canal du message qui demande à l'interface d'ouvrir l'explorateur en mode secours (P4-10). */
 export const RESCUE_CHANNEL = 'rescue:open';
@@ -83,6 +84,10 @@ export function createMainWindow(deps: MainWindowDeps) {
       return { action: 'deny' };
     });
     w.webContents.on('will-navigate', (e) => e.preventDefault());
+    // Cadre d'un thème avec code (P4-27) : il ne va que vers mire-theme://, et reste sur son thème.
+    w.webContents.on('will-frame-navigate', (e) => {
+      if (!e.isMainFrame && !frameNavigationAllowed(e.frame?.url ?? '', e.url)) e.preventDefault();
+    });
     deps.rescue?.windowOpened();
     w.webContents.on('before-input-event', (e, input) => {
       if (input.type !== 'keyDown') return;

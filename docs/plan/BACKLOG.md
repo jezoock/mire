@@ -151,8 +151,9 @@ Fiches dans `phase-4.md`. P4-01 à P4-04 ne dépendent pas des phases 2 et 3.
 | P4-24b | Audits : accessibilité, performance, comparaison des captures | M | P4-24a2 |  | faite | [#125](https://github.com/jezoock/mire/pull/125) |
 | P4-25 | Guide « Créer un thème » | S | P4-11, P4-24a2 |  | faite | [#126](https://github.com/jezoock/mire/pull/126) |
 | P4-26 | Sélecteur de langue et finitions de la localisation | S | P4-20, P4-24a2, P1-28, P1-29 |  | faite | [#127](https://github.com/jezoock/mire/pull/127) |
-| P4-27 | Thèmes avec leur propre code : cadre et API | L | P4-11, P4-24a2, P3-04 | 🧑 | à faire | |
-| P4-28 | Thème d'exemple avec code et guide | M | P4-27, P4-25 |  | à faire | |
+| P4-27a | Thèmes avec leur propre code : cadre, protocole et API de lecture | M | P4-11, P4-24a2, P3-04 |  | faite | [#129](https://github.com/jezoock/mire/pull/129) |
+| P4-27b | Thèmes avec leur propre code : actions, entrées, ressources, hôtes affichés | M | P4-27a | 🧑 | à faire | |
+| P4-28 | Thème d'exemple avec code et guide | M | P4-27b, P4-25 |  | à faire | |
 | P4-29 | Fonctions manquantes de la nouvelle interface | M | P4-17, P4-13, P4-21 |  | faite | [#120](https://github.com/jezoock/mire/pull/120) |
 | **G6** | **Point d'étape : fin de la phase 4** | | P4-01…P4-28 | | | |
 

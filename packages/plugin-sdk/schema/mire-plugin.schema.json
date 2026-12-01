@@ -480,6 +480,10 @@
         "file": {
           "$ref": "#/$defs/path",
           "description": "Fichier de données de la contribution, relatif au dossier du plugin."
+        },
+        "entry": {
+          "allOf": [{ "$ref": "#/$defs/path" }, { "pattern": "\\.[Hh][Tt][Mm][Ll]$" }],
+          "description": "Thème avec son propre code : page d'entrée HTML, relative au dossier du plugin (niveau « code » au moins)."
         }
       }
     },
