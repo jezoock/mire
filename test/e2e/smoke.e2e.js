@@ -4806,4 +4806,174 @@ describe('Test de fumée de Mire', () => {
       assert.deepEqual(errors, []);
     });
   });
+
+  describe('langue de l’interface (P4-26)', () => {
+    const SETTINGS = '#view mire-settings mire-settings-view';
+    const SEARCH = '#view mire-search mire-search-view';
+    const CENTRE = '#view mire-centre mire-centre-view';
+    const FORM = 'mire-dialogs mire-form';
+    const errors = [];
+    const onError = (e) => errors.push(e.message);
+    const onConsole = (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errors.push(m.text());
+    const catalog = (code) => JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'shared', 'src', 'i18n', 'locales', `${code}.json`), 'utf8')).messages;
+    // Textes du catalogue français qui diffèrent de l'anglais : sans variable, tels quels ; avec variables, en
+    // expression régulière (une variable vaut n'importe quel texte), si le reste suffit à les reconnaître.
+    const frenchTexts = () => {
+      const exact = new Set();
+      const patterns = [];
+      const walk = (fr, en) => {
+        for (const [k, v] of Object.entries(fr)) {
+          const other = en?.[k];
+          if (v && typeof v === 'object') walk(v, other && typeof other === 'object' ? other : {});
+          else if (typeof v === 'string' && v !== other) {
+            if (!v.includes('{')) exact.add(v.trim());
+            else if (v.replace(/\{\w+\}/g, '').replace(/[^\p{L}]/gu, '').length >= 6) {
+              patterns.push(
+                `^${v
+                  .trim()
+                  .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+                  .replace(/\\\{\w+\\\}/g, '.+')}$`,
+              );
+            }
+          }
+        }
+      };
+      walk(catalog('fr'), catalog('en'));
+      return { exact: [...exact], patterns };
+    };
+    // Textes visibles de la fenêtre (nœuds de texte, champs vides, libellés accessibles) qui sont du français du catalogue.
+    const frenchShown = (texts) =>
+      page.evaluate(({ exact, patterns }) => {
+        const fr = new Set(exact);
+        const res = patterns.map((p) => new RegExp(p, 'u'));
+        const isFrench = (t) => fr.has(t) || res.some((r) => r.test(t));
+        const visible = (el) => !!el && el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+        const found = new Set();
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          const text = n.textContent.trim();
+          if (text && isFrench(text) && visible(n.parentElement)) found.add(text);
+        }
+        for (const el of document.querySelectorAll('[placeholder], [aria-label]')) {
+          for (const text of [el.getAttribute('placeholder'), el.getAttribute('aria-label')]) {
+            if (text && isFrench(text.trim()) && visible(el)) found.add(`${el.tagName.toLowerCase()} : ${text.trim()}`);
+          }
+        }
+        return [...found];
+      }, texts);
+    const lang = () => page.evaluate(() => document.documentElement.lang);
+    const openSettings = async () => {
+      await page.evaluate(() => document.querySelector('mire-app').open({ target: 'screen:settings' }));
+      await page.waitForFunction(
+        (sel) =>
+          document.body.dataset.section === 'settings' &&
+          document.querySelector(`${sel}.hydrated .mire-settings-view__panel`) &&
+          [...document.querySelectorAll(`${sel} ds-toggle, ${sel} ds-select, ${sel} ds-trigger`)].every((e) => e.classList.contains('hydrated')),
+        SETTINGS,
+      );
+    };
+    const chooseLanguage = async (code) => {
+      await openSettings();
+      await page.locator(`${SETTINGS} select#set-ui-language`).selectOption(code);
+      await until(async () => (await page.evaluate(async () => (await window.api.getConfig()).config.ui.language)) === code);
+    };
+    const formOpen = () =>
+      page.waitForFunction((sel) => {
+        const f = document.querySelector(sel);
+        return (
+          f?.classList.contains('hydrated') &&
+          f.querySelector('ds-modal.hydrated') &&
+          [...f.querySelectorAll('ds-trigger')].every((t) => t.classList.contains('hydrated'))
+        );
+      }, FORM);
+    let texts;
+
+    before(() => {
+      page.on('pageerror', onError);
+      page.on('console', onConsole);
+      texts = frenchTexts();
+    });
+    after(async () => {
+      await page.keyboard.press('Escape').catch(() => {});
+      page.off('pageerror', onError);
+      page.off('console', onConsole);
+    });
+
+    it('Réglages : « Automatique » puis chaque langue sous son propre nom ; l’anglais s’applique sans redémarrer', async () => {
+      await openSettings();
+      const options = await page.$$eval(`${SETTINGS} select#set-ui-language option`, (els) => els.map((e) => [e.value, e.textContent.trim()]));
+      assert.deepEqual(options, [
+        ['auto', 'Automatique'],
+        ['en', 'English'],
+        ['fr', 'Français'],
+      ]);
+      assert.equal(await lang(), 'fr');
+      await chooseLanguage('en');
+      // Le document change de langue (les pluriels des composants dot-stash en dépendent), les Réglages se retraduisent.
+      await page.waitForFunction(() => document.documentElement.lang === 'en');
+      await page.waitForFunction(() => document.getElementById('title')?.textContent === 'Settings');
+      await page.locator(`${SETTINGS} select#set-ui-language option[value="auto"]`, { hasText: 'Automatic' }).waitFor({ state: 'attached' });
+      // Le processus principal suit : la langue qu'il annonce, et ses textes.
+      assert.equal(await page.evaluate(async () => (await window.api.i18nGet()).language), 'en');
+      // Une langue inconnue ne s'enregistre pas.
+      const refused = await page.evaluate(async () => {
+        const { config } = await window.api.getConfig();
+        return (await window.api.saveConfig({ ...config, ui: { ...config.ui, language: 'xx' } })).ui.language;
+      });
+      assert.equal(refused, 'en');
+      assert.deepEqual(await frenchShown(texts), [], 'aucun texte français dans les Réglages');
+      assert.deepEqual(errors, []);
+    });
+
+    it('en anglais, aucun texte français sur l’accueil, une page, la Recherche, une fiche, le Centre et l’explorateur', async () => {
+      const left = {};
+      const check = async (name) => {
+        await settle();
+        const found = await frenchShown(texts);
+        if (found.length) left[name] = found;
+      };
+      await page.evaluate(() => document.querySelector('mire-app').open({ target: 'screen:home' }));
+      await page.locator('.mire-home-view__bar.hydrated').first().waitFor();
+      await page.waitForFunction(() => document.getElementById('title')?.textContent === 'Home');
+      await check('accueil');
+      await page.evaluate(() => document.querySelector('mire-app').open({ target: 'movies' }));
+      await page.locator('#view mire-page-view :is(mire-card, mire-group-card) ds-trigger.hydrated').first().waitFor();
+      await check('page Films');
+      await page.evaluate(() => document.querySelector('mire-app').open({ target: 'screen:search' }));
+      await page.waitForFunction((sel) => document.body.dataset.section === 'search' && document.querySelector(sel)?.classList.contains('hydrated'), SEARCH);
+      await page.locator(`${SEARCH} .mire-search-view__input`).fill('Amélie');
+      const card = page.locator(`${SEARCH} [data-group="movies"] mire-card ds-trigger.hydrated`).first();
+      await card.waitFor();
+      await check('Recherche');
+      // Fiche d'un film : son éditeur d'infos et de tags.
+      await card.click({ button: 'right' });
+      await formOpen();
+      await check('fiche');
+      await page.keyboard.press('Escape');
+      await page.waitForFunction((sel) => !document.querySelector(sel), FORM);
+      await page.evaluate(() => document.querySelector('mire-app').open({ target: 'screen:center' }));
+      await page.waitForFunction((sel) => document.body.dataset.section === 'downloads' && document.querySelector(sel)?.classList.contains('hydrated'), CENTRE);
+      await check('Centre');
+      for (const tab of ['plugins', 'consoles']) {
+        await page.locator(`${CENTRE} .mire-centre-view__tab.hydrated[data-tab="${tab}"]`).click();
+        await page.waitForFunction(([sel, t]) => document.querySelector(sel)?.tab === t, [CENTRE, tab]);
+        await check(`Centre, onglet ${tab}`);
+      }
+      await page.evaluate(() => document.querySelector('mire-app').open({ target: 'screen:explorer' }));
+      await page.waitForFunction(
+        () =>
+          document.body.dataset.section === 'explorer' && document.querySelector('#view mire-explorer mire-explorer-view .mire-explorer-view__row.hydrated'),
+      );
+      await check('explorateur');
+      assert.deepEqual(left, {});
+      assert.deepEqual(errors, []);
+    });
+
+    it('retour au français : le document et l’interface suivent', async () => {
+      await chooseLanguage('fr');
+      await page.waitForFunction(() => document.documentElement.lang === 'fr');
+      await page.waitForFunction(() => document.getElementById('title')?.textContent === 'Réglages');
+      assert.deepEqual(errors, []);
+    });
+  });
 });
