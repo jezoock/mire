@@ -216,15 +216,23 @@ Un chemin qui sortirait du dossier du thème (`..`, chemin absolu, adresse, lect
 une extension qui ne correspond pas au rôle du fichier. Les familles de polices n'admettent que des lettres, chiffres,
 espaces, virgules, tirets et guillemets.
 
-### Thèmes intégrés
+### Thèmes intégrés et thèmes des plugins
 
-`src/renderer/themes/`, copiés dans `dist/renderer/themes/` : leurs fichiers sont des fichiers de la page (`'self'`
-dans la CSP, qui ne change pas).
+Papier est dans `src/renderer/themes/`, copié dans `dist/renderer/themes/` : ses fichiers sont des fichiers de la page
+(`'self'` dans la CSP, qui ne change pas). Le thème Mire est un plugin inclus (P5-10) ; les plugins actifs apportent
+les autres (contribution `themes`).
 
 | Id | Nom | Rôle |
 | --- | --- | --- |
-| `mire` | Mire (par défaut) | L'apparence de Mire : grilles, carte indiquée par la page, palette des réglages, fond de l'élément sélectionné. Deviendra un plugin inclus (P5-10). |
-| `papier` | Papier | Thème d'essai, très différent : palette claire, polices à empattements, rangées de vignettes, grandes cartes, menu en haut, fond dessiné, son de déplacement. |
+| `mire` | Mire (par défaut) | L'apparence de Mire : grilles, carte indiquée par la page, palette des réglages, fond de l'élément sélectionné. Plugin inclus `mire.theme.mire` (`plugins/mire.theme.mire/theme.json`). Sans lui (désactivé, invalide), l'interface garde un repli « Mire (de base) » : même identifiant, mise en page par défaut, sans mode secours. |
+| `papier` | Papier | Thème d'essai, très différent : palette claire, polices à empattements, rangées de vignettes, grandes cartes, menu en haut, fond dessiné, son de déplacement. Aucun plugin ne le remplace. |
+
+Un thème de plugin est lu par le processus principal (fichier désigné par le manifeste, sous le dossier du plugin,
+taille bornée), vérifié par le schéma ci-dessus, puis transmis à l'interface avec les palettes des plugins ; un thème
+invalide est ignoré, avec une entrée dans la console du processus principal. Son nom et sa description sont des clés
+des textes du plugin (`themes.<id>.name`) ou des textes. **Limite actuelle** : les fichiers d'un thème de plugin
+(polices, images, sons) ne sont pas encore servis à l'interface ; ces champs sont ignorés (les familles de polices de
+repli restent). Seul le plugin `mire.theme.mire` peut apporter le thème `mire`.
 
 Le réglage `ui.pageTheme` (Réglages, Apparence, « Thème des pages ») contient l'identifiant du thème ; un identifiant
 inconnu revient au thème Mire. Le changement s'applique sans redémarrage.
