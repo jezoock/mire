@@ -4815,19 +4815,28 @@ describe('Test de fumée de Mire', () => {
     const errors = [];
     const onError = (e) => errors.push(e.message);
     const onConsole = (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errors.push(m.text());
+    // Données de la démonstration, pas des textes de l'interface : l'erreur d'un téléchargement, traduite quand elle a
+    // été produite (docs/i18n.md), l'adresse d'un site, égale à l'exemple français du champ « Adresse », et le dossier
+    // « Série » de la bibliothèque.
+    const RECORDED = new Set(['Le téléchargement a été interrompu (connexion perdue ou fichier indisponible).', 'https://www.arte.tv/fr/', 'Série']);
     const catalog = (code) => JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'shared', 'src', 'i18n', 'locales', `${code}.json`), 'utf8')).messages;
     // Textes du catalogue français qui diffèrent de l'anglais : sans variable, tels quels ; avec variables, en
     // expression régulière (une variable vaut n'importe quel texte), si le reste suffit à les reconnaître.
     const frenchTexts = () => {
       const exact = new Set();
       const patterns = [];
+      // Un texte qui existe aussi en anglais (« Mire », nom de la marque et de la mire de l'accueil) ne prouve rien.
+      const english = new Set();
+      const collect = (m) => Object.values(m).forEach((v) => (v && typeof v === 'object' ? collect(v) : english.add(String(v).trim())));
+      collect(catalog('en'));
       const walk = (fr, en) => {
         for (const [k, v] of Object.entries(fr)) {
           const other = en?.[k];
           if (v && typeof v === 'object') walk(v, other && typeof other === 'object' ? other : {});
           else if (typeof v === 'string' && v !== other) {
-            if (!v.includes('{')) exact.add(v.trim());
-            else if (v.replace(/\{\w+\}/g, '').replace(/[^\p{L}]/gu, '').length >= 6) {
+            if (!v.includes('{')) {
+              if (!english.has(v.trim()) && !RECORDED.has(v.trim())) exact.add(v.trim());
+            } else if (v.replace(/\{\w+\}/g, '').replace(/[^\p{L}]/gu, '').length >= 6) {
               patterns.push(
                 `^${v
                   .trim()
@@ -4874,6 +4883,7 @@ describe('Test de fumée de Mire', () => {
     };
     const chooseLanguage = async (code) => {
       await openSettings();
+      await page.locator(`${SETTINGS} select#set-ui-language`).focus();
       await page.locator(`${SETTINGS} select#set-ui-language`).selectOption(code);
       await until(async () => (await page.evaluate(async () => (await window.api.getConfig()).config.ui.language)) === code);
     };
@@ -4902,8 +4912,8 @@ describe('Test de fumée de Mire', () => {
     it('Réglages : « Automatique » puis chaque langue sous son propre nom ; l’anglais s’applique sans redémarrer', async () => {
       await openSettings();
       const options = await page.$$eval(`${SETTINGS} select#set-ui-language option`, (els) => els.map((e) => [e.value, e.textContent.trim()]));
-      assert.deepEqual(options, [
-        ['auto', 'Automatique'],
+      assert.deepEqual(options[0], ['auto', 'Automatique (langue du système)']);
+      assert.deepEqual(options.slice(1).sort(), [
         ['en', 'English'],
         ['fr', 'Français'],
       ]);
@@ -4912,7 +4922,14 @@ describe('Test de fumée de Mire', () => {
       // Le document change de langue (les pluriels des composants dot-stash en dépendent), les Réglages se retraduisent.
       await page.waitForFunction(() => document.documentElement.lang === 'en');
       await page.waitForFunction(() => document.getElementById('title')?.textContent === 'Settings');
-      await page.locator(`${SETTINGS} select#set-ui-language option[value="auto"]`, { hasText: 'Automatic' }).waitFor({ state: 'attached' });
+      // Les listes de choix montrent l'option choisie dans la nouvelle langue, et la liste de la langue garde le focus.
+      await page.waitForFunction(
+        (sel) => document.querySelector(`${sel} ds-select:has(#set-ui-language) .ds-select__label`)?.textContent === 'English',
+        SETTINGS,
+      );
+      await settle();
+      assert.equal(await page.evaluate(() => document.activeElement?.id), 'set-ui-language');
+      await page.locator(`${SETTINGS} select#set-ui-language option[value="auto"]`, { hasText: 'Automatic (system language)' }).waitFor({ state: 'attached' });
       // Le processus principal suit : la langue qu'il annonce, et ses textes.
       assert.equal(await page.evaluate(async () => (await window.api.i18nGet()).language), 'en');
       // Une langue inconnue ne s'enregistre pas.
@@ -4925,7 +4942,7 @@ describe('Test de fumée de Mire', () => {
       assert.deepEqual(errors, []);
     });
 
-    it('en anglais, aucun texte français sur l’accueil, une page, la Recherche, une fiche, le Centre et l’explorateur', async () => {
+    it('en anglais, aucun texte français sur l’accueil, les pages, la Recherche, une fiche, le Centre et l’explorateur', async () => {
       const left = {};
       const check = async (name) => {
         await settle();
@@ -4936,9 +4953,16 @@ describe('Test de fumée de Mire', () => {
       await page.locator('.mire-home-view__bar.hydrated').first().waitFor();
       await page.waitForFunction(() => document.getElementById('title')?.textContent === 'Home');
       await check('accueil');
-      await page.evaluate(() => document.querySelector('mire-app').open({ target: 'movies' }));
-      await page.locator('#view mire-page-view :is(mire-card, mire-group-card) ds-trigger.hydrated').first().waitFor();
-      await check('page Films');
+      for (const target of PAGES) {
+        await page.evaluate((k) => document.querySelector('mire-app').open({ target: k }), target);
+        await page.waitForFunction(
+          () =>
+            document.body.dataset.section === 'page' &&
+            !document.querySelector('#view mire-page-view')?.loading &&
+            [...document.querySelectorAll('#view mire-page-view ds-trigger')].every((e) => e.classList.contains('hydrated')),
+        );
+        await check(`page ${target}`);
+      }
       await page.evaluate(() => document.querySelector('mire-app').open({ target: 'screen:search' }));
       await page.waitForFunction((sel) => document.body.dataset.section === 'search' && document.querySelector(sel)?.classList.contains('hydrated'), SEARCH);
       await page.locator(`${SEARCH} .mire-search-view__input`).fill('Amélie');

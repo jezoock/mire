@@ -109,8 +109,26 @@ export function createSettings(opts: SettingsOptions, doc: Document = document):
     const { kind, keys } = (e as CustomEvent<{ kind: string; keys: string[] }>).detail;
     void opts.onOrder(kind, keys);
   });
-  view.addEventListener('mireSettingsRender', () => opts.onRendered());
-  opts.onLanguageChange(() => void refresh());
+  // Bascule de langue : les listes de choix sont recréées (libellés changés) ; le champ qui avait le focus le retrouve.
+  // Le rendu attendu est celui qui suit les panneaux retraduits (`armed`).
+  let refocus: string | null = null;
+  let armed = false;
+  view.addEventListener('mireSettingsRender', () => {
+    if (!refocus || !armed) return opts.onRendered();
+    const id = refocus;
+    refocus = null;
+    requestAnimationFrame(() => {
+      const field = view.querySelector<HTMLElement>(`#${CSS.escape(id)}`);
+      if (field && doc.activeElement !== field) field.focus();
+      opts.onRendered();
+    });
+  });
+  opts.onLanguageChange(() => {
+    const active = doc.activeElement as HTMLElement | null;
+    refocus = active && view.contains(active) && active.id ? active.id : null;
+    armed = false;
+    void refresh().then(() => (armed = true));
+  });
 
   return {
     host,
