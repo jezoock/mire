@@ -4806,4 +4806,40 @@ describe('Test de fumée de Mire', () => {
       assert.deepEqual(errors, []);
     });
   });
+
+  // Thème Mire, plugin inclus (P5-10) : le cœur lit la contribution `themes` ; plugin désactivé, l'interface garde un
+  // repli minimal du même nom, sans mode secours ; réactivé, la mise en page du thème revient.
+  describe('thème Mire, plugin inclus (P5-10)', () => {
+    it('le thème Mire vient du plugin ; plugin désactivé : repli sans mode secours ; réactivé : il revient', async () => {
+      const errors = [];
+      const onError = (e) => errors.push(e.message);
+      page.on('pageerror', onError);
+      const list = await page.evaluate(() => window.api.pluginsList());
+      const plugin = list.find((x) => x.id === 'mire.theme.mire');
+      assert.deepEqual([plugin?.origin, plugin?.status, plugin?.level], ['bundled', 'active', 'data']);
+      const { themes } = await page.evaluate(() => window.api.palettesList());
+      assert.deepEqual(
+        themes.map((t) => [t.plugin, t.theme.id]),
+        [['mire.theme.mire', 'mire']],
+      );
+      assert.equal(await page.evaluate(() => window.api.getConfig().then((r) => r.config.ui.pageTheme)), 'mire');
+      await page.evaluate(() => document.querySelector('mire-app').open({ target: 'movies' }));
+      const background = () => page.evaluate(() => document.querySelector('#view mire-page-view')?.background);
+      await page.waitForFunction(() => document.querySelector('#view mire-page-view')?.background === 'backdrop');
+
+      assert.ok(await page.evaluate(() => window.api.pluginsSetEnabled('mire.theme.mire', false)));
+      await page.waitForFunction(() => document.querySelector('#view mire-page-view')?.background === 'none');
+      assert.equal(await page.evaluate(() => document.querySelector('#view mire-page')?.dataset.theme), 'mire');
+      assert.equal(await page.evaluate(() => document.body.dataset.section), 'page');
+      assert.equal(await page.evaluate(() => window.api.getConfig().then((r) => r.config.ui.pageTheme)), 'mire');
+
+      assert.ok(await page.evaluate(() => window.api.pluginsSetEnabled('mire.theme.mire', true)));
+      await page.waitForFunction(() => document.querySelector('#view mire-page-view')?.background === 'backdrop');
+      assert.equal(await background(), 'backdrop');
+      await page.locator('#rail [data-go="home"]').click();
+      await page.waitForFunction(() => document.body.dataset.section === 'home');
+      page.off('pageerror', onError);
+      assert.deepEqual(errors, []);
+    });
+  });
 });
