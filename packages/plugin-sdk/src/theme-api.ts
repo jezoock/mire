@@ -12,22 +12,61 @@
  *
  * Les éléments et les regroupements sont désignés par des identifiants opaques, valables le temps de la page du
  * thème : aucun chemin de fichier n'est montré au thème.
+ *
+ * Version 2 (P4-27b), qui contient la version 1 : actions (ouvrir, lire ou lancer un élément, l'éditeur de ses infos,
+ * les écrans du cœur, la lecture et son état) et entrées (la manette, et les touches reçues par Mire quand le thème est
+ * affiché). Une action n'est permise que si le thème est l'écran affiché (sinon : `inactive`).
  */
 import type { InfoValue, OpenKind } from './element.ts';
 
 /** Version de l'API servie par ce SDK. */
-export const THEME_API_VERSION = 1;
+export const THEME_API_VERSION = 2;
 /** Versions que Mire sait servir (la plus haute commune est choisie). */
-export const THEME_API_VERSIONS: readonly number[] = [1];
+export const THEME_API_VERSIONS: readonly number[] = [1, 2];
 /** Clé des messages de la poignée de main échangés par `postMessage` entre le cadre et Mire. */
 export const THEME_HANDSHAKE_KEY = 'mire-theme';
 
 /** Méthodes de la version 1, en lecture seule. */
 export const THEME_METHODS_V1 = ['app.info', 'pages.list', 'pages.level', 'elements.get', 'tags.list', 'lists.list', 'search'] as const;
-export type ThemeMethod = (typeof THEME_METHODS_V1)[number];
+/** Méthodes de la version 2 : celles de la version 1, et les actions. */
+export const THEME_METHODS_V2 = [...THEME_METHODS_V1, 'elements.open', 'elements.edit', 'screens.open', 'playback.state', 'playback.control'] as const;
+export type ThemeMethod = (typeof THEME_METHODS_V2)[number];
 /** Événements de la version 1 : un contenu a pu changer, à redemander. */
 export const THEME_EVENTS_V1 = ['pages.changed', 'lists.changed', 'language.changed'] as const;
-export type ThemeEvent = (typeof THEME_EVENTS_V1)[number];
+/**
+ * Événements de la version 2 : la lecture a changé (à redemander), le thème est affiché ou caché (`{ visible }`), une
+ * entrée (`ThemeInput`).
+ */
+export const THEME_EVENTS_V2 = [...THEME_EVENTS_V1, 'playback.changed', 'view.changed', 'input'] as const;
+export type ThemeEvent = (typeof THEME_EVENTS_V2)[number];
+
+/** Méthodes servies dans une version. */
+export function themeMethods(version: number): readonly ThemeMethod[] {
+  return version >= 2 ? THEME_METHODS_V2 : THEME_METHODS_V1;
+}
+
+/** Événements envoyés dans une version. */
+export function themeEvents(version: number): readonly ThemeEvent[] {
+  return version >= 2 ? THEME_EVENTS_V2 : THEME_EVENTS_V1;
+}
+
+/** Écrans du cœur qu'un thème peut ouvrir ; ils s'affichent à la place du thème, le retour y ramène. */
+export const THEME_SCREENS = ['settings', 'centre', 'search', 'explorer'] as const;
+export type ThemeScreen = (typeof THEME_SCREENS)[number];
+
+/**
+ * Commandes de la lecture en cours (la vidéo ouverte, sinon la musique) : `seek` avance ou recule de `value` secondes,
+ * `volume` règle le volume (de 0 à 1) ; `stop` ferme le lecteur.
+ */
+export const THEME_PLAYBACK_COMMANDS = ['pause', 'resume', 'toggle', 'seek', 'volume', 'next', 'previous', 'stop'] as const;
+export type ThemePlaybackCommand = (typeof THEME_PLAYBACK_COMMANDS)[number];
+
+/**
+ * Boutons de la manette transmis au thème. Restent au cœur, et ne sont jamais transmis : Affichage (`select`) et le
+ * bouton central (`home`), qui ouvrent les Réglages de Mire, et la combinaison du mode secours (Affichage + Menu).
+ */
+export const THEME_PAD_BUTTONS = ['up', 'down', 'left', 'right', 'a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'start'] as const;
+export type ThemePadButton = (typeof THEME_PAD_BUTTONS)[number];
 
 /** Bornes vérifiées par Mire (au-delà : `too-large`, `busy` ou `invalid-args`). */
 export const THEME_LIMITS = {
@@ -41,10 +80,12 @@ export const THEME_LIMITS = {
   query: 200,
   /** Résultats d'une recherche, au plus. */
   searchLimit: 200,
+  /** Avance ou recul d'une commande `seek`, en secondes, au plus. */
+  seek: 24 * 3600,
 } as const;
 
 /** Raisons d'un refus d'appel. */
-export type ThemeErrorCode = 'unknown-method' | 'invalid-args' | 'too-large' | 'busy' | 'not-found' | 'failed';
+export type ThemeErrorCode = 'unknown-method' | 'invalid-args' | 'too-large' | 'busy' | 'not-found' | 'failed' | 'inactive';
 
 /** Élément vu par un thème : ni chemin, ni adresse, ni source. */
 export interface ThemeElement {
@@ -110,6 +151,31 @@ export interface ThemeAppInfo {
   language: string;
 }
 
+/** État de la lecture en cours : la vidéo ouverte, sinon la musique (`kind: null` : rien). */
+export interface ThemePlaybackState {
+  kind: 'video' | 'music' | null;
+  playing: boolean;
+  /** Position et durée, en secondes (durée `null` si elle n'est pas connue). */
+  position: number;
+  duration: number | null;
+  /** Volume, de 0 à 1. */
+  volume: number;
+  /** Nom de ce qui est lu, sans chemin. */
+  title: string | null;
+}
+
+/**
+ * Entrée transmise au thème (événement `input`) : un bouton de la manette (`repeat` : bouton maintenu), ou une touche
+ * reçue par Mire alors que le thème est affiché (Mire donne ensuite le clavier au cadre). La souris et les touches
+ * reçues par le cadre lui-même sont celles de son document.
+ */
+export type ThemeInput = { device: 'pad'; button: ThemePadButton; repeat: boolean } | { device: 'key'; key: string };
+
+/** Données de l'événement `view.changed`. */
+export interface ThemeView {
+  visible: boolean;
+}
+
 /** Messages du thème vers Mire, sur le port. */
 export type ThemeToCore = { type: 'hello'; versions: number[] } | { type: 'call'; id: number; method: string; args: unknown[] };
 
@@ -119,4 +185,4 @@ export type CoreToTheme =
   | { type: 'refused'; code: 'version' | 'protocol' }
   | { type: 'result'; id: number; ok: true; value: unknown }
   | { type: 'result'; id: number; ok: false; error: ThemeErrorCode }
-  | { type: 'event'; name: ThemeEvent };
+  | { type: 'event'; name: ThemeEvent; data?: ThemeInput | ThemeView };

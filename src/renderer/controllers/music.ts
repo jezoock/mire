@@ -20,6 +20,11 @@ export class MusicController extends Controller {
     this.ctx.ui.music.step(1);
   }
 
+  /** Avance (secondes positives) ou recule dans le morceau. */
+  seek({ seconds }: { seconds: number }): void {
+    if (Number.isFinite(seconds)) this.ctx.ui.music.seek(seconds);
+  }
+
   /** Arrête la musique et ferme le mini-lecteur. */
   stop(): void {
     this.ctx.ui.music.stop();

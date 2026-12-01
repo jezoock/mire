@@ -122,7 +122,27 @@ export function markPlaying(): void {
 }
 
 /** Commandes du mini-lecteur, appelées par son contrôleur (`mire-mini-player`). */
-export const musicUi: MusicUi = { togglePlay: toggleAudio, step: stepTrack, stop: stopMusic };
+export const musicUi: MusicUi = {
+  togglePlay: toggleAudio,
+  step: stepTrack,
+  stop: stopMusic,
+  seek(s) {
+    if (!audio.getAttribute('src') || !Number.isFinite(audio.duration)) return;
+    audio.currentTime = Math.min(Math.max(audio.currentTime + s, 0), Math.max(audio.duration - 0.5, 0));
+  },
+};
+
+/** Le morceau en cours (thèmes avec code, P4-27b) : nom sans chemin, position, durée ; `null` sans musique. */
+export function musicState(): { title: string; playing: boolean; position: number; duration: number | null } | null {
+  const tr = current();
+  if (mini.hidden || !tr) return null;
+  return {
+    title: cleanTrack(tr.name),
+    playing: !audio.paused,
+    position: audio.currentTime || 0,
+    duration: Number.isFinite(audio.duration) ? audio.duration : null,
+  };
+}
 
 /** Branche le mini-lecteur : événements de l'élément audio, réglettes, textes et icônes. */
 export function initAudio(controllers: AudioControllers): void {

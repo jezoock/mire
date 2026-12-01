@@ -7,6 +7,9 @@
  * const mire = await connect();
  * const pages = await mire.pages.list();
  * mire.on('pages.changed', redraw);
+ * // Version 2 : actions et entrées.
+ * await mire.elements.open(pages[0].id);
+ * mire.on('input', (input) => input.device === 'pad' && move(input.button));
  * ```
  *
  * Les types du DOM ne sont pas supposés (le SDK se vérifie sans eux) : le client ne lit que ce qu'il décrit ici.
@@ -19,8 +22,13 @@ import type {
   ThemeErrorCode,
   ThemeEvent,
   ThemeList,
+  ThemeInput,
   ThemeMethod,
   ThemePage,
+  ThemePlaybackCommand,
+  ThemePlaybackState,
+  ThemeScreen,
+  ThemeView,
   ThemePageLevel,
   ThemeSearchResult,
   ThemeTag,
@@ -70,6 +78,8 @@ export interface ThemeClient {
   readonly events: readonly string[];
   call<T = unknown>(method: ThemeMethod, ...args: unknown[]): Promise<T>;
   /** Abonnement à un événement ; rend la fonction de désabonnement. */
+  on(event: 'input', listener: (input: ThemeInput) => void): () => void;
+  on(event: 'view.changed', listener: (view: ThemeView) => void): () => void;
   on(event: ThemeEvent, listener: () => void): () => void;
   app: { info(): Promise<ThemeAppInfo> };
   pages: {
@@ -77,7 +87,27 @@ export interface ThemeClient {
     /** Un niveau d'une page : `group` est le `ref` d'un regroupement, `cursor` le `next` de la tranche précédente. */
     level(page: string, group?: string | null, cursor?: string | null): Promise<ThemePageLevel | null>;
   };
-  elements: { get(id: string): Promise<ThemeElement | null> };
+  elements: {
+    get(id: string): Promise<ThemeElement | null>;
+    /** v2 : ouvre, lit ou lance l'élément, comme un choix dans Mire ; faux s'il est introuvable. */
+    open(id: string): Promise<boolean>;
+    /** v2 : ouvre l'éditeur de ses infos (par-dessus le thème) ; faux s'il est introuvable. */
+    edit(id: string): Promise<boolean>;
+  };
+  /** v2 : écrans du cœur, affichés à la place du thème. */
+  screens: { open(screen: ThemeScreen): Promise<boolean> };
+  /** v2 : la lecture en cours (vidéo ouverte, sinon musique). */
+  playback: {
+    state(): Promise<ThemePlaybackState>;
+    /** Commande ; faux si rien n'est lu. */
+    control(command: ThemePlaybackCommand, value?: number): Promise<boolean>;
+    pause(): Promise<boolean>;
+    resume(): Promise<boolean>;
+    /** Avance (secondes positives) ou recule. */
+    seek(seconds: number): Promise<boolean>;
+    /** Volume, de 0 à 1. */
+    volume(level: number): Promise<boolean>;
+  };
   tags: { list(): Promise<ThemeTag[]> };
   lists: { list(): Promise<ThemeList[]> };
   search(query: string, options?: { limit?: number }): Promise<ThemeSearchResult>;
@@ -111,7 +141,7 @@ export async function connect(options: ConnectOptions = {}): Promise<ThemeClient
   const timeout = options.timeout ?? 10000;
   const port = await receivePort(win, timeout);
   const pending = new Map<number, { resolve(v: unknown): void; reject(e: Error): void }>();
-  const listeners = new Map<string, Set<() => void>>();
+  const listeners = new Map<string, Set<(data?: unknown) => void>>();
   let next = 1;
   let closed = false;
 
@@ -142,7 +172,7 @@ export async function connect(options: ConnectOptions = {}): Promise<ThemeClient
       if (m.ok) p.resolve(m.value);
       else p.reject(new ThemeApiError(m.error));
     } else if (m.type === 'event') {
-      for (const l of listeners.get(m.name) ?? []) l();
+      for (const l of listeners.get(m.name) ?? []) l(m.data);
     }
   };
 
@@ -160,15 +190,25 @@ export async function connect(options: ConnectOptions = {}): Promise<ThemeClient
     methods: welcome.methods,
     events: welcome.events,
     call,
-    on(event, listener) {
+    on(event: ThemeEvent, listener: (data: never) => void) {
       let set = listeners.get(event);
       if (!set) listeners.set(event, (set = new Set()));
-      set.add(listener);
-      return () => set.delete(listener);
+      const l = listener as (data?: unknown) => void;
+      set.add(l);
+      return () => void set.delete(l);
     },
     app: { info: () => call('app.info') },
     pages: { list: () => call('pages.list'), level: (page, group = null, cursor = null) => call('pages.level', page, group, cursor) },
-    elements: { get: (id) => call('elements.get', id) },
+    elements: { get: (id) => call('elements.get', id), open: (id) => call('elements.open', id), edit: (id) => call('elements.edit', id) },
+    screens: { open: (screen) => call('screens.open', screen) },
+    playback: {
+      state: () => call('playback.state'),
+      control: (command, value) => (value === undefined ? call('playback.control', command) : call('playback.control', command, value)),
+      pause: () => call('playback.control', 'pause'),
+      resume: () => call('playback.control', 'resume'),
+      seek: (seconds) => call('playback.control', 'seek', seconds),
+      volume: (level) => call('playback.control', 'volume', level),
+    },
     tags: { list: () => call('tags.list') },
     lists: { list: () => call('lists.list') },
     search: (query, opts = {}) => call('search', query, opts),

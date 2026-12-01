@@ -1,8 +1,10 @@
 /**
  * Aiguilleur de l'API des thèmes avec code (P4-27a), côté interface de Mire : reçoit les messages du port d'un thème,
- * négocie la version, puis répond aux appels d'une liste fermée de méthodes en lecture. Chaque méthode vérifie ses
- * arguments (types, bornes, tailles) et n'appelle que des méthodes existantes de l'API de l'interface (`api/`) :
- * aucune nouvelle méthode IPC, aucun accès aux fichiers, aux réglages de Mire ou des plugins, ni aux secrets.
+ * négocie la version, puis répond aux appels d'une liste fermée de méthodes. Chaque méthode vérifie ses arguments
+ * (types, bornes, tailles) et n'appelle que des méthodes existantes de l'API de l'interface (`api/`) ou, pour les
+ * actions de la version 2 (P4-27b), les contrôleurs de l'interface (`ThemeActionsSource`) : aucune nouvelle méthode
+ * IPC, aucun accès aux fichiers, aux réglages de Mire ou des plugins, ni aux secrets. Un message mal formé est ignoré
+ * (ou refusé, pour un appel) et signalé une fois dans la console.
  *
  * Ce que le thème reçoit est filtré : un élément est désigné par un identifiant opaque (sa clé contient souvent un
  * chemin), sans `open` (chemin ou adresse), sans source, sans images (P4-27b : adresses délivrées par le cœur) et sans
@@ -11,9 +13,21 @@
  */
 import type { Element, InfoValue, ListSummary, PageDefinition, PagePath, PageLevel, SearchResult, TagSummary } from '@mire/shared';
 import type { MireApi } from '../../api/index.ts';
-import { THEME_API_VERSIONS, THEME_EVENTS_V1, THEME_LIMITS, THEME_METHODS_V1 } from '../../../../packages/plugin-sdk/src/theme-api.ts';
+import {
+  THEME_API_VERSIONS,
+  THEME_LIMITS,
+  THEME_PAD_BUTTONS,
+  THEME_PLAYBACK_COMMANDS,
+  THEME_SCREENS,
+  themeEvents,
+  themeMethods,
+} from '../../../../packages/plugin-sdk/src/theme-api.ts';
 import type {
   CoreToTheme,
+  ThemeInput,
+  ThemePlaybackCommand,
+  ThemePlaybackState,
+  ThemeScreen,
   ThemeElement,
   ThemeErrorCode,
   ThemeEvent,
@@ -32,8 +46,28 @@ export type ThemeApiSource = Pick<
   'pagesList' | 'catalogPage' | 'catalogElement' | 'tagsList' | 'listsList' | 'catalogSearch' | 'onPagesChange' | 'onListsChange' | 'onLanguageChange'
 >;
 
+/**
+ * Actions de la version 2, faites par les contrôleurs de l'interface (P4-27b) ; les éléments y sont désignés par leur
+ * clé du catalogue, que le thème ne voit jamais.
+ */
+export interface ThemeActionsSource {
+  /** Le thème est-il l'écran affiché ? Sinon, ses actions sont refusées (`inactive`). */
+  active(): boolean;
+  /** Ouvre, lit ou lance un élément ; faux s'il est introuvable. */
+  open(key: string): Promise<boolean>;
+  /** Ouvre l'éditeur des infos d'un élément ; faux s'il est introuvable. */
+  edit(key: string): Promise<boolean>;
+  screen(name: ThemeScreen): void;
+  playback(): ThemePlaybackState;
+  /** Commande de la lecture en cours ; faux si rien n'est lu. */
+  control(command: ThemePlaybackCommand, value: number | null): boolean;
+  /** Abonnement : la lecture a changé ; rend la fonction de désabonnement. */
+  onPlaybackChange(listener: () => void): () => void;
+}
+
 export interface DispatcherDeps {
   api: ThemeApiSource;
+  actions: ThemeActionsSource;
   /** Texte d'un nom (texte tel quel, ou clé des catalogues). */
   text(name: string | { key: string }): string;
   language(): string;
@@ -41,6 +75,8 @@ export interface DispatcherDeps {
   randomId?(): string;
   /** Fin de la poignée de main : version servie, ou `null` (refus). */
   onHandshake?(version: number | null): void;
+  /** Message mal formé (une fois par raison) ; par défaut, un avertissement dans la console. */
+  log?(reason: string): void;
 }
 
 /** Ce que l'aiguilleur utilise d'un `MessagePort`. */
@@ -58,6 +94,7 @@ const PATH_LIKE = /^(?:[A-Za-z]:[\\/]|\\\\|\/|~\/|[a-z][a-z0-9+.-]*:\/\/|file:|s
 const MAX_HANDLES = 100_000;
 
 class ArgsError extends Error {}
+class InactiveError extends Error {}
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isFailure = (v: unknown): boolean => isObj(v) && v.ok === false;
@@ -67,6 +104,21 @@ function str(v: unknown, max: number, { empty = false } = {}): string {
   return v;
 }
 const optStr = (v: unknown, max: number): string | null => (v === undefined || v === null ? null : str(v, max));
+function oneOf<T extends string>(v: unknown, list: readonly T[]): T {
+  if (typeof v !== 'string' || !(list as readonly string[]).includes(v)) throw new ArgsError();
+  return v as T;
+}
+/** Valeur d'une commande de lecture : `seek` (secondes, bornées) et `volume` (de 0 à 1) en exigent une, les autres aucune. */
+function commandValue(command: ThemePlaybackCommand, v: unknown): number | null {
+  if (command !== 'seek' && command !== 'volume') {
+    if (v !== undefined && v !== null) throw new ArgsError();
+    return null;
+  }
+  if (typeof v !== 'number' || !Number.isFinite(v)) throw new ArgsError();
+  if (command === 'seek' && Math.abs(v) > THEME_LIMITS.seek) throw new ArgsError();
+  if (command === 'volume' && (v < 0 || v > 1)) throw new ArgsError();
+  return v;
+}
 
 function defaultRandomId(): string {
   const bytes = new Uint8Array(16);
@@ -112,7 +164,19 @@ function safeInfos(infos: Record<string, InfoValue>): Record<string, InfoValue> 
 export interface ThemeConnection {
   /** Version servie, une fois la poignée de main faite (sinon `null`). */
   readonly version: number | null;
+  /** Transmet une entrée au thème (version 2) ; faux si elle n'est pas transmise. */
+  input(input: ThemeInput): boolean;
+  /** Le thème est affiché ou caché (version 2). */
+  view(visible: boolean): void;
   close(): void;
+}
+
+// Nom d'une touche (`ArrowUp`, `a`, `é`…) : court, sans caractère de contrôle.
+const KEY_NAME = /^[^\p{C}]{1,32}$/u;
+/** Une entrée est-elle de celles qu'un thème reçoit ? (Affichage, le bouton central et les touches modifiées : non.) */
+function validInput(i: ThemeInput): boolean {
+  if (i.device === 'pad') return (THEME_PAD_BUTTONS as readonly string[]).includes(i.button) && typeof i.repeat === 'boolean';
+  return i.device === 'key' && typeof i.key === 'string' && KEY_NAME.test(i.key);
 }
 
 /** Branche un port de thème : poignée de main, appels, événements. */
@@ -124,6 +188,13 @@ export function serveThemePort(port: PortLike, deps: DispatcherDeps): ThemeConne
   let pending = 0;
   let closed = false;
   const unsubscribe: (() => void)[] = [];
+  const logged = new Set<string>();
+  const log = (reason: string) => {
+    if (logged.has(reason)) return;
+    logged.add(reason);
+    if (deps.log) deps.log(reason);
+    else console.warn(`mire-theme : message ignoré (${reason})`);
+  };
 
   const send = (m: CoreToTheme) => {
     if (!closed) port.postMessage(m);
@@ -147,6 +218,13 @@ export function serveThemePort(port: PortLike, deps: DispatcherDeps): ThemeConne
     total: r.total,
     groups: r.groups.map((g) => ({ page: g.page, name: g.name, total: g.total, elements: g.elements.map(element) })),
   });
+
+  /** Clé d'un élément, d'après son identifiant opaque. */
+  const keyOf = (idArg: unknown): string | undefined => elements.get(str(idArg, THEME_LIMITS.id));
+  /** Une action n'est permise que si le thème est affiché. */
+  const act = () => {
+    if (!deps.actions.active()) throw new InactiveError();
+  };
 
   /** Résultat d'une méthode de l'API de l'interface (`api/`) : une erreur du processus principal devient `failed`. */
   async function call<T>(p: Promise<unknown>): Promise<T> {
@@ -204,6 +282,33 @@ export function serveThemePort(port: PortLike, deps: DispatcherDeps): ThemeConne
       }
       return search(await call<SearchResult>(deps.api.catalogSearch(query, limit === undefined ? {} : { limit })));
     },
+    // Version 2 (P4-27b) : actions, par les contrôleurs de l'interface.
+    'elements.open': async ([idArg]) => {
+      const key = keyOf(idArg);
+      act();
+      return key ? deps.actions.open(key) : false;
+    },
+    'elements.edit': async ([idArg]) => {
+      const key = keyOf(idArg);
+      act();
+      return key ? deps.actions.edit(key) : false;
+    },
+    'screens.open': async ([screenArg]) => {
+      const screen = oneOf(screenArg, THEME_SCREENS);
+      act();
+      deps.actions.screen(screen);
+      return true;
+    },
+    'playback.state': async () => {
+      const p = deps.actions.playback();
+      return { kind: p.kind, playing: p.playing, position: p.position, duration: p.duration, volume: p.volume, title: p.title };
+    },
+    'playback.control': async ([commandArg, valueArg]) => {
+      const command = oneOf(commandArg, THEME_PLAYBACK_COMMANDS);
+      const value = commandValue(command, valueArg);
+      act();
+      return deps.actions.control(command, value);
+    },
   };
   /** Nombre d'arguments permis, par méthode. */
   const ARITY: Record<ThemeMethod, number> = {
@@ -214,6 +319,11 @@ export function serveThemePort(port: PortLike, deps: DispatcherDeps): ThemeConne
     'tags.list': 0,
     'lists.list': 0,
     search: 2,
+    'elements.open': 1,
+    'elements.edit': 1,
+    'screens.open': 1,
+    'playback.state': 0,
+    'playback.control': 2,
   };
 
   function refuse(code: 'version' | 'protocol') {
@@ -224,26 +334,33 @@ export function serveThemePort(port: PortLike, deps: DispatcherDeps): ThemeConne
 
   function hello(m: Record<string, unknown>) {
     const versions = m.versions;
-    if (!Array.isArray(versions) || versions.length > 16 || !versions.every((v) => Number.isInteger(v))) return refuse('protocol');
+    if (!Array.isArray(versions) || versions.length > 16 || !versions.every((v) => Number.isInteger(v))) {
+      log('hello');
+      return refuse('protocol');
+    }
     const common = THEME_API_VERSIONS.filter((v) => versions.includes(v));
     if (!common.length) return refuse('version');
     version = Math.max(...common);
-    send({ type: 'welcome', version, methods: [...THEME_METHODS_V1], events: [...THEME_EVENTS_V1] });
+    send({ type: 'welcome', version, methods: [...themeMethods(version)], events: [...themeEvents(version)] });
     const event = (name: ThemeEvent) => () => send({ type: 'event', name });
     unsubscribe.push(
       deps.api.onPagesChange(event('pages.changed')),
       deps.api.onListsChange(event('lists.changed')),
       deps.api.onLanguageChange(event('language.changed')),
     );
+    if (version >= 2) unsubscribe.push(deps.actions.onPlaybackChange(event('playback.changed')));
     deps.onHandshake?.(version);
   }
 
   async function invoke(m: Record<string, unknown>) {
     const id = m.id;
-    if (!Number.isSafeInteger(id) || (id as number) < 1) return;
-    const fail = (error: ThemeErrorCode) => send({ type: 'result', id: id as number, ok: false, error });
+    if (!Number.isSafeInteger(id) || (id as number) < 1) return log('call-id');
+    const fail = (error: ThemeErrorCode) => {
+      if (error === 'unknown-method' || error === 'invalid-args') log(`${error}:${typeof m.method === 'string' ? m.method.slice(0, 64) : '?'}`);
+      send({ type: 'result', id: id as number, ok: false, error });
+    };
     const method = m.method;
-    if (typeof method !== 'string' || !Object.hasOwn(methods, method)) return fail('unknown-method');
+    if (typeof method !== 'string' || !(themeMethods(version!) as readonly string[]).includes(method)) return fail('unknown-method');
     const args = m.args;
     if (!Array.isArray(args) || args.length > ARITY[method as ThemeMethod]) return fail('invalid-args');
     if (pending >= THEME_LIMITS.pending) return fail('busy');
@@ -252,31 +369,37 @@ export function serveThemePort(port: PortLike, deps: DispatcherDeps): ThemeConne
       const value = await methods[method as ThemeMethod](args);
       send({ type: 'result', id: id as number, ok: true, value });
     } catch (err) {
-      fail(err instanceof ArgsError ? 'invalid-args' : 'failed');
+      fail(err instanceof ArgsError ? 'invalid-args' : err instanceof InactiveError ? 'inactive' : 'failed');
     } finally {
       pending--;
     }
   }
 
   function onMessage(data: unknown) {
-    if (closed || !isObj(data)) return;
+    if (closed) return;
+    if (!isObj(data)) return log('shape');
     let size: number;
     try {
       size = JSON.stringify(data).length;
     } catch {
-      return;
+      return log('json');
     }
     if (size > THEME_LIMITS.message) {
+      log('too-large');
       if (version !== null && data.type === 'call' && Number.isSafeInteger(data.id))
         send({ type: 'result', id: data.id as number, ok: false, error: 'too-large' });
       return;
     }
     if (version === null) {
       if (data.type === 'hello') hello(data);
-      else refuse('protocol');
+      else {
+        log('before-hello');
+        refuse('protocol');
+      }
       return;
     }
     if (data.type === 'call') void invoke(data);
+    else log(`type:${typeof data.type === 'string' ? data.type.slice(0, 32) : '?'}`);
   }
 
   function close() {
@@ -291,6 +414,15 @@ export function serveThemePort(port: PortLike, deps: DispatcherDeps): ThemeConne
   return {
     get version() {
       return version;
+    },
+    input(i) {
+      if (closed || version === null || version < 2 || !validInput(i)) return false;
+      const data: ThemeInput = i.device === 'pad' ? { device: 'pad', button: i.button, repeat: i.repeat } : { device: 'key', key: i.key };
+      send({ type: 'event', name: 'input', data });
+      return true;
+    },
+    view(visible) {
+      if (version !== null && version >= 2) send({ type: 'event', name: 'view.changed', data: { visible: !!visible } });
     },
     close,
   };
