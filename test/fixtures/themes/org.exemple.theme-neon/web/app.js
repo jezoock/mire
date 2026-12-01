@@ -1,6 +1,8 @@
 // Thème d'essai avec code (P4-27a) : dessine son menu (les pages épinglées) et son accueil (une rangée par page) à
 // partir du catalogue lu par l'API des thèmes. Le client (`mire-theme-client.js`) est construit depuis
 // `@mire/plugin-sdk/theme` par le test de fumée, qui lit aussi `document.body.dataset` (sondes de sécurité).
+// Version 2 (P4-27b) : un élément choisi s'ouvre (lecture, lancement) ; la manette, transmise par Mire, déplace le
+// focus et valide ; l'état de la lecture et les entrées reçues sont notés dans `document.body.dataset`.
 import { connect } from './mire-theme-client.js';
 
 const menu = document.getElementById('menu');
@@ -13,6 +15,18 @@ function el(tag, text) {
   return node;
 }
 
+/** Un élément : un bouton qui l'ouvre (lecture, lancement), comme un choix dans Mire. */
+function item(mire, element) {
+  const li = el('li');
+  const button = Object.assign(el('button', element.name), { type: 'button' });
+  if (element.id) {
+    li.dataset.element = element.id;
+    button.addEventListener('click', () => mire.elements.open(element.id));
+  }
+  li.append(button);
+  return li;
+}
+
 async function row(mire, page) {
   const section = el('section');
   section.dataset.page = page.id;
@@ -21,11 +35,7 @@ async function row(mire, page) {
   let level = await mire.pages.level(page.id);
   // Un niveau de regroupements : on descend dans le premier, pour montrer des éléments.
   if (level?.kind === 'groups' && level.groups.length) level = await mire.pages.level(page.id, level.groups[0].ref);
-  for (const item of level?.kind === 'elements' ? level.elements : (level?.groups ?? [])) {
-    const li = el('li', item.name);
-    if (item.id) li.dataset.element = item.id;
-    list.append(li);
-  }
+  for (const element of level?.kind === 'elements' ? level.elements : (level?.groups ?? [])) list.append(item(mire, element));
   section.append(list);
   return section;
 }
@@ -78,11 +88,36 @@ window.addEventListener(
   true,
 );
 
+/** Bouton de la manette transmis par Mire : les flèches passent d'un bouton à l'autre, A valide. */
+function pad(button) {
+  const all = [...document.querySelectorAll('button')];
+  const i = all.indexOf(document.activeElement);
+  if (button === 'down' || button === 'right') all[Math.min(i + 1, all.length - 1)]?.focus();
+  else if (button === 'up' || button === 'left') all[Math.max(i - 1, 0)]?.focus();
+  else if (button === 'a') document.activeElement?.click();
+}
+
 probe();
 const mire = await connect();
 probes.version = mire.version;
 mire.on('pages.changed', () => draw(mire));
 mire.on('language.changed', () => draw(mire));
+const inputs = [];
+mire.on('input', (input) => {
+  inputs.push(input);
+  document.body.dataset.inputs = JSON.stringify(inputs.slice(-10));
+  if (input.device === 'pad') pad(input.button);
+});
+mire.on('view.changed', (view) => (document.body.dataset.visible = String(view.visible)));
+mire.on('playback.changed', async () => (document.body.dataset.playback = JSON.stringify(await mire.playback.state())));
+// Pour le test de fumée : le client, et la lecture du premier élément trouvé par une recherche.
+globalThis.themeTest = {
+  mire,
+  async play(query) {
+    const found = (await mire.search(query)).groups.flatMap((g) => g.elements);
+    return found.length ? mire.elements.open(found[0].id) : false;
+  },
+};
 await draw(mire);
 await probeNetwork();
 document.body.dataset.probes = JSON.stringify(probes);

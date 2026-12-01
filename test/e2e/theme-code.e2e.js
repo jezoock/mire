@@ -6,6 +6,8 @@
  * ni accès au parent ; la CSP de son cadre bloque un hôte non déclaré et le script en ligne ; le protocole
  * `mire-theme://` refuse `..`, les liens et les autres thèmes ; la navigation du cadre reste sur son thème ; le mode
  * secours passe malgré un cadre qui avale toutes les touches, et l'explorateur s'affiche à la place du cadre.
+ * Version 2 (P4-27b) : le cadre reçoit le clavier, les touches reçues par Mire et la manette ; Affichage reste au cœur ;
+ * le thème ouvre un élément, lance une lecture et la pilote.
  * Lancement : npm run test:e2e, ou seul après npm run build (sous Linux sans écran : xvfb-run -a …).
  */
 const { describe, it, before, after } = require('node:test');
@@ -45,6 +47,8 @@ function prepareData() {
   const fixtures = path.join(tmp, 'fixtures');
   const data = path.join(tmp, 'data');
   fs.cpSync(FIXTURES, fixtures, { recursive: true });
+  // Une vraie vidéo dans la bibliothèque : le thème la lance (P4-27b).
+  fs.copyFileSync(path.join(FIXTURES, 'media', 'Démonstration.webm'), path.join(fixtures, 'bibliotheque', 'Vidéos', 'Démonstration.webm'));
   fs.mkdirSync(data, { recursive: true });
   const prefix = JSON.stringify(fixtures).slice(1, -1);
   const config = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'config.json'), 'utf8').replaceAll('@FIXTURES@', prefix));
@@ -126,7 +130,7 @@ describe('Thème avec son propre code', () => {
   it('le cadre n’a ni window.api ni window.mire, ni accès au parent ; sa CSP bloque le script en ligne et un hôte non déclaré', async () => {
     const frame = themeFrame();
     const probes = JSON.parse(await until(() => frame.evaluate(() => document.body.dataset.probes)));
-    assert.equal(probes.version, 1);
+    assert.equal(probes.version, 2);
     assert.equal(probes.api, 'undefined');
     assert.equal(probes.mire, 'undefined');
     assert.equal(probes.parent, 'blocked');
@@ -198,5 +202,117 @@ describe('Thème avec son propre code', () => {
     assert.equal(await page.locator('iframe.mire-theme-frame').isHidden(), true);
     assert.equal(await page.evaluate(() => document.body.dataset.codeTheme), undefined);
     assert.equal(await page.locator('mire-app .app').evaluate((el) => el.inert), false);
+  });
+
+  // ---------- Version 2 (P4-27b) : entrées et actions ----------
+
+  /** Bouton de la manette factice (lue par Mire à chaque image), pressé puis relâché. */
+  const PAD = { a: 0, b: 1, down: 13, select: 8 };
+  const padPress = async (button) => {
+    await page.evaluate((n) => {
+      window.__pad.buttons[n] = { pressed: true, value: 1 };
+      return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    }, PAD[button]);
+    await page.evaluate((n) => (window.__pad.buttons[n] = { pressed: false, value: 0 }), PAD[button]);
+  };
+  const inputs = () => themeFrame().evaluate(() => JSON.parse(document.body.dataset.inputs ?? '[]'));
+  const section = () => page.evaluate(() => document.body.dataset.section);
+
+  /** Retour à l'accueil : le cadre du thème s'affiche de nouveau. */
+  async function backHome() {
+    for (let n = 0; n < 6 && (await section()) !== 'home'; n++) {
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(100);
+    }
+    await until(async () => (await section()) === 'home' && (await page.locator('iframe.mire-theme-frame').isVisible()));
+  }
+
+  it('de retour sur le thème, le cadre reçoit le clavier ; une touche reçue par Mire lui est transmise', async () => {
+    await backHome();
+    const frame = themeFrame();
+    await until(() => frame.evaluate(() => document.body.dataset.visible === 'true'));
+    await until(() => page.evaluate(() => document.activeElement?.matches('iframe.mire-theme-frame')));
+    // Le focus revient à la page de Mire (clic sur un bord) : la touche suivante est transmise au thème, qui reprend le clavier.
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press('ArrowRight');
+    await until(async () => (await inputs()).some((i) => i.device === 'key' && i.key === 'ArrowRight'));
+    await until(() => page.evaluate(() => document.activeElement?.matches('iframe.mire-theme-frame')));
+    assert.equal(await section(), 'home', 'la touche n’a pas été traitée par Mire');
+  });
+
+  it('la manette est transmise au thème ; Affichage reste au cœur et ouvre les Réglages', async () => {
+    await page.evaluate(() => {
+      window.__pad = {
+        id: 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e)',
+        index: 0,
+        connected: true,
+        mapping: 'standard',
+        buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })),
+        axes: [0, 0, 0, 0],
+      };
+      navigator.getGamepads = () => [window.__pad];
+    });
+    const frame = themeFrame();
+    await frame.locator('#menu button').first().focus();
+    await padPress('down');
+    await until(async () => (await inputs()).some((i) => i.device === 'pad' && i.button === 'down'));
+    // Le thème déplace son focus d'après le bouton reçu.
+    assert.equal(await frame.evaluate(() => document.activeElement === document.querySelectorAll('button')[1]), true);
+    await padPress('b');
+    await until(async () => (await inputs()).some((i) => i.device === 'pad' && i.button === 'b'));
+    assert.equal(await section(), 'home');
+    await padPress('select');
+    await until(async () => (await section()) === 'settings');
+    assert.ok(!(await inputs()).some((i) => i.button === 'select'), 'Affichage n’est jamais transmis');
+    assert.equal(await page.locator('iframe.mire-theme-frame').isHidden(), true);
+    await until(() => frame.evaluate(() => document.body.dataset.visible === 'false'));
+    await page.evaluate(() => {
+      navigator.getGamepads = () => [];
+      window.dispatchEvent(new Event('gamepaddisconnected'));
+    });
+    await backHome();
+  });
+
+  it('le thème lance une lecture et la pilote (pause, avance, volume, arrêt)', async () => {
+    const frame = themeFrame();
+    const player = page.locator('mire-video-player');
+    assert.equal(await frame.evaluate(() => globalThis.themeTest.play('Démonstration')), true);
+    await player.waitFor({ state: 'visible', timeout: 15000 });
+    await page.waitForFunction(() => {
+      const v = document.querySelector('mire-video-player video');
+      return v && !v.paused && v.currentTime > 0;
+    });
+    const state = await frame.evaluate(() => globalThis.themeTest.mire.playback.state());
+    assert.equal(state.kind, 'video');
+    assert.equal(state.playing, true);
+    assert.equal(state.title, 'Démonstration');
+    assert.doesNotMatch(JSON.stringify(state), /mire-e2e-theme-code|media:/, 'aucun chemin');
+    assert.equal(await frame.evaluate(() => globalThis.themeTest.mire.playback.pause()), true);
+    await page.waitForFunction(() => document.querySelector('mire-video-player video').paused);
+    await until(() => frame.evaluate(() => JSON.parse(document.body.dataset.playback ?? '{}').playing === false));
+    assert.equal(await frame.evaluate(() => globalThis.themeTest.mire.playback.volume(0.5)), true);
+    await page.waitForFunction(() => document.querySelector('mire-video-player video').volume === 0.5);
+    const before = await page.evaluate(() => document.querySelector('mire-video-player video').currentTime);
+    assert.equal(await frame.evaluate(() => globalThis.themeTest.mire.playback.seek(2)), true);
+    await page.waitForFunction((t) => document.querySelector('mire-video-player video').currentTime > t + 1, before);
+    assert.equal(await frame.evaluate(() => globalThis.themeTest.mire.playback.control('stop')), true);
+    await player.waitFor({ state: 'hidden', timeout: 10000 });
+    assert.equal((await frame.evaluate(() => globalThis.themeTest.mire.playback.state())).kind, null);
+  });
+
+  it('les actions du thème sont refusées quand un écran du cœur est affiché à sa place', async () => {
+    const frame = themeFrame();
+    assert.equal(await frame.evaluate(() => globalThis.themeTest.mire.screens.open('centre')), true);
+    await until(async () => (await section()) === 'downloads');
+    const refused = await frame.evaluate(() =>
+      globalThis.themeTest.mire.screens.open('settings').then(
+        () => 'ok',
+        (e) => e.code,
+      ),
+    );
+    assert.equal(refused, 'inactive');
+    assert.equal(await section(), 'downloads');
+    await backHome();
   });
 });
