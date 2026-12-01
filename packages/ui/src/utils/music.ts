@@ -15,6 +15,8 @@ export type MiniPlayerIcons = Partial<Record<'prev' | 'play' | 'pause' | 'next' 
 
 /** Textes de la visionneuse, déjà traduits par la page. */
 export interface ImageViewerLabels {
+  /** Nom accessible de la visionneuse (boîte plein écran). */
+  name: string;
   close: string;
   prev: string;
   next: string;
