@@ -38,7 +38,7 @@ export const isImagesOpen = (): boolean => !viewer.hidden;
 
 function labels(): string {
   const k = (key: string) => t(`player.images.${key}`);
-  return JSON.stringify({ close: k('close'), prev: k('prev'), next: k('next'), slideshow: k('slideshow'), slideshowStop: k('slideshowStop') });
+  return JSON.stringify({ name: k('name'), close: k('close'), prev: k('prev'), next: k('next'), slideshow: k('slideshow'), slideshowStop: k('slideshowStop') });
 }
 
 function wakeImages(): void {

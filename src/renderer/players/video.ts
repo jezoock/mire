@@ -71,6 +71,7 @@ const current = () => V.list[V.i] as Playable | undefined;
 function labels(): string {
   const k = (key: string) => t(`player.video.${key}`);
   return JSON.stringify({
+    name: k('name'),
     close: k('close'),
     external: k('external'),
     seek: k('seek'),
