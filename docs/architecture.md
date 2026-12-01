@@ -205,8 +205,9 @@ de plugins : `packages/plugin-sdk/README.md`.
   (fichiers déclarés, textes anglais, et français avec `official`).
 - **Thèmes avec code** (P4-27a) : `theme-api.ts` (version, messages, méthodes et événements, bornes, types de ce que
   voit un thème) et `theme-client.ts` (client sans dépendance, `@mire/plugin-sdk/theme` : `connect()`, puis
-  `pages.list`, `pages.level`, `elements.get`, `tags.list`, `lists.list`, `search`, `app.info`, `on(événement)`).
-  L'interface de Mire lit les mêmes constantes. Voir « Thèmes avec leur propre code » dans Sécurité.
+  `pages.list`, `pages.level`, `elements.get`, `tags.list`, `lists.list`, `search`, `app.info`, `on(événement)` ;
+  version 2, P4-27b : `elements.open`, `elements.edit`, `screens.open`, `playback.state`, `playback.control` et ses
+  raccourcis, événements `playback.changed`, `view.changed`, `input`). L'interface de Mire lit les mêmes constantes. Voir « Thèmes avec leur propre code » dans Sécurité.
 - **Valider un plugin** : `node packages/plugin-sdk/src/cli.ts validate <dossier> [--official]` dans Mire,
   `npx mire-plugin validate <dossier>` une fois l'archive installée. `--official` : validation pour le dépôt
   officiel (préfixe `mire.` permis, textes français obligatoires).
@@ -674,11 +675,29 @@ Un thème sans page d'entrée reste un thème de données (P5-10).
   taille de ses arguments (`THEME_LIMITS` : message 64 Kio, 16 appels en cours, identifiants 256 caractères,
   recherche 200 caractères et 200 résultats) et n'appelle que des méthodes existantes de `window.api` (aucune
   méthode IPC nouvelle). Codes d'erreur : `unknown-method`, `invalid-args`, `too-large`, `busy`, `failed`.
+- **API v2, actions et entrées** (P4-27b ; la version 1 reste servie à qui ne parle qu'elle, sans les méthodes ni les
+  événements de la version 2) : `elements.open` (ouvrir, lire ou lancer, comme un choix dans Mire),
+  `elements.edit` (éditeur des infos, par-dessus le thème), `screens.open` (liste fermée : `settings`, `centre`,
+  `search`, `explorer`), `playback.state` (genre, lecture, position, durée, volume, nom sans chemin) et
+  `playback.control` (`pause`, `resume`, `toggle`, `seek` borné à 24 h, `volume` de 0 à 1, `next`, `previous`,
+  `stop`). Les éléments sont désignés par leur identifiant opaque, que l'aiguilleur traduit en clé ; les actions
+  passent par les contrôleurs existants (`renderer/root/theme-actions.ts` : `mire-page.openElement`,
+  `mire-editor.edit`, `mire-app.go`, `mire-video-player`, `mire-mini-player`, `mire-player.setVolume`), sans méthode
+  IPC nouvelle. Une action n'est permise que si le cadre est affiché (code `inactive` sinon : un thème caché derrière
+  un écran du cœur ne peut rien ouvrir). Un message mal formé ou d'un type inconnu est ignoré (un appel est refusé)
+  et signalé une seule fois par raison dans la console.
+- **Entrées** : le cadre affiché reçoit le clavier (focus donné au cadre) et la souris de son propre document. La
+  manette est lue par Mire ; sur l'écran du thème (hors dialogue et lecteurs), ses boutons sont transmis au thème
+  (événement `input`, `{ device: 'pad', button, repeat }`), sauf Affichage et le bouton central, qui restent au cœur
+  et ouvrent les Réglages (on peut toujours changer de thème), et la combinaison du mode secours. Une touche reçue
+  par Mire alors que le thème est affiché lui est transmise (`{ device: 'key', key }`) et le clavier est rendu au
+  cadre. Retour : les écrans du cœur, dialogues et lecteurs affichés par-dessus le traitent eux-mêmes ; sur l'écran
+  du thème, où le cœur n'a rien à faire, B et Échap vont au thème.
 - **Ce que le thème voit** : un élément est désigné par un identifiant opaque (sa clé contient souvent un chemin),
   sans `open`, sans source, sans images ; les infos `folder`, `server`, `playlist` et `subtitles`, et toute valeur
   qui ressemble à un chemin ou à une adresse, sont retirées ; un regroupement est désigné par un identifiant opaque.
   Rien en écriture, aucun fichier, aucun réglage de Mire ni des plugins, aucun secret.
-- **Images et aperçus** : pas encore servis au thème (P4-27b). Les ouvrir par `media://` au cadre est exclu ; piste :
+- **Images et aperçus** : pas encore servis au thème (P4-27b, seconde partie). Les ouvrir par `media://` au cadre est exclu ; piste :
   un jeton opaque délivré par le cœur pour un élément et un champ, servi par `mire-theme://<id>/~image/<jeton>`, le
   processus principal vérifiant le chemin par la politique d'accès.
 - **Écrans du cœur et mode secours** : le cadre ne s'affiche qu'à la place de l'accueil et des pages
