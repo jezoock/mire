@@ -418,6 +418,11 @@ export interface PluginTheme {
   /** Plugin qui l'apporte. */
   plugin: string;
   theme: ThemeDefinition;
+  /**
+   * Thème avec son propre code (P4-27) : adresse `mire-theme://<id>/…` de sa page d'entrée, affichée dans un cadre
+   * isolé. Absente pour un thème de données.
+   */
+  entry?: string;
 }
 
 /**

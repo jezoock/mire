@@ -16,6 +16,7 @@ import { createSearch } from '../search/index.ts';
 import { createExplorer } from '../explorer/index.ts';
 import { BUILTIN_THEMES } from '../themes/index.ts';
 import { createRescue, createThemeWatch } from '../rescue/index.ts';
+import { createCodeThemeHost } from '../themes/code/index.ts';
 import type { Data } from '../controllers/types.ts';
 import { answer } from './answer.ts';
 import { availableSites, focusLost, onLanguageChange, themeText } from './common.ts';
@@ -170,9 +171,35 @@ const themeWatch = createThemeWatch({
   },
 });
 
+// Thème avec son propre code (P4-27a) : son cadre remplace l'accueil et les pages ; les écrans du cœur s'affichent à
+// sa place. Son chargement est suivi comme celui d'un thème (mode secours).
+export const codeTheme = createCodeThemeHost({
+  host: document.body,
+  app: () => document.querySelector<HTMLElement>('mire-app .app'),
+  deps: { api, text: themeText, language: () => i18n.language },
+  label: () => t('themes.codeFrame'),
+  onLoad: (load) => themeWatch.load(load),
+});
+/** Adresse de la page d'entrée de chaque thème avec code, par identifiant (thèmes des plugins). */
+let codeEntries = new Map<string, string>();
+
+/** Thèmes avec code connus (palettes et thèmes des plugins reçus) : le cadre suit le thème choisi. */
+export function setCodeThemes(entries: ReadonlyMap<string, string>): void {
+  codeEntries = new Map(entries);
+  applyCodeTheme();
+}
+
+function applyCodeTheme(): void {
+  const id = pages.engine.current().id;
+  const url = codeEntries.get(id);
+  codeTheme.apply(url ? { id, url } : null);
+  codeTheme.show(S.section === HOME_VIEW || S.section === PAGE_VIEW);
+}
+
 /** Branche les écrans entre eux et sur les événements du processus principal. */
 export function initScreens(): void {
   home.attach(pages.engine);
   pages.engine.onLoad((load) => themeWatch.load(load));
+  pages.engine.onChange(() => applyCodeTheme());
   api.onRescue((req) => rescue.request(req));
 }

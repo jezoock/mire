@@ -954,7 +954,8 @@
       "papier": {
         "name": "Papier",
         "description": "Thème d’essai : page claire, rangées de vignettes et menu en haut."
-      }
+      },
+      "codeFrame": "Interface du thème"
     },
     "pageView": {
       "path": "Chemin parcouru",
