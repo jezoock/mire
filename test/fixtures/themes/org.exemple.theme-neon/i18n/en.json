@@ -12,6 +12,18 @@
       "neon": {
         "name": "Neon"
       }
+    },
+    "settings": {
+      "accent": {
+        "label": "Accent colour",
+        "options": {
+          "rose": "Pink",
+          "cyan": "Cyan"
+        }
+      },
+      "jeton": {
+        "label": "Token"
+      }
     }
   }
 }

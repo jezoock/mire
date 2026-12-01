@@ -7,7 +7,8 @@
  * `mire-theme://` refuse `..`, les liens et les autres thèmes ; la navigation du cadre reste sur son thème ; le mode
  * secours passe malgré un cadre qui avale toutes les touches, et l'explorateur s'affiche à la place du cadre.
  * Version 2 (P4-27b) : le cadre reçoit le clavier, les touches reçues par Mire et la manette ; Affichage reste au cœur ;
- * le thème ouvre un élément, lance une lecture et la pilote.
+ * le thème ouvre un élément, lance une lecture et la pilote ; il reçoit les images des éléments par des adresses du
+ * cœur, garde son stockage d'un chargement à l'autre et lit ses réglages déclarés.
  * Lancement : npm run test:e2e, ou seul après npm run build (sous Linux sans écran : xvfb-run -a …).
  */
 const { describe, it, before, after } = require('node:test');
@@ -49,6 +50,8 @@ function prepareData() {
   fs.cpSync(FIXTURES, fixtures, { recursive: true });
   // Une vraie vidéo dans la bibliothèque : le thème la lance (P4-27b).
   fs.copyFileSync(path.join(FIXTURES, 'media', 'Démonstration.webm'), path.join(fixtures, 'bibliotheque', 'Vidéos', 'Démonstration.webm'));
+  // Son affiche (image du même nom) : servie au thème par une adresse du cœur.
+  fs.copyFileSync(path.join(FIXTURES, 'bibliotheque', 'Images', 'Vacances', 'Plage.png'), path.join(fixtures, 'bibliotheque', 'Vidéos', 'Démonstration.png'));
   fs.mkdirSync(data, { recursive: true });
   const prefix = JSON.stringify(fixtures).slice(1, -1);
   const config = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'config.json'), 'utf8').replaceAll('@FIXTURES@', prefix));
@@ -314,5 +317,44 @@ describe('Thème avec son propre code', () => {
     assert.equal(refused, 'inactive');
     assert.equal(await section(), 'downloads');
     await backHome();
+  });
+
+  // ---------- Ressources (P4-27b) ----------
+
+  it('les images des éléments arrivent par une adresse du cœur ; un autre thème ou un jeton inventé : 404', async () => {
+    const frame = themeFrame();
+    const poster = await frame.evaluate(async () => {
+      const r = await globalThis.themeTest.mire.search('Démonstration');
+      return r.groups.flatMap((g) => g.elements).find((e) => e.images?.poster)?.images.poster ?? null;
+    });
+    assert.match(poster ?? '', /^mire-theme:\/\/neon\/_core\/image\/[0-9a-f]{32}$/);
+    const width = await frame.evaluate(
+      (src) =>
+        new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve(img.naturalWidth);
+          img.onerror = () => resolve(-1);
+          img.src = src;
+        }),
+      poster,
+    );
+    assert.ok(width > 0, 'l’image se charge dans le cadre');
+    assert.equal(await status(poster), 200);
+    assert.equal(await status(poster.replace('//neon/', '//autre/')), 404);
+    assert.equal(await status(`mire-theme://neon/_core/image/${'0'.repeat(32)}`), 404);
+  });
+
+  it('le stockage du thème est gardé d’un chargement à l’autre ; ses réglages déclarés, sans les secrets', async () => {
+    let frame = themeFrame();
+    const before = Number(await until(() => frame.evaluate(() => document.body.dataset.visits)));
+    assert.deepEqual(JSON.parse(await frame.evaluate(() => document.body.dataset.settings)), { accent: 'rose' });
+    await frame.evaluate(() => location.reload());
+    await until(async () => {
+      frame = themeFrame();
+      return Number(await frame?.evaluate(() => document.body.dataset.visits ?? 0).catch(() => 0)) === before + 1;
+    });
+    // Gardé par Mire, dans sa fenêtre, sous l'identifiant du thème ; le cadre n'y a pas accès.
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('mire.themeStorage.neon')).visites), before + 1);
+    assert.equal(await frame.evaluate(() => typeof window.localStorage === 'object' && window.localStorage !== null).catch(() => false), false);
   });
 });

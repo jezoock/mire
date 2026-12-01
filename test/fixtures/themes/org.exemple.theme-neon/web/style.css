@@ -45,3 +45,11 @@ li {
   padding: 8px 12px;
   border: 1px solid #f0f;
 }
+
+button img {
+  width: 48px;
+  height: 48px;
+  margin-right: 8px;
+  object-fit: cover;
+  vertical-align: middle;
+}
