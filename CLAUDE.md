@@ -38,6 +38,8 @@ ne se commence pas : signale-le.
 - `npm install` puis `npm start` : lancer l'application (télécharge le moteur Electron au premier lancement).
 - `npm run lint` : ESLint (fichiers `.js` et `.mjs` seulement ; le TypeScript est vérifié par `npm run typecheck`, D-12) ; `npm run format:check` : vérifie le formatage Prettier (`npm run format` le corrige).
 - `npm run i18n:check` : vérifie les catalogues de textes (mêmes clés et variables en français et en anglais, aucun texte vide).
+  Après un changement de `fr.json`, `npm run lang:pack` met à jour le pack de langue française (`plugins/mire.lang.fr/`,
+  P5-08) ; un test échoue s'il diverge.
 - `npm run check:actions` : chaque action d'un `ds-trigger` (et chaque `data-action` historique, par le pont) désigne une
   méthode existante d'un contrôleur (`src/renderer/controllers/`).
 - `npm run build` : construit `dist/` (esbuild) ; `npm run dev` : reconstruit en continu et lance Mire ;

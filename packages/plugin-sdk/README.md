@@ -16,7 +16,7 @@ npm install --save-dev https://github.com/jezoock/mire/releases/download/<versio
 
 | Import | Contenu |
 | --- | --- |
-| `@mire/plugin-sdk` | Types : `Element`, `OpenSpec`, `InfoValue`… ; contributions de code (`ElementSource`, `Tagger`, `InfoDeclaration`, `MetadataProvider`, `SearchProvider`, `SubtitleProvider`, `WebExtension`, `Downloader`) ; contexte d'un plugin (`PluginContext` : `http`, `files`, `storage`, `settings`, `log`, `events`) ; manifeste (`PluginManifest`). Fonctions : cibles (`parseTarget`, `formatTarget`, `CORE_SCREENS`), `validateManifest`. |
+| `@mire/plugin-sdk` | Types : `Element`, `OpenSpec`, `InfoValue`… ; contributions de code (`ElementSource`, `Tagger`, `InfoDeclaration`, `MetadataProvider`, `SearchProvider`, `SubtitleProvider`, `WebExtension`, `Downloader`) ; contexte d'un plugin (`PluginContext` : `http`, `files`, `storage`, `settings`, `log`, `events`) ; manifeste (`PluginManifest`). Fonctions : cibles (`parseTarget`, `formatTarget`, `CORE_SCREENS`), `validateManifest`, packs de langue (`readLanguageCatalog`, `emptyLanguageCatalog`). |
 | `@mire/plugin-sdk/validate` | `validatePluginDir(dossier, { official })` (Node). |
 | `@mire/plugin-sdk/mire-plugin.schema.json` | Schéma JSON du manifeste, pour les éditeurs (`"$schema"`). |
 | `@mire/plugin-sdk/theme` | Client de l'API des thèmes avec code (`connect`, sans dépendance), version de l'API (`THEME_API_VERSION`) et types de ce que voit un thème. |
@@ -51,6 +51,25 @@ L'outil vérifie le manifeste (champs, listes fermées de contributions et de pe
 le niveau et les contributions (un plugin `data` n'a pas de code ; extensions des vues web, moteurs de téléchargement
 et permissions sensibles demandent `privileged`), la présence des fichiers déclarés (`main`, `file`) et des textes
 anglais (`plugin.name`, tags, infos et réglages déclarés). Il rend 0 si le plugin est valide, 1 sinon.
+
+## Pack de langue
+
+Un pack de langue est un plugin de niveau `data` dont la contribution `languages` désigne le catalogue d'une langue,
+au format des catalogues de Mire (`docs/i18n.md`) : `meta.code` (code BCP 47 canonique : `de`, `pt-BR`), `meta.name`
+(nom de la langue dans cette langue), `meta.app` (version de Mire visée) et `messages`. L'identifiant de la
+contribution est le code en minuscules (`pt-br`).
+
+```sh
+npx mire-plugin i18n init de        # crée lang-de/ : manifeste, textes du plugin, catalogue aux textes vides
+npx mire-plugin i18n check lang-de  # plugin valide, mêmes variables que l'anglais, couverture
+```
+
+La référence est le catalogue anglais de la version de Mire du SDK (`reference/en.json` de l'archive ;
+`--reference <fichier>` en désigne un autre). Mire ne retient d'un pack que les textes dont la clé existe en anglais,
+avec la même forme (texte ou pluriel) et les mêmes variables ; un texte vide, une clé inconnue ou un texte qui contient
+une balise ou un caractère de contrôle sont écartés, et l'anglais s'affiche à leur place. `check` signale comme erreurs
+les textes que Mire écartera (variables, forme, texte refusé) et comme avertissements les clés inconnues ; il rend 0
+si rien n'est écarté.
 
 ## Manifeste
 

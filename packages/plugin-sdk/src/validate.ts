@@ -164,6 +164,7 @@ function checkEntry(c: Checker, kind: ContributionKind, e: unknown, path: string
   if (Array.isArray(e.kinds) && e.kinds.length === 0) c.add('invalid-value', `${path}.kinds`, 'kinds : au moins une nature.');
   if (e.infos !== undefined) checkInfos(c, e.infos, `${path}.infos`);
   if (kind === 'themes' && e.entry !== undefined) checkThemeEntry(c, e.entry, `${path}.entry`, level);
+  if (kind === 'languages') checkLanguageEntry(c, e, path, level);
   if (!code || !level) return;
   if (level === 'data') c.add('code-in-data', path, `Un plugin de niveau « data » ne contient pas de code (contribution « ${kind} »).`);
   else if (LEVEL_RANK[level] < LEVEL_RANK[CONTRIBUTION_LEVEL[kind]]) {
@@ -175,6 +176,17 @@ function checkEntry(c: Checker, kind: ContributionKind, e: unknown, path: string
 function checkThemeEntry(c: Checker, v: unknown, path: string, level: PluginLevel | undefined): void {
   if (!isPluginPath(v) || !/\.html$/i.test(v)) c.add('invalid-path', path, 'entry : page HTML relative au dossier du plugin attendue (index.html).');
   if (level && LEVEL_RANK[level] < LEVEL_RANK.code) c.add('level-too-low', path, 'Un thème avec sa propre page (entry) demande le niveau « code ».');
+}
+
+/**
+ * Pack de langue (P5-08) : un catalogue JSON, dans un plugin de niveau `data` seulement (des textes, rien qui
+ * s'exécute) ; l'identifiant est le code de la langue en minuscules (`pt-br`), vérifié contre le catalogue par
+ * `validate-dir.ts`.
+ */
+function checkLanguageEntry(c: Checker, e: Obj, path: string, level: PluginLevel | undefined): void {
+  if (typeof e.file === 'string' && !/\.json$/i.test(e.file))
+    c.add('invalid-path', `${path}.file`, 'Un pack de langue est un catalogue JSON (languages/de.json).');
+  if (level && level !== 'data') c.add('language-not-data', path, 'Un pack de langue est un plugin de niveau « data ».');
 }
 
 /** Champs obligatoires d'une entrée de `contributes`. */

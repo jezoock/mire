@@ -36,6 +36,17 @@ export interface LanguageService {
    * abonnés reçoivent les catalogues à jour.
    */
   setPluginTexts(key: string, texts: Readonly<Record<string, Messages>> | null): void;
+  /**
+   * Langues des packs actifs (P5-08) : elles s'ajoutent à celles du cœur, qui gardent leur catalogue. La langue retenue
+   * est recalculée : un pack retiré ramène à la langue suivante (l'anglais à défaut).
+   */
+  setLanguagePacks(packs: readonly LanguagePack[]): void;
+}
+
+/** Langue d'un pack : son code et son catalogue vérifié (`meta.name` : nom affiché par le sélecteur). */
+export interface LanguagePack {
+  code: string;
+  catalog: Catalog;
 }
 
 /** Racine des textes des plugins dans les catalogues. */
@@ -48,7 +59,9 @@ export function createLanguageService({
   dev = false,
   log = (m) => console.warn(m),
 }: LanguageServiceOptions): LanguageService {
-  const available = Object.keys(catalogs);
+  // Catalogues du cœur, puis ceux des packs actifs (une langue du cœur n'est jamais remplacée).
+  let all: Readonly<Record<string, Catalog>> = catalogs;
+  let available = Object.keys(all);
   const listeners = new Set<LanguageListener>();
   const onMissing = dev ? (key: string, locale: string) => log(`Texte absent des catalogues : ${key} (${locale})`) : undefined;
   // Calculée à la première demande : les langues du système ne se lisent qu'une fois l'application prête.
@@ -56,14 +69,14 @@ export function createLanguageService({
 
   // Textes des plugins actifs : clé → messages par langue. Sans plugin, les catalogues sont ceux d'origine.
   const pluginTexts = new Map<string, Readonly<Record<string, Messages>>>();
-  let merged: Readonly<Record<string, Catalog>> = catalogs;
+  let merged: Readonly<Record<string, Catalog>> = all;
   const mergeCatalogs = (): Readonly<Record<string, Catalog>> => {
-    if (!pluginTexts.size) return catalogs;
+    if (!pluginTexts.size) return all;
     return Object.fromEntries(
       available.map((code) => {
         const texts: Messages = {};
         for (const [key, perLang] of pluginTexts) if (perLang[code]) texts[key] = perLang[code];
-        return [code, { ...catalogs[code], messages: { ...catalogs[code].messages, [PLUGIN_TEXTS]: texts } }];
+        return [code, { ...all[code], messages: { ...all[code].messages, [PLUGIN_TEXTS]: texts } }];
       }),
     );
   };
@@ -77,7 +90,7 @@ export function createLanguageService({
     return {
       setting: config.get().ui.language,
       language: i18n.locale,
-      available: available.map((code) => ({ code, name: catalogs[code].meta.name })),
+      available: available.map((code) => ({ code, name: all[code].meta.name })),
       catalogs: Object.fromEntries(i18n.chain.map((code) => [code, merged[code]])),
     };
   }
@@ -93,13 +106,16 @@ export function createLanguageService({
     }
   }
 
-  config.onChange((next) => {
+  // Langue retenue à nouveau (réglage, packs) : moteur refait et abonnés prévenus si elle change ou si `force`.
+  function refresh(force: boolean): void {
     if (!engine) return;
-    const language = resolve(next);
-    if (language === engine.locale) return;
+    const language = resolve(config.get());
+    if (language === engine.locale && !force) return;
     engine = build(language);
     notify();
-  });
+  }
+
+  config.onChange(() => refresh(false));
 
   return {
     language: () => current().locale,
@@ -117,6 +133,15 @@ export function createLanguageService({
       if (!engine) return;
       engine = build(engine.locale);
       notify();
+    },
+    setLanguagePacks(packs) {
+      const extra = packs.filter((p) => !Object.hasOwn(catalogs, p.code));
+      const before = available.join(',');
+      all = { ...catalogs, ...Object.fromEntries(extra.map((p) => [p.code, p.catalog])) };
+      available = Object.keys(all);
+      merged = mergeCatalogs();
+      // Le catalogue d'un pack a pu changer (mise à jour) sans que la liste change : le moteur est refait.
+      if (before !== available.join(',') || extra.length) refresh(true);
     },
   };
 }

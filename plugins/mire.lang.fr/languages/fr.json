@@ -1,0 +1,2236 @@
+{
+  "meta": {
+    "code": "fr",
+    "name": "Français",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "common": {
+      "ok": "OK",
+      "cancel": "Annuler",
+      "close": "Fermer"
+    },
+    "app": {
+      "errors": {
+        "actionFailed": "Cette action n’a pas abouti."
+      },
+      "sources": {
+        "already": "Cette source est déjà dans la liste.",
+        "unreachable": "elle est inaccessible pour le moment.",
+        "added": "Source ajoutée. Analyse en cours…",
+        "addedBut": "Source ajoutée, mais {why}",
+        "removed": "Source retirée",
+        "address": {
+          "title": "Ajouter une adresse",
+          "help": "Partage réseau : \\\\NAS\\Films ou smb://nas/films. Serveur web : l’adresse d’une page qui liste les fichiers (http://192.168.1.10/films/) ou d’une liste de lecture M3U.",
+          "label": "Adresse",
+          "add": "Ajouter"
+        }
+      },
+      "scrape": {
+        "upToDate": "Tout est déjà à jour.",
+        "skipped": " Ignorées : {list}.",
+        "done": "{found}, {missing}.",
+        "found": {
+          "one": "{count} élément complété",
+          "other": "{count} éléments complétés"
+        },
+        "missing": {
+          "one": "{count} introuvable",
+          "other": "{count} introuvables"
+        }
+      },
+      "play": {
+        "nothing": "Aucun fichier lisible dans la sélection.",
+        "gone": "Fichier introuvable : {name}. Il a été retiré de la liste.",
+        "external": "{name} s’ouvre dans le lecteur externe"
+      },
+      "tv": {
+        "detected": "Service de télévision détecté : {name}.",
+        "unknownError": "Erreur inconnue."
+      },
+      "games": {
+        "pc": "Jeux PC",
+        "added": "Jeu ajouté. Vous pouvez lui donner une jaquette dans Réglages.",
+        "noPcSite": "Aucun site de jeux PC configuré. Ajoutez-en dans Réglages, partie Jeux.",
+        "noSite": "Aucun site n’est configuré pour {name}. Ajoutez-en dans « Modifier la console ».",
+        "openingSites": "Ouverture des sites de jeux pour {name}…"
+      },
+      "web": {
+        "adRedirect": "Redirection publicitaire bloquée",
+        "adRedirectFrom": "Redirection publicitaire bloquée ({host})"
+      },
+      "bookmarks": {
+        "noPage": "Aucune page à mettre en marque-page.",
+        "addFailed": "Ajout impossible.",
+        "downloadFailed": "Téléchargement impossible.",
+        "downloadStarted": "Téléchargement lancé. Suivez-le dans le Centre.",
+        "page": {
+          "title": "Ajouter cette page aux vidéos",
+          "search": "Titre à rechercher (film ou série)",
+          "type": "Type",
+          "movie": "Film",
+          "series": "Série",
+          "season": "Saison (séries)",
+          "seasonHint": "ex. 1",
+          "episode": "Épisode (séries)",
+          "episodeHint": "ex. 3",
+          "add": "Ajouter et récupérer les infos",
+          "noTitle": "Donnez un titre à rechercher.",
+          "adding": "Ajout et récupération des infos…",
+          "added": "Ajouté aux vidéos et infos récupérées : {title}.",
+          "addedNoInfo": "Ajouté aux vidéos : {title}. Infos non trouvées (à corriger via Modifier)."
+        },
+        "game": {
+          "title": "Ajouter ce jeu (à télécharger)",
+          "help": "La page du jeu (sa fiche torrent), un lien de téléchargement direct, ou un lien magnet. Le jeu apparaîtra dans la liste avec un bouton Télécharger.",
+          "name": "Titre du jeu",
+          "source": "Lien (page, téléchargement direct, ou magnet)",
+          "add": "Ajouter",
+          "noLink": "Indiquez un lien.",
+          "adding": "Ajout du jeu…",
+          "added": "Jeu ajouté à la liste. Téléchargez-le quand vous voulez."
+        },
+        "system": {
+          "title": "Système du jeu",
+          "help": "Le système n’a pas pu être déterminé automatiquement. À quel système ce jeu appartient-il ?",
+          "label": "Système",
+          "ok": "Valider"
+        }
+      },
+      "menu": {
+        "about": "À propos de {name}",
+        "services": "Services",
+        "hide": "Masquer {name}",
+        "hideOthers": "Masquer les autres",
+        "unhide": "Tout afficher",
+        "quit": "Quitter {name}",
+        "edit": "Édition",
+        "undo": "Annuler",
+        "redo": "Rétablir",
+        "cut": "Couper",
+        "copy": "Copier",
+        "paste": "Coller",
+        "pasteAndMatchStyle": "Coller et adapter le style",
+        "delete": "Supprimer",
+        "selectAll": "Tout sélectionner",
+        "window": "Fenêtre",
+        "minimize": "Placer dans le Dock",
+        "zoom": "Réduire/agrandir",
+        "front": "Tout ramener au premier plan"
+      }
+    },
+    "demo": {
+      "title": "Démonstration de l’interface",
+      "component": {
+        "heading": "Composant de démonstration",
+        "action": "Ajouter un",
+        "count": {
+          "one": "{count} clic",
+          "other": "{count} clics"
+        }
+      },
+      "samples": {
+        "button": "Lire",
+        "link": "Plus d’infos",
+        "badge": "Nouveau",
+        "toggle": "Sous-titres",
+        "range": "Volume",
+        "loader": "Chargement",
+        "thumb": "Voyage dans la Lune"
+      },
+      "elements": {
+        "heading": "Composants d’éléments",
+        "picked": "Dernière action : {key}",
+        "row": "Rangée",
+        "groups": "Regroupements",
+        "grid": "Grille en groupes",
+        "lines": "Lignes",
+        "sample": "Élément {n}",
+        "group": "Groupe {n}",
+        "genre": "Comédie",
+        "summary": "Un résumé de quelques lignes, affiché par le panneau d’infos de l’élément sélectionné.",
+        "badge": "Nouveau"
+      },
+      "dialogs": {
+        "heading": "Boîtes de dialogue",
+        "open": {
+          "form": "Ouvrir un formulaire",
+          "confirm": "Demander une confirmation",
+          "pick": "Choisir une fiche",
+          "tabs": "Panneau à onglets",
+          "notify": "Afficher une notification"
+        },
+        "result": "Résultat : {result}",
+        "cancelled": "fermée sans choix",
+        "form": {
+          "title": "Modifier la fiche",
+          "help": "Les champs marqués sont obligatoires.",
+          "name": "Titre",
+          "year": "Année",
+          "kind": "Type",
+          "film": "Film",
+          "series": "Série",
+          "summary": "Résumé",
+          "poster": "Affiche",
+          "program": "Programme",
+          "subtitles": "Sous-titres",
+          "sources": "Sources",
+          "sourcesHint": "Un dossier ou une adresse",
+          "save": "Enregistrer",
+          "nested": "Ouvrir une autre fenêtre"
+        },
+        "confirm": {
+          "title": "Supprimer ce film ?",
+          "help": "Le fichier sera retiré de la liste.",
+          "yes": "Supprimer"
+        },
+        "pick": {
+          "title": "Choisir la bonne fiche",
+          "help": "Plusieurs fiches correspondent : choisissez la bonne."
+        },
+        "tabs": {
+          "title": "Réglages de la page",
+          "general": "Général",
+          "playback": "Lecture",
+          "quality": "Qualité",
+          "auto": "Automatique",
+          "high": "Haute"
+        },
+        "notice": "Notification de démonstration."
+      }
+    },
+    "elements": {
+      "card": {
+        "episode": "S{season} · É{episode}",
+        "progress": "Vu à {percent} %",
+        "unavailable": "Indisponible"
+      },
+      "group": {
+        "count": {
+          "one": "{count} élément",
+          "other": "{count} éléments"
+        }
+      },
+      "grid": {
+        "more": {
+          "one": "Afficher plus ({count} restant)",
+          "other": "Afficher plus ({count} restants)"
+        }
+      },
+      "row": {
+        "previous": "Précédents",
+        "next": "Suivants"
+      }
+    },
+    "palettes": {
+      "ecran": "Écran éteint",
+      "contraste": "Contraste élevé"
+    },
+    "settings": {
+      "appearance": {
+        "title": "Apparence",
+        "help": "La palette et le thème s’appliquent tout de suite.",
+        "theme": {
+          "label": "Palette et thème"
+        },
+        "menuPosition": {
+          "label": "Menu principal",
+          "help": "À gauche ou à droite, le menu est une barre latérale ; en haut ou en bas, c’est un carrousel qu’on fait défiler.",
+          "options": {
+            "left": "À gauche",
+            "right": "À droite",
+            "top": "En haut",
+            "bottom": "En bas"
+          }
+        },
+        "menuAutohide": {
+          "label": "Menu rétractable : il se cache et réapparaît quand on approche du bord ou qu’on y revient avec les flèches"
+        }
+      },
+      "language": {
+        "title": "Langue",
+        "interface": {
+          "label": "Langue de l’interface",
+          "options": {
+            "auto": "Automatique (langue du système)"
+          }
+        }
+      },
+      "home": {
+        "title": "Page d’accueil",
+        "help": "Les changements s’appliquent tout de suite.",
+        "start": {
+          "label": "Au démarrage, ouvrir",
+          "options": {
+            "home": "Accueil",
+            "search": "Rechercher",
+            "videos": "Vidéos",
+            "music": "Musique",
+            "images": "Images",
+            "streaming": "Streaming",
+            "tv": "Télévision",
+            "games": "Jeux"
+          }
+        },
+        "clock": {
+          "label": "Afficher l’heure et la date"
+        },
+        "rows": {
+          "label": "Rangées, barres de la mire et sites épinglés"
+        }
+      },
+      "sources": {
+        "title": "Sources",
+        "help": "Dossiers du disque, partages réseau (\\\\NAS\\Films, smb://nas/films) ou serveurs web. Les changements s’appliquent tout de suite.",
+        "sources": {
+          "label": "Sources"
+        }
+      },
+      "display": {
+        "title": "Affichage",
+        "fullscreen": {
+          "label": "Afficher Mire en plein écran"
+        },
+        "backdrop": {
+          "label": "Afficher le fond d’écran de l’élément sélectionné dans les listes"
+        }
+      },
+      "programs": {
+        "title": "Programmes externes",
+        "player": {
+          "label": "Lecteur externe",
+          "help": "Sert pour la télévision et pour les fichiers que le lecteur intégré ne lit pas (AVI, WMV, pistes audio AC3 ou DTS…). Laissez vide pour détecter mpv ou VLC automatiquement.",
+          "placeholder": "Détection automatique"
+        },
+        "browser": {
+          "label": "Navigateur de secours",
+          "help": "Ne sert qu’aux sites dont le « mode » vaut \"browser\". Laissez vide pour utiliser Edge ou Chrome automatiquement.",
+          "placeholder": "Détection automatique"
+        }
+      },
+      "tv": {
+        "title": "Télévision",
+        "help": "Au premier lancement, Mire reconnaît votre box sur le réseau. Vous pouvez aussi choisir le service à la main.",
+        "service": {
+          "label": "Service de télévision"
+        }
+      },
+      "scrape": {
+        "title": "Infos et affiches",
+        "help": "Mire cherche en ligne une image et quelques infos pour vos fichiers. Les images restent dans les données de Mire ; rien n’est écrit dans vos dossiers.",
+        "auto": {
+          "label": "Récupérer automatiquement après chaque analyse de la bibliothèque"
+        },
+        "providers": {
+          "label": "Ordre des fournisseurs d’infos",
+          "help": "Pour une même info, le premier de la liste l’emporte. Les fournisseurs viennent des plugins d’infos en ligne, à installer depuis le Centre."
+        }
+      },
+      "adblock": {
+        "title": "Bloqueur de publicités",
+        "help": "Bloque les publicités, le pistage, les fenêtres surgissantes et les redirections vers des pages de pub dans les sites ouverts dans Mire.",
+        "enabled": {
+          "label": "Bloquer les publicités dans les sites"
+        },
+        "allowlist": {
+          "label": "Sites où le bloqueur est désactivé",
+          "placeholder": "Nom du site (exemple.com)"
+        },
+        "customLists": {
+          "label": "Listes de filtres supplémentaires",
+          "placeholder": "Adresse d’une liste au format Adblock Plus ou uBlock (https://…)"
+        }
+      },
+      "streaming": {
+        "title": "Sites de streaming",
+        "sites": {
+          "label": "Sites"
+        }
+      },
+      "games": {
+        "title": "Jeux",
+        "consoles": {
+          "label": "Consoles"
+        },
+        "store": {
+          "label": "Boutique"
+        },
+        "pcGames": {
+          "label": "Jeux PC ajoutés à la main"
+        },
+        "pcSites": {
+          "label": "Sites pour télécharger des jeux PC"
+        },
+        "autoOnline": {
+          "label": "Afficher d’emblée les jeux en ligne en ouvrant une console (sans cliquer sur « Afficher »)"
+        }
+      },
+      "downloads": {
+        "title": "Téléchargements",
+        "torrentClient": {
+          "label": "Client torrent",
+          "help": "Avec un logiciel installé, Mire lui confie le lien ou le fichier : le téléchargement se suit alors dans ce logiciel.",
+          "options": {
+            "mire": "Intégré à Mire (progression suivie ici)",
+            "system": "Logiciel installé sur l’ordinateur (qBittorrent, Transmission…)"
+          }
+        },
+        "seed": {
+          "label": "Continuer à partager un torrent une fois téléchargé (tant que Mire est ouvert)"
+        },
+        "dir": {
+          "label": "Dossier des téléchargements",
+          "placeholder": "Téléchargements/Mire"
+        }
+      }
+    },
+    "library": {
+      "fileCount": {
+        "one": "{count} fichier",
+        "other": "{count} fichiers"
+      },
+      "errors": {
+        "networkShareUnavailable": "Partage réseau inaccessible : {path}. Vérifiez que l’ordinateur du partage est allumé et que vous y êtes connecté.",
+        "folderNotFound": "Dossier introuvable : {path}",
+        "sourceFailed": "Emplacement inaccessible : {details}",
+        "sourceFailedPlain": "Emplacement inaccessible.",
+        "serverStatus": "Le serveur a répondu avec le code {status}.",
+        "addressUnreachable": "Adresse injoignable."
+      },
+      "subtitles": "Sous-titres",
+      "streamingFolder": "Streaming",
+      "noReader": "Rien à afficher : aucun plugin activé ne lit cet emplacement. Ajoutez-en un depuis le Centre."
+    },
+    "net": {
+      "errors": {
+        "timeout": "{host} met trop de temps à répondre.",
+        "aborted": "Requête annulée.",
+        "unreachable": "Impossible de joindre {host}. Vérifiez la connexion Internet.",
+        "status": "{host} a répondu avec le code {status}",
+        "downloadStatus": "Téléchargement impossible : {host} a répondu avec le code {status}."
+      }
+    },
+    "archive": {
+      "errors": {
+        "extractFailed": "Extraction impossible (code {code})."
+      }
+    },
+    "platform": {
+      "errors": {
+        "programNotFound": "Programme introuvable : {path}",
+        "nothingToPlay": "Rien à lire.",
+        "notInLibrary": "Ce fichier ne fait pas partie de la bibliothèque.",
+        "noExternalPlayer": "Aucun lecteur externe trouvé. Installez VLC ou mpv, ou indiquez son emplacement dans Réglages.",
+        "externalPlayersOff": "Le lecteur externe est désactivé. Activez le plugin « Lecteurs externes mpv et VLC » dans le Centre."
+      }
+    },
+    "downloads": {
+      "torrentName": "Torrent",
+      "errors": {
+        "torrentFileNotFound": "Fichier .torrent introuvable.",
+        "noTorrentApp": "Aucun logiciel de torrent ne s'est ouvert ({reason}). Installez-en un (qBittorrent, Transmission…) ou choisissez le client intégré dans les réglages du Centre.",
+        "torrentClientFailed": "Le client torrent intégré n'a pas pu démarrer ({reason}).",
+        "torrentUnreadable": "Torrent illisible ({reason}).",
+        "torrentError": "Erreur du torrent : {reason}",
+        "extractFailed": "Téléchargement terminé, mais l'archive n'a pas pu être décompressée ({reason}).",
+        "invalidUrl": "Adresse invalide : elle doit commencer par http:// ou https://.",
+        "interrupted": "Le téléchargement a été interrompu (connexion perdue ou fichier indisponible).",
+        "indexStatus": "code {status}",
+        "indexTooBig": "fichier trop gros pour un index",
+        "cancelled": "Téléchargement annulé.",
+        "installerNotFound": "Programme d’installation introuvable.",
+        "notStarted": "Le téléchargement n’a pas démarré : le site ne répond pas. Réessayez plus tard."
+      }
+    },
+    "games": {
+      "pcGames": "Jeux PC",
+      "errors": {
+        "deleteAutoFound": "Ce jeu est trouvé automatiquement dans un dossier : retirez le dossier dans les réglages, ou supprimez le jeu sur le disque.",
+        "deleteOnline": "Un jeu disponible en ligne ne peut pas être supprimé ici.",
+        "deleteNoConsole": "Ce jeu n’est rattaché à aucune console : il n’a pas été supprimé.",
+        "deleteOutsideConsole": "Ce fichier ne se trouve pas dans les dossiers de {console} : il n’a pas été supprimé.",
+        "deleteNotFile": "Seul un fichier de jeu peut être supprimé ici, pas un dossier.",
+        "deleteFailed": "Suppression impossible : {reason}",
+        "gameGone": "Ce jeu n’existe plus dans la configuration.",
+        "fileNotFound": "Fichier introuvable : {path}",
+        "notInGameFolders": "Ce jeu ne fait pas partie de vos dossiers de jeux.",
+        "pcLocation": "Les jeux PC doivent se trouver sur un disque ou un partage réseau.",
+        "pcNoPlugin": "Aucun plugin actif ne lit ce dossier de jeux. Vérifiez dans les Réglages que le plugin des jeux PC est activé.",
+        "romNoPlugin": "Aucun plugin actif ne lit le dossier « {location} ». Vérifiez dans les Réglages que le plugin des jeux de console est activé.",
+        "romNoPluginOnline": "Aucun plugin actif ne lit l’adresse « {location} ». Vérifiez dans les Réglages que le plugin des jeux de console est activé.",
+        "notFromRomSource": "Cette adresse ne fait pas partie des sources en ligne de {console}.",
+        "consoleGone": "Cette console n’existe plus dans la configuration.",
+        "setMainFolderFirst": "Indiquez d’abord le dossier principal de {console} (Modifier la console).",
+        "indexUnreadable": "Index du jeu illisible ({reason}).",
+        "notFromSource": "Ce jeu ne provient pas d’une source de cette console.",
+        "notInConsoleFolders": "Ce jeu ne se trouve pas dans les dossiers de la console.",
+        "noRomFolder": "Aucun dossier de jeux indiqué pour {console}.",
+        "invalidLink": "Lien ou fichier invalide.",
+        "bookmarkNotFound": "Marque-page introuvable.",
+        "deleteNotGame": "Cet élément n’est pas un jeu : il n’a pas été supprimé."
+      },
+      "romProgress": "{name} (fichier {index} sur {total})",
+      "consoles": {
+        "errors": {
+          "name": "Donnez un nom à la console.",
+          "path": "Choisissez le programme de l’émulateur.",
+          "gone": "Cette console n’existe plus.",
+          "emulator": "Cet émulateur ne gère pas cette console."
+        }
+      },
+      "ui": {
+        "failed": "L’opération n’a pas abouti.",
+        "consoleGone": "Cette console n’existe plus.",
+        "consoleSaved": "Console enregistrée",
+        "consoleCreated": "Console créée",
+        "consoleRemoved": "Console retirée",
+        "form": {
+          "newTitle": "Créer une console",
+          "editTitle": "Modifier la console {name}",
+          "help": "Une console, c’est un émulateur et les dossiers où sont ses jeux. Les dossiers peuvent aussi être des partages réseau ou des adresses web (une page qui liste les fichiers).",
+          "save": "Enregistrer",
+          "cancel": "Annuler",
+          "name": "Nom",
+          "system": "Système (pour les jaquettes et le choix de l’émulateur)",
+          "systemGuess": "Deviner d’après le nom",
+          "path": "Émulateur (programme)",
+          "args": "Arguments ({rom} = chemin du jeu)",
+          "romsDir": "Dossier principal des jeux (téléchargements et imports)",
+          "sources": "Autres dossiers de jeux",
+          "sourcesHint": "\\\\NAS\\Jeux, smb://nas/jeux ou http://…/jeux/",
+          "extensions": "Extensions des jeux (séparées par des virgules)",
+          "sites": "Sites de jeux : un par ligne, « Nom | adresse | adresse de recherche avec {q} »",
+          "sitesHint": "Laissez vide pour les sites proposés par vos plugins."
+        },
+        "remove": {
+          "title": "Retirer la console {name} ?",
+          "help": "Seule la console disparaît de Mire : l’émulateur et vos jeux restent sur le disque.",
+          "yes": "Retirer"
+        },
+        "emulators": {
+          "consoleTitle": "Émulateur de {name}",
+          "consoleHelp": "Les jeux de cette console se lancent avec l’émulateur choisi ici. Vous pouvez en choisir un autre pour un jeu.",
+          "alone": "Aucune autre console de ce système : installez un autre émulateur dans les apps du Centre, ou créez une console du même système.",
+          "label": "Émulateur",
+          "saved": "Émulateur enregistré",
+          "own": "{name}",
+          "other": "{name} (console {console})",
+          "followConsole": "Celui de la console ({name})"
+        },
+        "game": {
+          "help": "Choisissez l’émulateur de ce jeu, puis lancez-le.",
+          "alone": "Ce jeu se lance avec l’émulateur de sa console.",
+          "launch": "Lancer",
+          "save": "Enregistrer l’émulateur",
+          "edit": "Modifier les infos",
+          "delete": "Supprimer le jeu",
+          "launching": "Lancement de {name}…"
+        },
+        "delete": {
+          "title": "Supprimer « {name} » ?",
+          "rom": "Le fichier du jeu sera supprimé de l’ordinateur.",
+          "pc": "Le jeu sera retiré de la liste.",
+          "yes": "Supprimer",
+          "done": "Jeu supprimé"
+        },
+        "bookmark": {
+          "help": "Ce jeu attend d’être téléchargé.",
+          "download": "Télécharger",
+          "remove": "Retirer",
+          "removeTitle": "Retirer « {name} » ?",
+          "removeHelp": "Le marque-page et son téléchargement en attente seront retirés.",
+          "removed": "Jeu retiré"
+        },
+        "consoles": {
+          "noSystem": "Système à deviner",
+          "folders": {
+            "one": "{count} dossier",
+            "other": "{count} dossiers"
+          },
+          "emulator": "Émulateur : {name}",
+          "emulatorOf": "Émulateur : {name}, celui de la console {console}"
+        },
+        "online": {
+          "title": "Jeux en ligne de {name}",
+          "help": "Mire lit la liste des jeux de vos sources en ligne. Ils apparaissent dans la page Jeux : chacun se lance tel quel, ou se télécharge sur l’ordinateur depuis sa boîte.",
+          "source": "Source",
+          "allSources": "Toutes les sources",
+          "show": "Afficher dans la page Jeux",
+          "downloadAll": "Tout télécharger",
+          "listed": {
+            "one": "{count} jeu en ligne dans la page Jeux",
+            "other": "{count} jeux en ligne dans la page Jeux"
+          },
+          "none": "Aucun jeu trouvé dans les sources en ligne de cette console.",
+          "unreadable": "Impossible de lire la source en ligne.",
+          "allLocal": "Tous les jeux en ligne de cette console sont déjà sur l’ordinateur.",
+          "confirmTitle": {
+            "one": "Télécharger {count} jeu dans le dossier de {console} ?",
+            "other": "Télécharger {count} jeux dans le dossier de {console} ?"
+          },
+          "confirmHelp": "Selon leur taille, cela peut prendre de la place et du temps. Vous pourrez suivre et mettre en pause chaque téléchargement dans le Centre.",
+          "added": {
+            "one": "{count} téléchargement ajouté. Suivez-le dans le Centre.",
+            "other": "{count} téléchargements ajoutés. Suivez-les dans le Centre."
+          }
+        },
+        "download": {
+          "action": "Télécharger sur cet ordinateur",
+          "notOnline": "Ce jeu n’est pas en ligne : il est déjà sur l’ordinateur.",
+          "failed": "Téléchargement impossible.",
+          "allThere": "Tous les fichiers de ce jeu sont déjà sur l’ordinateur.",
+          "files": {
+            "one": "{count} fichier à télécharger pour ce jeu, dans un dossier à son nom. Suivez-le dans le Centre.",
+            "other": "{count} fichiers à télécharger pour ce jeu (l’index et ses pistes), dans un dossier à son nom. Suivez-les dans le Centre."
+          },
+          "added": "Téléchargement ajouté : il ira dans le dossier de la console. Suivez-le dans le Centre."
+        },
+        "cleanup": {
+          "title": "Nettoyer la base de jeux",
+          "help": "Mire vérifie que chaque jeu est toujours là : les jeux PC dont le fichier a disparu sont retirés de la liste. Vérifier aussi que les sources en ligne répondent prend plus de temps.",
+          "check": "Vérifier",
+          "online": "Vérifier aussi en ligne",
+          "running": "Vérification des jeux…",
+          "failed": "Nettoyage impossible.",
+          "removed": {
+            "one": "{count} jeu PC retiré (fichier absent)",
+            "other": "{count} jeux PC retirés (fichier absent)"
+          },
+          "unreachable": {
+            "one": "{count} source en ligne injoignable",
+            "other": "{count} sources en ligne injoignables"
+          },
+          "done": "Nettoyage terminé : {details}.",
+          "clean": "Nettoyage terminé : tous les jeux sont disponibles."
+        }
+      }
+    },
+    "web": {
+      "romSites": "Jeux : {console}",
+      "errors": {
+        "noRomSite": "Aucun site configuré pour cette console. Ajoutez-en dans « Modifier la console », ou installez le plugin « Sites de jeux » : il propose des sites légaux pour chaque console.",
+        "bookmarkNotFound": "Marque-page introuvable.",
+        "tvServiceGone": "Ce service de télévision n’existe plus dans la configuration.",
+        "tvNotWeb": "{service} n’est pas un portail web : ses chaînes s’affichent dans la page Télévision.",
+        "siteGone": "Ce site n’existe plus dans la configuration.",
+        "notResponding": "{site} ne répond pas ({reason}). Vérifiez la connexion ou l’adresse du site.",
+        "crashed": "{site} s’est arrêté. Rechargez la page.",
+        "noSiteOpen": "Aucun site ouvert.",
+        "unreadableUrl": "Adresse de page illisible.",
+        "searchMireFirst": "Cherchez d’abord le mot « mire » avec le moteur de recherche du site, puis appuyez de nouveau sur ce bouton.",
+        "adblockListsFailed": "Aucune liste de filtres n’a pu être téléchargée. Vérifiez la connexion Internet."
+      }
+    },
+    "tv": {
+      "errors": {
+        "noPlaylistUrl": "Aucune adresse de playlist pour {service}.",
+        "playlistStatus": "{service} a répondu avec le code {status}. Vérifiez l’adresse de la playlist dans les réglages de la page.",
+        "playlistUnreachable": "{service} ne répond pas. La télévision par playlist fonctionne seulement quand l’ordinateur est sur le réseau de la box (Wi-Fi ou câble).",
+        "playlistFileNotFound": "Fichier de playlist introuvable : {path}",
+        "noChannels": "La playlist ne contient aucune chaîne.",
+        "channelGone": "Cette chaîne n’est plus dans la liste. Rechargez les chaînes.",
+        "noService": "Aucun service de télévision choisi. Choisissez-en un dans les réglages de la page Télévision."
+      }
+    },
+    "search": {
+      "field": "Rechercher partout",
+      "placeholder": "Film, série, chanson, chaîne, jeu…",
+      "intro": "Une seule recherche couvre vos fichiers, vos chaînes de télévision, vos jeux et vos services de streaming.",
+      "recent": {
+        "label": "Recherches récentes",
+        "clear": "Effacer les recherches récentes",
+        "cleared": "Recherches récentes effacées"
+      },
+      "seeAll": "Tout voir",
+      "none": "Rien de trouvé dans votre bibliothèque.",
+      "watch": {
+        "heading": "Films et séries en streaming",
+        "addKey": "Ouvrir ses réglages",
+        "loading": "Recherche dans les catalogues…",
+        "failed": "Recherche impossible.",
+        "empty": "Aucun film ni série trouvé.",
+        "movie": "Film",
+        "series": "Série",
+        "noOffer": "Pas en abonnement",
+        "notConfigured": "Disponible sur {services}, qui n’est pas configuré dans Mire.",
+        "nowhere": "Ce titre n’est proposé en abonnement sur aucun service pour le moment (d’après JustWatch).",
+        "alsoOn": "Aussi disponible sur {name}",
+        "openOn": "Ouvrir {name}",
+        "noPlugin": "Installez un plugin « Où regarder » (TMDB, par exemple) depuis le Centre pour voir ici les films et séries correspondants, avec le service où les regarder."
+      },
+      "sites": {
+        "heading": "Chercher sur vos sites",
+        "search": "Chercher « {query} »",
+        "learn": "Ouvrir le site (recherche à mémoriser)",
+        "howToLearn": "Pour chercher sur {name} depuis Mire : cherchez le mot « mire » sur le site, puis appuyez sur « Mémoriser la recherche »."
+      }
+    },
+    "scrape": {
+      "errors": {
+        "alreadyRunning": "Une récupération est déjà en cours.",
+        "noTitle": "Indiquez un titre à chercher.",
+        "unknownType": "Type inconnu.",
+        "status": "{host} : code {status}"
+      }
+    },
+    "store": {
+      "basedOn": "{author}, d’après {original}",
+      "errors": {
+        "unknownEmulator": "Émulateur inconnu.",
+        "unsupportedPlatform": "La boutique installe les émulateurs sous Windows et Linux. Sur ce système, installez-les depuis leur site.",
+        "alreadyInstalling": "Installation déjà en cours.",
+        "chooseConsole": "Choisissez au moins une console.",
+        "noBios": "Cet émulateur n’utilise pas de BIOS.",
+        "unknownGame": "Jeu inconnu.",
+        "installConsoleFirst": "Installez d’abord la console correspondante.",
+        "unknownConsoleOrFolder": "Console inconnue ou sans dossier de jeux.",
+        "notForThisSystem": "{name} n’est pas proposé pour ce système.",
+        "assetNotFound": "Fichier de {name} introuvable dans la version {version}.",
+        "unknownSource": "Source inconnue.",
+        "programNotFound": "{name} est téléchargé, mais son programme est introuvable.",
+        "retroarchNotFound": "RetroArch est téléchargé, mais son programme est introuvable dans l’archive.",
+        "pageChanged": "La page de téléchargement de {name} a changé. Installez-le depuis {site}.",
+        "noRelease": "Aucune version publiée pour {repo}.",
+        "unknownConsole": "Console inconnue."
+      }
+    },
+    "dialogs": {
+      "filters": {
+        "programs": "Programmes",
+        "applications": "Applications",
+        "gamesAndShortcuts": "Jeux et raccourcis",
+        "images": "Images",
+        "allFiles": "Tous les fichiers",
+        "media": "Vidéos, musiques et images",
+        "mireConfig": "Configuration Mire"
+      },
+      "chooseFolder": "Choisir un dossier",
+      "openFiles": "Ouvrir des fichiers",
+      "chooseAnImage": "Choisir une image",
+      "exportConfig": "Exporter la configuration",
+      "importConfig": "Importer une configuration",
+      "importGames": "Importer des jeux pour {console}",
+      "chooseBios": "Choisir le ou les fichiers BIOS",
+      "chooseTorrent": "Choisir un fichier .torrent"
+    },
+    "forms": {
+      "browse": "Parcourir",
+      "pickImage": "Choisir une image",
+      "removeImage": "Retirer",
+      "noImage": "Aucune",
+      "add": "Ajouter",
+      "addFolder": "Choisir un dossier",
+      "remove": "Retirer",
+      "emptyList": "Aucune source supplémentaire.",
+      "required": "(obligatoire)",
+      "valueMissing": "Remplissez ce champ.",
+      "tabs": "Onglets",
+      "cancel": "Annuler",
+      "no": "Non"
+    },
+    "config": {
+      "errors": {
+        "invalidFile": "Ce fichier n’est pas une configuration Mire valide (JSON illisible).",
+        "invalid": "Configuration invalide."
+      }
+    },
+    "bookmarks": {
+      "errors": {
+        "invalidUrl": "Adresse de page invalide.",
+        "noTitle": "Donnez un titre à chercher (nom du film ou de la série)."
+      }
+    },
+    "catalog": {
+      "tags": {
+        "video": "Vidéo",
+        "audio": "Musique",
+        "image": "Image",
+        "local": "Sur cet ordinateur",
+        "network": "Sur le réseau",
+        "remote": "En ligne",
+        "game": "Jeux",
+        "tv": "Télévision",
+        "stream": "Streaming"
+      },
+      "infos": {
+        "extension": "Extension",
+        "mediaType": "Type de média",
+        "folder": "Dossier",
+        "server": "Serveur",
+        "playlist": "Liste de lecture",
+        "subtitles": "Sous-titres",
+        "title": "Titre",
+        "year": "Année",
+        "genres": "Genres",
+        "overview": "Résumé",
+        "artist": "Artiste",
+        "series": "Série",
+        "season": "Saison",
+        "episode": "Épisode",
+        "album": "Album",
+        "track": "Piste",
+        "system": "Console",
+        "category": "Catégorie",
+        "channel": "Chaîne"
+      }
+    },
+    "pages": {
+      "movies": "Films",
+      "series": "Séries",
+      "music": "Musique",
+      "images": "Images",
+      "streaming": "Streaming",
+      "tv": "Télévision",
+      "games": "Jeux",
+      "others": "Autres",
+      "outside": "Autres éléments"
+    },
+    "files": {
+      "errors": {
+        "invalid": "Ce chemin n’est pas valable : rien n’a été changé.",
+        "outside": "Ce fichier n’est pas dans vos dossiers : Mire ne peut pas le modifier.",
+        "root": "Mire ne modifie pas un dossier principal de votre bibliothèque, ni la racine d’un disque.",
+        "missing": "Ce fichier ou ce dossier est introuvable. Il a peut-être déjà été déplacé ou supprimé.",
+        "link": "Ce raccourci mène en dehors de vos dossiers : Mire ne peut pas le modifier.",
+        "exists": "Il y a déjà un fichier ou un dossier de ce nom à cet endroit : rien n’a été remplacé.",
+        "name": "Ce nom ne convient pas. Choisissez un nom sans « / » ni « \\ ».",
+        "notFolder": "Cet emplacement n’est pas un dossier.",
+        "into": "Un dossier ne peut pas être déplacé dans lui-même.",
+        "crossDevice": "Mire ne peut pas encore déplacer un fichier vers un autre disque.",
+        "failed": "L’opération n’a pas pu se faire : {reason}"
+      }
+    },
+    "plugins": {
+      "folder": {
+        "title": "« {name} » demande l’accès à un dossier",
+        "button": "Autoriser ce dossier"
+      },
+      "faults": {
+        "exception": "« {name} » a rencontré une erreur et a été désactivé : {details}",
+        "load": "« {name} » n’a pas pu démarrer et a été désactivé : {details}",
+        "timeout": "« {name} » ne répondait plus et a été désactivé.",
+        "crashed": "« {name} » s’est arrêté brutalement et a été désactivé."
+      },
+      "refused": {
+        "invalid": "« {name} » n’est pas un plugin valide : {details}",
+        "mismatch": "Le dossier de « {name} » ne correspond pas à son contenu ({details}).",
+        "engine": "« {name} » est fait pour une autre version de Mire ({range}) ; vous avez la {version}.",
+        "level": "« {name} » ne contient pas ce que son niveau de sécurité annonce.",
+        "privileged": "« {name} » demande un accès étendu à votre ordinateur : seuls les plugins livrés avec Mire ou venus d’un dépôt (officiel, ou tiers avec votre accord) y ont droit.",
+        "consent": "« {name} » demande un accès étendu à votre ordinateur et vient d’un dépôt tiers : il n’est pas chargé sans votre accord pour cette version.",
+        "outside": "« {name} » contient un lien vers un fichier hors de son dossier.",
+        "data": "Un fichier de « {name} » est illisible ou trop gros : {details}",
+        "texts": "Les textes de « {name} » sont illisibles : {details}",
+        "too-big": "« {name} » contient trop de fichiers.",
+        "dependency": "« {name} » a besoin de « {dependency} » ({range}), qui n’est pas installé ou pas dans une version qui convient.",
+        "dependency-refused": "« {name} » a besoin de « {dependency} », qui n’a pas pu être chargé.",
+        "cycle": "« {name} » dépend de lui-même par d’autres plugins : {details}."
+      },
+      "waiting": "« {name} » démarrera quand « {dependency} » sera activé.",
+      "engineMissing": "Le plugin qui s’occupait de ce téléchargement n’est plus disponible.",
+      "uninstall": {
+        "needed": "« {name} » ne peut pas être désinstallé : « {by} » en a besoin.",
+        "bundled": "« {name} » est livré avec Mire : on peut le désactiver, pas le désinstaller."
+      },
+      "settings": {
+        "refused": "{name} n’accepte pas cette valeur."
+      }
+    },
+    "repos": {
+      "errors": {
+        "url": "L’adresse du dépôt de « {name} » n’est pas sûre (https seulement) : rien n’a été installé.",
+        "network": "Le dépôt n’a pas pu être joint pour « {name} ». Vérifiez votre connexion et réessayez.",
+        "too-big": "Le fichier reçu pour « {name} » est trop gros : rien n’a été installé.",
+        "signature": "La liste des plugins du dépôt n’est pas signée par la bonne clé : Mire l’a ignorée par sécurité.",
+        "format": "La liste des plugins du dépôt est illisible : Mire l’a ignorée.",
+        "rollback": "La liste des plugins reçue est plus ancienne que celle déjà connue : Mire garde la plus récente.",
+        "checksum": "Le fichier reçu pour « {name} » ne correspond pas à celui publié : rien n’a été installé, par sécurité.",
+        "archive": "Le fichier de « {name} » contient des éléments interdits : rien n’a été installé, par sécurité.",
+        "manifest": "Le contenu de « {name} » ne correspond pas à ce que le dépôt annonce : rien n’a été installé.",
+        "unknown": "« {name} » n’est pas proposé par les dépôts, ou pas dans cette version.",
+        "engine": "« {name} » n’a pas de version faite pour cette version de Mire.",
+        "dependency": "« {name} » a besoin de « {dependency} », qui ne peut pas être installé dans une version qui convient.",
+        "refused": "« {name} » a été installé mais n’a pas pu être chargé ; la version précédente a été remise. {details}",
+        "busy": "Une installation ou une autre opération sur les dépôts est déjà en cours. Attendez qu’elle se termine.",
+        "disk": "« {name} » n’a pas pu être écrit sur le disque ; la version précédente a été gardée.",
+        "key": "La clé fournie pour « {name} » n’est pas valide : il faut la clé publique du dépôt (bloc « BEGIN PUBLIC KEY »).",
+        "fingerprint": "L’empreinte de la clé a changé depuis que vous l’avez vérifiée : le dépôt « {name} » n’a pas été ajouté.",
+        "exists": "Le dépôt « {name} » est déjà dans votre liste.",
+        "limit": "Vous avez déjà trop de dépôts : retirez-en un avant d’ajouter « {name} ».",
+        "repository": "Le dépôt de « {name} » n’est pas (ou plus) dans votre liste : il ne peut pas être mis à jour depuis là.",
+        "owner": "« {name} » a été installé depuis le dépôt « {repository} » : seul ce dépôt peut le mettre à jour ou le remplacer.",
+        "consent": "« {name} » vient d’un dépôt tiers et demande un accès étendu à votre ordinateur : il n’est installé qu’avec votre accord."
+      }
+    },
+    "continuity": {
+      "notice": {
+        "installed": {
+          "one": "{count} fonction que vous utilisiez est maintenant un plugin : Mire l’a activé pour vous.",
+          "other": "{count} fonctions que vous utilisiez sont maintenant des plugins : Mire les a activés pour vous."
+        },
+        "pending": {
+          "one": "{count} fonction que vous utilisiez est maintenant un plugin à installer : Mire l’installera dès que la connexion le permettra.",
+          "other": "{count} fonctions que vous utilisiez sont maintenant des plugins à installer : Mire les installera dès que la connexion le permettra."
+        },
+        "failed": "La fonction reprise par « {name} » n’a pas pu être gardée. {reason}"
+      },
+      "reasons": {
+        "missing": "« {name} » n’est pas livré avec cette version de Mire."
+      },
+      "notes": {
+        "juststream": "JustStream n’est plus proposé par Mire. Il reste dans vos sites, comme un site ajouté à la main : vous pouvez toujours l’ouvrir ou le retirer.",
+        "voir-anime": "Voir-Anime n’est plus proposé par Mire. Il reste dans vos sites, comme un site ajouté à la main : vous pouvez toujours l’ouvrir ou le retirer."
+      }
+    },
+    "shell": {
+      "brand": "Mire",
+      "views": {
+        "home": "Accueil",
+        "search": "Rechercher",
+        "videos": "Vidéos",
+        "music": "Musique",
+        "images": "Images",
+        "streaming": "Streaming",
+        "web": "Streaming",
+        "tv": "Télévision",
+        "games": "Jeux",
+        "downloads": "Centre",
+        "settings": "Réglages",
+        "explorer": "Explorateur",
+        "assistant": "Premiers pas"
+      },
+      "menu": {
+        "label": "Menu principal",
+        "prev": "Défiler vers la gauche",
+        "next": "Défiler vers la droite",
+        "openFile": "Ouvrir un fichier",
+        "quit": "Quitter",
+        "sessions": {
+          "streaming": "Sites ouverts",
+          "tv": "Portails de télévision ouverts",
+          "games": "Sites de jeux ouverts"
+        }
+      },
+      "header": {
+        "gear": "Réglages de cette page",
+        "gearScraping": "Récupération des infos : {done} sur {total}",
+        "gearPreparing": "Récupération des infos…"
+      },
+      "pad": {
+        "open": "Ouvrir",
+        "back": "Retour",
+        "edit": "Modifier",
+        "search": "Rechercher",
+        "section": "Section",
+        "pause": "Pause",
+        "minute": "1 min",
+        "otherVideo": "Autre vidéo",
+        "subtitles": "Sous-titres",
+        "close": "Fermer",
+        "slideshow": "Diaporama",
+        "image": "Image",
+        "confirm": "Valider",
+        "cancel": "Annuler",
+        "detected": "Manette {name} détectée. Les commandes s’affichent en bas de l’écran.",
+        "detectedGeneric": "Manette détectée. Les commandes s’affichent en bas de l’écran.",
+        "disconnected": "Manette déconnectée",
+        "buttons": {
+          "select": "Select"
+        },
+        "pick": "Choisir"
+      },
+      "drop": "Déposez vos fichiers pour les lire"
+    },
+    "themes": {
+      "setting": {
+        "title": "Thème des pages",
+        "help": "Le thème dessine les pages : disposition, cartes, polices et fond. Il s’applique tout de suite."
+      },
+      "mire": {
+        "name": "Mire (de base)",
+        "description": "Apparence de secours, sans le thème Mire : activez le plugin « Thème Mire » dans le Centre pour la retrouver."
+      },
+      "papier": {
+        "name": "Papier",
+        "description": "Thème d’essai : page claire, rangées de vignettes et menu en haut."
+      }
+    },
+    "pageView": {
+      "path": "Chemin parcouru",
+      "season": "Saison {value}",
+      "loading": "Chargement…",
+      "empty": "Rien à afficher ici pour le moment.",
+      "missing": "Cette page n’existe plus.",
+      "more": {
+        "one": "Afficher la suite ({count} restant)",
+        "other": "Afficher la suite ({count} restants)"
+      },
+      "playAll": "Tout lire"
+    },
+    "home": {
+      "bars": {
+        "label": "Mire",
+        "searchMeta": "Partout, streaming compris",
+        "empty": "Rien pour le moment",
+        "count": {
+          "elements": {
+            "one": "{count} élément",
+            "other": "{count} éléments"
+          },
+          "groups": {
+            "one": "{count} groupe",
+            "other": "{count} groupes"
+          },
+          "genres": {
+            "one": "{count} genre",
+            "other": "{count} genres"
+          },
+          "series": {
+            "one": "{count} série",
+            "other": "{count} séries"
+          },
+          "artist": {
+            "one": "{count} artiste",
+            "other": "{count} artistes"
+          },
+          "folder": {
+            "one": "{count} dossier",
+            "other": "{count} dossiers"
+          },
+          "category": {
+            "one": "{count} catégorie",
+            "other": "{count} catégories"
+          },
+          "system": {
+            "one": "{count} console",
+            "other": "{count} consoles"
+          }
+        }
+      },
+      "rows": {
+        "bars": "Barres de la mire",
+        "sites": "Sites épinglés",
+        "recent": "Reprendre",
+        "page": "Rangée « {name} »",
+        "list": "Liste « {name} »",
+        "seeAll": "Tout voir"
+      },
+      "sites": {
+        "open": "Ouvert"
+      },
+      "empty": "Tous les éléments de l’accueil sont masqués. Choisissez ce qui doit apparaître ici.",
+      "customize": "Personnaliser l’accueil",
+      "settings": {
+        "clock": "Afficher l’heure et la date",
+        "rows": "Rangées de l’accueil",
+        "bars": "Barres de la mire",
+        "sites": "Sites épinglés",
+        "up": "Monter {name}",
+        "down": "Descendre {name}"
+      }
+    },
+    "centre": {
+      "tabs": {
+        "label": "Sections du Centre",
+        "downloads": "Téléchargements",
+        "apps": "Apps",
+        "consoles": "Consoles",
+        "plugins": "Plugins",
+        "repos": "Dépôts"
+      },
+      "downloads": {
+        "add": "Ajouter un lien",
+        "torrent": "Ouvrir un fichier .torrent",
+        "hint": {
+          "mire": "Les liens magnet et fichiers .torrent sont téléchargés par le client intégré de Mire (réglable avec le rouage). Les téléchargements des sites ouverts dans Mire arrivent ici aussi ; depuis « Ajouter des jeux », ils vont dans le dossier de la console.",
+          "system": "Les liens magnet et fichiers .torrent sont confiés à votre logiciel de torrent (réglable avec le rouage). Les téléchargements des sites ouverts dans Mire arrivent ici aussi ; depuis « Ajouter des jeux », ils vont dans le dossier de la console."
+        },
+        "running": "En cours",
+        "others": "Terminés et autres",
+        "noneRunning": "Aucun téléchargement en cours.",
+        "noneOthers": "Rien pour l’instant.",
+        "clear": "Vider la liste",
+        "kind": {
+          "torrent": "Torrent",
+          "http": "HTTP"
+        },
+        "untitled": "Téléchargement",
+        "state": {
+          "pending": "En attente de téléchargement",
+          "waiting": "En attente",
+          "downloading": "En cours",
+          "paused": "En pause",
+          "extracting": "Décompression",
+          "done": "Terminé",
+          "error": "Erreur",
+          "cancelled": "Annulé",
+          "interrupted": "Interrompu",
+          "external": "Confié au logiciel de torrent"
+        },
+        "meta": {
+          "progress": "{received} sur {total}",
+          "speed": "{speed}/s",
+          "peers": {
+            "one": "{count} pair",
+            "other": "{count} pairs"
+          },
+          "eta": "reste {eta}",
+          "toConsole": "vers {console}",
+          "toDownloads": "vers Téléchargements",
+          "group": "fait partie de « {group} »",
+          "companions": {
+            "one": "{count} fichier du jeu ajouté",
+            "other": "{count} fichiers du jeu ajoutés"
+          },
+          "extracted": "archive décompressée"
+        },
+        "actions": {
+          "pause": "Pause",
+          "resume": "Reprendre",
+          "retry": "Réessayer",
+          "cancel": "Annuler",
+          "remove": "Retirer",
+          "reveal": "Ouvrir le dossier",
+          "start": "Télécharger",
+          "install": "Lancer {file}"
+        },
+        "form": {
+          "title": "Ajouter un téléchargement",
+          "help": "Collez un lien (https://… ou magnet:?…), ou ouvrez un fichier .torrent enregistré sur l’ordinateur.",
+          "url": "Lien",
+          "urlPlaceholder": "https://… ou magnet:?…",
+          "dest": "Destination",
+          "destDownloads": "Dossier des téléchargements",
+          "destConsole": "Console : {name}",
+          "add": "Télécharger",
+          "torrent": "Ouvrir un fichier .torrent"
+        },
+        "messages": {
+          "needUrl": "Collez d’abord un lien (https://… ou magnet:?…).",
+          "addFailed": "Ce lien n’a pas pu être ajouté.",
+          "external": "Lien confié à votre logiciel de torrent.",
+          "added": "Téléchargement ajouté.",
+          "addedFollow": "Téléchargement ajouté : suivez-le dans le Centre.",
+          "startFailed": "Ce téléchargement n’a pas pu démarrer.",
+          "torrentFailed": "Ce fichier .torrent n’a pas pu être ajouté.",
+          "started": "Téléchargement lancé.",
+          "finished": "{name} est téléchargé.",
+          "cancelTitle": "Annuler « {name} » ?",
+          "cancelUntitled": "ce téléchargement",
+          "cancelHelp": "Les fichiers déjà téléchargés pour lui seront supprimés.",
+          "cancelYes": "Annuler le téléchargement",
+          "installerFailed": "Le programme d’installation n’a pas pu être lancé.",
+          "installerLater": "{name} contient un programme d’installation : lancez-le depuis le Centre.",
+          "installerTitle": "Téléchargement terminé",
+          "installerHelp": "« {name} » contient un programme d’installation : {file}. Voulez-vous le lancer maintenant ?",
+          "installerRun": "Lancer l’installation",
+          "installerNotNow": "Plus tard"
+        }
+      },
+      "size": {
+        "b": "{value} o",
+        "kb": "{value} Ko",
+        "mb": "{value} Mo",
+        "gb": "{value} Go",
+        "tb": "{value} To"
+      },
+      "eta": {
+        "soon": "moins d’une minute",
+        "minutes": "{minutes} min",
+        "hours": "{hours} h {minutes}"
+      },
+      "apps": {
+        "loading": "Chargement des apps…",
+        "root": "Dossier des jeux :",
+        "changeRoot": "Changer",
+        "unavailable": "Sur ce système, installez les émulateurs depuis leur site officiel, puis déclarez-les dans Réglages.",
+        "emulators": "Émulateurs",
+        "emulatorsHelp": "Téléchargés depuis leurs sites officiels. Chaque console installée apparaît dans « Ma ludothèque », avec son dossier de jeux.",
+        "status": {
+          "unavailable": "Non disponible sur ce système",
+          "installed": "Installé",
+          "installedVersion": "Installé, version {version}",
+          "notInstalled": "Non installé"
+        },
+        "systems": "Consoles de {name}",
+        "systemAdded": "ajoutée",
+        "install": "Installer",
+        "update": "Mettre à jour",
+        "uninstall": "Désinstaller",
+        "addConsoles": {
+          "one": "Ajouter {count} console",
+          "other": "Ajouter {count} consoles"
+        },
+        "chooseConsoles": "Choisissez des consoles",
+        "bios": {
+          "title": "BIOS",
+          "files": "Présents : {files}",
+          "none": "Aucun fichier pour l’instant.",
+          "dir": "Dossier : {dir}",
+          "add": "Charger un BIOS…",
+          "open": "Ouvrir le dossier"
+        },
+        "games": "Jeux libres",
+        "gamesHelp": "Des jeux récents créés pour ces vieilles consoles, que leurs auteurs distribuent gratuitement.",
+        "gamesNone": "Aucun jeu libre pour l’instant : installez le plugin « Jeux libres » pour en voir la liste ici.",
+        "gameMeta": "{system}, par {author}",
+        "download": "Télécharger",
+        "inLibrary": "Dans votre ludothèque",
+        "needConsole": "Ajoutez d’abord la console {system}",
+        "own": "Vos propres jeux",
+        "ownHelp": "Copiez dans la bonne console vos sauvegardes personnelles de cartouches et de disques. Mire ne fournit pas de jeux du commerce.",
+        "import": "Choisir des fichiers",
+        "noConsole": "Ajoutez d’abord une console ci-dessus.",
+        "importForm": {
+          "title": "Importer vos jeux",
+          "help": "Choisissez la console, puis les fichiers à copier dans son dossier de jeux.",
+          "console": "Console",
+          "choose": "Choisir des fichiers"
+        },
+        "messages": {
+          "installed": "Installé. Les consoles sont prêtes dans « Ma ludothèque ».",
+          "uninstalled": "Émulateur désinstallé. Vos jeux sont conservés.",
+          "gameAdded": "Jeu ajouté à votre ludothèque.",
+          "installFailed": "Échec de l’installation.",
+          "imported": {
+            "one": "{count} jeu copié dans {console}.",
+            "other": "{count} jeux copiés dans {console}."
+          },
+          "rootChanged": "Les prochaines consoles utiliseront ce dossier.",
+          "biosCopied": {
+            "one": "{count} fichier copié dans le dossier des BIOS.",
+            "other": "{count} fichiers copiés dans le dossier des BIOS."
+          },
+          "biosFailed": "Copie impossible."
+        }
+      },
+      "progress": {
+        "preparing": "Préparation…",
+        "latestVersion": "Recherche de la dernière version",
+        "program": "{name} {version}",
+        "core": "Module {core}",
+        "game": "{name}",
+        "extracting": "Extraction de {name}",
+        "amount": "{step}, {received} sur {total}"
+      },
+      "notices": {
+        "romAdded": "{name} ajouté à {console}. Il apparaît dans la liste des jeux de la console.",
+        "romAddedDetail": "{name} ajouté à {console} ({detail}). Il apparaît dans la liste des jeux de la console.",
+        "romFiles": {
+          "one": "{count} fichier",
+          "other": "{count} fichiers"
+        },
+        "romExtracted": "archive décompressée",
+        "romReady": "{name} est prêt, lancement…",
+        "romProgress": "Téléchargement de {name} : {percent} %",
+        "romProgressUnknown": "Téléchargement de {name}…"
+      },
+      "consoles": {
+        "help": "Créez une console à la main, ou choisissez l’émulateur qui lance ses jeux quand plusieurs consoles ont le même système.",
+        "new": "Créer une console",
+        "none": "Aucune console. Les apps du Centre les installent en un clic, ou créez-en une à la main.",
+        "edit": "Modifier",
+        "emulator": "Émulateur",
+        "sites": "Sites de jeux",
+        "remove": "Retirer",
+        "fromApps": "Installée par les apps",
+        "online": "Jeux en ligne",
+        "cleanup": "Nettoyer la base de jeux",
+        "cleanupHelp": "Vérifie que chaque jeu est toujours disponible, et retire de la liste les jeux PC dont le fichier a disparu."
+      },
+      "plugins": {
+        "intro": "Les plugins ajoutent des fonctions à Mire : sources, infos, palettes, sites… Ouvrez la fiche d’un plugin pour voir ce qu’il apporte et ce qu’il demande, avant de l’installer.",
+        "refresh": "Rechercher des mises à jour",
+        "checked": "Listes des dépôts lues à {time}.",
+        "notChecked": "Les listes des dépôts n’ont pas encore été lues en ligne : « Rechercher des mises à jour » les récupère.",
+        "loading": "Lecture des plugins…",
+        "updates": "Mises à jour",
+        "installed": "Installés",
+        "available": "Disponibles",
+        "noInstalled": "Aucun plugin.",
+        "noAvailable": "Vos dépôts ne proposent pas d’autre plugin pour l’instant.",
+        "version": "Version {version}",
+        "noVersion": "Pas pour cette version de Mire",
+        "noVersionLatest": "Aucune pour cette version de Mire (dernière : {latest})",
+        "updateFrom": "Version {from} → {to}",
+        "level": {
+          "data": "Données seulement, sans code",
+          "code": "Code limité, isolé du reste de l’ordinateur",
+          "privileged": "Accès étendu à l’ordinateur",
+          "unknown": "Inconnu"
+        },
+        "trust": {
+          "bundled": "Livré avec Mire",
+          "official": "Dépôt officiel",
+          "thirdParty": "Tiers",
+          "local": "Installé à la main"
+        },
+        "origin": {
+          "bundled": "Livré avec Mire",
+          "official": "Dépôt officiel",
+          "repository": "Dépôt « {name} »",
+          "local": "Installé à la main"
+        },
+        "badges": {
+          "privileged": "Accès étendu"
+        },
+        "status": {
+          "active": "Actif",
+          "disabled": "Désactivé",
+          "fault": "Arrêté après une erreur",
+          "refused": "Refusé",
+          "restart": "{status} (au prochain démarrage de Mire)",
+          "update": "Mise à jour disponible : {version}"
+        },
+        "permissions": {
+          "hosts": "Se connecter à : {hosts}",
+          "more": {
+            "one": " et {count} autre",
+            "other": " et {count} autres"
+          },
+          "folders": "Vous demander l’accès à des dossiers de votre choix",
+          "localNetwork": "Accéder aux appareils de votre réseau local",
+          "launch": "Lancer des programmes de votre ordinateur",
+          "webViews": "Ouvrir des sites web dans Mire",
+          "deleteFiles": "Supprimer des fichiers",
+          "other": "Autre accès : {name}"
+        },
+        "contributes": {
+          "sources": "Des sources de contenus",
+          "metadata": "Des infos en ligne (fiches, images)",
+          "taggers": "Des tags posés automatiquement",
+          "search": "Des résultats de recherche",
+          "subtitles": "Des sous-titres",
+          "webExtensions": "Des extensions pour les sites web",
+          "downloaders": "Une façon de télécharger",
+          "webApps": "Des sites et des services",
+          "apps": "Des apps",
+          "systems": "Des consoles",
+          "packs": "Des listes prêtes à l’emploi",
+          "pages": "Des pages",
+          "themes": "Des thèmes",
+          "palettes": "Des palettes de couleurs",
+          "languages": "Des langues",
+          "gamepads": "Des profils de manettes"
+        },
+        "actions": {
+          "open": "Voir la fiche",
+          "enable": "Activer",
+          "disable": "Désactiver",
+          "update": "Mettre à jour",
+          "updateTo": "Mettre à jour vers la {version}",
+          "install": "Installer",
+          "uninstall": "Désinstaller",
+          "back": "Retour aux plugins"
+        },
+        "sheet": {
+          "label": "Fiche du plugin",
+          "version": "Version",
+          "update": "Mise à jour",
+          "origin": "Origine",
+          "level": "Niveau",
+          "size": "Taille",
+          "state": "État",
+          "contributes": "Ce qu’il apporte",
+          "noContributes": "Rien de déclaré.",
+          "permissions": "Ce qu’il demande",
+          "noPermissions": "Aucune permission particulière.",
+          "dependencies": "Plugins dont il a besoin",
+          "noDependencies": "Aucun.",
+          "dependency": "{name} ({range}), installé avec lui",
+          "dependencyInstalled": "{name} ({range}), déjà là",
+          "warning": "Ce plugin vient d’un dépôt tiers et demande un accès étendu à votre ordinateur. Mire ne peut pas vérifier ce qu’il fait : installez-le seulement si vous faites confiance à ce dépôt. Votre accord vous sera demandé.",
+          "warningInstalled": "Ce plugin vient d’un dépôt tiers et a, avec votre accord, un accès étendu à votre ordinateur.",
+          "conflict": "Ce plugin est déjà installé depuis un autre dépôt : celui-ci ne peut ni l’installer ni le mettre à jour.",
+          "appsIgnored": "Ses programmes (lecteurs, émulateurs) ne sont pas utilisés : seuls les plugins livrés avec Mire ou venus du dépôt officiel peuvent faire installer ou lancer un programme."
+        },
+        "consent": {
+          "title": "Accès étendu : votre accord",
+          "warning": "Ce que vous allez installer vient d’un dépôt tiers et demande un accès étendu à votre ordinateur. Mire ne peut pas vérifier ce que fait ce code : il pourrait lire, modifier ou supprimer vos fichiers. Continuez seulement si vous faites confiance à ce dépôt.",
+          "plugin": "« {name} », version {version} ({level}) :",
+          "accept": "J’ai compris, installer",
+          "cancel": "Annuler"
+        },
+        "uninstall": {
+          "title": "Désinstaller « {name} » ?",
+          "help": "Ses réglages et ce qu’il a enregistré peuvent être gardés, pour le cas où vous le réinstalleriez.",
+          "keep": "Désinstaller, garder ses données",
+          "erase": "Désinstaller et effacer ses données",
+          "cancel": "Annuler"
+        },
+        "progress": {
+          "resolve": "Préparation de {name}…",
+          "download": "Téléchargement de {name}",
+          "amount": "{received} sur {total}",
+          "verify": "Vérification de {name}",
+          "install": "Installation de {name}"
+        },
+        "messages": {
+          "installed": "« {name} » est installé.",
+          "updated": "« {name} » est à jour.",
+          "uninstalled": "« {name} » est désinstallé.",
+          "uninstalledKept": "« {name} » est désinstallé ; ses données sont gardées.",
+          "restored": "« {name} » revient à la version livrée avec Mire.",
+          "enabled": "« {name} » est activé.",
+          "disabled": "« {name} » est désactivé.",
+          "notConsented": "Rien n’a été installé.",
+          "refused": "Mire a refusé cette demande.",
+          "failed": "L’opération n’a pas abouti.",
+          "gone": "Ce plugin n’est plus dans les listes."
+        },
+        "continuity": {
+          "title": "Fonctions reprises par des plugins",
+          "help": "Des fonctions que vous utilisiez avant cette version de Mire sont maintenant des plugins.",
+          "installed": "« {name} » : installé.",
+          "bundled": "« {name} » : activé (livré avec Mire).",
+          "pending": "« {name} » : sera installé dès que la connexion le permettra.",
+          "failed": "« {name} » : impossible."
+        }
+      },
+      "repos": {
+        "intro": "Les dépôts proposent des plugins. Le dépôt officiel est celui de Mire ; un dépôt tiers est sous la responsabilité de celui qui le publie.",
+        "addButton": "Ajouter un dépôt",
+        "refresh": "Mettre à jour les listes",
+        "official": "Officiel",
+        "thirdParty": "Tiers",
+        "index": "Adresse",
+        "fingerprint": "Empreinte de la clé",
+        "date": "Liste publiée le {date}",
+        "never": "Liste pas encore lue",
+        "remove": "Retirer",
+        "none": "Aucun dépôt.",
+        "loading": "Lecture des dépôts…",
+        "form": {
+          "title": "Ajouter un dépôt",
+          "help": "Collez l’adresse de la liste des plugins du dépôt (index.json) et sa clé publique, telles que le dépôt les publie.",
+          "index": "Adresse de la liste",
+          "indexPlaceholder": "https://…/index.json",
+          "key": "Clé publique",
+          "keyPlaceholder": "-----BEGIN PUBLIC KEY-----",
+          "check": "Vérifier",
+          "cancel": "Annuler",
+          "errors": {
+            "address": "Cette adresse n’est pas valide.",
+            "https": "L’adresse doit commencer par https:// : Mire n’accepte que les dépôts joints de façon sûre.",
+            "key": "Il faut la clé publique du dépôt : un bloc qui commence par « -----BEGIN PUBLIC KEY----- ».",
+            "refused": "L’adresse ou la clé a été refusée."
+          }
+        },
+        "confirm": {
+          "title": "Ajouter « {name} » ?",
+          "help": "Comparez cette empreinte à celle que publie le dépôt, groupe par groupe. Si elles diffèrent, n’ajoutez pas ce dépôt.",
+          "fingerprint": "Empreinte : {fingerprint}",
+          "index": "Adresse : {index}",
+          "plugins": {
+            "one": "{count} plugin proposé.",
+            "other": "{count} plugins proposés."
+          },
+          "sensitive": {
+            "one": "{count} d’entre eux demande un accès étendu à l’ordinateur : votre accord sera demandé avant de l’installer.",
+            "other": "{count} d’entre eux demandent un accès étendu à l’ordinateur : votre accord sera demandé avant de les installer."
+          },
+          "add": "L’empreinte est la bonne : ajouter",
+          "cancel": "Annuler"
+        },
+        "removeForm": {
+          "title": "Retirer « {name} » ?",
+          "help": "Ses plugins peuvent rester installés, sans mises à jour. Vous pouvez aussi les désinstaller.",
+          "keep": "Retirer, garder ses plugins",
+          "uninstall": "Retirer et désinstaller ses plugins, garder leurs données",
+          "erase": "Retirer, désinstaller ses plugins et effacer leurs données",
+          "cancel": "Annuler"
+        },
+        "messages": {
+          "added": "Le dépôt « {name} » est ajouté.",
+          "removed": "Le dépôt est retiré ; ses plugins restent installés, sans mises à jour.",
+          "removedUninstalled": {
+            "one": "Le dépôt est retiré ; {count} plugin désinstallé.",
+            "other": "Le dépôt est retiré ; {count} plugins désinstallés."
+          },
+          "removedNone": "Le dépôt est retiré.",
+          "kept": "Gardé parce qu’un autre plugin en a besoin : {names}.",
+          "refreshed": "Listes des dépôts mises à jour.",
+          "refreshErrors": "Certaines listes n’ont pas pu être lues : les dernières connues servent.",
+          "refused": "Mire a refusé cette demande."
+        }
+      }
+    },
+    "editors": {
+      "title": {
+        "video": "Modifier la vidéo",
+        "track": "Modifier le morceau",
+        "image": "Modifier l’image",
+        "game": "Modifier le jeu",
+        "program": "Modifier le jeu",
+        "other": "Modifier l’élément"
+      },
+      "fields": {
+        "title": "Nom",
+        "artist": "Artiste",
+        "year": "Année",
+        "genres": "Genres",
+        "genresHint": "Plusieurs : séparés par des virgules",
+        "overview": "Résumé",
+        "tags": "Tags",
+        "tagsHint": "Nouveau tag",
+        "poster": "Image",
+        "background": "Fond d’écran"
+      },
+      "actions": {
+        "save": "Enregistrer",
+        "online": "Rechercher en ligne",
+        "reset": "Réinitialiser",
+        "cancel": "Annuler"
+      },
+      "noTags": "Aucun tag.",
+      "saved": "Modifications enregistrées",
+      "resetDone": "Infos d’origine rétablies",
+      "invalidYear": "L’année s’écrit en chiffres, par exemple 1999.",
+      "gone": "Cet élément n’est plus dans la bibliothèque.",
+      "online": {
+        "searching": "Recherche des fiches…",
+        "failed": "La recherche n’a pas abouti.",
+        "none": "Aucune fiche trouvée avec ce nom. Essayez une autre orthographe, puis « Rechercher en ligne ».",
+        "choose": "Choisir la bonne fiche",
+        "found": {
+          "one": "{count} fiche trouvée pour « {query} ». Les plus proches du nom sont en premier.",
+          "other": "{count} fiches trouvées pour « {query} ». Les plus proches du nom sont en premier."
+        },
+        "noChoice": "Aucune fiche choisie.",
+        "fetching": "Récupération de « {title} »…",
+        "fetchFailed": "Impossible de récupérer cette fiche.",
+        "fetched": "Fiche « {title} » récupérée : vérifiez les champs, puis enregistrez."
+      },
+      "group": {
+        "title": {
+          "album": "Modifier l’album",
+          "series": "Modifier la série",
+          "other": "Modifier le regroupement"
+        },
+        "help": {
+          "one": "Les modifications valent pour son élément.",
+          "other": "Les modifications valent pour ses {count} éléments."
+        },
+        "mixed": "Plusieurs valeurs",
+        "nameRequired": "Donnez un nom à ce regroupement.",
+        "gone": "Ce regroupement n’est plus dans la bibliothèque."
+      }
+    },
+    "settingsView": {
+      "checking": "Vérification…",
+      "saved": "Enregistré",
+      "browse": "Parcourir…",
+      "add": "Ajouter",
+      "remove": "Retirer",
+      "edit": "Modifier",
+      "restore": "Revenir à l’origine",
+      "empty": "Aucun.",
+      "secretSet": "Déjà saisi (tapez pour le remplacer)",
+      "current": "active",
+      "save": "Enregistrer",
+      "show": "Afficher",
+      "hide": "Masquer",
+      "hidden": "Masqués :",
+      "start": {
+        "sites": "Directement sur un service"
+      },
+      "palettes": {
+        "auto": "Automatique",
+        "missing": "La palette choisie n’est pas disponible : son plugin n’est pas installé ou il est désactivé. Mire utilise « {name} » en attendant."
+      },
+      "providers": {
+        "plugin": "{name} (plugin)"
+      },
+      "plugin": {
+        "help": "Réglages de ce plugin. Ils s’appliquent tout de suite."
+      },
+      "drm": {
+        "title": "Lecture protégée",
+        "noWidevine": "Cette version d’Electron ne contient pas Widevine : Netflix, Prime Video et Amazon Music ne pourront pas lire leurs contenus. Réinstallez Mire avec npm install (voir le README).",
+        "installed": "Widevine est installé (version {version}).",
+        "sign": "Si Netflix ou Prime Video refusent la lecture, signez Mire une fois avec npm run drm:signer (voir le README).",
+        "pending": "Widevine s’installe au premier lancement (connexion Internet nécessaire). Redémarrez Mire si la lecture échoue."
+      },
+      "adblock": {
+        "updating": "Mise à jour des listes en cours…",
+        "loaded": {
+          "one": "{count} liste chargée.",
+          "other": "{count} listes chargées."
+        },
+        "loadedOn": {
+          "one": "{count} liste chargée, mise à jour le {date}.",
+          "other": "{count} listes chargées, mises à jour le {date}."
+        },
+        "notLoaded": "Les listes se téléchargent quand le bloqueur est activé.",
+        "failed": "Indisponible pour l’instant : {lists}.",
+        "on": "Bloqueur activé. Les sites ouverts se rechargent.",
+        "off": "Bloqueur désactivé.",
+        "badList": "Indiquez l’adresse complète de la liste (https://…)."
+      },
+      "advanced": {
+        "title": "Sites, jeux et consoles",
+        "help": "Liste au format JSON. Pour un site, « search » est son adresse de recherche ({q} est remplacé par les mots cherchés) et « background »: true laisse la lecture continuer quand on quitte le site. Pour un jeu, « image » peut pointer vers une jaquette. Pour une console, {rom} est remplacé par le chemin du jeu. Le fichier README donne des exemples.",
+        "error": "La liste JSON contient une erreur : {message}",
+        "notObject": "La liste JSON doit être un objet { \"web\": […], \"games\": […], \"emulators\": […] }.",
+        "notList": "« {key} » doit être une liste entre crochets [ ].",
+        "saved": "Sites, jeux et consoles enregistrés"
+      },
+      "assistant": {
+        "title": "Assistant de démarrage",
+        "help": "Reprenez les questions du premier lancement : langue, ce que vous voulez faire, votre box et vos services. Rien n’est retiré ; seuls les plugins choisis sont ajoutés.",
+        "run": "Relancer l’assistant"
+      },
+      "config": {
+        "title": "Configuration",
+        "help": "Toute votre installation (sites de streaming, consoles, jeux PC, sources, sites de téléchargement) tient dans un fichier. Exportez-le pour le sauvegarder ou le réutiliser sur un autre ordinateur. À l’import, « remplacer » écrase la configuration actuelle, « compléter » ajoute ce qui manque sans rien supprimer.",
+        "exported": "Configuration exportée.",
+        "exportFailed": "Export impossible.",
+        "imported": "Configuration importée.",
+        "importFailed": "Import impossible."
+      },
+      "actions": {
+        "rescan": "Analyser à nouveau",
+        "scrapeAll": "Tout récupérer à nouveau",
+        "scrapeClear": "Effacer les infos récupérées",
+        "adblockUpdate": "Mettre à jour les listes",
+        "export": "Exporter la configuration",
+        "importReplace": "Importer (remplacer)",
+        "importMerge": "Importer (compléter)",
+        "reveal": "Afficher le fichier de configuration"
+      },
+      "sortable": {
+        "instructions": "Espace ou Entrée pour saisir, flèches pour déplacer, Espace ou Entrée pour poser, Échap pour annuler.",
+        "grabbed": "{label} saisi, position {index} sur {count}.",
+        "moved": "{label} déplacé en position {index} sur {count}.",
+        "dropped": "{label} posé en position {index} sur {count}.",
+        "cancelled": "{label} revenu en position {index} sur {count}.",
+        "moveBefore": "Placer {label} avant {other}",
+        "moveAfter": "Placer {label} après {other}"
+      },
+      "removed": "Retiré",
+      "sources": {
+        "kinds": {
+          "video": "Vidéos",
+          "audio": "Musique",
+          "image": "Images",
+          "game": "Jeux PC"
+        },
+        "type": {
+          "folder": "Dossier",
+          "network": "Réseau",
+          "web": "Web"
+        },
+        "count": {
+          "video": {
+            "one": "{count} vidéo",
+            "other": "{count} vidéos"
+          },
+          "audio": {
+            "one": "{count} morceau",
+            "other": "{count} morceaux"
+          },
+          "image": {
+            "one": "{count} image",
+            "other": "{count} images"
+          },
+          "game": {
+            "one": "{count} jeu",
+            "other": "{count} jeux"
+          }
+        },
+        "scanning": "Analyse…",
+        "none": "Aucune source.",
+        "addFolder": "Ajouter un dossier",
+        "addAddress": "Ajouter une adresse réseau ou web"
+      },
+      "tv": {
+        "web": "Portail web",
+        "playlist": "Playlist M3U",
+        "none": "Aucun service.",
+        "detect": "Détecter ma box",
+        "reload": "Recharger les chaînes",
+        "reloaded": "Les chaînes seront rechargées.",
+        "url": "Adresse de la playlist « {name} »",
+        "detecting": "Recherche de votre box sur le réseau…",
+        "detected": "{name} détecté.",
+        "notDetected": "Aucune box reconnue. Choisissez votre service dans la liste."
+      },
+      "web": {
+        "none": "Aucun site.",
+        "name": "Nom",
+        "namePlaceholder": "Arte",
+        "url": "Adresse",
+        "urlPlaceholder": "https://www.arte.tv/fr/",
+        "missing": "Indiquez un nom et une adresse.",
+        "added": "{name} ajouté dans Streaming"
+      },
+      "pcGames": {
+        "none": "Aucun jeu ajouté à la main.",
+        "add": "Ajouter un jeu à la main"
+      },
+      "pcSites": {
+        "help": "Mire ne propose aucun site d’office. « Ajouter des jeux PC » ouvre ceux que vous ajoutez ici dans un navigateur intégré, avec recherche et téléchargement.",
+        "none": "Aucun site.",
+        "name": "Nom",
+        "url": "Adresse",
+        "search": "Adresse de recherche (avec {q})",
+        "missing": "Indiquez au moins l’adresse du site (https://…)."
+      },
+      "store": {
+        "help": "Les jeux de console téléchargés depuis les apps du Centre y sont rangés, un dossier par console.",
+        "placeholder": "Documents/Mire/ROMs"
+      },
+      "consoles": {
+        "help": "Les consoles se créent et se modifient dans le Centre : émulateur, dossiers et sources de jeux, bannière.",
+        "open": "Ouvrir les consoles du Centre"
+      },
+      "pages": {
+        "title": "Pages",
+        "help": "Les pages rangent vos éléments d’après leurs tags et leurs infos. Créez les vôtres, modifiez celles qui existent, ou revenez à une page prête à l’emploi telle qu’elle était.",
+        "count": {
+          "one": "{count} élément",
+          "other": "{count} éléments"
+        },
+        "origin": {
+          "builtin": "Prête à l’emploi",
+          "modified": "Prête à l’emploi, modifiée",
+          "user": "Créée par vous"
+        },
+        "inMenu": "Dans le menu",
+        "none": "Aucune page.",
+        "create": "Créer une page",
+        "gone": "Cette page n’existe plus.",
+        "createTitle": "Nouvelle page",
+        "editTitle": "Modifier la page « {name} »",
+        "save": "Enregistrer",
+        "countButton": "Compter les éléments",
+        "cancel": "Annuler",
+        "saved": "Page « {name} » enregistrée",
+        "preview": {
+          "one": "Cette page contiendrait {count} élément.",
+          "other": "Cette page contiendrait {count} éléments."
+        },
+        "restoreTitle": "Revenir à la page « {name} » d’origine ?",
+        "restoreHelp": "Vos changements sur cette page seront oubliés.",
+        "restoreYes": "Revenir à l’origine",
+        "restored": "Page « {name} » revenue comme à l’origine",
+        "removeTitle": "Supprimer la page « {name} » ?",
+        "removeHelp": "Vos fichiers ne sont pas touchés : seule la page disparaît. Une page prête à l’emploi peut revenir avec « Revenir à l’origine ».",
+        "removeYes": "Supprimer la page",
+        "removed": "Page « {name} » supprimée",
+        "errors": {
+          "name": "Donnez un nom à la page.",
+          "condition": "Une condition n’est pas complète : choisissez une valeur (pour « est entre », deux nombres pour une info comme l’année).",
+          "order": "La place dans le menu doit être un nombre.",
+          "invalid": "Cette page ne peut pas être enregistrée : vérifiez ses tags et ses conditions."
+        },
+        "form": {
+          "tabs": {
+            "general": "Général",
+            "content": "Éléments",
+            "arrange": "Rangement"
+          },
+          "name": "Nom de la page",
+          "namePlaceholder": "Films des années 90",
+          "display": "Affichage",
+          "displays": {
+            "posters": "Affiches",
+            "thumbnails": "Vignettes",
+            "list": "Liste",
+            "rows": "Rangées"
+          },
+          "pinned": "Afficher dans le menu",
+          "order": "Place dans le menu",
+          "orderPlaceholder": "1 pour la première",
+          "require": "Tags que les éléments portent tous",
+          "exclude": "Tags qu’aucun élément ne porte",
+          "tagsPlaceholder": "Nom d’un tag, puis Ajouter",
+          "noTags": "Aucun tag.",
+          "knownTags": "Tags connus : {tags}.",
+          "condition": "Condition {n}",
+          "noCondition": "Aucune condition",
+          "operator": "Comment",
+          "operators": {
+            "between": "est entre",
+            "equals": "est égal à",
+            "contains": "contient"
+          },
+          "value": "Valeur",
+          "to": "et",
+          "toPlaceholder": "pour « est entre »",
+          "level": "Regrouper par (niveau {n})",
+          "noGroup": "Pas de regroupement",
+          "sort": "Trier par (critère {n})",
+          "noSort": "Pas de tri",
+          "sortBy": {
+            "name": "Nom",
+            "added": "Date d’ajout"
+          },
+          "sortOrder": "Ordre",
+          "orders": {
+            "asc": "Croissant",
+            "desc": "Décroissant"
+          }
+        }
+      },
+      "tags": {
+        "title": "Tags",
+        "help": "Les tags décrivent vos éléments et servent à composer les pages. Les tags de Mire et des plugins sont posés automatiquement : vous pouvez changer leur couleur et leur icône. Vos propres tags se renomment, se fusionnent et se suppriment.",
+        "none": "Aucun tag.",
+        "setBy": "Posé par {who}",
+        "by": {
+          "core": "Mire",
+          "user": "vous",
+          "none": "Posé par un ancien réglage"
+        },
+        "colors": {
+          "red": "Rouge",
+          "orange": "Orange",
+          "yellow": "Jaune",
+          "green": "Vert",
+          "blue": "Bleu",
+          "purple": "Violet",
+          "pink": "Rose",
+          "grey": "Gris"
+        },
+        "icons": {
+          "star": "Étoile",
+          "folder": "Dossier",
+          "globe": "Globe",
+          "play": "Lecture",
+          "layers": "Calques",
+          "shield": "Bouclier",
+          "search": "Loupe",
+          "download": "Téléchargement"
+        },
+        "form": {
+          "name": "Nom du tag",
+          "color": "Couleur",
+          "noColor": "Aucune couleur",
+          "icon": "Icône",
+          "noIcon": "Aucune icône",
+          "merge": "Fusionner dans un autre tag",
+          "noMerge": "Ne pas fusionner",
+          "userHelp": "Fusionner : les éléments de ce tag reçoivent l’autre tag, puis celui-ci disparaît.",
+          "autoHelp": "Ce tag est posé automatiquement : son nom ne change pas, mais vous pouvez choisir sa couleur et son icône."
+        },
+        "errors": {
+          "name": "Donnez au tag un nom de 1 à 64 caractères.",
+          "failed": "Ce changement n’a pas pu être enregistré."
+        },
+        "gone": "Ce tag n’existe plus.",
+        "editTitle": "Modifier le tag « {name} »",
+        "saved": "Tag « {name} » enregistré",
+        "merged": {
+          "one": "« {name} » fusionné dans « {into} » ({count} élément)",
+          "other": "« {name} » fusionné dans « {into} » ({count} éléments)"
+        },
+        "removeTitle": "Supprimer le tag « {name} » ?",
+        "removeHelp": {
+          "one": "Il sera retiré de {count} élément. Vos fichiers ne sont pas touchés.",
+          "other": "Il sera retiré de {count} éléments. Vos fichiers ne sont pas touchés."
+        },
+        "removeYes": "Supprimer le tag",
+        "removed": "Tag « {name} » supprimé",
+        "rules": {
+          "label": "Tags selon le type de fichier",
+          "help": "Par défaut, chaque type de fichier connu reçoit Vidéo, Musique ou Image. Ajoutez une règle pour changer les tags d’une extension ; retirez-la pour revenir à la règle par défaut.",
+          "noTag": "Aucun tag",
+          "none": "Aucune règle changée : les règles par défaut s’appliquent.",
+          "ext": "Extension",
+          "tags": "Tags posés",
+          "tagsPlaceholder": "Vidéo, Films (séparés par des virgules)",
+          "badExt": "Écrivez une extension, par exemple .mkv."
+        }
+      },
+      "lists": {
+        "title": "Listes",
+        "help": "Vos listes, faites à la main. Leur ordre est celui de l’explorateur et de l’accueil.",
+        "none": "Aucune liste.",
+        "create": "Créer une liste",
+        "order": "Ordre des listes",
+        "createTitle": "Nouvelle liste",
+        "renameTitle": "Renommer la liste « {name} »",
+        "name": "Nom de la liste",
+        "errors": {
+          "name": "Donnez à la liste un nom de 1 à 200 caractères."
+        },
+        "created": "Liste « {name} » créée",
+        "renamed": "Liste renommée « {name} »",
+        "removeTitle": "Supprimer la liste « {name} » ?",
+        "removeHelp": "Ses éléments restent dans vos pages et vos fichiers ne sont pas touchés.",
+        "removeYes": "Supprimer la liste",
+        "removed": "Liste « {name} » supprimée"
+      }
+    },
+    "explorer": {
+      "heading": "Explorateur",
+      "sections": {
+        "pages": "Pages",
+        "lists": "Listes",
+        "tags": "Tags",
+        "sources": "Sources",
+        "folders": "Dossiers"
+      },
+      "sourceKinds": {
+        "src-local": "Dossier",
+        "src-smb": "Partage réseau",
+        "src-http": "Serveur web",
+        "src-m3u": "Liste M3U",
+        "tv-m3u": "Télévision",
+        "tv-web": "Télévision sur le web",
+        "jeux-roms": "Jeux de console",
+        "jeux-pc": "Jeux PC",
+        "jeux-pc-manuel": "Jeux PC ajoutés à la main",
+        "jeux-marque": "Jeux à télécharger",
+        "web-perso": "Sites ajoutés",
+        "web-bm": "Marque-pages"
+      },
+      "sourceLabel": "{kind} · {place}",
+      "columns": "Colonnes de l’explorateur",
+      "empty": "Rien ici pour l’instant.",
+      "unavailable": "Indisponible",
+      "preview": {
+        "label": "Aperçu",
+        "infos": "Infos",
+        "tags": "Tags",
+        "noTags": "Aucun tag.",
+        "source": "Source",
+        "location": "Emplacement"
+      },
+      "actions": {
+        "play": "Lire",
+        "edit": "Modifier les infos",
+        "tags": "Tags",
+        "addToList": "Ajouter à une liste",
+        "rename": "Renommer",
+        "move": "Déplacer",
+        "remove": "Supprimer"
+      },
+      "addToList": {
+        "title": "Ajouter à une liste",
+        "help": "« {name} » sera ajouté à la fin de la liste choisie.",
+        "list": "Liste",
+        "newList": "Ou une nouvelle liste",
+        "newListHint": "Nom de la nouvelle liste",
+        "add": "Ajouter",
+        "cancel": "Annuler",
+        "added": "Ajouté à « {list} ».",
+        "already": "Déjà dans « {list} ».",
+        "failed": "Impossible d’ajouter à cette liste."
+      },
+      "gone": "Cet élément n’est plus dans le catalogue.",
+      "files": {
+        "blocked": "Pourquoi ces actions sont désactivées",
+        "notFile": "Ce n’est pas un fichier de vos dossiers : Mire ne peut pas le renommer, le déplacer ni le supprimer.",
+        "notFileNamed": "« {name} » n’est pas un fichier de vos dossiers : la sélection ne peut pas être supprimée.",
+        "blockedNamed": "« {name} » : {reason}",
+        "quoted": "« {name} »",
+        "separator": ", ",
+        "andMore": {
+          "one": "{names} et {count} autre",
+          "other": "{names} et {count} autres"
+        },
+        "failed": "« {name} » : {error}"
+      },
+      "rename": {
+        "title": "Renommer",
+        "help": "Nouveau nom de « {name} ». Il restera dans le même dossier.",
+        "field": "Nouveau nom",
+        "next": "Continuer",
+        "cancel": "Annuler",
+        "same": "Le nom n’a pas changé.",
+        "confirmTitle": "Renommer ce fichier ?",
+        "confirm": "« {from} » s’appellera « {to} ». Il reste dans le dossier {folder}.",
+        "yes": "Renommer",
+        "done": "Renommé en « {name} »."
+      },
+      "move": {
+        "title": "Déplacer",
+        "help": "Dans quel dossier déplacer « {name} » ?",
+        "field": "Dossier",
+        "none": "Il n’y a pas d’autre dossier où déplacer « {name} ».",
+        "next": "Continuer",
+        "cancel": "Annuler",
+        "confirmTitle": "Déplacer ce fichier ?",
+        "confirm": "« {name} » quittera le dossier {from} pour le dossier {to}.",
+        "yes": "Déplacer",
+        "done": "Déplacé dans {folder}."
+      },
+      "remove": {
+        "title": {
+          "one": "Mettre ce fichier à la corbeille ?",
+          "other": "Mettre ces {count} fichiers à la corbeille ?"
+        },
+        "confirm": {
+          "one": "{names} ira dans la corbeille de l’ordinateur. Vous pourrez l’en sortir si besoin.",
+          "other": "{names} iront dans la corbeille de l’ordinateur. Vous pourrez les en sortir si besoin."
+        },
+        "yes": "Mettre à la corbeille",
+        "cancel": "Annuler",
+        "done": {
+          "one": "{count} fichier mis à la corbeille.",
+          "other": "{count} fichiers mis à la corbeille."
+        }
+      },
+      "selection": {
+        "label": "Éléments choisis",
+        "count": {
+          "one": "{count} élément choisi",
+          "other": "{count} éléments choisis"
+        },
+        "picked": "choisi",
+        "addTag": "Ajouter un tag",
+        "removeTag": "Retirer un tag",
+        "toList": "Ranger dans une liste",
+        "remove": "Supprimer",
+        "clear": "Tout désélectionner"
+      },
+      "tag": {
+        "addTitle": "Ajouter un tag",
+        "removeTitle": "Retirer un tag",
+        "addHelp": {
+          "one": "Le tag choisi sera ajouté à {count} élément.",
+          "other": "Le tag choisi sera ajouté aux {count} éléments choisis."
+        },
+        "removeHelp": {
+          "one": "Le tag choisi sera retiré de {count} élément.",
+          "other": "Le tag choisi sera retiré des {count} éléments choisis."
+        },
+        "field": "Tag",
+        "newTag": "Ou un nouveau tag",
+        "newTagHint": "Nom du nouveau tag",
+        "add": "Ajouter",
+        "remove": "Retirer",
+        "cancel": "Annuler",
+        "none": "Aucun des éléments choisis n’a de tag à retirer.",
+        "added": "Tag « {tag} » ajouté.",
+        "removed": "Tag « {tag} » retiré.",
+        "failed": "Le tag n’a pas pu être changé pour certains éléments."
+      },
+      "toList": {
+        "help": {
+          "one": "{count} élément sera ajouté à la fin de la liste choisie.",
+          "other": "Les {count} éléments choisis seront ajoutés à la fin de la liste choisie."
+        }
+      }
+    },
+    "webView": {
+      "bar": {
+        "label": "Barre du site",
+        "back": "Page précédente",
+        "forward": "Page suivante",
+        "reload": "Recharger la page",
+        "site": "Site",
+        "siteChoice": "Site où chercher des jeux",
+        "learn": "Mémoriser la recherche",
+        "learnTitle": "Mémoriser la recherche : cherchez le mot « mire » sur le site, puis appuyez ici.",
+        "learned": "Recherche mémorisée",
+        "learnedTitle": "Recherche mémorisée : ce site apparaît dans Rechercher. Pour la refaire, cherchez le mot « mire » sur le site puis appuyez ici.",
+        "adOff": "Bloqueur désactivé sur ce site",
+        "adBlocked": {
+          "one": "{count} publicité bloquée sur cette page",
+          "other": "{count} publicités bloquées sur cette page"
+        },
+        "adHint": "{state}. Appuyez pour désactiver ou réactiver le bloqueur sur ce site.",
+        "bookmarkPage": "Ajouter cette page aux vidéos",
+        "bookmarkPageTitle": "Ajouter cette page aux vidéos (film ou série)",
+        "bookmarkGame": "Ajouter ce jeu (à télécharger)",
+        "bookmarkGameTitle": "Ajouter ce jeu à la liste, à télécharger plus tard",
+        "immersive": "Plein écran",
+        "immersiveTitle": "Plein écran (F11)",
+        "browser": "Ouvrir dans le navigateur",
+        "browserTitle": "Ouvrir cette page dans votre navigateur habituel, si le site refuse de fonctionner dans Mire",
+        "close": "Fermer le site",
+        "closeTitle": "Fermer le site (Ctrl+W)"
+      },
+      "loading": "Chargement de {name}…",
+      "opening": "Ouverture de {name}…",
+      "inBrowser": "{name} s’ouvre dans le navigateur",
+      "openFailed": "Ouverture impossible.",
+      "learnFailed": "Impossible de mémoriser la recherche.",
+      "learned": "Recherche mémorisée : ce site apparaîtra dans les résultats de Rechercher.",
+      "adblockOn": "Bloqueur réactivé sur ce site. La page se recharge.",
+      "adblockOff": "Bloqueur désactivé sur ce site. La page se recharge.",
+      "channelOpening": "Ouverture de {name}…"
+    },
+    "player": {
+      "video": {
+        "name": "Lecteur vidéo",
+        "close": "Fermer le lecteur",
+        "external": "Lecteur externe",
+        "seek": "Position dans la vidéo",
+        "prev": "Vidéo précédente",
+        "next": "Vidéo suivante",
+        "play": "Lecture ou pause",
+        "volume": "Volume",
+        "fullscreen": "Plein écran",
+        "position": "{folder}, {index} sur {count}",
+        "subtitles": {
+          "on": "Sous-titres : {label}",
+          "off": "Sous-titres : non"
+        },
+        "osd": {
+          "play": "Lecture",
+          "pause": "Pause",
+          "forward": "+{seconds} s  {time}",
+          "back": "−{seconds} s  {time}",
+          "volume": "Volume {percent} %",
+          "muted": "Son coupé",
+          "unmuted": "Son rétabli",
+          "subtitlesOff": "Sous-titres désactivés"
+        },
+        "resume": {
+          "at": "Reprise à {time}",
+          "restart": "Reprendre au début"
+        },
+        "silent": {
+          "message": "Pas de son ? La piste audio de ce fichier n’est sans doute pas lisible ici.",
+          "action": "Ouvrir dans le lecteur externe"
+        },
+        "unsupported": "Format non lu par le lecteur intégré : {name} s’ouvre dans le lecteur externe",
+        "unsupportedNoExternal": "Format non lu par le lecteur intégré : {name}"
+      },
+      "music": {
+        "prev": "Morceau précédent",
+        "play": "Lecture ou pause",
+        "next": "Morceau suivant",
+        "seek": "Position dans le morceau",
+        "volume": "Volume",
+        "stop": "Arrêter la musique",
+        "position": "{folder}, {index} sur {count}",
+        "unsupported": "{name} : format non lu par le lecteur intégré, ouverture dans le lecteur externe",
+        "unsupportedNoExternal": "{name} : format non lu par le lecteur intégré"
+      },
+      "images": {
+        "name": "Visionneuse d’images",
+        "close": "Fermer la visionneuse",
+        "prev": "Image précédente",
+        "next": "Image suivante",
+        "slideshow": "Diaporama",
+        "slideshowStop": "Arrêter le diaporama",
+        "position": "{index} sur {count}, {folder}",
+        "error": "Cette image ne peut pas être affichée."
+      }
+    },
+    "rescue": {
+      "title": "Mode secours",
+      "intro": "L’explorateur reste toujours accessible, quel que soit le thème.",
+      "reasons": {
+        "option": "Mire a démarré sur l’explorateur, comme demandé.",
+        "key": "Mire a démarré sur l’explorateur : la touche Maj était maintenue au lancement.",
+        "shortcut": "Explorateur ouvert par le raccourci du mode secours.",
+        "pad": "Explorateur ouvert par la combinaison de la manette.",
+        "crash": "L’affichage s’est arrêté deux fois de suite. Mire est revenu à l’explorateur.",
+        "missing": "Le thème « {theme} » est introuvable. Mire est revenu à l’explorateur.",
+        "failed": "Le thème « {theme} » n’a pas pu se charger. Mire est revenu à l’explorateur.",
+        "timeout": "Le thème « {theme} » met trop de temps à se charger. Mire est revenu à l’explorateur."
+      },
+      "themes": "Choisir un autre thème",
+      "home": "Aller à l’accueil",
+      "chosen": "Thème « {theme} » choisi."
+    },
+    "assistant": {
+      "progress": "Étape {step} sur {count}",
+      "buttons": {
+        "start": "Commencer",
+        "back": "Retour",
+        "next": "Continuer",
+        "skip": "Passer",
+        "install": "Installer",
+        "nothing": "Ne rien installer",
+        "finish": "Terminer",
+        "openCentre": "Ouvrir le Centre"
+      },
+      "welcome": {
+        "title": "Bienvenue dans Mire",
+        "help": "Quelques questions pour préparer Mire selon ce que vous aimez regarder, écouter et jouer. Cela prend une minute.",
+        "network": "Mire va lire la liste des plugins sur Internet. Rien n’est installé sans votre accord.",
+        "loading": "Lecture de la liste des plugins…"
+      },
+      "language": {
+        "title": "Langue",
+        "current": "Mire s’affiche en {language}.",
+        "system": "Votre ordinateur est réglé en {language}.",
+        "pack": "Le pack de langue « {name} » sera installé avec le reste.",
+        "packInstalled": "Le pack de langue « {name} » est déjà installé.",
+        "builtin": "Mire s’affiche déjà dans cette langue.",
+        "missing": "Mire n’est pas encore traduit dans cette langue : il s’affiche en {language}."
+      },
+      "uses": {
+        "title": "Ce que vous voulez faire",
+        "help": "Choisissez tout ce qui vous intéresse. Vous pourrez changer d’avis plus tard.",
+        "none": "Aucun plugin n’est proposé pour l’instant. Vous pourrez en ajouter plus tard dans le Centre.",
+        "offline": "La liste des plugins n’a pas pu être lue (pas de connexion ?). Vous pourrez en ajouter plus tard dans le Centre.",
+        "families": {
+          "movies": {
+            "label": "Films et séries",
+            "help": "Vos vidéos, avec affiches et résumés"
+          },
+          "music": {
+            "label": "Musique",
+            "help": "Vos morceaux, par artiste et par album"
+          },
+          "photos": {
+            "label": "Photos",
+            "help": "Vos images et vos diaporamas"
+          },
+          "games": {
+            "label": "Jeux",
+            "help": "Vos jeux et vos consoles"
+          },
+          "tv": {
+            "label": "Télévision",
+            "help": "Les chaînes de votre box"
+          },
+          "streaming": {
+            "label": "Streaming",
+            "help": "Vos services de vidéo et de musique en ligne"
+          }
+        }
+      },
+      "box": {
+        "title": "Votre box",
+        "help": "Choisissez votre box pour regarder ses chaînes dans Mire.",
+        "none": "Je n’ai pas de box"
+      },
+      "services": {
+        "title": "Vos services de streaming",
+        "help": "Choisissez les services que vous utilisez."
+      },
+      "summary": {
+        "title": "Plugins à installer",
+        "help": "Voici ce qui va être installé, avec ce que chaque plugin demande. Rien n’est installé tant que vous n’avez pas choisi « Installer ».",
+        "empty": "Il n’y a rien à installer pour ces choix.",
+        "later": "Tout se change ensuite dans le Centre, onglet Plugins. L’assistant se relance depuis les Réglages.",
+        "requiredBy": "Nécessaire à {names}",
+        "consentNeeded": "Accord demandé",
+        "reasons": {
+          "language": "Langue",
+          "box": "Votre box",
+          "service": "Service de streaming"
+        }
+      },
+      "install": {
+        "title": "Installation",
+        "help": "Les plugins s’installent. Vous pouvez suivre leur avancement ici.",
+        "busy": "Installation en cours…",
+        "states": {
+          "waiting": "En attente",
+          "running": "Installation…",
+          "installed": "Installé",
+          "failed": "Pas installé",
+          "declined": "Pas installé (accord non donné)"
+        }
+      },
+      "done": {
+        "title": "C’est prêt",
+        "help": "Tout est installé. Bonne découverte !",
+        "someFailed": "Certains plugins n’ont pas pu être installés. Mire reste utilisable : vous pourrez réessayer dans le Centre."
+      },
+      "skipped": "Vous pourrez tout régler plus tard dans le Centre.",
+      "failed": "L’assistant n’a pas pu lire la liste des plugins."
+    }
+  }
+}
