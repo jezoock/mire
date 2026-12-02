@@ -1,0 +1,21 @@
+{
+  "$schema": "../../sdk/schema/mire-plugin.schema.json",
+  "id": "mire.tv.freebox",
+  "version": "1.0.0",
+  "engines": {
+    "mire": "^1.0.0"
+  },
+  "level": "data",
+  "contributes": {
+    "packs": [
+      {
+        "id": "freebox",
+        "file": "packs/freebox.json"
+      }
+    ]
+  },
+  "dependencies": {
+    "mire.tv.m3u": "^1.0.0"
+  },
+  "i18n": "i18n/"
+}

@@ -1,23 +1,24 @@
-// Télévision (P1-15) : lecture des listes M3U, qualité des flux, regroupement des variantes d'une chaîne.
-import { test } from 'node:test';
+// Lecture des listes M3U, qualité des flux, regroupement des variantes d'une chaîne : reprise des tests du cœur de
+// Mire (test/tv/channels.test.ts, avant P5-06).
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseM3U, qualityOf, groupChannels } from '../../src/main/tv/index.ts';
-import type { M3uEntry } from '../../src/main/tv/index.ts';
+import { groupChannels, pickVariant, qualityOf } from '../src/channels.mjs';
+import { parseM3U } from '../src/parse.mjs';
 
-test.describe('parseM3U', () => {
-  test('titre après la première virgule hors guillemets, attributs', () => {
+describe('parseM3U', () => {
+  it('titre après la première virgule hors guillemets, attributs', () => {
     const text = ['#EXTM3U', '#EXTINF:-1 tvg-chno="2" tvg-logo="http://logo/f2.png" group-title="Nationales, TNT",France 2, la chaîne', 'rtsp://box/f2'].join(
       '\r\n',
     );
     assert.deepEqual(parseM3U(text), [{ title: 'France 2, la chaîne', logo: 'http://logo/f2.png', group: 'Nationales, TNT', chno: '2', url: 'rtsp://box/f2' }]);
   });
 
-  test('attributs insensibles à la casse, sans virgule : titre vide', () => {
+  it('attributs insensibles à la casse, sans virgule : titre vide', () => {
     assert.deepEqual(parseM3U('#EXTINF:-1 TVG-LOGO="l"\nhttp://x'), [{ title: '', logo: 'l', group: '', chno: '', url: 'http://x' }]);
   });
 
-  test('lignes sans #EXTINF : l’adresse sert de titre ; commentaires et lignes vides ignorés', () => {
+  it('lignes sans #EXTINF : l’adresse sert de titre ; commentaires et lignes vides ignorés', () => {
     const text = '#EXTM3U\n\n  http://a/1.ts  \n#EXTVLCOPT:x\n#EXTINF:-1,Chaîne\n\nhttp://a/2.ts\nhttp://a/3.ts';
     assert.deepEqual(parseM3U(text), [
       { title: 'http://a/1.ts', url: 'http://a/1.ts', logo: '', group: '', chno: '' },
@@ -27,7 +28,7 @@ test.describe('parseM3U', () => {
   });
 });
 
-test('qualityOf', () => {
+it('qualityOf', () => {
   assert.equal(qualityOf('HD', ''), 'hd');
   assert.equal(qualityOf('', 'rtsp://box/?flavour=hd'), 'hd');
   assert.equal(qualityOf('4K', ''), 'hd');
@@ -40,10 +41,10 @@ test('qualityOf', () => {
   assert.equal(qualityOf('Shdw', ''), 'other');
 });
 
-test.describe('groupChannels', () => {
-  const e = (title: string, url: string, extra: Partial<M3uEntry> = {}): M3uEntry => ({ title, url, logo: '', group: '', chno: '', ...extra });
+describe('groupChannels', () => {
+  const e = (title, url, extra = {}) => ({ title, url, logo: '', group: '', chno: '', ...extra });
 
-  test('numéro dans tvg-chno ou dans le titre, variantes « (HD) » regroupées', () => {
+  it('numéro dans tvg-chno ou dans le titre, variantes « (HD) » regroupées', () => {
     const out = groupChannels([
       e('2 - France 2 (HD)', 'http://f2?flavour=hd'),
       e('2 - France 2 (SD)', 'http://f2?flavour=sd'),
@@ -64,12 +65,13 @@ test.describe('groupChannels', () => {
     ]);
   });
 
-  test('tvg-chno prioritaire sur le numéro du titre', () => {
+  it('tvg-chno prioritaire sur le numéro du titre ; numéro illisible : pas de numéro', () => {
     assert.equal(groupChannels([e('5. Arte', 'http://a', { chno: '7' })])[0].number, 7);
     assert.equal(groupChannels([e('5. Arte', 'http://a')])[0].name, 'Arte');
+    assert.equal(groupChannels([e('Arte', 'http://a', { chno: 'a' })])[0].number, null);
   });
 
-  test('tri : numérotées d’abord, puis par nom (ordre français)', () => {
+  it('tri : numérotées d’abord, puis par nom (ordre français)', () => {
     const out = groupChannels([e('Zèbre', 'z'), e('Éclair', 'e'), e('10 - Dix', 'd'), e('Abeille', 'a'), e('3 - Trois', 't')]);
     assert.deepEqual(
       out.map((c) => c.name),
@@ -77,16 +79,25 @@ test.describe('groupChannels', () => {
     );
   });
 
-  test('sans titre : l’adresse sert de nom', () => {
+  it('sans titre : l’adresse sert de nom', () => {
     assert.equal(groupChannels([e('', 'http://x')])[0].name, 'http://x');
   });
 });
 
-test.describe('playlist Freebox d’exemple', () => {
-  const text = readFileSync(new URL('../fixtures/tv/freebox.m3u', import.meta.url), 'utf8');
+it('pickVariant : HD d’abord, puis la plus proche ; la première à qualité égale', () => {
+  const v = (q, url = q) => ({ q, url });
+  assert.equal(pickVariant([v('ld'), v('sd'), v('hd')]).q, 'hd');
+  assert.equal(pickVariant([v('ld'), v('other'), v('sd')]).q, 'sd');
+  assert.equal(pickVariant([v('ld'), v('other')]).q, 'other');
+  assert.equal(pickVariant([v('sd', 'a'), v('sd', 'b')]).url, 'a');
+  assert.equal(pickVariant([]), null);
+});
+
+describe('playlist Freebox d’exemple', () => {
+  const text = readFileSync(new URL('./fixtures/freebox.m3u', import.meta.url), 'utf8');
   const channels = groupChannels(parseM3U(text));
 
-  test('une chaîne par numéro, variantes HD, standard et bas débit regroupées', () => {
+  it('une chaîne par numéro, variantes HD, standard et bas débit regroupées', () => {
     assert.deepEqual(
       channels.map((c) => [c.number, c.name, c.variants.map((v) => v.q)]),
       [
@@ -99,7 +110,7 @@ test.describe('playlist Freebox d’exemple', () => {
     );
   });
 
-  test('libellés et adresses rtsp conservés', () => {
+  it('libellés et adresses rtsp conservés', () => {
     assert.deepEqual(channels[0].variants[2], {
       label: 'bas débit',
       url: 'rtsp://mafreebox.freebox.fr/fbxtv_pub/stream?namespace=1&service=201&flavour=ld',

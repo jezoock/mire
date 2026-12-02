@@ -26,7 +26,7 @@ import { builtinTranslator } from '../../src/main/i18n/index.ts';
 import { wireLocalPlugin } from '../library/plugin-folders.ts';
 import { wireRomsPlugin } from '../games/plugin-roms.ts';
 import { tvConfigFeed } from '../../src/main/tv/element-sources.ts';
-import { createTv } from '../../src/main/tv/index.ts';
+import { realTvSource, wireTv } from '../tv/plugin-tv.ts';
 import { siteConfigFeed } from '../../src/main/web/element-sources.ts';
 
 const P = process.platform;
@@ -78,7 +78,8 @@ async function wire(dir: string, config: ReturnType<typeof createConfigService>)
     catalog,
     romFolders,
   } as unknown as GamesDeps);
-  const tv = createTv({ config, toUi: () => {}, catalog });
+  // Chaînes du service choisi : plugin à installer `mire.tv.m3u` (P5-06), copié dans les fixtures.
+  const { tv } = await wireTv({ config, catalog, createSource: await realTvSource() });
   // Dossiers de la bibliothèque : plugin inclus `mire.source.local` (P5-11c).
   const { library } = await wireLocalPlugin({ config, catalog });
   return { catalog, overrides, metadata, engine, games, tv, library };
@@ -99,7 +100,7 @@ describe('configuration de démonstration → catalogue', () => {
     const genres = new Set(w.catalog.keys().map(keyGenre));
     for (const g of ['local', 'rom', 'pc', 'tv', 'site'] as const) assert.ok(genres.has(g), g);
     const plugins = new Set(w.catalog.sources().map((s) => s.plugin));
-    for (const p of ['mire.source.local', 'mire.games.roms', 'jeux-pc-manuel', 'tv-m3u', 'web-perso']) assert.ok(plugins.has(p), p);
+    for (const p of ['mire.source.local', 'mire.games.roms', 'jeux-pc-manuel', 'mire.tv.m3u', 'web-perso']) assert.ok(plugins.has(p), p);
   });
 
   it('tags `game`, `tv`, `stream` ; info `system` des jeux de console une seule fois, celle de la console', async () => {

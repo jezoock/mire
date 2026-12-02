@@ -1,0 +1,16 @@
+{
+  "name": "mire.tv.freebox",
+  "private": true,
+  "description": "Freebox TV dans Mire : les chaînes de la Freebox, sur le réseau de la box.",
+  "files": [
+    "mire-plugin.json",
+    "i18n/",
+    "packs/"
+  ],
+  "scripts": {
+    "validate": "mire-plugin validate . --official"
+  },
+  "devDependencies": {
+    "@mire/plugin-sdk": "0.1.0"
+  }
+}

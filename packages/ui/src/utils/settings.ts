@@ -65,7 +65,7 @@ export interface SettingsEntryView {
 }
 
 /** Actions des boutons d'une liste d'éléments (méthodes du contrôleur `mire-settings`, écrites telles quelles par la vue). */
-export type SettingsEntryAction = 'addEntry' | 'addSourceFolder' | 'addSourceAddress' | 'addPcGame' | 'detectTvBox' | 'reloadTv' | 'createEntry';
+export type SettingsEntryAction = 'addEntry' | 'addSourceFolder' | 'addSourceAddress' | 'addPcGame' | 'reloadTv' | 'createEntry';
 
 export interface SettingsEntryButton {
   label: string;

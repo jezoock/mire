@@ -245,7 +245,13 @@ const REMOVED_METHODS: Record<string, string> = {
   listsGet: 'lists:get',
   listsRemoveItems: 'lists:removeItems',
   listsMove: 'lists:move',
+  // P5-06 : détection de la box retirée (le choix de la box se fait par son pack).
+  tvDetect: 'tv:detect',
 };
+
+// Événements retirés : P5-06, détection de la box.
+const REMOVED_EVENTS: Record<string, string> = { onTvDetected: 'tv-detected' };
+const EXPECTED_EVENTS = Object.fromEntries(Object.entries(ORIGINAL_EVENTS).filter(([name]) => !(name in REMOVED_EVENTS)));
 
 /** Méthodes de la table attendues : celles de l'ancien preload et celles ajoutées depuis, moins celles retirées. */
 const EXPECTED_METHODS = Object.fromEntries(Object.entries({ ...ORIGINAL_METHODS, ...ADDED_METHODS }).filter(([name]) => !(name in REMOVED_METHODS)));
@@ -276,17 +282,18 @@ describe('contrat IPC : la table', () => {
     assert.deepEqual({ ...IPC_METHODS }, EXPECTED_METHODS);
   });
 
-  it('les méthodes retirées (P4-24a2) ne sont plus dans la table, ni leurs canaux', () => {
-    assert.equal(Object.keys(REMOVED_METHODS).length, 16);
+  it('les méthodes retirées (P4-24a2, P5-06) ne sont plus dans la table, ni leurs canaux', () => {
+    assert.equal(Object.keys(REMOVED_METHODS).length, 17);
     for (const [name, channel] of Object.entries(REMOVED_METHODS)) {
       assert.equal(name in IPC_METHODS, false, name);
       assert.equal(Object.values<string>(IPC_METHODS).includes(channel), false, channel);
     }
   });
 
-  it('reprend les 17 événements et leurs canaux, plus les événements ajoutés depuis', () => {
+  it('reprend les 17 événements et leurs canaux, moins ceux retirés, plus les événements ajoutés depuis', () => {
     assert.equal(Object.keys(ORIGINAL_EVENTS).length, 17);
-    assert.deepEqual({ ...IPC_EVENTS }, { ...ORIGINAL_EVENTS, ...ADDED_EVENTS });
+    assert.deepEqual({ ...IPC_EVENTS }, { ...EXPECTED_EVENTS, ...ADDED_EVENTS });
+    for (const [name, channel] of Object.entries(REMOVED_EVENTS)) assert.ok(!(name in IPC_EVENTS) && !Object.values<string>(IPC_EVENTS).includes(channel));
   });
 
   it('n’emploie chaque canal qu’une fois', () => {
@@ -315,7 +322,7 @@ describe('contrat IPC : window.api', () => {
 
   it('a exactement les noms de l’ancien preload, plus les méthodes ajoutées', () => {
     const names = [...Object.keys(api), ...LOCAL_METHODS].sort();
-    assert.deepEqual(names, [...Object.keys(EXPECTED_METHODS), ...Object.keys(ORIGINAL_EVENTS), ...Object.keys(ADDED_EVENTS), ...LOCAL_METHODS].sort());
+    assert.deepEqual(names, [...Object.keys(EXPECTED_METHODS), ...Object.keys(EXPECTED_EVENTS), ...Object.keys(ADDED_EVENTS), ...LOCAL_METHODS].sort());
   });
 
   it('n’expose plus les méthodes retirées (P4-24a2)', () => {

@@ -1,0 +1,16 @@
+{
+  "name": "mire.tv.m3u",
+  "private": true,
+  "description": "Chaînes de télévision d'une liste M3U (Freebox, Orange…) dans Mire",
+  "files": [
+    "mire-plugin.json",
+    "i18n/",
+    "src/"
+  ],
+  "scripts": {
+    "validate": "mire-plugin validate . --official"
+  },
+  "devDependencies": {
+    "@mire/plugin-sdk": "0.1.0"
+  }
+}

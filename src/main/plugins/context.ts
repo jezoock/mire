@@ -95,7 +95,7 @@ function sizeOf(args: unknown[]): number {
 }
 
 /** File d'attente par plugin : `LIMITS.running` en cours, `LIMITS.waiting` en attente, au-delà `busy`. */
-function createLimiter(running = LIMITS.running, waiting = LIMITS.waiting) {
+function createLimiter(running: number = LIMITS.running, waiting: number = LIMITS.waiting) {
   let active = 0;
   const queue: Array<() => void> = [];
   return async function run<T>(task: () => Promise<T>, signal: AbortSignal): Promise<T> {

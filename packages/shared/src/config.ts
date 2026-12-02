@@ -74,16 +74,19 @@ export interface TvService {
   name?: string;
   kind: 'playlist' | 'web';
   url: string;
-  detect?: string;
-  quality?: string;
+  /** Pack de box qui décrit le service (P5-06) ; absent : service de l'utilisateur, ou d'avant l'extraction. */
+  plugin?: string;
+  /** Adresse donnée par le pack : une adresse différente est celle de l'utilisateur, gardée aux mises à jour. */
+  packUrl?: string;
+  /** Pack désactivé ou absent : le service quitte la liste sans être effacé (P5-06). */
+  inactive?: boolean;
   [key: string]: unknown;
 }
 
 export interface TvSettings {
   services: TvService[];
-  /** Service choisi (détecté au premier lancement), vide si aucun. */
+  /** Service choisi (dans les Réglages, ou le premier pack de box installé), vide si aucun. */
   active: string;
-  detected: boolean;
 }
 
 export interface HomeSettings {

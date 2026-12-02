@@ -1,0 +1,16 @@
+{
+  "name": "mire.tv.orange",
+  "private": true,
+  "description": "Orange TV dans Mire : les chaînes de la Livebox, sur le réseau de la box.",
+  "files": [
+    "mire-plugin.json",
+    "i18n/",
+    "packs/"
+  ],
+  "scripts": {
+    "validate": "mire-plugin validate . --official"
+  },
+  "devDependencies": {
+    "@mire/plugin-sdk": "0.1.0"
+  }
+}

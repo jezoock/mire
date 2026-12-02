@@ -26,7 +26,7 @@ test.describe('normalizeConfig', () => {
       assert.deepEqual(c.ui.home, DEFAULT_CONFIG.ui.home);
       assert.deepEqual(c.library, { sources: [] });
       assert.deepEqual(c.web, []);
-      assert.deepEqual(c.tv, { services: DEFAULT_TV, active: '', detected: false });
+      assert.deepEqual(c.tv, { services: DEFAULT_TV, active: '' });
     }
   });
 
@@ -52,7 +52,7 @@ test.describe('normalizeConfig', () => {
       },
       gamesOpts: { autoOnline: true },
       pcSites: [{ name: 'Site', url: 'https://jeux.example/', search: 'https://jeux.example/?q={q}' }],
-      tv: { active: 'orange', detected: true },
+      tv: { active: 'sfr', detected: true },
     };
     const c = normalizeConfig(raw);
     assert.deepEqual(c.library.sources, [{ id: 's1', kind: 'audio', location: '/musique' }]);
@@ -74,8 +74,9 @@ test.describe('normalizeConfig', () => {
     });
     assert.deepEqual(c.gamesOpts, { autoOnline: true });
     assert.deepEqual(c.pcSites, raw.pcSites);
-    assert.equal(c.tv.active, 'orange');
-    assert.equal(c.tv.detected, true);
+    assert.equal(c.tv.active, 'sfr');
+    // Détection de la box retirée (P5-06) : le réglage disparaît.
+    assert.equal('detected' in c.tv, false);
   });
 
   test('palette invalide et position de menu inconnue : valeurs par défaut', () => {
@@ -145,14 +146,15 @@ test.describe('normalizeConfig', () => {
         active: 'ma-tele',
       },
     });
+    // La Freebox n'est plus proposée d'office (pack de box, P5-06) : le service de la configuration reste tel quel.
     assert.deepEqual(
       c.tv.services.map((t) => t.id),
-      [...DEFAULT_TV.map((t) => t.id), 'ma-tele'],
+      [...DEFAULT_TV.map((t) => t.id), 'freebox', 'ma-tele'],
     );
-    const fb = c.tv.services[0];
+    const fb = c.tv.services.find((t) => t.id === 'freebox')!;
     assert.equal(fb.url, 'http://box/playlist.m3u');
     assert.equal(fb.quality, 'sd');
-    assert.equal(fb.name, 'Freebox TV');
+    assert.equal(fb.name, undefined);
     assert.equal(fb.kind, 'playlist');
     assert.equal(c.tv.services.at(-1)?.kind, 'web');
     assert.equal(c.tv.active, 'ma-tele');

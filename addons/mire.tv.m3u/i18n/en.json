@@ -1,0 +1,18 @@
+{
+  "meta": {
+    "code": "en",
+    "name": "English",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "TV from an M3U list",
+      "description": "Watch the TV channels of an M3U list: your box’s list (Freebox, Orange…) or a list of your choice."
+    },
+    "source": {
+      "name": "TV channels",
+      "unavailable": "{service} isn't responding. Playlist TV only works when the computer is on the box's network (Wi-Fi or cable).",
+      "noChannels": "The playlist has no channels."
+    }
+  }
+}

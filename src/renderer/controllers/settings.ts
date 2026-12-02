@@ -286,19 +286,6 @@ export class SettingsController extends Controller {
     await this.ctx.ui.settings.refresh();
   }
 
-  /** Cherche la box sur le réseau ; le service trouvé devient le service actif. */
-  async detectTvBox(): Promise<void> {
-    const { S, api, ui, toast, t } = this.ctx;
-    toast(t('settingsView.tv.detecting'), { duration: 3000 });
-    const r = (await api.tvDetect()) as Data | null;
-    S.config = ((await api.getConfig()) as Data).config;
-    if (r?.id) {
-      this.resetChannels();
-      toast(t('settingsView.tv.detected', { name: r.name }));
-    } else toast(t('settingsView.tv.notDetected'), { duration: 6000 });
-    await ui.settings.refresh();
-  }
-
   /** Recharge les chaînes du service actif. */
   reloadTv(): void {
     this.resetChannels();

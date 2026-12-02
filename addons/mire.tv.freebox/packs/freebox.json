@@ -1,0 +1,7 @@
+{
+  "kind": "tvService",
+  "name": "Freebox TV",
+  "type": "playlist",
+  "url": "http://mafreebox.freebox.fr/freeboxtv/playlist.m3u",
+  "localNetwork": true
+}
