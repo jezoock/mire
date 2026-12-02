@@ -181,7 +181,7 @@ function describe(item) {
     ? ''
     : item.group
       ? t('group', { count: item.group.count })
-      : [t(`kind.${item.element.kind}`), item.element.unavailable ? t('unavailable') : '', item.element.tags.join(', ')].filter(Boolean).join(' · ');
+      : [t(`kind.${item.element.kind}`), item.element.unavailable ? t('unavailable') : ''].filter(Boolean).join(' · ');
   const position = item ? t('position', { position: state.card + 1, total: state.total }) : '';
   els.line.textContent = [line, position].filter(Boolean).join(' · ');
   els.hint.textContent = item ? t(item.group ? 'hintGroup' : 'hintCard') : '';
@@ -199,16 +199,19 @@ async function activate() {
   if (!item) return;
   if (item.group) {
     state.trail.push({ ref: item.group.ref, name: item.group.name, back: state.card });
+    const run = state.run + 1;
     await loadLevel();
-    focusCard(0);
+    // Le focus n'est donné qu'à la dernière demande, et si l'utilisateur n'est pas déjà reparti vers l'index.
+    if (state.zone === 'shelf' && run === state.run) focusCard(0);
   } else await open(item.element);
 }
 
 async function upLevel() {
   const { back } = state.trail.pop();
+  const run = state.run + 1;
   await loadLevel();
   await fillTo(back);
-  focusCard(back);
+  if (state.zone === 'shelf' && run === state.run) focusCard(back);
 }
 
 async function open(element) {
@@ -264,6 +267,11 @@ els.shelf.addEventListener('click', (e) => {
 // Le thème revient à l'écran (après un lecteur, les Réglages) : le focus retrouve sa place.
 mire.on('view.changed', ({ visible }) => {
   if (visible) state.zone === 'shelf' ? focusCard(state.card) : toIndex();
+});
+
+// Le cadre reprend le focus (clic, retour d'une autre fenêtre) : le focus retrouve sa place dans le thème.
+window.addEventListener('focus', () => {
+  if (document.activeElement === document.body && document.body.dataset.ready) state.zone === 'shelf' ? focusCard(state.card) : toIndex();
 });
 
 // Le catalogue ou la langue ont changé : on relit les pages et le niveau affiché, au même endroit.

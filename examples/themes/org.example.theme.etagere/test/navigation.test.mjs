@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import fr from '../i18n/fr.json' with { type: 'json' };
 import en from '../i18n/en.json' with { type: 'json' };
+import { catalogsModule } from '../scripts/texts.mjs';
 import { format, keyAction, lookup, needsMore, padAction, pickLanguage, route, step } from '../web/navigation.mjs';
 
 const leaves = (node, prefix = '') =>
@@ -79,6 +80,10 @@ describe('textes', () => {
     assert.deepEqual(leaves(fr.messages).sort(), leaves(en.messages).sort());
     const vars = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
     for (const key of leaves(fr.messages.ui)) assert.deepEqual(vars(lookup(fr.messages.ui, key)), vars(lookup(en.messages.ui, key)), key);
+  });
+
+  it('web/catalogs.mjs est la copie à jour des catalogues (npm run texts)', () => {
+    assert.equal(fs.readFileSync(new URL('../web/catalogs.mjs', import.meta.url), 'utf8'), catalogsModule());
   });
 
   it('chaque texte demandé par le code existe', () => {

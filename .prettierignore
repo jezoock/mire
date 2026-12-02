@@ -21,3 +21,4 @@ eslint-suppressions.json
 
 # Client des thèmes avec code, construit par scripts/theme-client.mjs (P4-28).
 examples/themes/*/web/mire-theme-client.mjs
+examples/themes/*/web/catalogs.mjs

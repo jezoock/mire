@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import fr from '../i18n/fr.json' with { type: 'json' };
 import en from '../i18n/en.json' with { type: 'json' };
+import { catalogsModule } from '../scripts/texts.mjs';
 
 const leaves = (node, prefix = '') =>
   typeof node === 'object' && node !== null ? Object.entries(node).flatMap(([k, v]) => leaves(v, prefix ? `${prefix}.${k}` : k)) : [prefix];
@@ -11,6 +12,10 @@ const leaves = (node, prefix = '') =>
 describe('thème modèle', () => {
   it('ses catalogues français et anglais ont les mêmes clés', () => {
     assert.deepEqual(leaves(fr.messages).sort(), leaves(en.messages).sort());
+  });
+
+  it('web/catalogs.mjs est la copie à jour des catalogues (npm run texts)', () => {
+    assert.equal(fs.readFileSync(new URL('../web/catalogs.mjs', import.meta.url), 'utf8'), catalogsModule());
   });
 
   it('chaque texte demandé par le code existe dans les deux catalogues', () => {

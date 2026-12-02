@@ -2,10 +2,9 @@
 // choisie ; un élément s'ouvre, se lit ou se lance comme un choix dans Mire. La manette arrive comme un événement
 // `input` ; le clavier, comme dans n'importe quelle page, par `keydown`.
 import { connect } from './mire-theme-client.mjs';
-import fr from '../i18n/fr.json' with { type: 'json' };
-import en from '../i18n/en.json' with { type: 'json' };
+// Les catalogues de `i18n/`, copiés en JavaScript par `npm run texts` : le cadre ne peut pas lire de fichier JSON.
+import catalogs from './catalogs.mjs';
 
-const catalogs = { fr: fr.messages, en: en.messages };
 const pagesNav = document.getElementById('pages');
 const list = document.getElementById('elements');
 const status = document.getElementById('status');
@@ -13,7 +12,7 @@ const status = document.getElementById('status');
 const mire = await connect();
 const { language } = await mire.app.info();
 const texts = catalogs[language] ?? catalogs.en;
-const t = (key, vars = {}) => texts.ui[key].replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? '');
+const t = (key, vars = {}) => texts[key].replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? '');
 
 document.documentElement.lang = language in catalogs ? language : 'en';
 document.getElementById('pages-title').textContent = t('pages');

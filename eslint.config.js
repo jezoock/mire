@@ -62,7 +62,7 @@ module.exports = [
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: globals.browser },
   },
   {
-    files: ['examples/themes/*/test/**/*.mjs'],
+    files: ['examples/themes/*/test/**/*.mjs', 'examples/themes/*/scripts/**/*.mjs'],
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: globals.node },
   },
 ];

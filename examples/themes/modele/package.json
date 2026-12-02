@@ -6,6 +6,7 @@
   "scripts": {
     "validate": "mire-plugin validate .",
     "client": "node ../../../scripts/theme-client.mjs web/mire-theme-client.mjs",
+    "texts": "node scripts/texts.mjs",
     "test": "node --test test/"
   },
   "devDependencies": {
