@@ -467,6 +467,48 @@ describe('ctx.settings', () => {
 });
 
 describe('ponts', () => {
+  it('chaînes de télévision (P5-06) : clé `tv:` et flux du réseau de la box, seulement pour le service analysé', () => {
+    const tv = {
+      location: 'http://box/tv.m3u',
+      url: 'http://box/tv.m3u',
+      network: false,
+      kinds: ['tv' as const],
+      tv: { id: 'box', name: 'Box', portal: false },
+    };
+    const raw = [
+      {
+        key: 'tv:box|2',
+        name: 'Deux',
+        open: { kind: 'stream', url: 'rtsp://box/2', variants: [{ label: 'SD', url: 'udp://@239.0.0.2:1234' }] },
+        infos: { channel: 2 },
+      },
+      { key: 'tv:box|http://box/a', name: 'Sans numéro', open: { kind: 'stream', url: 'http://box/b', variants: [{ label: 'HD', url: 'http://box/a' }] } },
+      // Clé d'un autre service, numéro qui ne correspond pas, adresse d'un autre genre : écartées ou préfixées.
+      { key: 'tv:autre|3', name: 'Autre', open: { kind: 'stream', url: 'rtsp://box/3' }, infos: { channel: 3 } },
+      { key: 'tv:box|4', name: 'Faux numéro', open: { kind: 'stream', url: 'rtsp://box/4' }, infos: { channel: 5 } },
+      { key: 'tv:box|6', name: 'Fichier', open: { kind: 'stream', url: 'file:///etc/passwd' }, infos: { channel: 6 } },
+      { key: 'tv:box|7', name: 'Site', open: { kind: 'site', url: 'https://box/7' }, infos: { channel: 7 } },
+    ];
+    const r = checkElements('mire.tv.m3u', 'code', [], raw, 'linux', { location: tv });
+    assert.deepEqual(
+      r.elements.map((e) => [e.key, e.open.kind === 'stream' ? (e.open.variants?.length ?? 0) : 0]),
+      [
+        ['tv:box|2', 1],
+        ['tv:box|http://box/a', 1],
+        ['plugin:mire.tv.m3u|tv:autre|3', 0],
+        ['plugin:mire.tv.m3u|tv:box|4', 0],
+        ['plugin:mire.tv.m3u|tv:box|7', 0],
+      ],
+    );
+    // Hors d'un emplacement de télévision : ni flux rtsp, ni clé `tv:`.
+    const lib = { location: 'http://box/tv.m3u', url: 'http://box/tv.m3u', network: false, kinds: ['video' as const] };
+    for (const location of [lib, null, { ...tv, kinds: ['video' as const] }]) {
+      const out = checkElements('mire.tv.m3u', 'code', [], raw, 'linux', { location });
+      assert.ok(!out.elements.some((e) => e.open.kind === 'stream' && /^(rtsp|udp):/.test(e.open.url)), JSON.stringify(location));
+      assert.ok(!out.elements.some((e) => e.key.startsWith('tv:')), JSON.stringify(location));
+    }
+  });
+
   it('sources : éléments vérifiés selon le niveau, clés préfixées, programme refusé au code limité', () => {
     const raw = [
       { key: 'a', name: 'Radio', open: { kind: 'stream', url: 'https://radio.exemple.org/flux' }, tags: ['radio', 3] },
