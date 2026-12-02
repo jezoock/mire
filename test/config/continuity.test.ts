@@ -267,6 +267,21 @@ test.describe('migration v10 (P5-01)', () => {
     assert.deepEqual([rule?.plugin, rule?.mode, rule?.settings ?? []], ['mire.subtitles', 'bundled', []]);
   });
 
+  test('P5-08c : une installation dont la langue est le français reçoit mire.lang.fr (à installer), réglage gardé ; les autres non', () => {
+    const queue = (ui: unknown) => ((migrate({ version: 9, ui }).config as Any).continuity ?? []).filter((id: string) => id === 'P5-08c');
+    assert.deepEqual(queue({ language: 'fr' }), ['P5-08c']);
+    for (const ui of [{ language: 'en' }, { language: 'auto' }, { language: 'fr-CA' }, {}, 'mal formé', null, { language: 3 }])
+      assert.deepEqual(queue(ui), [], JSON.stringify(ui));
+    // Une configuration d'avant la v7 passe en `fr` (migration v7) : elle reçoit le pack, et le réglage reste `fr`.
+    const old = migrate({ version: 6 }).config as Any;
+    assert.equal(old.ui.language, 'fr');
+    assert.ok(old.continuity.includes('P5-08c'));
+    // Le réglage reste en place : le français revient dès que le pack est actif.
+    assert.equal((migrate({ version: 9, ui: { language: 'fr' } }).config as Any).ui.language, 'fr');
+    const rule = CONTINUITY_RULES.find((r) => r.id === 'P5-08c');
+    assert.deepEqual([rule?.plugin, rule?.mode, rule?.settings ?? []], ['mire.lang.fr', 'install', []]);
+  });
+
   test('P5-02 : la palette choisie (Plein jour, Minuit, Velours) installe son plugin, réglage gardé', () => {
     const queue = (ui: unknown) => {
       const { config } = migrate({ version: 9, ui });

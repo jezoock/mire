@@ -2,7 +2,8 @@
 // ses valeurs, et parcours du contrôleur (créer « Films des années 90 », compter, modifier, revenir à l'origine, supprimer).
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILTIN_CATALOGS, createI18n } from '@mire/shared/i18n';
+import { createI18n } from '@mire/shared/i18n';
+import { FR_EN } from '../i18n/catalogs-fr.ts';
 import { validatePage, type PageDefinition, type PageOverview, type TagSummary } from '@mire/shared';
 import { normalizeField } from '@mire/ui/utils';
 import type { FormValues } from '@mire/ui/utils';
@@ -13,8 +14,8 @@ import { SettingsController } from '../../src/renderer/controllers/settings.ts';
 import type { ControllerContext } from '../../src/renderer/controllers/types.ts';
 import type { FormOptions } from '../../src/renderer/ui/dialogs.ts';
 
-const fr = createI18n({ locale: 'fr', catalogs: BUILTIN_CATALOGS });
-const en = createI18n({ locale: 'en', catalogs: BUILTIN_CATALOGS });
+const fr = createI18n({ locale: 'fr', catalogs: FR_EN });
+const en = createI18n({ locale: 'en', catalogs: FR_EN });
 const t = fr.t;
 
 const KNOWN: TagSummary[] = [

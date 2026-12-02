@@ -2,6 +2,7 @@
 // identiques dans le cœur et dans le plugin, jeux de console d'un plugin de code limité vérifiés par le pont (console
 // connue, fichier accordé, chemin réel), puis le vrai plugin inclus `mire.games.roms` branché au cœur : jeux lus par
 // l'interface historique, jaquettes, plugin désactivé puis réactivé.
+import '../i18n/french-default.ts';
 import { after, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

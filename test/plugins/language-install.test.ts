@@ -188,7 +188,7 @@ describe('pack de langue installé au premier lancement', () => {
 
   it('n’accède pas au dépôt quand la langue est déjà disponible', async () => {
     const repo = testRepo([pack('de', 'Deutsch', 'Gut')]);
-    for (const system of [['fr-CA'], ['en-GB'], []]) {
+    for (const system of [['en-US'], ['en-GB'], []]) {
       const m = await launch(repo, { system });
       await m.li.start();
       assert.deepEqual(m.ids(), []);

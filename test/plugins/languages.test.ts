@@ -31,11 +31,19 @@ describe('lecture des packs de langue', () => {
   it('écarte un catalogue invalide, une langue du cœur et un second pack de la même langue', () => {
     assert.equal(readPluginLanguage(entry({ meta: { code: 'de' }, messages: {} })), null);
     assert.equal(readPluginLanguage(entry(german(), 'org.essai', 'fr')), null);
-    const french = { meta: { code: 'fr', name: 'Français', app: '1.0.0' }, messages: { common: { ok: 'Bien' } } };
-    const list = readPluginLanguages([entry(french, 'org.essai.fr', 'fr'), entry(german()), entry(german({ common: { ok: 'Zweiter' } }), 'org.autre')]);
+    const english = { meta: { code: 'en', name: 'English', app: '1.0.0' }, messages: { common: { ok: 'Fine' } } };
+    const list = readPluginLanguages([entry(english, 'org.essai.en', 'en'), entry(german()), entry(german({ common: { ok: 'Zweiter' } }), 'org.autre')]);
     assert.deepEqual(
       list.map((l) => [l.code, l.plugin]),
       [['de', 'org.essai.lang.de']],
+    );
+  });
+
+  it('le français n’est plus une langue du cœur (P5-08c) : son pack est un pack comme un autre', () => {
+    const french = { meta: { code: 'fr', name: 'Français', app: '1.0.0' }, messages: { common: { ok: 'Bien' } } };
+    assert.deepEqual(
+      readPluginLanguages([entry(french, 'mire.lang.fr', 'fr')]).map((l) => [l.code, l.plugin]),
+      [['fr', 'mire.lang.fr']],
     );
   });
 });
@@ -69,7 +77,6 @@ describe('service de langue et packs', () => {
     assert.deepEqual(
       service.snapshot().available.map((l) => [l.code, l.name]),
       [
-        ['fr', 'Français'],
         ['en', 'English'],
         ['de', 'Deutsch'],
       ],
@@ -80,7 +87,7 @@ describe('service de langue et packs', () => {
     assert.ok(!service.snapshot().available.some((l) => l.code === 'de'));
   });
 
-  it('langue choisie dans les réglages : un pack mis à jour est relu, une langue du cœur garde son catalogue', () => {
+  it('langue choisie dans les réglages : un pack mis à jour est relu, l’anglais du cœur garde son catalogue', () => {
     const { service, changes, set } = setup('en');
     service.setLanguagePacks([readPluginLanguage(entry(german()))!]);
     assert.equal(service.language(), 'en');
@@ -90,10 +97,10 @@ describe('service de langue et packs', () => {
     assert.equal(service.t('common.cancel'), 'Zurück');
     assert.equal(service.t('common.ok'), 'OK');
     assert.deepEqual(changes, ['de', 'de']);
-    // Un pack français ne remplace pas le catalogue français du cœur.
-    service.setLanguagePacks([{ code: 'fr', catalog: { meta: { code: 'fr', name: 'Faux', app: '1.0.0' }, messages: { common: { ok: 'Faux' } } } }]);
-    set('fr');
+    // Un pack anglais ne remplace pas le catalogue anglais du cœur.
+    service.setLanguagePacks([{ code: 'en', catalog: { meta: { code: 'en', name: 'Faux', app: '1.0.0' }, messages: { common: { ok: 'Faux' } } } }]);
+    set('en');
     assert.equal(service.t('common.ok'), 'OK');
-    assert.equal(service.t('common.cancel'), 'Annuler');
+    assert.equal(service.t('common.cancel'), 'Cancel');
   });
 });

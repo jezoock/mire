@@ -1,6 +1,7 @@
 // Sous-titres des plugins (P5-11b) : forme des résultats, lecture par le cœur (chemin réel, taille, adresse), dossier de
 // la vidéo prêté pendant l'appel, plugin tiers, désactivé puis réactivé ; enfin le plugin inclus `mire.subtitles` avec
 // le vrai contexte des plugins.
+import '../i18n/french-default.ts';
 import { after, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';

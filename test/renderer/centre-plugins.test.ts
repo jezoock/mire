@@ -2,7 +2,8 @@
 // contrôle de la saisie d'un dépôt et texte de l'accord, rédigés par les catalogues (français et anglais).
 import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILTIN_CATALOGS, createI18n } from '@mire/shared/i18n';
+import { createI18n } from '@mire/shared/i18n';
+import { FR_EN } from '../i18n/catalogs-fr.ts';
 import type { AvailablePlugin, PluginSummary, RepositoryInfo } from '@mire/shared/ipc';
 import { groupFingerprint, offerKey } from '@mire/ui/utils';
 import {
@@ -26,7 +27,7 @@ import type { ControllerContext } from '../../src/renderer/controllers/types.ts'
 import { PAGE, S } from '../../src/renderer/state/index.ts';
 
 const writer = (lang: 'fr' | 'en'): Writer => {
-  const i18n = createI18n({ locale: lang, catalogs: BUILTIN_CATALOGS });
+  const i18n = createI18n({ locale: lang, catalogs: FR_EN });
   return { t: (key, vars) => i18n.t(key, vars), lang };
 };
 const fr = writer('fr');

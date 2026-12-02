@@ -16,7 +16,7 @@ import { createTagEngine, type TagEngine } from '../../src/main/catalog/tags/eng
 import { fileTagRules } from '../../src/main/catalog/tags/file-rules.ts';
 import { createRegistry } from '../../src/main/catalog/tags/registry.ts';
 import type { ElementInput } from '../../src/main/catalog/types.ts';
-import { builtinTranslator } from '../../src/main/i18n/current.ts';
+import { translatorFor } from '../i18n/catalogs-fr.ts';
 import { createPluginTaggers, sanitizeTaggerResult } from '../../src/main/plugins/taggers.ts';
 import { bundledTaggers } from './bundled-taggers.ts';
 
@@ -46,7 +46,7 @@ function setup() {
   catalog.load();
   const overrides = createOverrides({ file: path.join(dir, 'overrides.json') });
   overrides.load();
-  const registry = createRegistry(builtinTranslator('fr').t);
+  const registry = createRegistry(translatorFor('fr').t);
   let engine: TagEngine | null = null;
   let batches = 0;
   const bridge = createPluginTaggers({ refresh: (keys) => engine?.refresh(keys), onError: () => {} });
@@ -173,7 +173,7 @@ describe('tags automatiques des plugins inclus dans le moteur', () => {
     catalog.load();
     const overrides = createOverrides({ file: path.join(dir, 'overrides.json') });
     overrides.load();
-    const registry = createRegistry(builtinTranslator('fr').t);
+    const registry = createRegistry(translatorFor('fr').t);
     return { dir, catalog, engine: createTagEngine({ catalog, overrides, registry, rules: () => fileTagRules(undefined), contributors }) };
   }
 

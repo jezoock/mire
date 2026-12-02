@@ -1,4 +1,5 @@
 'use strict';
+require('../i18n/french-default.ts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { resolveLocation, locationError } = require('../../src/main/library/location.ts');

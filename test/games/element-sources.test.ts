@@ -1,6 +1,7 @@
 // Jeux → éléments (P2-03) : jeux de console, jeux ajoutés à la main, marque-pages de jeux. Jeux PC des dossiers
 // (P5-13) et jeux des dossiers locaux d'une console (P5-14a) : trouvés par la source d'un plugin (factice ici), lus du
 // catalogue par l'interface historique ; plugin désactivé puis réactivé ; continuité des éléments rangés par le cœur.
+import '../i18n/french-default.ts';
 import { describe, it, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

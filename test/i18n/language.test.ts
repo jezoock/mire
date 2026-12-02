@@ -8,6 +8,7 @@ import { canonicalLanguage, matchLanguage, normalizeLanguageSetting, resolveLang
 import type { Config } from '@mire/shared';
 import { createConfigService, DEFAULT_CONFIG, migrate, normalizeConfig } from '../../src/main/config/index.ts';
 import { createLanguageService } from '../../src/main/i18n/index.ts';
+import { FR, FR_EN } from './catalogs-fr.ts';
 
 const AVAILABLE = ['fr', 'en'];
 
@@ -127,7 +128,7 @@ describe('createLanguageService', () => {
   }
 
   it('suit la langue du système en auto, et rend les catalogues à consulter', () => {
-    const service = createLanguageService({ config: fakeConfig('auto'), systemLanguages: () => ['fr-FR'] });
+    const service = createLanguageService({ config: fakeConfig('auto'), systemLanguages: () => ['fr-FR'], catalogs: FR_EN });
     assert.equal(service.language(), 'fr');
     assert.equal(service.t('common.cancel'), 'Annuler');
     const snap = service.snapshot();
@@ -140,15 +141,27 @@ describe('createLanguageService', () => {
     ]);
   });
 
-  it('anglais : le français reste en dernier repli', () => {
-    const service = createLanguageService({ config: fakeConfig('en'), systemLanguages: () => ['fr-FR'] });
+  it('anglais : seule langue du cœur et seul repli (P5-08c)', () => {
+    const service = createLanguageService({ config: fakeConfig('en'), systemLanguages: () => ['fr-FR'], catalogs: FR_EN });
     assert.equal(service.t('common.cancel'), 'Cancel');
-    assert.deepEqual(Object.keys(service.snapshot().catalogs), ['en', 'fr']);
+    assert.deepEqual(Object.keys(service.snapshot().catalogs), ['en']);
+  });
+
+  it('sans pack, le français n’existe pas : la langue choisie `fr` redevient l’anglais, puis le français revient avec le pack', () => {
+    const service = createLanguageService({ config: fakeConfig('fr'), systemLanguages: () => ['fr-FR'] });
+    assert.equal(service.language(), 'en');
+    assert.deepEqual(service.snapshot().available, [{ code: 'en', name: 'English' }]);
+    assert.equal(service.snapshot().setting, 'fr');
+    service.setLanguagePacks([{ code: 'fr', catalog: FR }]);
+    assert.equal(service.language(), 'fr');
+    assert.equal(service.t('common.cancel'), 'Annuler');
+    service.setLanguagePacks([]);
+    assert.equal(service.language(), 'en');
   });
 
   it('prévient d’un changement de langue, une seule fois, et pas quand la langue retenue ne change pas', () => {
     const config = fakeConfig('auto');
-    const service = createLanguageService({ config, systemLanguages: () => ['fr-FR'] });
+    const service = createLanguageService({ config, systemLanguages: () => ['fr-FR'], catalogs: FR_EN });
     const seen: string[] = [];
     service.onChange((info) => seen.push(info.language));
     assert.equal(service.language(), 'fr');
@@ -169,10 +182,10 @@ describe('createLanguageService', () => {
 
   it('en développement, une clé absente est signalée et la clé affichée', () => {
     const logs: string[] = [];
-    const dev = createLanguageService({ config: fakeConfig('fr'), systemLanguages: () => [], dev: true, log: (m) => logs.push(m) });
+    const dev = createLanguageService({ config: fakeConfig('fr'), systemLanguages: () => [], catalogs: FR_EN, dev: true, log: (m) => logs.push(m) });
     assert.equal(dev.t('inconnue.cle'), 'inconnue.cle');
     assert.deepEqual(logs, ['Texte absent des catalogues : inconnue.cle (fr)']);
-    const prod = createLanguageService({ config: fakeConfig('fr'), systemLanguages: () => [], log: (m) => logs.push(m) });
+    const prod = createLanguageService({ config: fakeConfig('fr'), systemLanguages: () => [], catalogs: FR_EN, log: (m) => logs.push(m) });
     assert.equal(prod.t('inconnue.cle'), 'inconnue.cle');
     assert.equal(logs.length, 1);
   });

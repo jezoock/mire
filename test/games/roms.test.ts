@@ -3,6 +3,7 @@
 // limitée aux sources en ligne de la console (P5-14b). Les jeux des dossiers et des sources en ligne sont lus par le
 // plugin inclus `mire.games.roms` (ses tests, dans `plugins/mire.games.roms/test/` ; branché au cœur dans
 // `rom-locations.test.ts`).
+import '../i18n/french-default.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

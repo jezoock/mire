@@ -2,8 +2,7 @@
  * Packs de langue des plugins actifs (contribution de données `languages`, P5-08, D-20). Le catalogue d'un pack est lu
  * contre le catalogue anglais de Mire (`readLanguageCatalog` du SDK) : seuls les textes dont la clé existe en anglais,
  * avec la même forme et les mêmes variables, sont retenus ; les autres s'affichent en anglais. Ce sont des textes,
- * jamais du HTML : l'interface les pose comme texte. Un pack ne remplace pas une langue du cœur (l'anglais, et le
- * français tant que son catalogue y reste) ; entre deux packs de la même langue, le premier activé l'emporte.
+ * jamais du HTML : l'interface les pose comme texte. Un pack ne remplace pas une langue du cœur (l'anglais, seule langue du cœur depuis P5-08c) ; entre deux packs de la même langue, le premier activé l'emporte.
  */
 import { BUILTIN_CATALOGS, type Catalog } from '@mire/shared/i18n';
 // Sources du SDK plutôt que son paquet : son dist/ n'est construit que pour son archive (les tests lisent les sources).

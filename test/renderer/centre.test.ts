@@ -2,7 +2,8 @@
 // installations et annonces, rédigés par les catalogues (français et anglais) à partir des données du processus principal.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILTIN_CATALOGS, createI18n } from '@mire/shared/i18n';
+import { createI18n } from '@mire/shared/i18n';
+import { FR_EN } from '../i18n/catalogs-fr.ts';
 import { centreTab, idArgs, installerArgs } from '@mire/ui/utils';
 import {
   applyDownload,
@@ -22,7 +23,7 @@ import type { Writer } from '../../src/renderer/centre/model.ts';
 import { CENTRE_TARGET, CENTRE_VIEW, SCREEN_VIEWS, targetOfLegacyView, viewOf } from '../../src/renderer/shell/router.ts';
 
 const writer = (lang: 'fr' | 'en'): Writer => {
-  const i18n = createI18n({ locale: lang, catalogs: BUILTIN_CATALOGS });
+  const i18n = createI18n({ locale: lang, catalogs: FR_EN });
   return { t: (key, vars) => i18n.t(key, vars), lang };
 };
 const fr = writer('fr');

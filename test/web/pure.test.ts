@@ -1,5 +1,6 @@
 // Vues web (P1-12) : fonctions pures — identité « Chrome » et exception Google, raccourcis et touches de la manette,
 // modèle de recherche, résolution des entrées, permissions, liens ouverts dans une nouvelle fenêtre.
+import '../i18n/french-default.ts';
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_CONFIG } from '../../src/main/config/index.ts';

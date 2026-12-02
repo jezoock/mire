@@ -1,5 +1,6 @@
 // Moteur de récupération d'infos (P1-16) : base db.json, révision, nouvel essai après 14 jours, concurrence par
 // fournisseur, annulation, progression, API utilisée par les autres modules (one avec clé, copy, forget).
+import '../i18n/french-default.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

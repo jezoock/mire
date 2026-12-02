@@ -156,8 +156,15 @@ const hasStoreConsole =
   (c: Loose): boolean =>
     Array.isArray(c.emulators) && c.emulators.some((e) => isRecord(e) && typeof e.store === 'string' && e.store.startsWith(`${id}:`));
 
+/** Langue de l'interface choisie : le français (`ui.language`, fixé par la migration v7 pour toute installation d'avant). */
+const usesFrench = (c: Loose): boolean => isObjectLike(c.ui) && (c.ui as Loose).language === 'fr';
+
 /** Table des règles (P5-02 à P5-20 ajoutent la leur, voir plus haut). */
 export const CONTINUITY_RULES: readonly ContinuityRule[] = [
+  // P5-08c : le français quitte le cœur pour son pack de langue, plugin à installer ; une installation en français le
+  // retrouve. Le réglage `ui.language` reste `fr` : la langue revient dès que le pack est actif. Sans connexion,
+  // l'interface démarre en anglais et l'installation d'office (P5-08b) réessaie au lancement suivant.
+  { id: 'P5-08c', plugin: 'mire.lang.fr', mode: 'install', applies: usesFrench },
   // P5-04 : profils de manettes, plugins inclus ; tout le monde avait ces profils, aucun réglage à déplacer.
   { id: 'P5-04-xbox', plugin: 'mire.gamepad.xbox', mode: 'bundled', applies: always },
   { id: 'P5-04-playstation', plugin: 'mire.gamepad.playstation', mode: 'bundled', applies: always },
