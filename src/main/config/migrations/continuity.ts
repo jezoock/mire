@@ -294,6 +294,11 @@ export const CONTINUITY_RULES: readonly ContinuityRule[] = [
   { id: 'P5-19-melonds', plugin: 'mire.emulator.melonds', mode: 'install', applies: hasStoreConsole('melonds') },
   { id: 'P5-19-azahar', plugin: 'mire.emulator.azahar', mode: 'install', applies: hasStoreConsole('azahar') },
   { id: 'P5-19-cemu', plugin: 'mire.emulator.cemu', mode: 'install', applies: hasStoreConsole('cemu') },
+  // P5-17a : la connexion Google des vues web devient un plugin à installer (code sensible, dépôt officiel). Toute
+  // installation existante : chacune pouvait ouvrir des sites (services, sites de jeux, marque-pages, portails TV, sites
+  // ajoutés à la main) et s'y connecter avec Google ; la configuration ne dit pas lesquels le demandent (un site ajouté
+  // plus tard aussi). Le plugin n'agit que sur la page de connexion de Google. Rien à déplacer.
+  { id: 'P5-17-google', plugin: 'mire.google-signin', mode: 'install', applies: always },
 ];
 
 /**
