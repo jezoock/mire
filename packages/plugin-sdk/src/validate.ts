@@ -246,6 +246,17 @@ function checkPermissions(c: Checker, v: unknown, level: PluginLevel | undefined
   }
 }
 
+/**
+ * Une extension des vues web voit passer les requêtes des sites ouverts dans Mire : la permission `webViews` le dit
+ * au manifeste (et à l'utilisateur), et Mire ne branche aucune extension d'un plugin qui ne l'a pas.
+ */
+function checkWebViews(c: Checker, m: Record<string, unknown>): void {
+  const list = isObj(m.contributes) ? m.contributes.webExtensions : undefined;
+  if (!Array.isArray(list) || list.length === 0) return;
+  if (isObj(m.permissions) && m.permissions.webViews === true) return;
+  c.add('missing-permission', 'permissions.webViews', 'Une contribution « webExtensions » demande la permission « webViews ».');
+}
+
 function checkDependencies(c: Checker, v: unknown, self: unknown): void {
   if (!isObj(v)) {
     c.add('invalid-type', 'dependencies', 'dependencies : un objet { identifiant: plage de versions } est attendu.');
@@ -317,6 +328,7 @@ export function validateManifest(manifest: unknown, opts: ValidateOptions = {}):
   if (m.level !== undefined && !level) c.add('unknown-level', 'level', `Niveau inconnu ; permis : ${PLUGIN_LEVELS.join(', ')}.`);
   if (m.contributes !== undefined) checkContributes(c, m.contributes, level);
   if (m.permissions !== undefined) checkPermissions(c, m.permissions, level);
+  checkWebViews(c, m);
   if (m.dependencies !== undefined) checkDependencies(c, m.dependencies, m.id);
   if (m.settings !== undefined) checkSettings(c, m.settings);
   if (m.i18n !== undefined && !isPluginPath(m.i18n, true)) c.add('invalid-path', 'i18n', 'i18n : dossier relatif au plugin attendu (i18n/).');

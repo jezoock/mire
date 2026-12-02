@@ -1,5 +1,5 @@
 // Assemblage des vues web (reprise de setupWebSession / adblockReady de l'ancien index.js) : extensions branchées
-// sur la session dans l'ordre (bloqueur, puis connexion Google), Widevine lancé, premier site en attente du bloqueur.
+// sur la session dans l'ordre (bloqueur, puis celles des plugins), Widevine lancé, premier site en attente du bloqueur.
 import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -24,12 +24,20 @@ function fakeSession() {
     setPermissionRequestHandler: () => void calls.push('permissions'),
     registerPreloadScript: (s: { filePath?: string }) => void calls.push(`preload:${s.filePath ?? 'moteur'}`),
     unregisterPreloadScript: () => {},
-    webRequest: { onBeforeRequest() {}, onBeforeSendHeaders() {}, onHeadersReceived() {} },
+    storagePath: '/donnees/Partitions/web',
+    listeners: {} as Record<string, unknown>,
+    webRequest: {
+      onBeforeRequest: (l: unknown) => void (session.listeners.onBeforeRequest = l),
+      onBeforeSendHeaders: (l: unknown) => void (session.listeners.onBeforeSendHeaders = l),
+      onHeadersReceived: (l: unknown) => void (session.listeners.onHeadersReceived = l),
+    },
   };
   return session;
 }
 
-function setup({ widevine = Promise.resolve() }: { widevine?: Promise<unknown> } = {}) {
+type Contents = { getURL(): string; isDestroyed(): boolean; session?: unknown };
+
+function setup({ widevine = Promise.resolve(), contents = {} }: { widevine?: Promise<unknown>; contents?: Record<number, Contents> } = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-web-'));
   const session = fakeSession();
   const config = { adblock: { enabled: false, allowlist: [], customLists: [] } };
@@ -57,7 +65,7 @@ function setup({ widevine = Promise.resolve() }: { widevine?: Promise<unknown> }
     session: () => session as never,
     ipcMain: { on: () => {} },
     preloadPath: '/dist/preload/web-preload.js',
-    google: { nativeUserAgent: 'Electron', contentsFromId: () => null },
+    pluginExtensions: { nativeUserAgent: 'Electron', contentsFromId: (id) => contents[id] ?? null },
     drmTimeoutMs: 5,
     adblockTimeoutMs: 5,
   });
@@ -80,5 +88,36 @@ describe('createWebLayer', () => {
     assert.deepEqual(session.calls, ['on:will-download', 'permissions', 'preload:/dist/preload/web-preload.js']);
     assert.equal(adblock.status().enabled, false);
     assert.equal(adblock.status().ready, false);
+  });
+
+  it('extensions des plugins : branchées avant ou après le démarrage, sur la seule session des vues web (P5-17)', async () => {
+    const view = { getURL: () => 'https://accounts.google.com/', isDestroyed: () => false, session: null as unknown };
+    const mainWindow = { getURL: () => 'file:///dist/renderer/index.html', isDestroyed: () => false, session: { storagePath: '/donnees' } };
+    const { layer, session } = setup({ contents: { 1: view, 2: mainWindow } });
+    view.session = session;
+    const seen: unknown[] = [];
+    const ext = (id: string) => ({
+      id,
+      attach: (s: { pageUrl(id: number): string; nativeUserAgent: string }) => seen.push([id, Object.keys(s), s.pageUrl(1), s.pageUrl(2), s.pageUrl(3)]),
+      detach() {},
+    });
+    assert.equal(layer.syncPluginExtensions([{ pluginId: 'mire.a', id: 'x', instance: ext('a') }]), 1);
+    assert.deepEqual(seen, []);
+    layer.start();
+    // Branchée au démarrage : la session réduite, l'adresse d'une vue web, rien pour la fenêtre de Mire ni l'inconnue.
+    assert.deepEqual(seen, [['a', ['pageUrl', 'nativeUserAgent'], 'https://accounts.google.com/', '', '']]);
+    assert.equal(typeof session.listeners.onBeforeSendHeaders, 'function');
+    // Après le démarrage : branchée aussitôt ; une contribution déjà connue n'est pas ajoutée deux fois.
+    assert.equal(
+      layer.syncPluginExtensions([
+        { pluginId: 'mire.a', id: 'x', instance: ext('a') },
+        { pluginId: 'mire.b', id: 'x', instance: ext('b') },
+      ]),
+      1,
+    );
+    assert.deepEqual(
+      seen.map((x) => (x as string[])[0]),
+      ['a', 'a', 'b'],
+    );
   });
 });

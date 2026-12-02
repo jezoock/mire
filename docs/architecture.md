@@ -61,7 +61,7 @@ Electron. Les tests passent donc de fausses dépendances. Tout le processus prin
 | `scrape/` | Récupération d'infos et d'images : moteur (`engine.ts`) et fournisseurs du cœur (MusicBrainz, libretro, Steam) ; TMDB est le plugin `mire.tmdb` (P5-15). |
 | `search/` | Recherche « où regarder » (`watch.ts`) : réponse d'un plugin `search` (comme `mire.tmdb`) vérifiée et rapprochée des sites configurés. |
 | `net/` | Client HTTP unique (`http.ts` : délais, identité, erreurs). |
-| `web/` | Vues web intégrées : gestionnaire des vues, entrées (`netflix`, `rom:`, `bm:`, `tv:`), session `persist:web`, extensions (bloqueur, connexion Google), identité, raccourcis, Widevine. |
+| `web/` | Vues web intégrées : gestionnaire des vues, entrées (`netflix`, `rom:`, `bm:`, `tv:`), session `persist:web`, extensions (bloqueur, relais des extensions des plugins), identité, raccourcis, Widevine. |
 | `downloads/` | Téléchargements : gestionnaire (`manager.ts`), moteurs HTTP et torrent, fin d'un téléchargement (`finish.ts` : décompression, programme d'installation, fichiers d'un jeu sur disque). |
 | `games/` | Jeux : jeux PC (dossiers, ajout manuel, lancement), jeux de console (liste, lancement, copie locale), jeux sur disque, marque-pages de jeux, nettoyage, suppression, sites « Ajouter des jeux », fin d'un téléchargement vue des jeux. |
 | `store/` | Boutique : catalogue (données seules, `catalog/`), installateurs (GitHub, page de téléchargement, RetroArch), consoles créées, BIOS. |
@@ -115,8 +115,8 @@ Les preloads sont dans `src/preload/` (JavaScript, CommonJS) :
 12. Boutique, puis téléchargements. Les téléchargements reprennent (`downloads.start()`). La box de télévision n'est
     plus cherchée sur le réseau (P5-06) : elle se choisit par son pack.
 13. Menu de l'application, gestionnaire du protocole `media://` (branché sur la politique d'accès).
-14. Démarrage de la couche web (`webLayer.start()`) : bloqueur et connexion Google branchés sur la session
-    `persist:web`, Widevine lancé.
+14. Démarrage de la couche web (`webLayer.start()`) : bloqueur et extensions des plugins (P5-17) branchés sur la
+    session `persist:web`, Widevine lancé.
 15. Handlers IPC (`registerIpc`, avec le contexte assemblé par `mainContext`), puis ouverture de la fenêtre.
 
 Quelques services sont créés après ceux qui les utilisent (téléchargements, moteur de récupération, vues web). Ils
@@ -286,8 +286,8 @@ ni dossier, ni fichier, ni hôte.
   délai, un chien de garde sans réponse (ping toutes les 250 ms, délai 1 s) ou un hôte planté (le plugin qui avait une
   requête en cours ; les autres plugins de l'hôte redémarrent) : le plugin est désactivé, son Worker arrêté, l'erreur
   gardée dans son état avec un message des catalogues (`plugins.faults.<code>`), et écrite dans son journal.
-- **Activation** (`setEnabled`, IPC `pluginsSetEnabled`) : à chaud pour toutes les natures, sauf `webExtensions` et
-  `downloaders` (branchées au démarrage : `restartRequired`). L'état est mémorisé dans `userData/plugins/state.json`
+- **Activation** (`setEnabled`, IPC `pluginsSetEnabled`) : à chaud pour toutes les natures, sauf `downloaders`
+  (branchés au démarrage : `restartRequired`) ; les `webExtensions` suivent les plugins actifs depuis P5-17. L'état est mémorisé dans `userData/plugins/state.json`
   (un plugin absent de l'état est actif). Désactiver un plugin `privileged` coupe ses ports, son code reste chargé
   jusqu'au redémarrage.
 - **Branchements** (`registry.ts`) : tags et infos déclarés (`tags`, `infos` des contributions) au registre du
@@ -311,14 +311,18 @@ ni dossier, ni fichier, ni hôte.
   Ce qu'un plugin rend y est vérifié d'après son niveau : un plugin de code limité ne fournit ni programme ni jeu à
   lancer, ni fichier local hors de ses dossiers accordés, et ses clés sont préfixées par `plugin:<id>|` ; une fiche
   porte la source du plugin, une image seulement en `http(s)`. `webExtensions` et `downloaders` (P3-05) : code sensible,
-  seulement d'un plugin `privileged` inclus, qui tourne dans le processus principal. Leur interface reçoit la session
-  des vues web et est appelée de façon synchrone à chaque requête : le runtime en processus principal les rend au cœur
-  par référence (`local`, `service.local(kind)`), au lieu de messages. Elles sont branchées une fois, après
-  `plugins.start()` : extensions ajoutées après le bloqueur et la connexion Google (`webLayer.addExtensions`,
-  `createWebExtensions().add`, écouteurs `webRequest` recomposés), moteurs ajoutés au gestionnaire de téléchargements
+  seulement d'un plugin `privileged` inclus ou du dépôt officiel (P5-17), qui tourne dans le processus principal ; une
+  extension des vues web demande en plus la permission `webViews`. Leur interface est appelée de façon synchrone à
+  chaque requête : le runtime en processus principal les rend au cœur par référence (`local`, `service.local(kind)`),
+  au lieu de messages. Les extensions passent par un relais par contribution (`web/plugin-extensions.ts`), ajouté après
+  le bloqueur (`webLayer.syncPluginExtensions`, `createWebExtensions().add`, écouteurs `webRequest` recomposés) et remis
+  à jour à chaque changement des plugins actifs (`onContributionsChange`) : le plugin ne reçoit qu'`ExtensionSession`
+  (`pageUrl` d'une vue web de Mire, `nativeUserAgent`), des détails de requête copiés champ par champ, et ce qu'il rend
+  est vérifié (redirection `http:`, `https:` ou `data:`, en-têtes faits de textes) ; désactivé, il n'est plus appelé.
+  Les moteurs sont branchés une fois, après `plugins.start()`, au gestionnaire de téléchargements
   (`downloads.addEngines` : chacun reçoit le gestionnaire par `attach(host)` du SDK, ses fiches portent la nature
   `plugin:<plugin>/<moteur>` ; il prend les marque-pages et `downloads.add` des liens qu'il sait prendre, avant HTTP ;
-  une fiche dont le moteur n'est plus là ne fait rien, `plugins.engineMissing`). Les changer demande de redémarrer
+  une fiche dont le moteur n'est plus là ne fait rien, `plugins.engineMissing`) ; les changer demande de redémarrer
   Mire (`restartRequired`). Les contributions de données (pages, thèmes, palettes, langues, manettes, apps, consoles,
   packs, sites) sont exposées au registre par nature avec le contenu de leur fichier JSON : leur lecteur viendra avec
   leur tâche.
@@ -536,7 +540,8 @@ réglage de chaque plugin (`language`, `auto` : celle de l'interface).
 5. Les fenêtres surgissantes sont refusées : le lien est téléchargé (fichier de jeu), chargé dans la vue (même site)
    ou ignoré (`windowOpenAction`). Les liens magnet vont aux téléchargements.
 6. Les extensions (`web/extensions.ts`) agissent sur toutes les vues, dans l'ordre : le bloqueur de publicités
-   (`adblock.ts`), puis la connexion Google (`google-signin.ts`). L'hôte installe un seul écouteur par événement
+   (`adblock.ts`), puis celles des plugins (`plugin-extensions.ts`, par exemple la connexion Google du plugin
+   `mire.google-signin`). L'hôte installe un seul écouteur par événement
    réseau et y appelle les extensions une à une. Il fournit aussi le script d'avant-page (par `web-preload.js`) et
    annule les navigations vers une régie publicitaire (`guardNavigation`).
 
@@ -565,7 +570,7 @@ implémentent.
 | --- | --- | --- | --- |
 | `MetadataProvider` | `src/main/scrape/types.ts` | Une source d'infos : natures décrites (`kinds`), famille (`group`), concurrence, `requires`, `key`, `collect`, `scrape`, `candidates`, `byId`. | `musicBrainzProvider`, `libretroProvider`, `steamProvider` (`defaultProviders`) ; plugins par `bridges.ts` |
 | `SearchProvider` | `@mire/plugin-sdk` (contribution `search`) | Un catalogue interrogé par la recherche : `id`, `search(query, ctx)`. | `mire.tmdb` (« où regarder », lu par `src/main/search/watch.ts`) |
-| `WebExtension` | `src/main/web/extensions.ts` | Ce qui s'ajoute aux vues web : `attach`/`detach`, filtres réseau (`onBeforeRequest`, `onBeforeSendHeaders`, `onHeadersReceived`), `beforePageScript`, `guardNavigation`, compteurs du bouclier. | Bloqueur de publicités, connexion Google |
+| `WebExtension` | `src/main/web/extensions.ts` | Ce qui s'ajoute aux vues web : `attach`/`detach`, filtres réseau (`onBeforeRequest`, `onBeforeSendHeaders`, `onHeadersReceived`), `beforePageScript`, `guardNavigation`, compteurs du bouclier. Celle d'un plugin passe par `plugin-extensions.ts` (session réduite `ExtensionSession`). | Bloqueur de publicités ; plugin `mire.google-signin` |
 | `ElementSource` | `src/main/catalog/types.ts` | Une source d'éléments du catalogue : `id` (celui du plugin prévu), `tags` de source, `handles(emplacement)`, `instance(emplacement)`, `scan(emplacement)` → éléments. | `src-local`, `src-smb`, `src-http`, `src-m3u` (`src/main/library/element-sources.ts`) ; `jeux-roms`, `jeux-pc`, `jeux-pc-manuel`, `jeux-marque` (`src/main/games/element-sources.ts`) ; `tv-web` (`src/main/tv/element-sources.ts`) ; chaînes d'une liste : plugin `mire.tv.m3u` (P5-06) ; `svc-<id>`, `web-perso`, `web-bm` (`src/main/web/element-sources.ts`) |
 | Catalogue de langue (`Catalog`) | `packages/shared/src/i18n/types.ts` | Un fichier JSON par langue : `meta` (`code`, `name`, `app`) et `messages`. Contrat détaillé dans `docs/i18n.md`. | `locales/en.json` (cœur), `locales/fr.json` (source du pack `mire.lang.fr`) |
 
@@ -773,8 +778,13 @@ port est attribué. Aucune vérification n'est laissée à l'hôte.
   seule (liens refusés) avec sa CSP stricte, navigation du cadre limitée à son thème ; la CSP de la fenêtre ne gagne
   que `frame-src mire-theme:` ;
 - l'hôte des plugins : `mire-plugin://` seulement sur ses sessions, réseau refusé, un Worker et un port par plugin,
-  liste de retrait, plugins `privileged` réservés aux plugins inclus ; `webExtensions` et `downloaders` rendus par
-  référence seulement pour un plugin `privileged` inclus (`service.local`).
+  liste de retrait, plugins `privileged` réservés aux plugins inclus ou du dépôt officiel (ou d'un dépôt tiers avec
+  l'accord de l'utilisateur) ; `webExtensions` et `downloaders` rendus par référence seulement pour un plugin
+  `privileged` inclus ou du dépôt officiel (`service.local`) ;
+- les extensions des vues web des plugins (P5-17) : permission `webViews` exigée ; branchées seulement sur la session
+  des vues web, jamais sur la fenêtre de Mire ; elles ne reçoivent ni la session d'Electron ni de page, ne posent aucun
+  préchargement (seul `web-preload.js` du cœur, qui leur demande le script d'avant-page), ne voient l'adresse que d'une
+  vue web (`pageUrl`), et ce qu'elles rendent est vérifié (`web/plugin-extensions.ts`).
 
 ### Gestion des fichiers
 

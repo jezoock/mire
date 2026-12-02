@@ -295,18 +295,23 @@ export type RequestHeaders = Record<string, string>;
 /** En-têtes d'une réponse (plusieurs valeurs possibles). */
 export type ResponseHeaders = Record<string, string[]>;
 
-/** Détails d'une requête, tels que les donne Electron (sous-ensemble utilisé). */
+/**
+ * Détails d'une requête d'une vue web, copiés par Mire depuis ceux d'Electron : seulement ces champs (jamais la page
+ * ni le cadre eux-mêmes). `webContentsId` désigne la vue web ; `ExtensionSession.pageUrl` en donne l'adresse.
+ */
 export interface RequestDetails {
   id?: number;
   url: string;
   method?: string;
   resourceType?: string;
   referrer?: string;
+  timestamp?: number;
   webContentsId?: number;
+  frameId?: number;
+  statusCode?: number;
+  statusLine?: string;
   requestHeaders?: RequestHeaders;
   responseHeaders?: ResponseHeaders;
-  statusLine?: string;
-  [key: string]: unknown;
 }
 
 /** Réponse d'une extension pour une requête (la même forme que les réponses de `webRequest`). */
@@ -328,21 +333,27 @@ export interface WebRequestHandlers {
 
 export type WebRequestEvent = keyof WebRequestHandlers;
 
-type WebRequestListener = (details: any, callback: (response: RequestResponse) => void) => void;
-
-/** Session des vues web (sous-ensemble utilisé par l'hôte des extensions). */
+/**
+ * Ce que Mire donne à une extension quand il la branche sur les vues web (`attach`). Rien d'autre : ni la session
+ * d'Electron, ni la fenêtre de Mire, ni ses pages ; pas de script de préchargement à soi (le script d'avant-page passe
+ * par `beforePageScript`).
+ */
 export interface ExtensionSession {
-  webRequest: Record<WebRequestEvent, (listener: WebRequestListener | null) => void>;
-  [key: string]: any;
+  /** Adresse de la page d'une vue web de Mire ('' : ce n'est pas une vue web de Mire, ou elle est fermée). */
+  pageUrl(webContentsId: number): string;
+  /** Identité d'origine du moteur (Electron, sans le nom de Mire) ; les vues web, elles, s'annoncent comme Chrome. */
+  readonly nativeUserAgent: string;
 }
 
 /**
- * Extension des vues web (contribution `webExtensions`) : agit sur les requêtes réseau, fournit un script exécuté
- * avant le code des pages, annule une navigation et compte ce qu'elle bloque.
+ * Extension des vues web (contribution `webExtensions`, niveau `privileged`, permission `webViews`) : agit sur les
+ * requêtes réseau des sites ouverts dans Mire, fournit un script exécuté avant le code des pages, annule une
+ * navigation et compte ce qu'elle bloque. Mire vérifie ce qu'elle rend (une réponse mal formée est ignorée) et ne
+ * l'appelle plus dès que le plugin est désactivé.
  */
 export interface WebExtension {
   id: string;
-  /** Branchement sur la session des vues web (scripts de page propres, canaux…). */
+  /** Branchement sur les vues web de Mire (au démarrage, ou dès que le plugin est activé) : `session` est tout ce qu'il reçoit. */
   attach(session: ExtensionSession): void;
   detach(): void;
   webRequest?: WebRequestHandlers;
@@ -353,8 +364,6 @@ export interface WebExtension {
   beforePageScript?(url: string, topUrl: string): string;
   /** Navigation de `from` vers `url` à annuler (true) : redirection publicitaire, par exemple. */
   guardNavigation?(url: string, from: string): boolean;
-  /** État de l'extension (réglages). */
-  status?(): unknown;
   /** Nombre d'éléments bloqués dans une page (identifiant de webContents). */
   blockedCount?(webContentsId: number): number;
   /** Nouvelle page dans la vue : le compteur repart de zéro. */

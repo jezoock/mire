@@ -1,8 +1,8 @@
 /**
  * Session des vues web (`persist:web`) : permissions accordées aux pages, téléchargements et liens magnet, extensions
- * (bloqueur, connexion Google) et script d'avant-page. Les objets Electron sont injectés.
+ * (bloqueur, extensions des plugins) et script d'avant-page. Les objets Electron sont injectés.
  */
-import type { ExtensionSession } from './extensions.ts';
+import type { WebSession } from './extensions.ts';
 
 export const WEB_PARTITION = 'persist:web';
 
@@ -22,10 +22,10 @@ export const WEB_PERMISSIONS: readonly string[] = [
 
 export const isPermissionAllowed = (permission: string) => WEB_PERMISSIONS.includes(permission);
 
-type Sender = { getURL(): string; isDestroyed(): boolean; session?: unknown };
+export type Sender = { getURL(): string; isDestroyed(): boolean; session?: unknown };
 
 export interface WebSessionDeps {
-  session: ExtensionSession & {
+  session: WebSession & {
     on(event: 'will-download', listener: (event: unknown, item: unknown, wc: any) => void): unknown;
     setPermissionRequestHandler(handler: (wc: any, permission: string, callback: (ok: boolean) => void, details?: any) => void): void;
     registerPreloadScript(script: { type: 'frame'; filePath: string }): unknown;
@@ -38,14 +38,17 @@ export interface WebSessionDeps {
   takeMagnet: (url: string, wc: unknown) => boolean;
   /** Extensions des vues web (src/main/web/extensions.ts). */
   extensions: {
-    attach(session: ExtensionSession): void;
+    attach(session: WebSession): void;
     beforePageScript(url: string, topUrl?: string): string;
   };
 }
 
-// La page qui demande son script est-elle une vue web ? Le canal est commun à tout le processus principal : la
-// fenêtre de Mire, qui n'a pas ce preload, ne doit rien recevoir.
-function isWebView(sender: Sender | null | undefined, ses: WebSessionDeps['session']) {
+/**
+ * Cette page est-elle une vue web (de la session `ses`) ? Le canal d'avant-page est commun à tout le processus
+ * principal : la fenêtre de Mire, qui n'a pas ce preload, ne doit rien recevoir ; une extension d'un plugin ne voit
+ * que l'adresse des vues web (plugin-extensions.ts).
+ */
+export function isWebView(sender: Sender | null | undefined, ses: { storagePath?: string | null }): sender is Sender {
   if (!sender || sender.isDestroyed()) return false;
   const s = sender.session as { storagePath?: string | null } | undefined;
   if (!s) return false;

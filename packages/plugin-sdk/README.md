@@ -60,8 +60,19 @@ npx mire-plugin validate <dossier> --official  # dépôt officiel : préfixe « 
 
 L'outil vérifie le manifeste (champs, listes fermées de contributions et de permissions, versions), la cohérence entre
 le niveau et les contributions (un plugin `data` n'a pas de code ; extensions des vues web, moteurs de téléchargement
-et permissions sensibles demandent `privileged`), la présence des fichiers déclarés (`main`, `file`) et des textes
-anglais (`plugin.name`, tags, infos et réglages déclarés). Il rend 0 si le plugin est valide, 1 sinon.
+et permissions sensibles demandent `privileged` ; une extension des vues web demande aussi la permission `webViews`),
+la présence des fichiers déclarés (`main`, `file`) et des textes anglais (`plugin.name`, tags, infos et réglages
+déclarés). Il rend 0 si le plugin est valide, 1 sinon.
+
+## Extension des vues web
+
+Une contribution `webExtensions` (niveau `privileged`, permission `webViews`, plugin inclus ou du dépôt officiel)
+agit sur les sites ouverts dans Mire : requêtes réseau (`webRequest`), script exécuté avant le code des pages
+(`beforePageScript`), navigation annulée (`guardNavigation`), compteurs du bouclier. À `attach`, elle ne reçoit
+qu'`ExtensionSession` : `pageUrl(webContentsId)` (adresse d'une vue web de Mire, `''` sinon) et `nativeUserAgent`
+(identité d'origine du moteur). Ni session d'Electron, ni fenêtre de Mire, ni préchargement à soi ; les détails d'une
+requête ne contiennent que les champs de `RequestDetails`, et Mire ignore une réponse mal formée (redirection
+seulement vers `http:`, `https:` ou `data:`). Désactivé, le plugin n'est plus appelé ; activé, il l'est aussitôt.
 
 ## Pack de langue
 

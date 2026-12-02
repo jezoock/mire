@@ -1,11 +1,11 @@
-// Vues web (P1-12) : gestionnaire avec de fausses vues et une fausse fenêtre, session (permissions, identité Google,
-// liens magnet) et Widevine. Aucune page n'est chargée.
+// Vues web (P1-12) : gestionnaire avec de fausses vues et une fausse fenêtre, session (permissions, extension d'un
+// plugin factice, liens magnet) et Widevine. Aucune page n'est chargée.
 import '../i18n/french-default.ts';
 import { describe, test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createDrm,
-  createGoogleSignin,
+  createPluginExtensions,
   createWebExtensions,
   createWebManager,
   NEUTRAL_COLOR,
@@ -422,11 +422,29 @@ describe('session', () => {
     return ses;
   }
   const pages: Record<number, string> = { 1: 'https://accounts.google.com/signin', 2: 'https://www.youtube.com/' };
+  // Plugin factice (comme mire.google-signin) : identité d'origine pour la page de connexion et ce qu'elle charge.
+  function fakePlugin() {
+    let ses: Any = null;
+    const isSignin = (url: string) => url.startsWith('https://accounts.google.com/');
+    return {
+      id: 'identite',
+      attach: (s: Any) => (ses = s),
+      detach: () => (ses = null),
+      webRequest: {
+        onBeforeSendHeaders(d: Any) {
+          const page = d.resourceType === 'mainFrame' ? d.url : ses.pageUrl(d.webContentsId);
+          return isSignin(page) ? { requestHeaders: { ...d.requestHeaders, 'User-Agent': ses.nativeUserAgent } } : undefined;
+        },
+      },
+      beforePageScript: (url: string, top: string) => (isSignin(url) && isSignin(top) ? `/* userAgent ${ses.nativeUserAgent} */` : ''),
+    };
+  }
   function wire(magnets: string[] = []) {
     const ses = fakeSession();
+    const plugins = createPluginExtensions({ nativeUserAgent: 'UA-Electron', pageUrl: (id) => pages[id] ?? '' });
     const extensions = createWebExtensions([
       { id: 'scripts', attach() {}, detach() {}, beforePageScript: (url) => `/* ${url} */` },
-      createGoogleSignin({ nativeUserAgent: 'UA-Electron', contentsFromId: (id) => ({ getURL: () => pages[id], isDestroyed: () => false }) }),
+      ...plugins.sync([{ pluginId: 'mire.exemple', id: 'identite', instance: fakePlugin() }]),
     ]);
     setupWebSession({
       session: ses,
@@ -454,11 +472,9 @@ describe('session', () => {
     assert.equal(ses.preload.filePath, '/p/web-preload.js');
   });
 
-  test('identité Electron pour la connexion Google et ce qu’elle charge, seulement', async () => {
+  test('extension d’un plugin : en-têtes modifiés pour la page de connexion et ce qu’elle charge, seulement', async () => {
     const ses = wire();
-    // Seul l'événement utilisé par une extension reçoit un écouteur.
     assert.equal(typeof ses.handlers.headers, 'function');
-    assert.equal(ses.handlers.request, undefined);
     const send = (details: Any) =>
       new Promise((resolve) => {
         ses.handlers.headers({ requestHeaders: { 'User-Agent': 'UA-Chrome' }, ...details }, (r: Any) =>
@@ -484,7 +500,7 @@ describe('session', () => {
 
     const google = ask(pages[1], view(pages[1]));
     assert.match(google, /\/\* https:\/\/accounts\.google\.com\/signin \*\//);
-    assert.match(google, /'userAgent', \{ get: \(\) => "UA-Electron"/);
+    assert.match(google, /userAgent UA-Electron/);
     const youtube = ask(pages[2], view(pages[2]));
     assert.match(youtube, /\/\* https:\/\/www\.youtube\.com\/ \*\//);
     assert.doesNotMatch(youtube, /userAgent/);

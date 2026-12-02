@@ -206,7 +206,8 @@ Fiches dans `phase-5.md`. Chaque tâche publie un ou plusieurs plugins dans `jez
 | P5-14c | Marque-pages de jeux (reportée : SDK des téléchargements, avec P5-18) | M | P5-14a, P5-18 |  | à faire | |
 | P5-15 | Infos en ligne TMDB et « Où regarder » | M | P5-01, P2-06 |  | faite | [#101](https://github.com/jezoock/mire/pull/101) |
 | P5-16 | Infos en ligne MusicBrainz, libretro, Steam | M | P5-01, P2-06 |  | faite | [#112](https://github.com/jezoock/mire/pull/112) |
-| P5-17 | Bloqueur de publicités, connexion Google | M | P5-01 | 🧑 | à faire | |
+| P5-17a | Point d'extension des vues web, connexion Google | M | P5-01 | 🧑 | faite | [#139](https://github.com/jezoock/mire/pull/139) |
+| P5-17b | Bloqueur de publicités | M | P5-17a, chaîne de mire-addons (plugin construit avec des dépendances) | 🧑 | à faire | |
 | P5-18 | Torrents | L | P5-01 | 🧑 | à faire | |
 | P5-19a | Émulateurs : socle, RetroArch, DuckStation | M | P5-01, P4-17 | 🧑 | faite | [#118](https://github.com/jezoock/mire/pull/118) |
 | P5-19b | Émulateurs : PCSX2, PPSSPP, Dolphin, melonDS, Azahar, Cemu | M | P5-19a | 🧑 | faite | [#122](https://github.com/jezoock/mire/pull/122) |

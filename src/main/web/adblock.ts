@@ -18,7 +18,7 @@ import { hostOf, siteOf, type AdblockSettings, type Config } from '@mire/shared'
 import * as http from '../net/http.ts';
 import { createJsonStore } from '../storage/json-store.ts';
 import { dataPaths } from '../storage/paths.ts';
-import type { ExtensionSession, RequestDetails, RequestResponse, WebExtension } from './extensions.ts';
+import type { WebSession, RequestDetails, RequestResponse, WebExtension } from './extensions.ts';
 import { t } from '../i18n/current.ts';
 
 // Liste FR : la liste qu'Adblock Plus ajoute à EasyList pour les sites français.
@@ -31,7 +31,7 @@ const ENGINE_VERSION: string = adblockerPackage.version || '';
 
 // Masquage seul (script de page du moteur et ses canaux) : les requêtes réseau passent par l'hôte des extensions,
 // qui est le seul à poser des écouteurs webRequest sur la session.
-function cosmeticContext(ses: ExtensionSession, blocker: ElectronBlocker): CosmeticContext {
+function cosmeticContext(ses: WebSession, blocker: ElectronBlocker): CosmeticContext {
   const cosmeticSession = {
     registerPreloadScript: (script: unknown) => ses.registerPreloadScript(script),
     unregisterPreloadScript: (id: string) => ses.unregisterPreloadScript(id),
@@ -88,7 +88,7 @@ export interface AdblockOptions {
   fetchText?: (url: string) => Promise<string>;
   fetch?: typeof globalThis.fetch;
   contentsFromId?: (id: number) => PageLike | null | undefined;
-  cosmetics?: (session: ExtensionSession, blocker: ElectronBlocker) => CosmeticContext;
+  cosmetics?: (session: WebSession, blocker: ElectronBlocker) => CosmeticContext;
 }
 
 /**
@@ -109,7 +109,7 @@ export function createAdblock({
   // État des listes ; absent ou illisible : le moteur est reconstruit (première fois).
   const infoStore = createJsonStore<AdblockInfo>(adblockLists, { defaults: { updated: 0, loaded: [], failed: [] } });
   let blocker: ElectronBlocker | null = null;
-  let ses: ExtensionSession | null = null;
+  let ses: WebSession | null = null;
   let cosmetic: CosmeticContext | null = null; // masquage en place dans la session
   let info = infoStore.get();
   let building: Promise<boolean> | null = null;
@@ -390,7 +390,7 @@ export function createAdblock({
   return {
     // Extension des vues web.
     id: 'adblock',
-    attach(session: ExtensionSession) {
+    attach(session: WebSession) {
       ses = session;
       sync();
     },

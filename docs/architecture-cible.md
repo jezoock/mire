@@ -84,12 +84,12 @@ résumé :
 
 Tout le reste est un plugin :
 
-- **29 plugins inclus**, livrés avec Mire :
+- **28 plugins inclus**, livrés avec Mire :
   - sources locales et réseau, sous-titres, sources de jeux ;
   - tags automatiques, pages prêtes à l'emploi, thème Mire ;
-  - lecteurs mpv et VLC, profils de manettes, connexion Google ;
+  - lecteurs mpv et VLC, profils de manettes ;
   - infos des fichiers audio et des photos ;
-- **114 plugins à installer** depuis un dépôt.
+- **115 plugins à installer** depuis un dépôt.
 
 ## Plugins
 
@@ -105,7 +105,7 @@ ajoute une.
 | `taggers` | `Tagger` (nouvelle) | séries d'après le nom du fichier, console d'après l'extension, infos des MP3, EXIF des photos |
 | `search` | `SearchProvider` | « Où regarder » |
 | `webApps` | données `WebSite` | Netflix, ARTE, Xbox Cloud Gaming |
-| `webExtensions` | `WebExtension` | bloqueur de publicités, connexion Google |
+| `webExtensions` | `WebExtension` (niveau `privileged`, permission `webViews`) | bloqueur de publicités, connexion Google (plugins à installer, P5-17) |
 | `downloaders` | `Downloader` | torrents |
 | `apps` | données d'installation et de lancement (émulateurs, lecteurs externes) | RetroArch, Mesen, RPCS3, mpv |
 | `systems` | données `GameSystem` | PS3, Switch, arcade, DOS |
