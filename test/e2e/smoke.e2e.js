@@ -15,6 +15,7 @@ const { createMatcher, RENDER_ARGS } = require('./screenshots');
 const { auditPage } = require('./a11y');
 
 const ROOT = path.join(__dirname, '..', '..');
+const { installFrenchPack } = require('./french-pack.js');
 const FIXTURES = path.join(__dirname, 'fixtures');
 const SHOTS = path.join(__dirname, '__screenshots__');
 // Chaque capture est comparée à sa référence (P4-24b) ; MIRE_UPDATE_SCREENSHOTS=1 réécrit les références.
@@ -114,15 +115,6 @@ function prepareData() {
   }
   installFrenchPack(data);
   return data;
-}
-
-// Le français n'est plus au cœur (P5-08c) : le pack `mire.lang.fr` du dépôt est posé comme Mire l'installe (`origin.json`),
-// sans réseau ; les captures et les attentes du test restent en français.
-function installFrenchPack(data) {
-  const src = path.join(ROOT, 'plugins', 'mire.lang.fr');
-  const { version } = JSON.parse(fs.readFileSync(path.join(src, 'mire-plugin.json'), 'utf8'));
-  fs.cpSync(src, path.join(data, 'plugins', 'mire.lang.fr', version), { recursive: true });
-  fs.writeFileSync(path.join(data, 'plugins', 'mire.lang.fr', 'origin.json'), JSON.stringify({ repository: 'official', version }));
 }
 
 // Lance Mire sur un dossier de données, fenêtre à taille fixe, heure figée.
@@ -5117,6 +5109,7 @@ describe('Test de fumée de Mire', () => {
       fs.writeFileSync(path.join(data, 'config.json'), fs.readFileSync(path.join(FIXTURES, 'config.json'), 'utf8').replaceAll('@FIXTURES@', prefix));
       // Comme le dit le guide : <données>/plugins/<id>/<version>/.
       fs.cpSync(EXAMPLE_THEME, path.join(data, 'plugins', 'com.exemple.theme', '1.0.0'), { recursive: true });
+      installFrenchPack(data);
       const netlog = path.join(dir, 'reseau.log');
       fs.writeFileSync(netlog, '');
       other = await launchMire(data, netlog);
