@@ -263,7 +263,8 @@ async function readTexts(dir: string, m: PluginManifest, languages: readonly str
     const code = name.slice(0, -'.json'.length);
     if (Object.hasOwn(texts, code) || canonicalLanguageCode(code) !== code) continue;
     try {
-      const cat = (await readJson(path.join(base, name))) as { messages?: unknown };
+      const cat = (await readJson(path.join(base, name))) as { meta?: { code?: unknown }; messages?: unknown };
+      if (cat?.meta?.code !== code) continue;
       const report = readLanguageCatalog(
         { meta: { code, name: code, app: '1.0.0' }, messages: cat?.messages },
         { messages: reference },

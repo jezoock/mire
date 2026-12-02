@@ -1,6 +1,6 @@
 /**
- * Vérifie les catalogues de textes (packages/shared/src/i18n/locales/*.json) : chacun comparé à l'anglais (REFERENCE_LANGUAGE),
- * langue de référence (mêmes clés, mêmes variables d'interpolation), aucun texte vide, métadonnées complètes.
+ * Vérifie les catalogues de textes (packages/shared/src/i18n/locales/*.json) : chacun comparé à l'anglais, langue de
+ * référence (mêmes clés, mêmes variables d'interpolation), aucun texte vide, métadonnées complètes.
  * Usage : node scripts/i18n-check.mjs [dossier] — sort en erreur au premier problème trouvé, après les avoir tous listés.
  */
 import fs from 'node:fs';
