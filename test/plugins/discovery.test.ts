@@ -49,7 +49,7 @@ function roots() {
   return { base, installed, bundled };
 }
 
-const check = (c: Parameters<typeof checkPlugin>[0], appVersion = '1.0.0') => checkPlugin(c, { appVersion, languages: ['fr', 'en'] });
+const check = (c: Parameters<typeof checkPlugin>[0], appVersion = '1.0.0') => checkPlugin(c, { appVersion, languages: ['en'] });
 const refused = (r: CheckResult) => (r.ok ? null : r.refusal.code);
 
 describe('découverte', () => {
@@ -105,6 +105,24 @@ describe('vérification', () => {
     assert.equal(r.plugin.manifest.level, 'code');
     assert.deepEqual(Object.keys(r.plugin.texts).sort(), ['en', 'fr']);
     assert.equal((r.plugin.texts.en.tags as Record<string, string>).dated, 'Dated');
+  });
+
+  it('lit aussi les textes des langues des packs (P5-08c), vérifiés contre ses textes anglais ; un fichier de langue illisible est ignoré', async () => {
+    const r = await check(
+      candidate({
+        ...codePlugin(),
+        'i18n/de.json': catalog('de', { plugin: { name: 'Jahre' }, inconnu: 'x', tags: { dated: '<b>Datiert</b>' } }),
+        'i18n/pt-BR.json': catalog('pt-BR', { plugin: { name: 'Anos' } }),
+        'i18n/it.json': '{ pas du json',
+        'i18n/zz-.json': catalog('zz-', { plugin: { name: 'X' } }),
+        'i18n/ja.json': catalog('ko', { plugin: { name: 'X' } }),
+      }),
+    );
+    assert.ok(r.ok);
+    assert.deepEqual(Object.keys(r.plugin.texts).sort(), ['de', 'en', 'fr', 'pt-BR']);
+    // Clé inconnue et texte avec balise écartés ; le reste est retenu.
+    assert.deepEqual(r.plugin.texts.de, { plugin: { name: 'Jahre' } });
+    assert.deepEqual(r.plugin.texts['pt-BR'], { plugin: { name: 'Anos' } });
   });
 
   it('accepte un plugin de données et lit ses fichiers JSON', async () => {

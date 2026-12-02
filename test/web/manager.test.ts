@@ -1,5 +1,6 @@
 // Vues web (P1-12) : gestionnaire avec de fausses vues et une fausse fenêtre, session (permissions, identité Google,
 // liens magnet) et Widevine. Aucune page n'est chargée.
+import '../i18n/french-default.ts';
 import { describe, test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {

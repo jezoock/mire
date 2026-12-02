@@ -2,7 +2,7 @@
  * Traduction des textes produits par le processus principal (erreurs renvoyées à l'interface, boîtes de dialogue,
  * boutique…). Ces textes naissent loin des handlers IPC, dans des fonctions sans contexte : plutôt que de faire
  * descendre `t()` dans chaque dépendance, la racine de composition branche ici le service de langue
- * (`useLanguage`). Sans service branché (tests, scripts), les textes sont en français, la langue d'origine de Mire.
+ * (`useLanguage`). Sans service branché (tests, scripts), les textes sont en anglais, la seule langue du cœur (P5-08c).
  */
 import { BUILTIN_CATALOGS, DEFAULT_FALLBACK, REFERENCE_LANGUAGE, createI18n, type Vars } from '@mire/shared/i18n';
 
@@ -20,7 +20,7 @@ function builtin(locale: string): Translator {
 const DEFAULT_TRANSLATOR = builtin(REFERENCE_LANGUAGE);
 let active: Translator = DEFAULT_TRANSLATOR;
 
-/** Branche le service de langue (racine de composition) ; `null` revient au français. Rend le précédent. */
+/** Branche le service de langue (racine de composition) ; `null` revient à l'anglais. Rend le précédent. */
 export function useLanguage(translator: Translator | null): Translator {
   const previous = active;
   active = translator ?? DEFAULT_TRANSLATOR;

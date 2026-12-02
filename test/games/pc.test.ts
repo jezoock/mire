@@ -1,5 +1,6 @@
 // Jeux PC (P1-20) : lancement avec un faux lanceur (aucun programme réel n'est lancé) et ajout à la main. L'analyse
 // des dossiers de jeux est partie avec le plugin inclus `mire.games.pc` (P5-13, ses tests dans plugins/mire.games.pc/test/).
+import '../i18n/french-default.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

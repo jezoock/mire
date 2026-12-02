@@ -1,4 +1,5 @@
 // Client HTTP du processus principal, contre un serveur node:http local (aucune requête vers Internet).
+import '../i18n/french-default.ts';
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

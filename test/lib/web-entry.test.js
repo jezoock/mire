@@ -1,4 +1,5 @@
 'use strict';
+require('../i18n/french-default.ts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { romEntry, resolveWebEntry } = require('../../src/main/lib/web-entry.ts');

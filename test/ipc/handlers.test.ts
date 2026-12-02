@@ -1,5 +1,6 @@
 // Logique métier sortie des handlers IPC (P1-08) : marque-pages de streaming, export et import de la configuration
 // (les jeux ont leurs tests dans test/games/). Contexte factice, fichiers dans un dossier temporaire.
+import '../i18n/french-default.ts';
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

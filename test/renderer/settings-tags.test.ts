@@ -2,7 +2,8 @@
 // d'un tag, règles par type de fichier, ordre des listes, et parcours du contrôleur.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILTIN_CATALOGS, createI18n } from '@mire/shared/i18n';
+import { createI18n } from '@mire/shared/i18n';
+import { FR_EN } from '../i18n/catalogs-fr.ts';
 import type { ListSummary, TagOverview } from '@mire/shared';
 import { normalizeField } from '@mire/ui/utils';
 import {
@@ -22,8 +23,8 @@ import { SettingsController } from '../../src/renderer/controllers/settings.ts';
 import type { ControllerContext } from '../../src/renderer/controllers/types.ts';
 import type { FormOptions } from '../../src/renderer/ui/dialogs.ts';
 
-const t = createI18n({ locale: 'fr', catalogs: BUILTIN_CATALOGS }).t;
-const en = createI18n({ locale: 'en', catalogs: BUILTIN_CATALOGS }).t;
+const t = createI18n({ locale: 'fr', catalogs: FR_EN }).t;
+const en = createI18n({ locale: 'en', catalogs: FR_EN }).t;
 
 const TAGS: TagOverview[] = [
   { id: 'video', name: 'Vidéo', origin: 'core', count: 3, look: { color: 'blue', icon: 'play' }, setBy: ['core', 'mire.anime'] },

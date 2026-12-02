@@ -3,7 +3,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { BUILTIN_CATALOGS, createI18n } from '@mire/shared/i18n';
+import { createI18n } from '@mire/shared/i18n';
+import { FR_EN } from '../i18n/catalogs-fr.ts';
 import { createPendingFiles, filesFromArgv, macMenuTemplate, runApp, setApplicationMenu, type Running } from '../../src/main/app/lifecycle.ts';
 
 describe('filesFromArgv', () => {
@@ -28,8 +29,8 @@ describe('createPendingFiles', () => {
 });
 
 describe('setApplicationMenu', () => {
-  const fr = createI18n({ locale: 'fr', catalogs: BUILTIN_CATALOGS });
-  const en = createI18n({ locale: 'en', catalogs: BUILTIN_CATALOGS });
+  const fr = createI18n({ locale: 'fr', catalogs: FR_EN });
+  const en = createI18n({ locale: 'en', catalogs: FR_EN });
   type Item = { role?: string; label?: string; type?: string; submenu?: Item[] };
   const labels = (menu: Item[]): string[] => menu.flatMap((m) => [m.label ?? '', ...labels(m.submenu ?? [])]).filter(Boolean);
 
