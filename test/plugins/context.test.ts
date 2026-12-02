@@ -18,7 +18,7 @@ import {
   imageAllowed,
   type BridgeService,
 } from '../../src/main/plugins/bridges.ts';
-import { createContextHandler, LIMITS, type ContextDeps } from '../../src/main/plugins/context.ts';
+import { createContextHandler, LIMITS, maxBytesOf, type ContextDeps } from '../../src/main/plugins/context.ts';
 import { grantedPermissions, hostDeclared, isLocalHost } from '../../src/main/plugins/permissions.ts';
 import { createPluginStorage, pluginDataDir } from '../../src/main/plugins/plugin-storage.ts';
 import { createPluginSettings, keepSecrets, withoutSecrets, type SecretBox } from '../../src/main/plugins/settings.ts';
@@ -137,6 +137,44 @@ describe('ctx.http', () => {
     await assert.rejects(c.handle('http.request', ['https://api.exemple.org/gros'], signal()), (e) => code(e) === 'too-large');
   });
 
+  it('maxBytes (P5-06) : corps plus grand permis sur demande, borné à 64 Mio, une seule grande lecture à la fois', async () => {
+    assert.equal(maxBytesOf(undefined), LIMITS.response);
+    assert.equal(maxBytesOf({ maxBytes: 'beaucoup' }), LIMITS.response);
+    assert.equal(maxBytesOf({ maxBytes: -1 }), LIMITS.response);
+    assert.equal(maxBytesOf({ maxBytes: 1024 }), 1024);
+    assert.equal(maxBytesOf({ maxBytes: LIMITS.responseMax * 4 }), LIMITS.responseMax);
+    const big = LIMITS.response + 10;
+    let running = 0;
+    let most = 0;
+    const slow = async () => {
+      running++;
+      most = Math.max(most, running);
+      await new Promise((r) => setTimeout(r, 20));
+      running--;
+      return new Response('liste', { headers: { 'content-length': '5' } });
+    };
+    const f = fakeFetch({
+      'https://api.exemple.org/gros': () => new Response('x', { headers: { 'content-length': String(big) } }),
+      'https://api.exemple.org/enorme': () => new Response('x', { headers: { 'content-length': String(LIMITS.responseMax + 1) } }),
+      'https://api.exemple.org/a': slow as never,
+      'https://api.exemple.org/b': slow as never,
+    });
+    const c = context({ level: 'code', permissions: { hosts: ['api.exemple.org'] } }, { fetch: f.fetch }).ctx();
+    await assert.rejects(c.handle('http.getText', ['https://api.exemple.org/gros'], signal()), (e) => code(e) === 'too-large');
+    // Le corps simulé est plus court que sa longueur annoncée : seule la borne compte ici.
+    assert.equal(await c.handle('http.getText', ['https://api.exemple.org/gros', { maxBytes: big }], signal()), 'x');
+    await assert.rejects(
+      c.handle('http.getText', ['https://api.exemple.org/enorme', { maxBytes: LIMITS.responseMax * 2 }], signal()),
+      (e) => code(e) === 'too-large',
+    );
+    const two = ['a', 'b'].map((x) => c.handle('http.getText', [`https://api.exemple.org/${x}`, { maxBytes: big }], signal()));
+    assert.deepEqual(await Promise.all(two), ['liste', 'liste']);
+    assert.equal(most, 1);
+    most = 0;
+    await Promise.all(['a', 'b'].map((x) => c.handle('http.getText', [`https://api.exemple.org/${x}`], signal())));
+    assert.equal(most, 2);
+  });
+
   it('hôte déclaré qui se résout vers le réseau local : refusé sans localNetwork', async () => {
     const f = fakeFetch({ 'https://x.attaquant.com/': () => new Response('routeur'), 'https://api.exemple.org/v1': () => new Response('ok') });
     const resolved: Record<string, string[]> = {
@@ -194,6 +232,18 @@ describe('ctx.files', () => {
   writeFileSync(path.join(granted, 'sous', 'b.mp3'), 'son');
   writeFileSync(path.join(other, 'secret.txt'), 'non');
   symlinkSync(other, path.join(granted, 'lien'));
+
+  it('fichier plus grand que 8 Mio : lu seulement avec maxBytes (P5-06)', async () => {
+    const list = path.join(granted, 'grande.m3u');
+    writeFileSync(list, Buffer.alloc(LIMITS.response + 1, 0x41));
+    const { ctx, folders } = context({ level: 'code', permissions: { folders: true } });
+    folders.set('org.exemple.test', [granted]);
+    const c = ctx();
+    await assert.rejects(c.handle('files.readText', [list], signal()), (e) => code(e) === 'too-large');
+    assert.equal(((await c.handle('files.readText', [list, { maxBytes: LIMITS.response * 2 }], signal())) as string).length, LIMITS.response + 1);
+    await assert.rejects(c.handle('files.readBytes', [list, { maxBytes: LIMITS.response }], signal()), (e) => code(e) === 'too-large');
+    rmSync(list);
+  });
 
   it('lit un dossier accordé, refuse un dossier non accordé et un lien qui en sort', async () => {
     const { ctx, folders } = context({ level: 'code', permissions: { folders: true } });

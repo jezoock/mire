@@ -12,6 +12,17 @@ export interface HttpRequestOptions {
   body?: string | Record<string, unknown> | unknown[];
   /** Délai en millisecondes avant abandon. */
   timeout?: number;
+  /**
+   * Taille maximale du corps de la réponse, en octets : 8 Mio par défaut, 64 Mio au plus (une grande liste de
+   * chaînes, par exemple). Au-delà de 8 Mio, Mire ne fait qu'une telle lecture à la fois par plugin.
+   */
+  maxBytes?: number;
+}
+
+/** Options de lecture d'un fichier. */
+export interface ReadOptions {
+  /** Taille maximale du fichier, en octets : 8 Mio par défaut, 64 Mio au plus (comme `HttpRequestOptions.maxBytes`). */
+  maxBytes?: number;
 }
 
 /** Réponse d'une requête HTTP. */
@@ -72,8 +83,8 @@ export interface WalkOptions {
 export interface PluginFiles {
   /** Demande à l'utilisateur l'accès à un dossier ; le chemin accordé, ou `null` s'il refuse. */
   requestFolder(purpose: string): Promise<string | null>;
-  readText(path: string): Promise<string>;
-  readBytes(path: string): Promise<Uint8Array>;
+  readText(path: string, options?: ReadOptions): Promise<string>;
+  readBytes(path: string, options?: ReadOptions): Promise<Uint8Array>;
   exists(path: string): Promise<boolean>;
   walk(root: string, options: WalkOptions & { details: false }): Promise<FilePath[]>;
   walk(root: string, options?: WalkOptions): Promise<FileEntry[]>;

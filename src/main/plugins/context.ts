@@ -31,8 +31,13 @@ import type { PluginStorage } from './plugin-storage.ts';
 export const LIMITS = Object.freeze({
   /** Taille d'une requête du plugin (arguments en JSON) : 1 Mio. */
   message: 1024 * 1024,
-  /** Corps d'une réponse HTTP ou fichier lu, relayés au plugin : 8 Mio. */
+  /** Corps d'une réponse HTTP ou fichier lu, relayés au plugin : 8 Mio par défaut. */
   response: 8 * 1024 * 1024,
+  /**
+   * Plafond de l'option `maxBytes` (P5-06, grandes listes de chaînes) : 64 Mio. Au-delà de `response`, une seule
+   * lecture à la fois par plugin (mémoire : le corps est copié vers l'hôte isolé).
+   */
+  responseMax: 64 * 1024 * 1024,
   /** Requêtes du contexte en cours en même temps ; les suivantes attendent leur tour. */
   running: 8,
   /** Requêtes en attente au-delà desquelles le contexte refuse (`busy`). */
@@ -161,6 +166,12 @@ function httpOptions(raw: unknown): { method: string; headers: Record<string, st
   return { method, headers, body, timeout };
 }
 
+/** Taille permise d'une réponse ou d'un fichier : `maxBytes` des options, borné par `LIMITS.responseMax`. */
+export function maxBytesOf(raw: unknown): number {
+  const n = raw && typeof raw === 'object' ? Number((raw as { maxBytes?: unknown }).maxBytes) : NaN;
+  return Number.isInteger(n) && n > 0 ? Math.min(n, LIMITS.responseMax) : LIMITS.response;
+}
+
 const responseHeaders = (res: Response): Record<string, string> => {
   const out: Record<string, string> = {};
   res.headers.forEach((v, k) => {
@@ -184,6 +195,9 @@ export function createContextHandler(deps: ContextDeps) {
     const id = plugin.id;
     const granted: Granted = grantedPermissions(plugin.manifest);
     const limit = createLimiter();
+    // Lectures au-delà de `LIMITS.response` (option `maxBytes`) : une à la fois.
+    const large = createLimiter(1, LIMITS.waiting);
+    const sized = <T>(max: number, task: () => Promise<T>, signal: AbortSignal): Promise<T> => (max > LIMITS.response ? large(task, signal) : task());
     // Politique d'accès propre au plugin : ses dossiers accordés, rien d'autre.
     const policy = createAccessPolicy({ roots: () => deps.folders.list(id), platform });
     const grants = () => deps.folders.list(id);
@@ -240,10 +254,17 @@ export function createContextHandler(deps: ContextDeps) {
       }
     }
 
-    async function httpRequest(url: string, raw: unknown, signal: AbortSignal): Promise<HttpResponse> {
-      const { res } = await fetchChecked(url, raw, signal);
-      const text = (await readLimited(res, LIMITS.response).catch((e) => Promise.reject(httpFailure(e)))).toString('utf8');
-      return { status: res.status, headers: responseHeaders(res), text };
+    function httpRequest(url: string, raw: unknown, signal: AbortSignal): Promise<HttpResponse> {
+      const max = maxBytesOf(raw);
+      return sized(
+        max,
+        async () => {
+          const { res } = await fetchChecked(url, raw, signal);
+          const text = (await readLimited(res, max).catch((e) => Promise.reject(httpFailure(e)))).toString('utf8');
+          return { status: res.status, headers: responseHeaders(res), text };
+        },
+        signal,
+      );
     }
 
     async function httpBody(url: string, raw: unknown, signal: AbortSignal): Promise<string | null> {
@@ -284,13 +305,14 @@ export function createContextHandler(deps: ContextDeps) {
       return real;
     }
 
-    async function readFile(p: unknown): Promise<Buffer> {
+    async function readFile(p: unknown, raw: unknown, signal: AbortSignal): Promise<Buffer> {
+      const max = maxBytesOf(raw);
       const real = await checkedPath(p);
       if (!real) throw new ChannelError(CHANNEL_ERRORS.io, 'File not found.');
       const st = await fsp.stat(real);
       if (!st.isFile()) throw new ChannelError(CHANNEL_ERRORS.io, 'Not a file.');
-      if (st.size > LIMITS.response) throw tooLarge('File', LIMITS.response);
-      return fsp.readFile(real);
+      if (st.size > max) throw tooLarge('File', max);
+      return sized(max, () => fsp.readFile(real), signal);
     }
 
     async function walk(rootArg: unknown, raw: unknown, signal: AbortSignal): Promise<FileEntry[] | FilePath[]> {
@@ -374,8 +396,8 @@ export function createContextHandler(deps: ContextDeps) {
         }
       },
       'files.requestFolder': ([purpose]) => requestFolder(purpose),
-      'files.readText': async ([p]) => (await readFile(p)).toString('utf8'),
-      'files.readBytes': async ([p]) => new Uint8Array(await readFile(p)),
+      'files.readText': async ([p, o], s) => (await readFile(p, o, s)).toString('utf8'),
+      'files.readBytes': async ([p, o], s) => new Uint8Array(await readFile(p, o, s)),
       'files.exists': async ([p]) => (await checkedPath(p)) !== null,
       'files.walk': ([root, o], s) => walk(root, o, s),
       'storage.get': async ([key]) => storage().get(key),

@@ -751,7 +751,8 @@ port est attribué. Aucune vérification n'est laissée à l'hôte.
   jamais rendu à l'interface (`getConfig`, `saveConfig`), ni exporté, ni effacé par un import, ni écrit dans un
   journal ou un message d'erreur. L'interface ne peut pas écrire `plugins` (ce qu'elle renvoie est ignoré).
   `service.setSetting` change un réglage (pour P4-20).
-- **Bornes** (`LIMITS`) : requête du plugin 1 Mio (en JSON) ; corps HTTP ou fichier relayé 8 Mio ; 8 requêtes du
+- **Bornes** (`LIMITS`) : requête du plugin 1 Mio (en JSON) ; corps HTTP ou fichier relayé 8 Mio, jusqu'à 64 Mio
+  sur demande (`maxBytes`, P5-06 : grandes listes de chaînes ; une telle lecture à la fois par plugin) ; 8 requêtes du
   contexte en cours par plugin, 64 en attente, au-delà `busy` ; délai HTTP 15 s (60 s au plus) ; `walk` 10 000
   fichiers (50 000 au plus). Côté ponts (`BRIDGE_LIMITS`) : 50 000 éléments par analyse, résultat de recherche 1 Mio.
 - **Codes d'erreur** rendus au plugin : `refused`, `too-large`, `busy`, `http-error`, `io-error` (en plus de ceux du
