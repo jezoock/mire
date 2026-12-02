@@ -2,7 +2,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { romEntry, resolveWebEntry } = require('../../src/main/lib/web-entry.ts');
-const { DEFAULT_TV } = require('../../src/main/config/catalogs/tv.ts');
 
 const SITES = [
   { name: 'Site A', url: 'https://a.example/', search: 'https://a.example/?q={q}' },
@@ -15,7 +14,14 @@ const config = {
     { id: 'b1', title: 'Un film', site: 'Exemple', url: 'https://exemple.fr/film' },
     { id: 'b2', site: 'Exemple', url: 'https://exemple.fr/autre' },
   ],
-  tv: { services: [...structuredClone(DEFAULT_TV), { id: 'freebox', name: 'Freebox TV', kind: 'playlist', url: 'http://box/tv.m3u' }], active: 'sfr' },
+  tv: {
+    services: [
+      { id: 'sfr', name: 'SFR TV', kind: 'web', url: 'https://tv.sfr.fr/' },
+      { id: 'molotov', name: 'Molotov', kind: 'web', url: 'https://www.molotov.tv/' },
+      { id: 'freebox', name: 'Freebox TV', kind: 'playlist', url: 'http://box/tv.m3u' },
+    ],
+    active: 'sfr',
+  },
   emulators: [{ id: 'snes-a1b2c3', name: 'Super Nintendo' }],
 };
 const romSites = (i) => (i === 'snes-a1b2c3' || i === 'pc' ? SITES : []);
@@ -62,7 +68,7 @@ test.describe('resolveWebEntry', () => {
     assert.deepEqual(resolveWebEntry('bm:zz', config), { error: 'Marque-page introuvable.' });
   });
 
-  test('portails TV livrés d’office : SFR TV, B.tv, Molotov', () => {
+  test('portails TV de la configuration (packs de box) : SFR TV, Molotov', () => {
     assert.deepEqual(resolveWebEntry('tv:sfr', config).entry, {
       id: 'tv:sfr',
       name: 'SFR TV',
@@ -71,7 +77,6 @@ test.describe('resolveWebEntry', () => {
       color: '#E23B3B',
       search: '',
     });
-    assert.equal(resolveWebEntry('tv:bouygues', config).entry.url, 'https://www.bouyguestelecom.fr/tv-direct/');
     assert.equal(resolveWebEntry('tv:molotov', config).entry.url, 'https://www.molotov.tv/');
   });
 

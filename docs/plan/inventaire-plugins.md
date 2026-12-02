@@ -65,14 +65,14 @@ Les façons de regarder la télé et les services connus.
 
 | ID | Élément | Décision | Nature | Accès | Code actuel | Note du tri |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tv-m3u` | Télé par liste M3U | À installer | Source | Internet, Réseau local ⚠ | src/main/tv/channels.ts | devrait être une dépendance et splitée en deux. Une liste pour free et une pour orange qui serait installée avec le pack de donnée correspondant |
+| `tv-m3u` | Télé par liste M3U | À installer | Source | Internet, Réseau local ⚠ | plugin `mire.tv.m3u` (mire-addons, à installer, `code` + `folders`) : liste du service choisi (emplacement `tv`, adresse accordée, réseau de la box compris) ; dépendance des packs Freebox et Orange ; cœur : chaînes relues dans le catalogue, clés `tv:<service>\|<numéro>` gardées (src/main/tv/, src/main/plugins/bridges.ts) | devrait être une dépendance et splitée en deux. Une liste pour free et une pour orange qui serait installée avec le pack de donnée correspondant |
 | `tv-web` | Télé par portail web | À installer | Source | Vue web ⚠ | src/main/tv/ | devrait être une dépendance et splitée en trois. Une liste pour SFR, une pour Btv et une pour molotov. qui serait installée avec le pack de donnée correspondant |
-| `tv-freebox` | Freebox TV | À installer | Pack de données | Données seules, Réseau local ⚠ | src/main/config/catalogs/tv.ts |  |
-| `tv-orange` | Orange TV | À installer | Pack de données | Données seules, Réseau local ⚠ | src/main/config/catalogs/tv.ts |  |
+| `tv-freebox` | Freebox TV | À installer | Pack de données | Données seules, Réseau local ⚠ | plugin `mire.tv.freebox` (mire-addons, `data`, pack `tvService`, dépend de `mire.tv.m3u`) ; cœur : packs lus par src/main/plugins/tv-services.ts |  |
+| `tv-orange` | Orange TV | À installer | Pack de données | Données seules, Réseau local ⚠ | plugin `mire.tv.orange` (mire-addons, `data`, pack `tvService`, dépend de `mire.tv.m3u`) |  |
 | `tv-sfr` | SFR TV | À installer | Pack de données | Données seules, Vue web ⚠, Réseau local ⚠ | src/main/config/catalogs/tv.ts |  |
 | `tv-btv` | B.tv (Bouygues) | À installer | Pack de données | Données seules, Vue web ⚠ | src/main/config/catalogs/tv.ts |  |
 | `tv-molotov` | Molotov | À installer | Pack de données | Données seules, Vue web ⚠ | src/main/config/catalogs/tv.ts |  |
-| `tv-detect` | Détection de la box | Retiré | Fonction | Réseau local ⚠ | src/main/tv/detect.ts | utilité? probablement à retirer — Remplacé par le choix de la box (premier lancement ou Centre). |
+| `tv-detect` | Détection de la box | Retiré | Fonction | Réseau local ⚠ | retirée (P5-06) ; le premier pack de box installé devient le service choisi | utilité? probablement à retirer — Remplacé par le choix de la box (premier lancement ou Centre). |
 
 ## Services de streaming
 

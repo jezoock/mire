@@ -494,7 +494,7 @@ function start(pending: PendingFiles): Running {
   // l'abonnement ci-dessus : un élément qui arrive retrouve aussitôt les fiches gardées sous son ancienne clé.
   const syncConfig = (cfg: Config) => {
     try {
-      syncFeeds(catalog, [gameConfigFeed(cfg), tvConfigFeed(cfg), siteConfigFeed(cfg)]);
+      syncFeeds(catalog, [gameConfigFeed(cfg), tvConfigFeed(), siteConfigFeed(cfg)]);
     } catch (err) {
       console.error('Catalogue (configuration) :', (err as Error).message);
     }

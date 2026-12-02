@@ -65,7 +65,7 @@ Electron. Les tests passent donc de fausses dépendances. Tout le processus prin
 | `downloads/` | Téléchargements : gestionnaire (`manager.ts`), moteurs HTTP et torrent, fin d'un téléchargement (`finish.ts` : décompression, programme d'installation, fichiers d'un jeu sur disque). |
 | `games/` | Jeux : jeux PC (dossiers, ajout manuel, lancement), jeux de console (liste, lancement, copie locale), jeux sur disque, marque-pages de jeux, nettoyage, suppression, sites « Ajouter des jeux », fin d'un téléchargement vue des jeux. |
 | `store/` | Boutique : catalogue (données seules, `catalog/`), installateurs (GitHub, page de téléchargement, RetroArch), consoles créées, BIOS. |
-| `tv/` | Télévision : service actif, détection de la box au premier lancement, chaînes (listes M3U), fournisseurs `playlist` et `web` ; variante d'une chaîne (qualité préférée, `pickVariant`) et `tvWatch(clé)` : l'interface ne donne que la clé de la chaîne, l'adresse vient de la liste lue par le service (P4-16). |
+| `tv/` | Télévision : service choisi, proposé aux sources des plugins comme emplacement de type `tv` (`locations.ts`, P5-06 : la liste M3U est lue par le plugin `mire.tv.m3u`, les services viennent des packs de box, `plugins/tv-services.ts`) ; chaînes relues dans le catalogue (`tvChannels`) et `tvWatch(clé)` : l'interface ne donne que la clé de la chaîne, le flux vient du catalogue (P4-16) ; portail web d'un service (`element-sources.ts`). |
 | `platform/` | Ce qui dépend du système : lancement de programmes (`launcher.ts`), lecteurs externes (décrits par les plugins, P5-20) et navigateur (`players.ts`), détection (`detect.ts`). |
 | `archive/` | Décompression `.zip` et `.7z` avec le 7za de `7zip-bin` (boutique, téléchargements). |
 | `i18n/` | Langue de l'interface (`index.ts`), traduction des textes du processus principal (`current.ts`, fonction `t`), langue des fiches (`metadata.ts`). |
@@ -112,8 +112,8 @@ Les preloads sont dans `src/preload/` (JavaScript, CommonJS) :
     éléments, abonné aux changements du catalogue et de `catalog.fileTags`).
 11. Archives, moteur de récupération d'infos, puis `access.invalidate()` : les racines autorisées se calculeront à
     la première question.
-12. Boutique, puis téléchargements. Les téléchargements reprennent (`downloads.start()`), la box de télévision est
-    cherchée une fois (`tv.detectOnce()`).
+12. Boutique, puis téléchargements. Les téléchargements reprennent (`downloads.start()`). La box de télévision n'est
+    plus cherchée sur le réseau (P5-06) : elle se choisit par son pack.
 13. Menu de l'application, gestionnaire du protocole `media://` (branché sur la politique d'accès).
 14. Démarrage de la couche web (`webLayer.start()`) : bloqueur et connexion Google branchés sur la session
     `persist:web`, Widevine lancé.
@@ -566,8 +566,7 @@ implémentent.
 | `MetadataProvider` | `src/main/scrape/types.ts` | Une source d'infos : natures décrites (`kinds`), famille (`group`), concurrence, `requires`, `key`, `collect`, `scrape`, `candidates`, `byId`. | `musicBrainzProvider`, `libretroProvider`, `steamProvider` (`defaultProviders`) ; plugins par `bridges.ts` |
 | `SearchProvider` | `@mire/plugin-sdk` (contribution `search`) | Un catalogue interrogé par la recherche : `id`, `search(query, ctx)`. | `mire.tmdb` (« où regarder », lu par `src/main/search/watch.ts`) |
 | `WebExtension` | `src/main/web/extensions.ts` | Ce qui s'ajoute aux vues web : `attach`/`detach`, filtres réseau (`onBeforeRequest`, `onBeforeSendHeaders`, `onHeadersReceived`), `beforePageScript`, `guardNavigation`, compteurs du bouclier. | Bloqueur de publicités, connexion Google |
-| `ElementSource` | `src/main/catalog/types.ts` | Une source d'éléments du catalogue : `id` (celui du plugin prévu), `tags` de source, `handles(emplacement)`, `instance(emplacement)`, `scan(emplacement)` → éléments. | `src-local`, `src-smb`, `src-http`, `src-m3u` (`src/main/library/element-sources.ts`) ; `jeux-roms`, `jeux-pc`, `jeux-pc-manuel`, `jeux-marque` (`src/main/games/element-sources.ts`) ; `tv-m3u`, `tv-web` (`src/main/tv/element-sources.ts`) ; `svc-<id>`, `web-perso`, `web-bm` (`src/main/web/element-sources.ts`) |
-| `TvProvider` | `src/main/tv/types.ts` | Une façon de regarder un service de télévision, choisie par son `kind` : `channels(service, ctx)`. | `playlistProvider` (liste M3U), `webProvider` (portail dans une vue web) |
+| `ElementSource` | `src/main/catalog/types.ts` | Une source d'éléments du catalogue : `id` (celui du plugin prévu), `tags` de source, `handles(emplacement)`, `instance(emplacement)`, `scan(emplacement)` → éléments. | `src-local`, `src-smb`, `src-http`, `src-m3u` (`src/main/library/element-sources.ts`) ; `jeux-roms`, `jeux-pc`, `jeux-pc-manuel`, `jeux-marque` (`src/main/games/element-sources.ts`) ; `tv-web` (`src/main/tv/element-sources.ts`) ; chaînes d'une liste : plugin `mire.tv.m3u` (P5-06) ; `svc-<id>`, `web-perso`, `web-bm` (`src/main/web/element-sources.ts`) |
 | Catalogue de langue (`Catalog`) | `packages/shared/src/i18n/types.ts` | Un fichier JSON par langue : `meta` (`code`, `name`, `app`) et `messages`. Contrat détaillé dans `docs/i18n.md`. | `locales/fr.json`, `locales/en.json` |
 
 Autres points d'extension du même genre, plus internes :
@@ -1184,8 +1183,8 @@ part, comme avant.
 `src/main/config/` détient la configuration (`config.json`) ; ses types (`Config`, `WebSite`, `TvService`,
 `Emulator`…) sont dans `@mire/shared`.
 
-- `defaults.ts` (`DEFAULT_CONFIG`, valeurs admises) et `catalogs/` (`DEFAULT_TV`, `DEFAULT_WEB` : données, futur
-  contenu d'addons) ;
+- `defaults.ts` (`DEFAULT_CONFIG`, valeurs admises) et `catalogs/` (`DEFAULT_TV` : portails web de télévision, jusqu'à la
+  seconde partie de P5-06) ;
 - `migrations/` : une étape par version (`v2.ts` … `v10.ts`) et leur registre ; `migrate(brut)` rend
   `{ config, from, changed }`. Nouvelle version : ajouter `vN.ts`, l'inscrire dans `MIGRATIONS`, monter
   `CONFIG_VERSION` ;

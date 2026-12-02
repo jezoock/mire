@@ -40,9 +40,11 @@
  * élément du cœur ou d'un autre plugin, sauf la clé d'un fichier local (`local:<chemin>`) ou d'un jeu de console
  * (`rom:<console>|<chemin>`), d'un fichier en ligne sous l'adresse de l'emplacement analysé (`remote:<adresse>`) ou
  * d'une entrée de la liste analysée (`m3u:<liste>|<flux>`, ou un fichier local qu'elle cite, P5-12) ou d'une chaîne du
- * service de télévision analysé (`tv:<service>|<numéro>`, P5-06) qui désigne exactement son `open` vérifié : un fichier,
- * un jeu ou une chaîne garde ainsi la clé qu'il avait quand le cœur le trouvait (listes, reprise, fiches, favoris). Une
- * chaîne de télévision peut aussi être un flux `rtsp:`, `rtp:` ou `udp:` du réseau de la box (lecteur externe).
+ * service de télévision analysé (`tv:<service>|<numéro>`, ou son portail web `tv:<service>|<adresse>`, P5-06) qui
+ * désigne exactement son `open` vérifié : un fichier, un jeu ou une chaîne garde ainsi la clé qu'il avait quand le cœur
+ * le trouvait (listes, reprise, fiches, favoris). Une chaîne de télévision peut aussi être un flux `rtsp:`, `rtp:` ou
+ * `udp:` du réseau de la box (lecteur externe) ; un site ne désigne un portail de télévision (`site: 'tv:<service>'`)
+ * que pour le service analysé.
  */
 import fsp from 'node:fs/promises';
 import path from 'node:path';
@@ -110,7 +112,7 @@ const isWebUrl = (v: unknown): v is string => text(v) && /^https?:\/\//i.test(v)
 /** Flux d'une chaîne de télévision (P5-06) : en ligne, ou sur le réseau de la box (`rtsp:`, `rtp:`, `udp:`, lecteur externe). */
 const isTvStreamUrl = (v: unknown): v is string => isWebUrl(v) || (text(v) && /^(rtsp|rtp|udp):\/\/\S+$/i.test(v));
 /** Service de télévision analysé (emplacement de type `tv`), s'il y en a un. */
-const tvOf = (location: SourceLocation | null | undefined) => (location?.kinds.includes('tv') && location.tv?.id ? location.tv : null);
+const tvOf = (location: SourceLocation | null | undefined) => (location?.kinds?.includes('tv') && location.tv?.id ? location.tv : null);
 
 function infoValue(v: unknown): InfoValue | undefined {
   if (typeof v === 'string') return v.slice(0, BRIDGE_LIMITS.text);
@@ -176,8 +178,14 @@ function openSpec(raw: unknown, level: PluginLevel, granted: readonly string[], 
   if (!isObject(raw)) return null;
   const sensitive = level === 'privileged';
   switch (raw.kind) {
-    case 'site':
-      return isWebUrl(raw.url) ? { kind: 'site', url: raw.url, ...(text(raw.site) ? { site: raw.site } : {}) } : null;
+    case 'site': {
+      if (!isWebUrl(raw.url)) return null;
+      // Portail de télévision (`tv:<service>`, ouvert par le cœur d'après la configuration) : seulement celui du service
+      // analysé (P5-06).
+      const tv = tvOf(rights.location);
+      if (text(raw.site) && raw.site.startsWith('tv:') && (!tv || raw.site !== `tv:${tv.id}`)) return null;
+      return { kind: 'site', url: raw.url, ...(text(raw.site) ? { site: raw.site } : {}) };
+    }
     case 'stream': {
       // Une chaîne d'un service de télévision peut être un flux du réseau de la box, lu par le lecteur externe.
       const streamUrl = tvOf(rights.location) ? isTvStreamUrl : isWebUrl;
@@ -256,6 +264,8 @@ function coreKeysOf(open: OpenSpec, platform: NodeJS.Platform, location: SourceL
   // Chaîne du service de télévision analysé (P5-06) : `tv:<service>|<numéro>` (info `channel`), sinon d'après ses flux.
   const tv = tvOf(location);
   if (tv) {
+    // Portail web du service : sa vue `tv:<service>` à l'adresse de l'emplacement.
+    if (open.kind === 'site') return open.site === `tv:${tv.id}` && open.url === location?.url ? [tvChannelKey(tv.id, { number: null, urls: [open.url] })] : [];
     if (open.kind !== 'stream') return [];
     const number = typeof infos.channel === 'number' && Number.isFinite(infos.channel) ? infos.channel : null;
     return [tvChannelKey(tv.id, { number, urls: [open.url, ...(open.variants ?? []).map((v) => v.url)] })];

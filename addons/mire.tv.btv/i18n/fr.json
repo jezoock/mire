@@ -1,0 +1,13 @@
+{
+  "meta": {
+    "code": "fr",
+    "name": "Français",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "B.tv (Bouygues)",
+      "description": "B.tv, la télévision de Bouygues Telecom, sur son site, dans Mire."
+    }
+  }
+}

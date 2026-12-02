@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "code": "fr",
+    "name": "Français",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Télévision par portail web",
+      "description": "Regarde la télévision sur le site de votre fournisseur (SFR, B.tv, Molotov…), dans Mire."
+    },
+    "source": {
+      "name": "Portail de télévision"
+    }
+  }
+}

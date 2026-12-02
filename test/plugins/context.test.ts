@@ -488,6 +488,9 @@ describe('ponts', () => {
       { key: 'tv:box|4', name: 'Faux numéro', open: { kind: 'stream', url: 'rtsp://box/4' }, infos: { channel: 5 } },
       { key: 'tv:box|6', name: 'Fichier', open: { kind: 'stream', url: 'file:///etc/passwd' }, infos: { channel: 6 } },
       { key: 'tv:box|7', name: 'Site', open: { kind: 'site', url: 'https://box/7' }, infos: { channel: 7 } },
+      // Portail : celui du service analysé, à l'adresse de l'emplacement ; jamais celui d'un autre service.
+      { key: 'tv:box|http://box/tv.m3u', name: 'Portail', open: { kind: 'site', url: 'http://box/tv.m3u', site: 'tv:box' } },
+      { key: 'tv:autre|https://x/', name: 'Autre portail', open: { kind: 'site', url: 'https://x/', site: 'tv:autre' } },
     ];
     const r = checkElements('mire.tv.m3u', 'code', [], raw, 'linux', { location: tv });
     assert.deepEqual(
@@ -498,6 +501,7 @@ describe('ponts', () => {
         ['plugin:mire.tv.m3u|tv:autre|3', 0],
         ['plugin:mire.tv.m3u|tv:box|4', 0],
         ['plugin:mire.tv.m3u|tv:box|7', 0],
+        ['tv:box|http://box/tv.m3u', 0],
       ],
     );
     // Hors d'un emplacement de télévision : ni flux rtsp, ni clé `tv:`.
@@ -506,6 +510,7 @@ describe('ponts', () => {
       const out = checkElements('mire.tv.m3u', 'code', [], raw, 'linux', { location });
       assert.ok(!out.elements.some((e) => e.open.kind === 'stream' && /^(rtsp|udp):/.test(e.open.url)), JSON.stringify(location));
       assert.ok(!out.elements.some((e) => e.key.startsWith('tv:')), JSON.stringify(location));
+      assert.ok(!out.elements.some((e) => e.open.kind === 'site' && e.open.site?.startsWith('tv:')), JSON.stringify(location));
     }
   });
 

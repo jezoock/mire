@@ -112,6 +112,9 @@ function prepareData() {
     fs.cpSync(path.join(__dirname, '..', 'fixtures', 'plugins', id), path.join(data, 'plugins', id, '1.0.0'), { recursive: true });
     fs.writeFileSync(path.join(data, 'plugins', id, 'origin.json'), JSON.stringify({ repository: 'official', version: '1.0.0' }));
   }
+  // Télévision par liste M3U (P5-06) : plugin à installer du dépôt officiel, qui lit la liste de démonstration.
+  fs.cpSync(path.join(__dirname, '..', 'fixtures', 'plugins', 'mire.tv.m3u'), path.join(data, 'plugins', 'mire.tv.m3u', '1.0.0'), { recursive: true });
+  fs.writeFileSync(path.join(data, 'plugins', 'mire.tv.m3u', 'origin.json'), JSON.stringify({ repository: 'official', version: '1.0.0' }));
   return data;
 }
 
