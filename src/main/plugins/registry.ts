@@ -21,8 +21,11 @@ export interface ContributionEntry {
   file?: string;
 }
 
-/** Natures dont l'activation à chaud n'est pas possible : elles se branchent au démarrage (session des vues web, moteurs). */
-export const RESTART_KINDS: readonly ContributionKind[] = ['webExtensions', 'downloaders'];
+/**
+ * Natures dont l'activation à chaud n'est pas possible : elles se branchent au démarrage (moteurs de téléchargement).
+ * Les extensions des vues web suivent les plugins actifs depuis P5-17 (src/main/web/plugin-extensions.ts).
+ */
+export const RESTART_KINDS: readonly ContributionKind[] = ['downloaders'];
 
 const isCode = (k: ContributionKind) => (CODE_CONTRIBUTIONS as readonly string[]).includes(k);
 

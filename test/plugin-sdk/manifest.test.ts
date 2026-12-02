@@ -56,6 +56,13 @@ describe('manifeste de plugin', () => {
     assert.deepEqual(codes(base({ permissions: { launch: false } })), []);
   });
 
+  it('une extension des vues web demande la permission « webViews » (P5-17)', () => {
+    const ext = { level: 'privileged', contributes: { webExtensions: [{ id: 'connexion', main: 'index.js' }] } };
+    assert.deepEqual(codes(base({ ...ext, permissions: undefined })), ['missing-permission']);
+    assert.deepEqual(codes(base({ ...ext, permissions: { webViews: false } })), ['missing-permission']);
+    assert.deepEqual(codes(base({ ...ext, permissions: { webViews: true } })), []);
+  });
+
   it('accepte la page d’entrée d’un thème avec code au niveau « code », la refuse en dessous ou mal formée (P4-27)', () => {
     const theme = (level: string, entry: unknown) =>
       base({

@@ -176,7 +176,12 @@ describe('vérification', () => {
   });
 
   it('refuse un plugin privileged installé, l’accepte inclus', async () => {
-    const m = manifest({ id: 'mire.web.bloqueur', level: 'privileged', contributes: { webExtensions: [{ id: 'bloqueur', main: 'ext.js' }] } });
+    const m = manifest({
+      id: 'mire.web.bloqueur',
+      level: 'privileged',
+      contributes: { webExtensions: [{ id: 'bloqueur', main: 'ext.js' }] },
+      permissions: { webViews: true },
+    });
     const files = {
       'mire-plugin.json': m,
       'ext.js': '',

@@ -320,6 +320,11 @@ export const CONTINUITY_RULES: readonly ContinuityRule[] = [
   { id: 'P5-06-m3u', plugin: 'mire.tv.m3u', mode: 'install', applies: tvPlaylist },
   { id: 'P5-06-freebox', plugin: 'mire.tv.freebox', mode: 'install', applies: tvBox('freebox') },
   { id: 'P5-06-orange', plugin: 'mire.tv.orange', mode: 'install', applies: tvBox('orange') },
+  // P5-17a : la connexion Google des vues web devient un plugin à installer (code sensible, dépôt officiel). Toute
+  // installation existante : chacune pouvait ouvrir des sites (services, sites de jeux, marque-pages, portails TV, sites
+  // ajoutés à la main) et s'y connecter avec Google ; la configuration ne dit pas lesquels le demandent (un site ajouté
+  // plus tard aussi). Le plugin n'agit que sur la page de connexion de Google. Rien à déplacer.
+  { id: 'P5-17-google', plugin: 'mire.google-signin', mode: 'install', applies: always },
 ];
 
 /**

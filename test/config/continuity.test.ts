@@ -107,6 +107,16 @@ test.describe('migration v10 (P5-01)', () => {
     for (const raw of [readFixture('config-v9.json'), {}, { ui: 'mal formé' }]) assert.ok(queue(raw).includes('P5-07-libres'));
   });
 
+  test('P5-17a : la connexion Google, plugin à installer, pour toute installation existante ; rien à déplacer', () => {
+    const rule = CONTINUITY_RULES.find((r) => r.id === 'P5-17-google');
+    assert.deepEqual([rule?.plugin, rule?.mode, rule?.settings ?? []], ['mire.google-signin', 'install', []]);
+    const queue = (raw: Any) => (migrate(structuredClone({ ...raw, version: 9 })).config as Any).continuity as string[];
+    // La configuration ne dit pas quels sites demandent la connexion Google : toute installation existante, même mal formée.
+    for (const raw of [readFixture('config-v9.json'), {}, { web: [] }, { web: 'mal formé' }]) assert.ok(queue(raw).includes('P5-17-google'));
+    // Une nouvelle installation (déjà en v10) n'a pas de règle à reprendre : le plugin s'installe depuis le Centre.
+    assert.equal((migrate({ version: CONFIG_VERSION }).config as Any).continuity, undefined);
+  });
+
   test('P5-03 : les sept pages prêtes à l’emploi, plugins inclus, pour toute installation existante', () => {
     const slugs = ['movies', 'series', 'music', 'images', 'streaming', 'tv', 'games'];
     for (const raw of [readFixture('config-v9.json'), {}, { ui: 'mal formé' }]) {

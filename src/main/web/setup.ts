@@ -1,6 +1,6 @@
 /**
  * Assemblage des vues web intégrées pour la racine de composition : Widevine, gestionnaire des vues, puis, au
- * démarrage, le bloqueur de publicités et la connexion Google (extensions, dans l'ordre où elles voient passer les
+ * démarrage, le bloqueur de publicités et les extensions des plugins (dans l'ordre où elles voient passer les
  * requêtes) branchés sur la session `persist:web`. Le premier site ouvert attend Widevine, puis le bloqueur.
  */
 import type { Config } from '@mire/shared';
@@ -8,9 +8,9 @@ import type { ConfigService } from '../config/service.ts';
 import { createAdblock, type Adblock } from './adblock.ts';
 import { createDrm, type Components } from './drm.ts';
 import { createWebExtensions, type WebExtension, type WebExtensions } from './extensions.ts';
-import { createGoogleSignin, type GoogleSigninDeps } from './google-signin.ts';
 import { createWebManager } from './manager.ts';
-import { setupWebSession, type WebSessionDeps } from './session.ts';
+import { createPluginExtensions, type PluginExtensionEntry } from './plugin-extensions.ts';
+import { isWebView, setupWebSession, type Sender, type WebSessionDeps } from './session.ts';
 import type { WebManagerDeps } from './types.ts';
 
 export interface WebLayerDeps extends Pick<
@@ -26,7 +26,8 @@ export interface WebLayerDeps extends Pick<
   session: () => WebSessionDeps['session'];
   ipcMain: WebSessionDeps['ipcMain'];
   preloadPath: string;
-  google: GoogleSigninDeps;
+  /** Extensions des plugins : identité d'origine du moteur, et webContents d'après son identifiant (`webContents.fromId`). */
+  pluginExtensions: { nativeUserAgent: string; contentsFromId: (id: number) => Sender | null | undefined };
   /** Délais d'attente de Widevine et du bloqueur avant le premier site (tests). */
   drmTimeoutMs?: number;
   adblockTimeoutMs?: number;
@@ -61,7 +62,7 @@ export function createWebLayer(deps: WebLayerDeps) {
       onCount: web.onBlockedCount,
     });
     adblock = blocker;
-    extensions = createWebExtensions([blocker, createGoogleSignin(deps.google), ...pending]);
+    extensions = createWebExtensions([blocker, ...pending]);
     setupWebSession({
       session: deps.session(),
       ipcMain: deps.ipcMain,
@@ -87,15 +88,27 @@ export function createWebLayer(deps: WebLayerDeps) {
 
   // Extensions des plugins arrivées avant `start()` : branchées avec celles du cœur.
   const pending: WebExtension[] = [];
+  // Une extension d'un plugin ne voit que l'adresse des vues web de Mire (jamais la fenêtre de Mire).
+  const fromPlugins = createPluginExtensions({
+    nativeUserAgent: deps.pluginExtensions.nativeUserAgent,
+    pageUrl(id) {
+      const wc = deps.pluginExtensions.contentsFromId(id);
+      return isWebView(wc, deps.session()) ? wc.getURL() : '';
+    },
+  });
 
   return {
     web,
     drm,
-    /** Extensions des vues web des plugins inclus (P3-05), après le bloqueur et la connexion Google. */
-    addExtensions(list: readonly WebExtension[]): number {
-      if (extensions) return extensions.add(list);
-      pending.push(...list);
-      return list.length;
+    /**
+     * Extensions des vues web des plugins actifs (`plugins.local('webExtensions')`), après le bloqueur : à rappeler à
+     * chaque changement des plugins (P5-17). Rend le nombre d'extensions nouvelles.
+     */
+    syncPluginExtensions(list: readonly PluginExtensionEntry[]): number {
+      const added = fromPlugins.sync(list);
+      if (extensions) return extensions.add(added);
+      pending.push(...added);
+      return added.length;
     },
     /** Le bloqueur, une fois `start()` appelé. */
     adblock: () => adblock,
