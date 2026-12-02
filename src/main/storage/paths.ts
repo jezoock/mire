@@ -51,6 +51,8 @@ export interface DataPaths {
   pluginState: string;
   /** Continuité (P5-01) : plugins activés, installés, en attente ou impossibles pour une installation existante. */
   pluginContinuity: string;
+  /** Packs de langue installés d'office (P5-08b) : packs vus, packs désinstallés ou désactivés par l'utilisateur. */
+  pluginLanguages: string;
   /** Assistant du premier lancement à faire (P4-23). */
   assistant: string;
   pluginLogs: string;
@@ -94,6 +96,7 @@ export function dataPaths(root: string): DataPaths {
     plugins: at('plugins'),
     pluginState: at('plugins', 'state.json'),
     pluginContinuity: at('plugins', 'continuity.json'),
+    pluginLanguages: at('plugins', 'language-install.json'),
     assistant: at('assistant.json'),
     pluginLogs: at('plugins', 'logs'),
     pluginData: at('plugin-data'),

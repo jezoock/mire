@@ -83,6 +83,8 @@ export interface PluginSpec {
   permissions?: Record<string, unknown>;
   /** Catégories écrites dans l'index (P4-23), telles quelles. */
   categories?: unknown;
+  /** Pack de langue (P5-08b) : une contribution `languages` de ce code (BCP 47 canonique), avec ces textes. */
+  language?: { code: string; name: string; messages: Record<string, unknown> };
 }
 
 /** Fichiers d'un plugin de données valide (`packs`), comme `writePlugin` des tests de `mire-addons`. */
@@ -101,8 +103,15 @@ export function pluginEntries(spec: PluginSpec): TarEntry[] {
     manifest.contributes = { taggers: [{ id: 't', main: 't.js', tags: ['essai'] }] };
     if (spec.permissions) manifest.permissions = spec.permissions;
   }
+  if (spec.language)
+    manifest.contributes = { languages: [{ id: spec.language.code.toLowerCase(), file: `languages/${spec.language.code.toLowerCase()}.json` }] };
   spec.edit?.(manifest);
+  const language = spec.language && {
+    path: `languages/${spec.language.code.toLowerCase()}.json`,
+    data: JSON.stringify({ meta: { code: spec.language.code, name: spec.language.name, app: '1.0.0' }, messages: spec.language.messages }),
+  };
   return [
+    ...(language ? [language] : []),
     ...(spec.level ? [{ path: 't.js', data: 'export default () => ({ computeBatch: () => [] });' }] : []),
     { path: 'i18n/en.json', data: catalog('en', `Test ${spec.id}`, !!spec.level) },
     { path: 'i18n/fr.json', data: catalog('fr', `Essai ${spec.id}`, !!spec.level) },
@@ -172,7 +181,7 @@ export function testRepo(plugins: PluginSpec[], { generated = '2026-11-19T12:00:
           version: spec.version,
           engines: { mire: spec.engines ?? '^1.0.0' },
           level: spec.level ?? 'data',
-          contributes: spec.level ? ['taggers'] : ['packs'],
+          contributes: spec.level ? ['taggers'] : spec.language ? ['languages'] : ['packs'],
           permissions: spec.level ? (spec.permissions ?? {}) : {},
           dependencies: spec.dependencies ?? {},
           name: { en: `Test ${spec.id}`, fr: `Essai ${spec.id}` },

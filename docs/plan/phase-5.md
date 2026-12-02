@@ -85,10 +85,13 @@ Règles communes à chaque extraction :
     clé par clé, retour à l'anglais quand le pack part. Outils `mire-plugin i18n init <code>` et `i18n check` (référence :
     `reference/en.json` de l'archive du SDK). `npm run lang:pack` produit `plugins/mire.lang.fr/` à partir de `fr.json`
     (non inclus dans l'installateur) ; un test vérifie qu'ils ne divergent pas. Le français reste au cœur.
-  - **P5-08b — Installation au premier lancement** : si la langue du système n'est pas disponible et qu'un pack officiel
+  - **P5-08b — Installation au premier lancement** (fait, voir `docs/i18n.md`) : si la langue du système n'est pas disponible et qu'un pack officiel
     existe (`mire.lang.<code>` dans l'index du dépôt officiel), installation d'office depuis le dépôt officiel seulement,
     par le chemin d'installation existant (signature vérifiée), sans bloquer le démarrage ; sans connexion, démarrage
-    en anglais et nouvel essai au lancement suivant (pas de nouvelle méthode IPC nécessaire).
+    en anglais et nouvel essai au lancement suivant (pas de nouvelle méthode IPC nécessaire). Décisions de la session
+    de pilotage : langue des réglages si elle a été choisie, puis première langue du système ; code exact puis langue
+    de base ; seuls les `mire.lang.*` de niveau `data` ; un essai par lancement, échec silencieux (journal) ; un pack
+    désinstallé ou désactivé par l'utilisateur n'est jamais réinstallé d'office (`userData/plugins/language-install.json`).
   - **P5-08c — Retrait du français du cœur** (après P5-08b) : `BUILTIN_CATALOGS` réduit à l'anglais, `REFERENCE_LANGUAGE`
     et repli (`DEFAULT_FALLBACK`) à `en`, traducteur par défaut du processus principal en anglais
     (`src/main/i18n/current.ts`) ; `npm run i18n:check` continue d'exiger `fr.json` (comparé à l'anglais) ; règle de

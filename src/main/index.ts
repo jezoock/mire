@@ -78,6 +78,7 @@ import {
 import { createInstaller } from './repos/installer.ts';
 import { createRepoClient } from './repos/client.ts';
 import { createContinuity } from './plugins/continuity.ts';
+import { createLanguageInstall } from './plugins/language-install.ts';
 import { withWebApps } from './plugins/web-apps.ts';
 import { OFFICIAL_REPOSITORY } from './repos/official.ts';
 import { createRepositories } from './repos/repositories.ts';
@@ -388,6 +389,16 @@ function start(pending: PendingFiles): Running {
     secrets: pluginSettings,
     onChange: (summary) => toUi('plugins:continuity-changed', summary),
   });
+  // Pack de la langue du système installé d'office depuis le dépôt officiel (P5-08b) : un essai par lancement, après
+  // la continuité (une installation à la fois), sans accès réseau si aucune langue ne manque.
+  const languageInstall = createLanguageInstall({
+    file: files.pluginLanguages,
+    config,
+    systemLanguages: () => app.getPreferredSystemLanguages(),
+    available: () => i18n.snapshot().available.map((l) => l.code),
+    plugins,
+    repos,
+  });
   // Thèmes avec leur propre code (P4-27) : `mire-theme://` sur la session de la fenêtre seulement (celle par défaut),
   // pour les seuls thèmes actifs qui ont une page d'entrée.
   protocol.handle(
@@ -409,7 +420,10 @@ function start(pending: PendingFiles): Running {
     // Profils de manettes (P5-04) : l'interface les redemande.
     if (kinds.includes('gamepads')) toUi('gamepads:changed');
     // Packs de langue (P5-08) : langues proposées par le sélecteur ; la langue retenue peut changer (`i18n:changed`).
-    if (kinds.includes('languages')) i18n.setLanguagePacks(plugins.languagePacks());
+    if (kinds.includes('languages')) {
+      i18n.setLanguagePacks(plugins.languagePacks());
+      languageInstall.observe();
+    }
     // Pages prêtes à l'emploi (P5-03) : celles des plugins actifs ; le menu et l'Accueil se rafraîchissent par `pages:changed`.
     if (kinds.includes('pages')) catalogPages.setBuiltin(plugins.pageDefinitions());
     // Services de streaming (P5-05) : les sites de la configuration suivent les plugins actifs.
@@ -551,7 +565,7 @@ function start(pending: PendingFiles): Running {
       webLayer.addExtensions(plugins.local('webExtensions').map((c) => c.instance as WebExtension));
       downloads.addEngines(plugins.local('downloaders').map((c) => ({ pluginId: c.pluginId, engine: c.instance as PluginDownloader })));
       // Sans attendre : les installations en attente dépendent du réseau.
-      void continuity.start();
+      void continuity.start().finally(() => languageInstall.start());
     })
     .catch((err: Error) => console.error('Plugins :', err.message))
     // Plugins démarrés : une palette choisie toujours absente est désormais manquante (P5-02).
@@ -573,7 +587,7 @@ function start(pending: PendingFiles): Running {
     },
     beforeQuit() {
       downloads.stop().catch(() => {});
-      const flushes = [scraper, downloads, usage, catalog, overrides, metadata].map((m) => () => m.flush());
+      const flushes = [scraper, downloads, usage, catalog, overrides, metadata, languageInstall].map((m) => () => m.flush());
       flushes.push(() => plugins.stop());
       return flushWithin(flushes, 2000);
     },
