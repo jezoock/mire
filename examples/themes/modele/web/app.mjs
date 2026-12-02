@@ -1,6 +1,6 @@
 // Thème modèle : le plus petit thème avec code qui marche. Il liste les pages de Mire, puis les éléments de la page
-// choisie ; un élément s'ouvre, se lit ou se lance comme un choix dans Mire. La manette arrive comme un événement
-// `input` ; le clavier, comme dans n'importe quelle page, par `keydown`.
+// choisie, par regroupements ; un élément s'ouvre, se lit ou se lance comme un choix dans Mire. La manette arrive
+// comme un événement `input` ; le clavier, comme dans n'importe quelle page, par `keydown`.
 import { connect } from './mire-theme-client.mjs';
 // Les catalogues de `i18n/`, copiés en JavaScript par `npm run texts` : le cadre ne peut pas lire de fichier JSON.
 import catalogs from './catalogs.mjs';
@@ -29,12 +29,17 @@ async function open(element) {
   status.textContent = ok ? '' : t('failed', { name: element.name });
 }
 
-// Un niveau d'une page : des regroupements (on les ignore ici) ou des éléments.
-async function show(page, from) {
-  const level = await mire.pages.level(page.id);
-  const elements = level?.kind === 'elements' ? level.elements : [];
-  list.replaceChildren(...elements.map((e) => button(e.name, () => open(e))));
-  if (!elements.length) list.textContent = t('empty');
+// Un niveau d'une page : des regroupements (on y entre) ou des éléments (on les ouvre). Ce modèle ne lit que la
+// première tranche (`level.next` donne la suivante : voir l'exemple Étagère) et ne sait pas remonter d'un niveau :
+// choisir de nouveau la page y ramène.
+async function show(page, from, group = null) {
+  const level = await mire.pages.level(page.id, group);
+  const cards =
+    level?.kind === 'groups'
+      ? level.groups.map((g) => button(`${g.name} (${g.count})`, () => show(page, from, g.ref)))
+      : (level?.elements ?? []).map((e) => button(e.name, () => open(e)));
+  list.replaceChildren(...cards);
+  if (!cards.length) list.textContent = t('empty');
   for (const b of pagesNav.querySelectorAll('button')) b.ariaCurrent = String(b === from);
 }
 

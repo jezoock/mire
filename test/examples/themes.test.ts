@@ -60,6 +60,21 @@ describe("thèmes d'exemple avec code (examples/themes)", () => {
     assert.ok(!fs.readdirSync(path.join(ROOT, 'plugins')).some((d) => d.startsWith('org.example')));
   });
 
+  it('les exemples de code du guide viennent du modèle de départ', () => {
+    const section = GUIDE.slice(GUIDE.indexOf('\n## Thèmes avec leur propre code\n'));
+    const model = new Set(
+      fs
+        .readFileSync(path.join(EXAMPLES, 'modele', 'web', 'app.mjs'), 'utf8')
+        .split('\n')
+        .map((l) => l.trim()),
+    );
+    const blocks = [...section.matchAll(/```js\n([\s\S]*?)```/g)].map((m) => m[1]);
+    assert.ok(blocks.length >= 4, 'des exemples de code');
+    for (const block of blocks) {
+      for (const line of block.split('\n').filter((l) => l.trim())) assert.ok(model.has(line.trim()), `ligne absente du modèle : ${line}`);
+    }
+  });
+
   it('le guide désigne les deux dossiers', () => {
     assert.match(GUIDE, /examples\/themes\/modele\//);
     assert.match(GUIDE, /examples\/themes\/org\.example\.theme\.etagere\//);
