@@ -46,7 +46,7 @@ describe('lecture au démarrage', () => {
     const c = service().load();
     assert.equal(c.version, CONFIG_VERSION);
     assert.equal(c.tv.active, 'freebox');
-    assert.equal(c.tv.services[0].url, 'http://box/p.m3u');
+    assert.equal(c.tv.services.find((t) => t.id === 'freebox')?.url, 'http://box/p.m3u');
     assert.deepEqual(readFile(), c);
   });
 

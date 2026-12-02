@@ -16,7 +16,7 @@ const config = {
     { id: 'b1', title: 'Un film', site: 'Exemple', url: 'https://exemple.fr/film' },
     { id: 'b2', site: 'Exemple', url: 'https://exemple.fr/autre' },
   ],
-  tv: { services: structuredClone(DEFAULT_TV), active: 'sfr' },
+  tv: { services: [...structuredClone(DEFAULT_TV), { id: 'freebox', name: 'Freebox TV', kind: 'playlist', url: 'http://box/tv.m3u' }], active: 'sfr' },
   emulators: [{ id: 'snes-a1b2c3', name: 'Super Nintendo' }],
 };
 const romSites = (i) => (i === 'snes-a1b2c3' || i === 'pc' ? SITES : []);
@@ -80,6 +80,11 @@ test.describe('resolveWebEntry', () => {
     const r = resolveWebEntry('tv:freebox', config);
     assert.equal(r.entry, undefined);
     assert.match(r.error, /Freebox TV n’est pas un portail web/);
+  });
+
+  test('portail dont le pack de box est absent (P5-06) : plus proposé', () => {
+    const off = { ...config, tv: { ...config.tv, services: config.tv.services.map((x) => (x.id === 'molotov' ? { ...x, inactive: true } : x)) } };
+    assert.deepEqual(resolveWebEntry('tv:molotov', off), { error: 'Ce service de télévision n’existe plus dans la configuration.' });
   });
 
   test('identifiant inconnu', () => {

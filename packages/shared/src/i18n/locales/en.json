@@ -46,7 +46,6 @@
         "external": "{name} opens in the external player"
       },
       "tv": {
-        "detected": "TV service detected: {name}.",
         "unknownError": "Unknown error."
       },
       "games": {
@@ -624,13 +623,11 @@
     },
     "tv": {
       "errors": {
-        "noPlaylistUrl": "No playlist address for {service}.",
-        "playlistStatus": "{service} responded with code {status}. Check the playlist address in the page's settings.",
         "playlistUnreachable": "{service} isn't responding. Playlist TV only works when the computer is on the box's network (Wi-Fi or cable).",
-        "playlistFileNotFound": "Playlist file not found: {path}",
         "noChannels": "The playlist has no channels.",
         "channelGone": "This channel is no longer in the list. Reload the channels.",
-        "noService": "No TV service chosen. Choose one in the TV page settings."
+        "noService": "No TV service chosen. Choose one in the TV page settings.",
+        "noReader": "No installed plugin reads the {service} channels. Install “TV from an M3U list” from the Centre (your box’s pack installs it too)."
       }
     },
     "search": {
@@ -1649,14 +1646,10 @@
       "tv": {
         "web": "Web portal",
         "playlist": "M3U playlist",
-        "none": "No service.",
-        "detect": "Detect my box",
+        "none": "No service. Install your box’s pack from the Centre.",
         "reload": "Reload the channels",
         "reloaded": "The channels will be reloaded.",
-        "url": "Address of the “{name}” playlist",
-        "detecting": "Looking for your box on the network…",
-        "detected": "{name} detected.",
-        "notDetected": "No box found. Choose your service in the list."
+        "url": "Address of the “{name}” playlist"
       },
       "web": {
         "none": "No site.",

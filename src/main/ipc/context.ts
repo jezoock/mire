@@ -114,9 +114,8 @@ export interface MainContext {
   playExternal: Fn;
   /** Lecteurs externes des plugins actifs (P5-20). */
   externalPlayers: () => ExternalPlayerInfo[];
-  detectTvService: Fn;
   fetchChannels: Fn;
-  /** Flux d'une chaîne du service choisi, par sa clé (variante de la qualité préférée). */
+  /** Flux d'une chaîne du service choisi, par sa clé (celui que la source du plugin a choisi). */
   channelStream: Fn;
 
   // Vues web (src/main/web) : leur état est interne au gestionnaire.

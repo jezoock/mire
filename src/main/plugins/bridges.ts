@@ -39,14 +39,17 @@
  * l'élément, le plugin ne lance rien. Ses clés sont préfixées par `plugin:<id>|` pour ne jamais prendre la place d'un
  * élément du cœur ou d'un autre plugin, sauf la clé d'un fichier local (`local:<chemin>`) ou d'un jeu de console
  * (`rom:<console>|<chemin>`), d'un fichier en ligne sous l'adresse de l'emplacement analysé (`remote:<adresse>`) ou
- * d'une entrée de la liste analysée (`m3u:<liste>|<flux>`, ou un fichier local qu'elle cite, P5-12) qui désigne exactement son `open` vérifié : un fichier ou un jeu garde ainsi la clé
- * qu'il avait quand le cœur le trouvait (listes, reprise, fiches, favoris).
+ * d'une entrée de la liste analysée (`m3u:<liste>|<flux>`, ou un fichier local qu'elle cite, P5-12) ou d'une chaîne du
+ * service de télévision analysé (`tv:<service>|<numéro>`, P5-06) qui désigne exactement son `open` vérifié : un fichier,
+ * un jeu ou une chaîne garde ainsi la clé qu'il avait quand le cœur le trouvait (listes, reprise, fiches, favoris). Une
+ * chaîne de télévision peut aussi être un flux `rtsp:`, `rtp:` ou `udp:` du réseau de la box, sur l'hôte de l'adresse
+ * accordée et sans identifiants (lecteur externe).
  */
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import type { ContributionKind, ElementInput, InfoValue, MetadataFacts, MetadataKind, OpenSpec, PluginLevel, SourceLocation } from '@mire/plugin-sdk';
 import { fold, guessSystem, type ElementSourceRef } from '@mire/shared';
-import { joinKey, localFileKey, m3uEntryKey, normalizeLocation, normalizePath, remoteFileKey, romKey } from '../catalog/keys.ts';
+import { joinKey, localFileKey, m3uEntryKey, normalizeLocation, normalizePath, remoteFileKey, romKey, tvChannelKey } from '../catalog/keys.ts';
 import type { KeyedLocation } from '../library/locations.ts';
 import { isInside } from '../lib/paths.ts';
 import { decodeText, srtToVtt } from '../lib/text.ts';
@@ -105,6 +108,31 @@ export interface BridgeCatalog {
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const text = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= BRIDGE_LIMITS.text;
 const isWebUrl = (v: unknown): v is string => text(v) && /^https?:\/\//i.test(v);
+/** Service de télévision analysé (emplacement de type `tv`), s'il y en a un. */
+const tvOf = (location: SourceLocation | null | undefined) => (location?.kinds?.includes('tv') && location.tv?.id ? location.tv : null);
+
+/**
+ * Flux d'une chaîne du service de télévision analysé (P5-06) : en ligne, ou sur le réseau de la box (`rtsp:`, `rtp:`,
+ * `udp:`, lus par le lecteur externe) seulement sur l'hôte de l'adresse accordée (celle de la liste), sans identifiants.
+ */
+function tvStreamUrl(location: SourceLocation | null | undefined): (v: unknown) => v is string {
+  let host = '';
+  try {
+    host = location?.url ? new URL(location.url).hostname.toLowerCase() : '';
+  } catch {
+    host = '';
+  }
+  return (v: unknown): v is string => {
+    if (isWebUrl(v)) return true;
+    if (!host || !text(v) || !/^(rtsp|rtp|udp):\/\/\S+$/i.test(v)) return false;
+    try {
+      const u = new URL(v);
+      return !u.username && !u.password && u.hostname.toLowerCase() === host;
+    } catch {
+      return false;
+    }
+  };
+}
 
 function infoValue(v: unknown): InfoValue | undefined {
   if (typeof v === 'string') return v.slice(0, BRIDGE_LIMITS.text);
@@ -173,10 +201,12 @@ function openSpec(raw: unknown, level: PluginLevel, granted: readonly string[], 
     case 'site':
       return isWebUrl(raw.url) ? { kind: 'site', url: raw.url, ...(text(raw.site) ? { site: raw.site } : {}) } : null;
     case 'stream': {
-      if (!isWebUrl(raw.url)) return null;
+      // Une chaîne d'un service de télévision peut être un flux du réseau de la box, lu par le lecteur externe.
+      const streamUrl = tvOf(rights.location) ? tvStreamUrl(rights.location) : isWebUrl;
+      if (!streamUrl(raw.url)) return null;
       const variants = Array.isArray(raw.variants)
         ? raw.variants
-            .filter((v): v is { label: string; url: string } => isObject(v) && text(v.label) && isWebUrl(v.url))
+            .filter((v): v is { label: string; url: string } => isObject(v) && text(v.label) && streamUrl(v.url))
             .map((v) => ({ label: v.label, url: v.url }))
         : [];
       return { kind: 'stream', url: raw.url, ...(variants.length ? { variants } : {}) };
@@ -244,7 +274,14 @@ function playlistOf(location: SourceLocation): string | null {
  * P5-12) ; fichier local cité par la liste analysée (`m3u:<liste>|<chemin>`, celle de `m3uEntryKey`, ou le chemin
  * normalisé comme un chemin : la même sous Linux et macOS).
  */
-function coreKeysOf(open: OpenSpec, platform: NodeJS.Platform, location: SourceLocation | null | undefined): string[] {
+function coreKeysOf(open: OpenSpec, platform: NodeJS.Platform, location: SourceLocation | null | undefined, infos: Record<string, InfoValue> = {}): string[] {
+  // Chaîne du service de télévision analysé (P5-06) : `tv:<service>|<numéro>` (info `channel`), sinon d'après ses flux.
+  const tv = tvOf(location);
+  if (tv) {
+    if (open.kind !== 'stream') return [];
+    const number = typeof infos.channel === 'number' && Number.isFinite(infos.channel) ? infos.channel : null;
+    return [tvChannelKey(tv.id, { number, urls: [open.url, ...(open.variants ?? []).map((v) => v.url)] })];
+  }
   const local = localPathOf(open);
   const list = location ? playlistOf(location) : null;
   if (local !== null) {
@@ -292,7 +329,7 @@ export function checkElements(
       for (const k of ['poster', 'background', 'logo'] as const) if (elementImageAllowed(e.images[k], level, granted)) images[k] = e.images[k];
     // Clé du cœur (fichier ou jeu local, fichier en ligne, entrée de liste), gardée telle quelle si elle désigne
     // exactement l'élément vérifié.
-    const ownKey = coreKeysOf(open, platform, rights.location).includes(e.key);
+    const ownKey = coreKeysOf(open, platform, rights.location, infos).includes(e.key);
     elements.push({
       key: ownKey ? e.key : `${prefix}${e.key}`,
       name: e.name,

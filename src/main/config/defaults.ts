@@ -15,8 +15,8 @@ export const DEFAULT_CONFIG: Readonly<Config> = {
   gameSources: [],
   externalPlayer: { path: '', args: [] },
   browser: { path: '', args: [] },
-  // Télévision : services proposés d'office ; "active" = celui choisi (détecté au premier lancement).
-  tv: { services: structuredClone([...DEFAULT_TV]), active: '', detected: false },
+  // Télévision : portails proposés d'office, puis les services des packs de box ; "active" = celui choisi.
+  tv: { services: structuredClone([...DEFAULT_TV]), active: '' },
   ui: {
     fullscreen: false,
     theme: 'ecran',

@@ -1,0 +1,18 @@
+{
+  "meta": {
+    "code": "fr",
+    "name": "Français",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Télévision par liste M3U",
+      "description": "Regarde les chaînes de télévision d’une liste M3U : celle de votre box (Freebox, Orange…) ou une liste de votre choix."
+    },
+    "source": {
+      "name": "Chaînes de télévision",
+      "unavailable": "{service} ne répond pas. La télévision par playlist fonctionne seulement quand l’ordinateur est sur le réseau de la box (Wi-Fi ou câble).",
+      "noChannels": "La playlist ne contient aucune chaîne."
+    }
+  }
+}

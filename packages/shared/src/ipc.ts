@@ -525,7 +525,6 @@ export interface IpcMethods {
   tvChannels(): Outcome<Record<string, unknown>>;
   /** Regarde une chaîne du service choisi, désignée par sa clé d'élément : la variante est choisie par le service. */
   tvWatch(key: string): Outcome;
-  tvDetect(): { id: string; name: string };
   tvSetActive(id: string): MireConfig;
 
   // Vues web
@@ -814,7 +813,6 @@ export const IPC_METHODS = {
   downloadsRunInstaller: 'downloads:runInstaller',
   configExport: 'config:export',
   configImport: 'config:import',
-  tvDetect: 'tv:detect',
   tvSetActive: 'tv:setActive',
   biosAdd: 'store:biosAdd',
   biosOpen: 'store:biosOpen',
@@ -951,7 +949,6 @@ export interface StoreProgress {
 
 /** Contenu de chaque événement envoyé par le processus principal. */
 export interface IpcEvents {
-  onTvDetected: { id: string; name: string };
   onDownload: DownloadItem;
   onDownloadFinished: DownloadItem;
   onDownloadAdded: Record<string, unknown>;
@@ -994,7 +991,6 @@ export type IpcEventName = keyof IpcEvents;
 
 /** Abonnement de `window.api` → canal de l'événement. L'ordre est celui de l'ancien preload. */
 export const IPC_EVENTS = {
-  onTvDetected: 'tv-detected',
   onDownload: 'download',
   onDownloadFinished: 'download-finished',
   onDownloadAdded: 'download-added',

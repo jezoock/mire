@@ -46,7 +46,6 @@
         "external": "{name} s’ouvre dans le lecteur externe"
       },
       "tv": {
-        "detected": "Service de télévision détecté : {name}.",
         "unknownError": "Erreur inconnue."
       },
       "games": {
@@ -624,13 +623,11 @@
     },
     "tv": {
       "errors": {
-        "noPlaylistUrl": "Aucune adresse de playlist pour {service}.",
-        "playlistStatus": "{service} a répondu avec le code {status}. Vérifiez l’adresse de la playlist dans les réglages de la page.",
         "playlistUnreachable": "{service} ne répond pas. La télévision par playlist fonctionne seulement quand l’ordinateur est sur le réseau de la box (Wi-Fi ou câble).",
-        "playlistFileNotFound": "Fichier de playlist introuvable : {path}",
         "noChannels": "La playlist ne contient aucune chaîne.",
         "channelGone": "Cette chaîne n’est plus dans la liste. Rechargez les chaînes.",
-        "noService": "Aucun service de télévision choisi. Choisissez-en un dans les réglages de la page Télévision."
+        "noService": "Aucun service de télévision choisi. Choisissez-en un dans les réglages de la page Télévision.",
+        "noReader": "Aucun plugin installé ne lit les chaînes de {service}. Installez « Télévision par liste M3U » depuis le Centre (le pack de votre box l’installe avec lui)."
       }
     },
     "search": {
@@ -1649,14 +1646,10 @@
       "tv": {
         "web": "Portail web",
         "playlist": "Playlist M3U",
-        "none": "Aucun service.",
-        "detect": "Détecter ma box",
+        "none": "Aucun service. Installez le pack de votre box depuis le Centre.",
         "reload": "Recharger les chaînes",
         "reloaded": "Les chaînes seront rechargées.",
-        "url": "Adresse de la playlist « {name} »",
-        "detecting": "Recherche de votre box sur le réseau…",
-        "detected": "{name} détecté.",
-        "notDetected": "Aucune box reconnue. Choisissez votre service dans la liste."
+        "url": "Adresse de la playlist « {name} »"
       },
       "web": {
         "none": "Aucun site.",
