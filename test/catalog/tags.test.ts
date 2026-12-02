@@ -1,5 +1,6 @@
 // Moteur de tags et d'infos (P2-04) : tags selon le type de fichier et règles modifiables, priorités des origines,
 // retraits à la main qui survivent aux analyses, tags de l'utilisateur, index, IPC.
+import '../i18n/french-default.ts';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -15,7 +16,7 @@ import { mergeLayers } from '../../src/main/catalog/tags/merge.ts';
 import { coerceInfo, createRegistry, userTagId } from '../../src/main/catalog/tags/registry.ts';
 import { createTargetFinder } from '../../src/main/catalog/targets.ts';
 import type { ElementInput } from '../../src/main/catalog/types.ts';
-import { builtinTranslator } from '../../src/main/i18n/current.ts';
+import { translatorFor } from '../i18n/catalogs-fr.ts';
 import { normalizeConfig } from '../../src/main/config/normalize/index.ts';
 import { CONFIG_VERSION } from '../../src/main/config/defaults.ts';
 import { catalogHandlers } from '../../src/main/ipc/handlers/catalog.ts';
@@ -42,7 +43,7 @@ function setup({ dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-tags-')), lan
   const overrides = createOverrides({ file: path.join(dir, 'overrides.json'), platform: 'linux', find: createTargetFinder(catalog) });
   overrides.load();
   const settings: { catalog?: CatalogSettings } = {};
-  const registry = createRegistry(builtinTranslator(language).t);
+  const registry = createRegistry(translatorFor(language).t);
   const engine = createTagEngine({ catalog, overrides, registry, rules: () => fileTagRules(settings.catalog) });
   return { dir, catalog, overrides, engine, settings };
 }
@@ -358,7 +359,7 @@ describe('administration des tags (P4-21)', () => {
     const catalog = createCatalog({ dir: path.join(dir, 'sources'), debounceMs: 0, onIgnored: () => {} });
     const overrides = createOverrides({ file: path.join(dir, 'overrides.json') });
     overrides.load();
-    const registry = createRegistry(builtinTranslator('fr').t);
+    const registry = createRegistry(translatorFor('fr').t);
     const engine = createTagEngine({ catalog, overrides, registry, rules: () => fileTagRules(undefined) });
     registry.declarePlugin('mire.anime', { tags: ['anime', 'video'], infos: {}, textPrefix: 'pluginTexts.mire_anime.' });
     catalog.setSource(FILMS, [file('/films/Akira.mkv', { tags: ['local', 'anime'] })]);

@@ -2,6 +2,7 @@
 // - la configuration de démonstration (test de fumée) donne toutes les sortes d'éléments ;
 // - tags `game`, `tv`, `stream`, info `system` posée par la source (le tag automatique « Consoles » ne la double pas) ;
 // - les fiches gardées sous une ancienne clé (`r:`, `g:`, `b:`, `v:` d'un marque-page) rejoignent leur élément.
+import '../i18n/french-default.ts';
 import { describe, it, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -22,7 +23,7 @@ import { createConfigService } from '../../src/main/config/index.ts';
 import { gameConfigFeed } from '../../src/main/games/element-sources.ts';
 import { createGames } from '../../src/main/games/index.ts';
 import type { GamesDeps } from '../../src/main/games/types.ts';
-import { builtinTranslator } from '../../src/main/i18n/index.ts';
+import { translatorFor } from '../i18n/catalogs-fr.ts';
 import { wireLocalPlugin } from '../library/plugin-folders.ts';
 import { wireRomsPlugin } from '../games/plugin-roms.ts';
 import { tvConfigFeed } from '../../src/main/tv/element-sources.ts';
@@ -58,7 +59,7 @@ async function wire(dir: string, config: ReturnType<typeof createConfigService>)
   const engine = createTagEngine({
     catalog,
     overrides,
-    registry: createRegistry(builtinTranslator('fr').t),
+    registry: createRegistry(translatorFor('fr').t),
     rules: () => fileTagRules(undefined),
     contributors: [...bundledTaggers(), ...metadataContributors(metadata, metadataOrder(undefined))],
   });

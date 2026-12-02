@@ -1,0 +1,52 @@
+:root {
+  color-scheme: dark;
+  font:
+    20px/1.4 system-ui,
+    sans-serif;
+}
+body {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 14rem 1fr;
+  min-height: 100vh;
+  background: #14161a;
+  color: #eee;
+}
+nav {
+  padding: 1rem;
+  border-right: 1px solid #333;
+}
+h1 {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  color: #9aa;
+}
+button {
+  display: block;
+  width: 100%;
+  margin: 0 0 0.25rem;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+/* Le focus doit se voir de loin : clavier et manette. */
+button:focus-visible {
+  outline: 3px solid #ffd54a;
+  outline-offset: 2px;
+}
+button[aria-current='true'] {
+  background: #2a2f38;
+}
+main {
+  padding: 1rem;
+}
+#status {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  margin: 0;
+}

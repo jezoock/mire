@@ -1,5 +1,6 @@
 // Consoles créées à la main, émulateur choisi par console et par jeu, suppression d'un jeu par sa clé (P4-17, D-21).
 // Fonctions pures sur la liste des consoles, puis lancement et suppression avec des dépendances factices.
+import '../i18n/french-default.ts';
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

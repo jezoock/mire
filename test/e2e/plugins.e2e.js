@@ -11,6 +11,7 @@
  * Lancement : npm run test:e2e (après le test de fumée), ou seul : node --test test/e2e/plugins.e2e.js après
  * npm run build (sous Linux sans écran : xvfb-run -a -s "-screen 0 1920x1080x24" …).
  */
+const { installFrenchPack } = require('./french-pack.js');
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -55,6 +56,7 @@ function prepareData() {
   data = path.join(tmp, 'data');
   fs.cpSync(FIXTURES, fixtures, { recursive: true });
   fs.mkdirSync(data, { recursive: true });
+  installFrenchPack(data);
   const prefix = JSON.stringify(fixtures).slice(1, -1);
   const config = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'config.json'), 'utf8').replaceAll('@FIXTURES@', prefix));
   // Dossier accordé à org.exemple.dossier (mémorisé dans l'état des plugins) ; un fichier hors de lui ; réglages, dont
@@ -120,6 +122,8 @@ describe('Hôte de plugins', () => {
     app.process().stderr.on('data', (d) => process.stderr.write(d));
     page = await app.firstWindow();
     await page.waitForFunction(() => !!window.api);
+    // Pack français actif (P5-08c) : l'interface démarre en anglais et bascule quand les plugins sont démarrés.
+    await page.waitForFunction(() => document.documentElement.lang === 'fr', null, { timeout: 30000 });
   });
 
   after(async () => {

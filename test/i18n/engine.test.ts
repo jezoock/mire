@@ -1,7 +1,7 @@
 // Moteur de traduction de @mire/shared/i18n (P1-28) : interpolation, pluriels, repli, clé absente, formats.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILTIN_CATALOGS, createI18n, interpolate, isPluralMessage, lookup, type Catalog } from '@mire/shared/i18n';
+import { BUILTIN_CATALOGS, DEFAULT_FALLBACK, REFERENCE_LANGUAGE, createI18n, interpolate, isPluralMessage, lookup, type Catalog } from '@mire/shared/i18n';
 
 const catalog = (code: string, messages: Catalog['messages']): Catalog => ({ meta: { code, name: code, app: '1.0.0' }, messages });
 
@@ -61,12 +61,15 @@ describe('createI18n : textes', () => {
     assert.equal(en.t('library.files', { count: 1234 }), '1,234 files');
   });
 
-  it('repli : langue choisie → anglais → français', () => {
+  it('repli : langue choisie → anglais (le repli par défaut, P5-08c) ; un repli plus long se donne en option', () => {
     const de = createI18n({ locale: 'de', catalogs: CATALOGS });
-    assert.deepEqual(de.chain, ['de', 'en', 'fr']);
+    assert.deepEqual(de.chain, ['de', 'en']);
     assert.equal(de.t('library.errors.folderNotFound', { path: 'x' }), 'Ordner nicht gefunden: x');
     assert.equal(de.t('onlyEn'), 'English only');
-    assert.equal(de.t('onlyFr'), 'Seulement en français');
+    assert.equal(de.t('onlyFr'), 'onlyFr');
+    const long = createI18n({ locale: 'de', catalogs: CATALOGS, fallback: ['en', 'fr'] });
+    assert.deepEqual(long.chain, ['de', 'en', 'fr']);
+    assert.equal(long.t('onlyFr'), 'Seulement en français');
     assert.deepEqual(fr.chain, ['fr', 'en']);
     assert.equal(fr.t('onlyEn'), 'English only');
   });
@@ -82,7 +85,7 @@ describe('createI18n : textes', () => {
 
   it('langue sans catalogue : repli direct, formats de la langue demandée', () => {
     const it_ = createI18n({ locale: 'it', catalogs: CATALOGS });
-    assert.deepEqual(it_.chain, ['en', 'fr']);
+    assert.deepEqual(it_.chain, ['en']);
     assert.equal(it_.t('onlyEn'), 'English only');
   });
 
@@ -176,9 +179,10 @@ describe('outils du moteur', () => {
     );
   });
 
-  it('catalogues intégrés : français et anglais, chacun avec ses métadonnées', () => {
-    assert.deepEqual(Object.keys(BUILTIN_CATALOGS).sort(), ['en', 'fr']);
-    assert.deepEqual(BUILTIN_CATALOGS.fr.meta, { code: 'fr', name: 'Français', app: '1.0.0' });
+  it("catalogue intégré : l'anglais seul (le français vient par son pack, P5-08c), langue de référence et de repli", () => {
+    assert.deepEqual(Object.keys(BUILTIN_CATALOGS), ['en']);
     assert.equal(BUILTIN_CATALOGS.en.meta.name, 'English');
+    assert.equal(REFERENCE_LANGUAGE, 'en');
+    assert.deepEqual([...DEFAULT_FALLBACK], ['en']);
   });
 });

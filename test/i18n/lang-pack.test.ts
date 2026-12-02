@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { BUILTIN_CATALOGS, flattenMessages } from '@mire/shared/i18n';
+import { FR } from './catalogs-fr.ts';
 import { checkLanguagePacks } from '../../packages/plugin-sdk/src/i18n-tools.ts';
 import { readPluginLanguage } from '../../src/main/plugins/languages.ts';
 import { PACK_DIR, stalePackFiles } from '../../scripts/lang-pack.mjs';
@@ -31,6 +32,6 @@ describe('pack de langue française', () => {
   it('est lu par le cœur avec tous ses textes', () => {
     const data = JSON.parse(readFileSync(path.join(PACK_DIR, 'languages', 'fr.json'), 'utf8'));
     const l = readPluginLanguage({ pluginId: 'mire.lang.fr', kind: 'languages', id: 'fr', declaration: {}, data });
-    assert.deepEqual(l?.catalog.messages, BUILTIN_CATALOGS.fr!.messages);
+    assert.deepEqual(l?.catalog.messages, FR.messages);
   });
 });

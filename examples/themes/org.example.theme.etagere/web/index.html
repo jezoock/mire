@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Étagère</title>
+    <link rel="stylesheet" href="style.css" />
+    <!-- Aucun script en ligne : la CSP du cadre le bloque. -->
+    <script type="module" src="app.mjs"></script>
+  </head>
+  <body>
+    <nav id="index" aria-labelledby="index-title">
+      <h1 id="index-title"></h1>
+      <ul id="pages"></ul>
+    </nav>
+    <main aria-labelledby="shelf-title">
+      <h2 id="shelf-title" class="visually-hidden"></h2>
+      <ol id="crumbs" class="crumbs"></ol>
+      <ul id="shelf" class="shelf" aria-busy="true"></ul>
+      <section id="detail" class="detail" aria-live="polite">
+        <h3 id="detail-name"></h3>
+        <p id="detail-line"></p>
+        <p id="detail-hint" class="hint"></p>
+      </section>
+    </main>
+    <p id="status" role="status"></p>
+  </body>
+</html>

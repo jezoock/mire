@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/@mire/plugin-sdk/schema/mire-plugin.schema.json",
+  "id": "org.example.theme.modele",
+  "version": "1.0.0",
+  "engines": {
+    "mire": "^1.0.0"
+  },
+  "level": "code",
+  "contributes": {
+    "themes": [
+      {
+        "id": "modele",
+        "file": "theme.json",
+        "entry": "web/index.html"
+      }
+    ]
+  },
+  "i18n": "i18n/"
+}

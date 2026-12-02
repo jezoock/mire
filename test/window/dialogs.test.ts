@@ -1,4 +1,5 @@
 // Boîtes de dialogue système (reprise de pickFolder / pickFile / openMediaDialog / pickMetaImage de l'ancien index.js).
+import '../i18n/french-default.ts';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createDialogs, fileFilters, mediaExtensions } from '../../src/main/window/dialogs.ts';

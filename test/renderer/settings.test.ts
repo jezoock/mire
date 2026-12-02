@@ -2,7 +2,8 @@
 // contrôleur (enregistrement immédiat, listes, ordre, éditeur JSON) et place dans la coquille.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILTIN_CATALOGS, createI18n } from '@mire/shared/i18n';
+import { createI18n } from '@mire/shared/i18n';
+import { FR_EN } from '../i18n/catalogs-fr.ts';
 import { SETTINGS_SCHEMA } from '@mire/shared/settings/schema';
 import type { PluginSettingsInfo } from '@mire/shared/ipc';
 import { parsePluginFieldKey, pluginFieldKey, settingsArgs, settingsDomId } from '@mire/ui/utils';
@@ -25,7 +26,7 @@ import { SCREEN_VIEWS, SETTINGS_TARGET, SETTINGS_VIEW, targetOfLegacyView, viewO
 import { PAGE, S } from '../../src/renderer/state/index.ts';
 import { DEFAULT_CONFIG } from '../../src/main/config/index.ts';
 
-const i18n = (lang: 'fr' | 'en') => createI18n({ locale: lang, catalogs: BUILTIN_CATALOGS });
+const i18n = (lang: 'fr' | 'en') => createI18n({ locale: lang, catalogs: FR_EN });
 const fr = i18n('fr');
 const en = i18n('en');
 

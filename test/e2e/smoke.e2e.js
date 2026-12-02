@@ -15,6 +15,7 @@ const { createMatcher, RENDER_ARGS } = require('./screenshots');
 const { auditPage } = require('./a11y');
 
 const ROOT = path.join(__dirname, '..', '..');
+const { installFrenchPack } = require('./french-pack.js');
 const FIXTURES = path.join(__dirname, 'fixtures');
 const SHOTS = path.join(__dirname, '__screenshots__');
 // Chaque capture est comparée à sa référence (P4-24b) ; MIRE_UPDATE_SCREENSHOTS=1 réécrit les références.
@@ -115,6 +116,7 @@ function prepareData() {
   // Télévision par liste M3U (P5-06) : plugin à installer du dépôt officiel, qui lit la liste de démonstration.
   fs.cpSync(path.join(__dirname, '..', 'fixtures', 'plugins', 'mire.tv.m3u'), path.join(data, 'plugins', 'mire.tv.m3u', '1.0.0'), { recursive: true });
   fs.writeFileSync(path.join(data, 'plugins', 'mire.tv.m3u', 'origin.json'), JSON.stringify({ repository: 'official', version: '1.0.0' }));
+  installFrenchPack(data);
   return data;
 }
 
@@ -227,6 +229,8 @@ describe('Test de fumée de Mire', () => {
     await until(() => page.evaluate(() => window.api.palettesList().then((p) => p.ready && p.palettes.length === 3)), { timeout: 20000 });
     // Pages prêtes à l'emploi des plugins (P5-03) : le menu les montre, quel que soit le moment où elles sont arrivées.
     await page.locator('#rail .rail-item[data-key="movies"]').waitFor();
+    // Pack français actif (P5-08c) : l'interface démarre en anglais et bascule quand les plugins sont démarrés.
+    await page.waitForFunction(() => document.documentElement.lang === 'fr', null, { timeout: 20000 });
   });
 
   after(async () => {
@@ -5108,6 +5112,7 @@ describe('Test de fumée de Mire', () => {
       fs.writeFileSync(path.join(data, 'config.json'), fs.readFileSync(path.join(FIXTURES, 'config.json'), 'utf8').replaceAll('@FIXTURES@', prefix));
       // Comme le dit le guide : <données>/plugins/<id>/<version>/.
       fs.cpSync(EXAMPLE_THEME, path.join(data, 'plugins', 'com.exemple.theme', '1.0.0'), { recursive: true });
+      installFrenchPack(data);
       const netlog = path.join(dir, 'reseau.log');
       fs.writeFileSync(netlog, '');
       other = await launchMire(data, netlog);

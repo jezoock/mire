@@ -1,0 +1,15 @@
+{
+  "name": "org.example.theme.modele",
+  "private": true,
+  "type": "module",
+  "description": "Modèle de départ d'un thème avec code pour Mire",
+  "scripts": {
+    "validate": "mire-plugin validate .",
+    "client": "node ../../../scripts/theme-client.mjs web/mire-theme-client.mjs",
+    "texts": "node scripts/texts.mjs",
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "@mire/plugin-sdk": "0.1.0"
+  }
+}

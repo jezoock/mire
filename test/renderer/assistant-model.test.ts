@@ -3,7 +3,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { AvailablePlugin } from '@mire/shared/ipc';
-import { BUILTIN_CATALOGS, createI18n } from '@mire/shared/i18n';
+import { createI18n } from '@mire/shared/i18n';
+import { FR_EN } from '../i18n/catalogs-fr.ts';
 import {
   assistantView,
   choicesOf,
@@ -17,7 +18,7 @@ import {
   type Session,
 } from '../../src/renderer/assistant/model.ts';
 
-const i18n = createI18n({ locale: 'fr', catalogs: { ...BUILTIN_CATALOGS }, fallback: ['en'] });
+const i18n = createI18n({ locale: 'fr', catalogs: { ...FR_EN }, fallback: ['en'] });
 const w = { t: (k: string, v?: Record<string, string | number>) => i18n.t(k, v), lang: 'fr' };
 
 const offer = (id: string, categories: string[], over: Partial<AvailablePlugin> = {}): AvailablePlugin => ({

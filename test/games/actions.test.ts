@@ -1,5 +1,6 @@
 // Actions sur les jeux (P1-20) : suppression, nettoyage, copie locale d'un jeu en ligne et marque-pages de jeux
 // (reprise de la fiche, A4). Dépendances factices, fichiers dans un dossier temporaire ; aucun programme lancé.
+import '../i18n/french-default.ts';
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

@@ -5,8 +5,8 @@
 import { createFormats } from './formats.ts';
 import type { Catalog, I18n, I18nOptions, Messages, PluralCategory, PluralMessage, Vars } from './types.ts';
 
-/** Langues de repli : l'anglais, puis le français (décision D-11). */
-export const DEFAULT_FALLBACK: readonly string[] = ['en', 'fr'];
+/** Langue de repli : l'anglais, la seule langue du cœur (D-20). */
+export const DEFAULT_FALLBACK: readonly string[] = ['en'];
 
 export const PLURAL_CATEGORIES: readonly PluralCategory[] = ['zero', 'one', 'two', 'few', 'many', 'other'];
 

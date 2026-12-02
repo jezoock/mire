@@ -1,0 +1,25 @@
+{
+  "meta": {
+    "code": "en",
+    "name": "English",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Starter theme",
+      "description": "The smallest theme with code that works: the list of pages, then their elements."
+    },
+    "themes": {
+      "modele": {
+        "name": "Starter",
+        "description": "A minimal theme, to copy in order to make your own."
+      }
+    },
+    "ui": {
+      "pages": "Pages",
+      "empty": "Nothing to show here.",
+      "opening": "Opening {name}…",
+      "failed": "Could not open {name}."
+    }
+  }
+}

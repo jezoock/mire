@@ -1,5 +1,6 @@
 // Bibliothèque vue du reste de l'application (reprise de scanLibrary / findSubtitles / itemFromPath de l'ancien
 // index.js) : l'analyse garde les sous-titres des vidéos en ligne pour la recherche de sous-titres.
+import '../i18n/french-default.ts';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
