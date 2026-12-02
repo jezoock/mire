@@ -92,7 +92,7 @@ Règles communes à chaque extraction :
     de pilotage : langue des réglages si elle a été choisie, puis première langue du système ; code exact puis langue
     de base ; seuls les `mire.lang.*` de niveau `data` ; un essai par lancement, échec silencieux (journal) ; un pack
     désinstallé ou désactivé par l'utilisateur n'est jamais réinstallé d'office (`userData/plugins/language-install.json`).
-  - **P5-08c — Retrait du français du cœur** (après P5-08b) : `BUILTIN_CATALOGS` réduit à l'anglais, `REFERENCE_LANGUAGE`
+  - **P5-08c — Retrait du français du cœur** (fait, voir `docs/i18n.md`) : `BUILTIN_CATALOGS` réduit à l'anglais, `REFERENCE_LANGUAGE`
     et repli (`DEFAULT_FALLBACK`) à `en`, traducteur par défaut du processus principal en anglais
     (`src/main/i18n/current.ts`) ; `npm run i18n:check` continue d'exiger `fr.json` (comparé à l'anglais) ; règle de
     continuité (P5-01) qui installe `mire.lang.fr` pour une installation existante en français (migration v7 : `ui.language`

@@ -190,7 +190,7 @@ Fiches dans `phase-5.md`. Chaque tâche publie un ou plusieurs plugins dans `jez
 | P5-07 | Sites de jeux légaux, jeux libres | S | P5-01 |  | faite | |
 | P5-08a | Packs de langue : contribution, lecture, repli, outils du SDK, pack français | M | P5-01, P4-26 |  | faite | [#131](https://github.com/jezoock/mire/pull/131) |
 | P5-08b | Packs de langue : installation au premier lancement | S | P5-08a |  | faite | [#133](https://github.com/jezoock/mire/pull/133) |
-| P5-08c | Retrait du français du cœur | M | P5-08b |  | à faire | |
+| P5-08c | Retrait du français du cœur | M | P5-08b |  | faite | [#137](https://github.com/jezoock/mire/pull/137) |
 | P5-09 | Tags automatiques | M | P5-01, P2-05, P2-06 |  | faite | [#108](https://github.com/jezoock/mire/pull/108) |
 | P5-10 | Thème Mire | S | P4-11, P4-24a2 |  | faite | [#128](https://github.com/jezoock/mire/pull/128) |
 | P5-11a | Socle des sources de fichiers | M | P5-01, P3-04 |  | faite | [#107](https://github.com/jezoock/mire/pull/107) |
