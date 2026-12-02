@@ -1,21 +1,19 @@
-/** Télévision : service actif, détection sur le réseau local, chaînes. */
+/** Télévision : service choisi, chaînes du service choisi (lues par les sources des plugins, P5-06). */
 import type { MainContext } from '../context.ts';
 import type { IpcImplementations } from '../register.ts';
 
 export function tvHandlers(ctx: MainContext) {
   return {
-    tvDetect: async () => {
-      const id = await ctx.detectTvService();
-      if (id) ctx.config.update((c) => ({ ...c, tv: { ...c.tv, active: id, detected: true } }));
-      return { id, name: ctx.config.get().tv.services.find((t) => t.id === id)?.name || '' };
-    },
+    // Seulement un service de la liste, que son pack n'a pas laissé de côté (ou aucun : `''`).
     tvSetActive: (id) => {
-      return ctx.config.update((c) => ({ ...c, tv: { ...c.tv, active: String(id || ''), detected: true } }));
+      const want = typeof id === 'string' ? id : '';
+      const known = want === '' || ctx.config.get().tv.services.some((s) => s.id === want && s.inactive !== true);
+      return known ? ctx.config.update((c) => ({ ...c, tv: { ...c.tv, active: want } })) : ctx.config.get();
     },
     tvChannels: (...args) => ctx.fetchChannels(...args),
-    // L'interface désigne la chaîne par sa clé : le service choisit la variante, puis le lecteur externe s'ouvre.
+    // L'interface désigne la chaîne par sa clé : le flux vient du catalogue, puis le lecteur externe s'ouvre.
     tvWatch: async (key) => {
-      const r = await ctx.channelStream(String(key));
+      const r = await ctx.channelStream(typeof key === 'string' ? key : '');
       if (!r?.ok) return r;
       return ctx.playExternal(r.url, r.title, 0);
     },

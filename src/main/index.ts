@@ -84,7 +84,6 @@ import { withWebApps } from './plugins/web-apps.ts';
 import { OFFICIAL_REPOSITORY } from './repos/official.ts';
 import { createRepositories } from './repos/repositories.ts';
 import { createTrustStore, toConfig } from './repos/trust.ts';
-import * as http from './net/http.ts';
 import { createLauncher, createPlayers, type ExternalPlayerSpec } from './platform/index.ts';
 import { createScraper, guessSystem } from './scrape/index.ts';
 import { createWatchSearch } from './search/watch.ts';
@@ -93,8 +92,9 @@ import { allowedFiles, allowedRoots } from './security/allowed.ts';
 import { flushWithin } from './storage/json-store.ts';
 import { dataPaths } from './storage/paths.ts';
 import { createStore } from './store/index.ts';
-import { createTv } from './tv/index.ts';
+import { createTv, tvLocations } from './tv/index.ts';
 import { tvConfigFeed } from './tv/element-sources.ts';
+import { withTvServices } from './plugins/tv-services.ts';
 import { siteConfigFeed } from './web/element-sources.ts';
 import { createUsageService } from './usage/index.ts';
 import { chromeLikeUserAgent, createWebLayer, nativeUserAgent, WEB_PARTITION, type ViewLike, type WebManagerDeps } from './web/index.ts';
@@ -174,7 +174,17 @@ function start(pending: PendingFiles): Running {
   });
   const dialogs = createDialogs({ dialog, window: window.get, itemFromPath: library.itemFromPath });
   // Façade de l'interface historique sur les modifications faites à la main.
-  const tv = createTv({ config, http, toUi, catalog });
+  // Chaînes du service choisi (P5-06) : lues par les sources des plugins (pont créé plus bas), relues dans le catalogue.
+  const tv = createTv({
+    config,
+    catalog,
+    readers: {
+      ready: () => pluginsStart.then(() => pluginBridges?.idle()),
+      claimed: (key) => pluginBridges?.claimed(key) ?? false,
+      rescan: (keys) => pluginBridges?.rescanLocations(keys) ?? Promise.resolve(),
+      failure: (key) => pluginBridges?.failure(key) ?? null,
+    },
+  });
 
   // Lancement de programmes (jeux, émulateurs, lecteur externe) ; « réduire pendant le jeu ».
   const launcher = createLauncher({ shell, minimizeWhileRunning: window.minimizeWhileRunning });
@@ -431,6 +441,8 @@ function start(pending: PendingFiles): Running {
     if (kinds.includes('pages')) catalogPages.setBuiltin(plugins.pageDefinitions());
     // Services de streaming (P5-05) : les sites de la configuration suivent les plugins actifs.
     if (kinds.includes('webApps')) syncWebApps();
+    // Packs de box (P5-06) : les services de télévision de la configuration suivent les plugins actifs.
+    if (kinds.includes('packs')) syncTvServices();
     // Lecteurs externes (P5-20) : l'interface montre ou cache son bouton.
     if (kinds.includes('apps')) toUi('player:externalChanged');
     // Extensions des vues web (P5-17) : un plugin installé, activé ou désactivé agit aussitôt, sans redémarrer.
@@ -447,18 +459,30 @@ function start(pending: PendingFiles): Running {
     if (next !== config.get()) config.update(() => next);
   }
   config.onChange(() => setImmediate(syncWebApps));
+  // Services de télévision des packs de box (P5-06) : même règle que les services de streaming.
+  function syncTvServices(): void {
+    if (!pluginsStarted) return;
+    const next = withTvServices(config.get(), plugins.tvServices());
+    if (next !== config.get()) config.update(() => next);
+  }
+  config.onChange(() => setImmediate(syncTvServices));
   // Sources, infos en ligne et recherche des plugins (P3-04) : catalogue, moteur d'infos, `pluginBridges.search`.
   // Emplacements de la bibliothèque (P5-11a) : proposés aux sources des plugins ; quand un plugin en prend ou en rend
   // un, la bibliothèque du cœur est analysée de nouveau pour retirer ou retrouver ses propres éléments.
   const bridges = createPluginBridges({ service: plugins, catalog, onClaimsChange: rescanCore });
   pluginBridges = bridges;
-  // Dossiers de jeux PC (P5-13) et dossiers des consoles (P5-14a) : proposés aux sources des plugins de la même façon,
-  // avec le type `game` ou `rom`.
+  // Dossiers de jeux PC (P5-13), dossiers des consoles (P5-14a) et service de télévision choisi (P5-06) : proposés aux
+  // sources des plugins de la même façon, avec le type `game`, `rom` ou `tv`.
   const syncLocations = (cfg: Config) =>
-    void bridges.setLocations([...libraryLocations(cfg.library.sources), ...gameLocations(cfg.gameSources), ...romLocations(cfg.emulators)]);
+    void bridges.setLocations([
+      ...libraryLocations(cfg.library.sources),
+      ...gameLocations(cfg.gameSources),
+      ...romLocations(cfg.emulators),
+      ...tvLocations(cfg.tv),
+    ]);
   syncLocations(config.get());
   config.onChange((next, prev) => {
-    const where = (c: Config) => JSON.stringify([c.library.sources, c.gameSources, romLocations(c.emulators)]);
+    const where = (c: Config) => JSON.stringify([c.library.sources, c.gameSources, romLocations(c.emulators), tvLocations(c.tv)]);
     if (where(next) !== where(prev)) syncLocations(next);
   });
   i18n.onChange((info) => plugins.emit('language', { language: info.language }));
@@ -515,8 +539,6 @@ function start(pending: PendingFiles): Running {
     onFinished: onDownloadFinished({ onBookmarkDownloaded: games.onBookmarkDownloaded, list: () => downloads.list(), toUi }),
   });
   downloads.start().catch((err) => console.error('Téléchargements :', err.message));
-  // Premier lancement : on repère le service de télévision en place sur le réseau local.
-  tv.detectOnce().catch((err) => console.error('Détection TV :', err.message));
   // Menu de macOS dans la langue de Mire, reconstruit quand elle change.
   const applyMenu = () => setApplicationMenu(Menu, PLATFORM, (key, vars) => i18n.t(key, vars), app.getName());
   applyMenu();
@@ -579,6 +601,7 @@ function start(pending: PendingFiles): Running {
       pluginsStarted = true;
       pluginsReady();
       syncWebApps();
+      syncTvServices();
       palettesChanged();
     });
 

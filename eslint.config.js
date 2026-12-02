@@ -37,13 +37,13 @@ module.exports = [
     languageOptions: { ecmaVersion: 'latest', globals: { ...globals.node, ...globals.browser, ...globals.worker } },
   },
   {
-    // Plugins inclus (copie de mire-addons) : leur code tourne dans l'hôte isolé (Worker, sans Node) ; leurs tests
-    // tournent sous Node.
-    files: ['plugins/**/*.mjs'],
+    // Plugins inclus (copie de mire-addons), plugins à installer de la PR en cours (`addons/`, retirés avant la revue) et
+    // copies des tests : leur code tourne dans l'hôte isolé (Worker, sans Node) ; leurs tests tournent sous Node.
+    files: ['plugins/**/*.mjs', 'addons/**/*.mjs', 'test/fixtures/plugins/**/*.mjs'],
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: globals.worker },
   },
   {
-    files: ['plugins/*/test/**/*.mjs'],
+    files: ['plugins/*/test/**/*.mjs', 'addons/*/test/**/*.mjs'],
     languageOptions: { globals: globals.node },
   },
   {

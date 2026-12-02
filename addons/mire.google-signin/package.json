@@ -1,0 +1,16 @@
+{
+  "name": "mire.google-signin",
+  "private": true,
+  "description": "Connexion à un compte Google dans les sites ouverts dans Mire",
+  "files": [
+    "mire-plugin.json",
+    "i18n/",
+    "src/"
+  ],
+  "scripts": {
+    "validate": "mire-plugin validate . --official"
+  },
+  "devDependencies": {
+    "@mire/plugin-sdk": "0.1.0"
+  }
+}

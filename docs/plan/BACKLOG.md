@@ -186,7 +186,8 @@ Fiches dans `phase-5.md`. Chaque tâche publie un ou plusieurs plugins dans `jez
 | P5-03 | Pages prêtes à l'emploi | S | P5-01, P2-07 |  | faite | |
 | P5-04 | Profils de manettes | S | P5-01, P4-03 |  | faite | |
 | P5-05 | Services de streaming | M | P5-01 | 🧑 | faite | |
-| P5-06 | Télévision : liste M3U, portail web, packs des box | M | P5-01, P3-05 | 🧑 | à faire | |
+| P5-06a | Télévision : liste M3U, packs Freebox et Orange, détection retirée | M | P5-01, P3-05 | 🧑 | faite | [#138](https://github.com/jezoock/mire/pull/138) |
+| P5-06b | Télévision : portail web, packs SFR, B.tv et Molotov | S | P5-06a | 🧑 | à faire | |
 | P5-07 | Sites de jeux légaux, jeux libres | S | P5-01 |  | faite | |
 | P5-08a | Packs de langue : contribution, lecture, repli, outils du SDK, pack français | M | P5-01, P4-26 |  | faite | [#131](https://github.com/jezoock/mire/pull/131) |
 | P5-08b | Packs de langue : installation au premier lancement | S | P5-08a |  | faite | [#133](https://github.com/jezoock/mire/pull/133) |

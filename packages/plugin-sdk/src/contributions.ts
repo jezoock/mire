@@ -17,10 +17,24 @@ export type ElementInput = Omit<Element, 'source' | 'added'> & { added?: number 
 
 /**
  * Type de fichiers cherchés dans un emplacement : vidéos, musique et images pour un emplacement de la bibliothèque ;
- * `game` pour un dossier de jeux PC (P5-13), `rom` pour un dossier de jeux d'une console (P5-14), proposés de la même
- * façon. Une source ne prend que les emplacements dont elle sait lire le type.
+ * `game` pour un dossier de jeux PC (P5-13), `rom` pour un dossier de jeux d'une console (P5-14), `tv` pour le service
+ * de télévision choisi (P5-06), proposés de la même façon. Une source ne prend que les emplacements dont elle sait
+ * lire le type.
  */
-export type SourceMediaKind = 'video' | 'audio' | 'image' | 'game' | 'rom';
+export type SourceMediaKind = 'video' | 'audio' | 'image' | 'game' | 'rom' | 'tv';
+
+/**
+ * Service de télévision (`SourceLocation.tv`, type `tv`), tel que configuré dans Mire : décrit par un pack de box ou
+ * saisi par l'utilisateur. Son adresse est l'`url` (ou le `path`) de l'emplacement.
+ */
+export interface SourceTvService {
+  /** Identifiant du service : celui des clés de ses chaînes (`tv:<service>|<numéro>`). */
+  id: string;
+  /** Nom affiché (texte brut). */
+  name: string;
+  /** Vrai pour un portail web (ouvert dans la vue web de Mire), faux pour une liste de chaînes M3U. */
+  portal: boolean;
+}
 
 /** Console d'un dossier de jeux de console (`SourceLocation.console`), telle que configurée dans Mire. */
 export interface SourceConsole {
@@ -53,6 +67,8 @@ export interface SourceLocation {
   kinds: SourceMediaKind[];
   /** Console d'un dossier de jeux de console (type `rom`). */
   console?: SourceConsole;
+  /** Service de télévision choisi (type `tv`). */
+  tv?: SourceTvService;
 }
 
 /**
@@ -86,7 +102,10 @@ export interface ElementSource<Location = unknown> {
    * Un fichier local garde la clé que lui donne le cœur (`local:<chemin>`, chemin normalisé) si son `open.path` est
    * ce même chemin, dans un dossier accordé ; ses images peuvent être des fichiers de ces dossiers. De même, un jeu
    * de console (`open: { kind: 'game' }`, fichier local d'un dossier accordé) garde la clé `rom:<console>|<chemin>`
-   * si elle vaut celle de son `open`.
+   * si elle vaut celle de son `open`. Une chaîne d'un service de télévision (`open: { kind: 'stream' }`, emplacement
+   * `tv`) garde la clé `tv:<service>|<numéro>` (numéro : info `channel`), ou `tv:<service>|<adresse>` sans numéro (la
+   * plus petite adresse normalisée de ses flux) ; ses flux peuvent aussi être en `rtsp:`, `rtp:` ou `udp:` (lecteur
+   * externe).
    */
   scan(location: Location): Promise<ElementInput[]>;
 }

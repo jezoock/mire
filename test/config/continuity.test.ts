@@ -687,3 +687,40 @@ test.describe('serveur web et liste M3U (P5-12)', () => {
     assert.deepEqual(queue({ sources: 'x' }), []);
   });
 });
+
+test.describe('télévision : liste M3U et packs des box (P5-06)', () => {
+  const queue = (tv: unknown) => (((migrate({ version: 9, tv }).config as Any).continuity ?? []) as string[]).filter((id) => id.startsWith('P5-06'));
+  const svc = (id: string, kind = 'playlist', url = `http://${id}/tv.m3u`) => ({ id, name: id, kind, url });
+  const LEGACY = [svc('freebox'), svc('orange'), svc('sfr', 'web', 'https://tv.sfr.fr/'), svc('maison', 'playlist', '/home/moi/tv.m3u')];
+
+  test('plugins à installer : la liste M3U, le pack de chaque box ; rien à déplacer', () => {
+    const rules = CONTINUITY_RULES.filter((r) => r.id.startsWith('P5-06'));
+    assert.deepEqual(
+      rules.map((r) => [r.id, r.plugin, r.mode, r.settings]),
+      [
+        ['P5-06-m3u', 'mire.tv.m3u', 'install', undefined],
+        ['P5-06-freebox', 'mire.tv.freebox', 'install', undefined],
+        ['P5-06-orange', 'mire.tv.orange', 'install', undefined],
+      ],
+    );
+  });
+
+  test('la box choisie reçoit son pack (et la liste M3U) ; un autre service choisi n’installe que ce qu’il lui faut', () => {
+    assert.deepEqual(queue({ services: LEGACY, active: 'freebox' }), ['P5-06-m3u', 'P5-06-freebox']);
+    assert.deepEqual(queue({ services: LEGACY, active: 'orange' }), ['P5-06-m3u', 'P5-06-orange']);
+    assert.deepEqual(queue({ services: LEGACY, active: 'maison' }), ['P5-06-m3u']);
+    // Portail web : sa partie de P5-06 vient ensuite.
+    assert.deepEqual(queue({ services: LEGACY, active: 'sfr' }), []);
+    const tv = { services: LEGACY, active: 'freebox', detected: true };
+    const { config } = migrate({ version: 9, tv: structuredClone(tv) });
+    assert.deepEqual((config as Any).tv, tv);
+  });
+
+  test('aucun service choisi, choisi mais absent de la liste, ou mal formé : les règles ne s’appliquent pas', () => {
+    assert.deepEqual(queue({ services: LEGACY, active: '' }), []);
+    assert.deepEqual(queue({ services: [svc('orange')], active: 'freebox' }), []);
+    assert.deepEqual(queue({ services: [svc('freebox', 'playlist', '')], active: 'freebox' }), ['P5-06-freebox']);
+    for (const tv of [undefined, null, 'freebox', { active: 'freebox' }, { services: 'x', active: 'freebox' }, { services: [null, 3], active: 'freebox' }])
+      assert.deepEqual(queue(tv), [], JSON.stringify(tv));
+  });
+});

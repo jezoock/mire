@@ -20,7 +20,6 @@ import type { ElementInput } from '../../src/main/catalog/types.ts';
 import { translatorFor } from '../i18n/catalogs-fr.ts';
 import { catalogHandlers } from '../../src/main/ipc/handlers/catalog.ts';
 import type { MainContext } from '../../src/main/ipc/context.ts';
-import { channelElement } from '../../src/main/tv/element-sources.ts';
 
 const LIB: ElementSourceRef = { plugin: 'src-local', instance: '/bib' };
 const GAMES: ElementSourceRef = { plugin: 'jeux-roms', instance: 'snes|/roms' };
@@ -270,14 +269,16 @@ describe('calcul d’une page', () => {
 
   it('Télévision : chaînes triées par numéro (info `channel` de la source)', () => {
     const { catalog, pages } = setup();
-    const svc = { id: 'freebox', quality: 'hd' } as Parameters<typeof channelElement>[0];
-    const ch = (number: number | null, name: string) =>
-      channelElement(svc, { number, name, logo: '', group: '', variants: [{ q: 'hd', label: 'HD', url: `http://box/${name}` }] } as Parameters<
-        typeof channelElement
-      >[1]);
-    assert.deepEqual(ch(2, 'France 2').infos, { channel: 2 });
-    assert.deepEqual(ch(null, 'Sans numéro').infos, {});
-    catalog.setSource({ plugin: 'tv-m3u', instance: 'freebox' }, [ch(10, 'TMC'), ch(2, 'France 2'), ch(null, 'Sans numéro'), ch(1, 'TF1')]);
+    // Chaîne telle que la rend la source du plugin `mire.tv.m3u` (P5-06) : numéro dans l'info `channel`.
+    const ch = (number: number | null, name: string): ElementInput => ({
+      key: `tv:freebox|${number ?? name}`,
+      name,
+      open: { kind: 'stream' as const, url: `http://box/${name}` },
+      tags: ['tv'],
+      infos: number === null ? {} : { channel: number },
+      images: {},
+    });
+    catalog.setSource({ plugin: 'mire.tv.m3u', instance: 'tv:freebox' }, [ch(10, 'TMC'), ch(2, 'France 2'), ch(null, 'Sans numéro'), ch(1, 'TF1')]);
     assert.deepEqual(names(pages.page('tv')), ['TF1', 'France 2', 'TMC', 'Sans numéro']);
   });
 

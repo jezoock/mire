@@ -156,6 +156,25 @@ const hasStoreConsole =
   (c: Loose): boolean =>
     Array.isArray(c.emulators) && c.emulators.some((e) => isRecord(e) && typeof e.store === 'string' && e.store.startsWith(`${id}:`));
 
+/** Service de télévision choisi (`tv.active`), s'il est dans la liste (`tv.services`) ; P5-06. */
+const activeTv = (c: Loose): Loose | null => {
+  const tv = isObjectLike(c.tv) ? (c.tv as Loose) : null;
+  if (!tv || typeof tv.active !== 'string' || !tv.active || !Array.isArray(tv.services)) return null;
+  return (tv.services as unknown[]).find((s): s is Loose => isRecord(s) && s.id === tv.active) ?? null;
+};
+
+/** La box choisie est `id` (P5-06). */
+const tvBox =
+  (id: string) =>
+  (c: Loose): boolean =>
+    activeTv(c)?.id === id;
+
+/** Le service choisi est une liste de chaînes M3U, quelle qu'elle soit (P5-06). */
+const tvPlaylist = (c: Loose): boolean => {
+  const svc = activeTv(c);
+  return !!svc && svc.kind !== 'web' && nonEmpty(svc.url);
+};
+
 /** Langue de l'interface choisie : le français (`ui.language`, fixé par la migration v7 pour toute installation d'avant). */
 const usesFrench = (c: Loose): boolean => isObjectLike(c.ui) && (c.ui as Loose).language === 'fr';
 
@@ -294,6 +313,13 @@ export const CONTINUITY_RULES: readonly ContinuityRule[] = [
   { id: 'P5-19-melonds', plugin: 'mire.emulator.melonds', mode: 'install', applies: hasStoreConsole('melonds') },
   { id: 'P5-19-azahar', plugin: 'mire.emulator.azahar', mode: 'install', applies: hasStoreConsole('azahar') },
   { id: 'P5-19-cemu', plugin: 'mire.emulator.cemu', mode: 'install', applies: hasStoreConsole('cemu') },
+  // P5-06 : télévision par liste M3U, plugin à installer, pour une configuration dont le service choisi est une liste ;
+  // et le pack de la box choisie (Freebox, Orange), qui l'installe aussi (D-19). Le service reste dans `tv.services`
+  // (même identifiant : l'adresse changée dans les Réglages est gardée), le pack le reprend ; ses chaînes gardent leurs
+  // clés (`tv:<service>|<numéro>`) : favoris, historique et fiches sont retrouvés. Rien à déplacer.
+  { id: 'P5-06-m3u', plugin: 'mire.tv.m3u', mode: 'install', applies: tvPlaylist },
+  { id: 'P5-06-freebox', plugin: 'mire.tv.freebox', mode: 'install', applies: tvBox('freebox') },
+  { id: 'P5-06-orange', plugin: 'mire.tv.orange', mode: 'install', applies: tvBox('orange') },
   // P5-17a : la connexion Google des vues web devient un plugin à installer (code sensible, dépôt officiel). Toute
   // installation existante : chacune pouvait ouvrir des sites (services, sites de jeux, marque-pages, portails TV, sites
   // ajoutés à la main) et s'y connecter avec Google ; la configuration ne dit pas lesquels le demandent (un site ajouté
