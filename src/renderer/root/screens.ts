@@ -18,6 +18,7 @@ import { BUILTIN_THEMES } from '../themes/index.ts';
 import { createRescue, createThemeWatch } from '../rescue/index.ts';
 import { createCodeThemeHost } from '../themes/code/index.ts';
 import { createThemeActions } from './theme-actions.ts';
+import { themeResources } from './theme-resources.ts';
 import type { Data } from '../controllers/types.ts';
 import { answer } from './answer.ts';
 import { availableSites, focusLost, onLanguageChange, themeText } from './common.ts';
@@ -179,22 +180,23 @@ export const codeTheme = createCodeThemeHost({
   host: document.body,
   app: () => document.querySelector<HTMLElement>('mire-app .app'),
   deps: { api, actions: createThemeActions({ active: () => codeTheme.visible() }), text: themeText, language: () => i18n.language },
+  resources: themeResources,
   label: () => t('themes.codeFrame'),
   onLoad: (load) => themeWatch.load(load),
 });
-/** Adresse de la page d'entrée de chaque thème avec code, par identifiant (thèmes des plugins). */
-let codeEntries = new Map<string, string>();
+/** Adresse de la page d'entrée de chaque thème avec code, et son plugin, par identifiant (thèmes des plugins). */
+let codeEntries = new Map<string, { url: string; plugin: string }>();
 
 /** Thèmes avec code connus (palettes et thèmes des plugins reçus) : le cadre suit le thème choisi. */
-export function setCodeThemes(entries: ReadonlyMap<string, string>): void {
+export function setCodeThemes(entries: ReadonlyMap<string, { url: string; plugin: string }>): void {
   codeEntries = new Map(entries);
   applyCodeTheme();
 }
 
 function applyCodeTheme(): void {
   const id = pages.engine.current().id;
-  const url = codeEntries.get(id);
-  codeTheme.apply(url ? { id, url } : null);
+  const entry = codeEntries.get(id);
+  codeTheme.apply(entry ? { id, ...entry } : null);
   codeTheme.show(S.section === HOME_VIEW || S.section === PAGE_VIEW);
 }
 

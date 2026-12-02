@@ -15,7 +15,9 @@
  *
  * Version 2 (P4-27b), qui contient la version 1 : actions (ouvrir, lire ou lancer un élément, l'éditeur de ses infos,
  * les écrans du cœur, la lecture et son état) et entrées (la manette, et les touches reçues par Mire quand le thème est
- * affiché). Une action n'est permise que si le thème est l'écran affiché (sinon : `inactive`).
+ * affiché). Une action n'est permise que si le thème est l'écran affiché (sinon : `inactive`) ; ouvrir un élément, son
+ * éditeur ou un écran demande en plus une entrée récente de l'utilisateur (sinon : `no-input`). Ressources : images des
+ * éléments par des adresses du cœur, stockage propre au thème (borné : `quota`), réglages déclarés dans le manifeste.
  */
 import type { InfoValue, OpenKind } from './element.ts';
 
@@ -29,7 +31,19 @@ export const THEME_HANDSHAKE_KEY = 'mire-theme';
 /** Méthodes de la version 1, en lecture seule. */
 export const THEME_METHODS_V1 = ['app.info', 'pages.list', 'pages.level', 'elements.get', 'tags.list', 'lists.list', 'search'] as const;
 /** Méthodes de la version 2 : celles de la version 1, et les actions. */
-export const THEME_METHODS_V2 = [...THEME_METHODS_V1, 'elements.open', 'elements.edit', 'screens.open', 'playback.state', 'playback.control'] as const;
+export const THEME_METHODS_V2 = [
+  ...THEME_METHODS_V1,
+  'elements.open',
+  'elements.edit',
+  'screens.open',
+  'playback.state',
+  'playback.control',
+  'storage.get',
+  'storage.set',
+  'storage.remove',
+  'storage.keys',
+  'settings.get',
+] as const;
 export type ThemeMethod = (typeof THEME_METHODS_V2)[number];
 /** Événements de la version 1 : un contenu a pu changer, à redemander. */
 export const THEME_EVENTS_V1 = ['pages.changed', 'lists.changed', 'language.changed'] as const;
@@ -82,10 +96,37 @@ export const THEME_LIMITS = {
   searchLimit: 200,
   /** Avance ou recul d'une commande `seek`, en secondes, au plus. */
   seek: 24 * 3600,
+  /**
+   * Délai, en millisecondes, après une entrée de l'utilisateur pendant lequel un thème peut ouvrir un élément, son
+   * éditeur ou un écran du cœur (au-delà : `no-input`).
+   */
+  inputWindow: 2000,
+  /** Stockage propre à un thème : taille totale (en JSON), nombre de clés, longueur d'une clé, profondeur d'une valeur. */
+  storage: 512 * 1024,
+  storageKeys: 1000,
+  storageKey: 128,
+  storageDepth: 32,
 } as const;
 
 /** Raisons d'un refus d'appel. */
-export type ThemeErrorCode = 'unknown-method' | 'invalid-args' | 'too-large' | 'busy' | 'not-found' | 'failed' | 'inactive';
+/**
+ * Raisons d'un refus d'appel. `inactive` : le thème n'est pas affiché ; `no-input` : ouvrir un élément, son éditeur ou
+ * un écran du cœur demande une entrée récente de l'utilisateur (`THEME_LIMITS.inputWindow`).
+ */
+export type ThemeErrorCode = 'unknown-method' | 'invalid-args' | 'too-large' | 'busy' | 'not-found' | 'failed' | 'inactive' | 'no-input' | 'quota';
+
+/** Valeur gardée par le stockage d'un thème : du JSON. */
+export type ThemeStorageValue = null | boolean | number | string | ThemeStorageValue[] | { [key: string]: ThemeStorageValue };
+
+/**
+ * Réglages d'un thème, déclarés dans le manifeste de son plugin (`settings`) et modifiés dans les Réglages de Mire :
+ * leurs valeurs, sans les secrets ni les chemins. Les relire quand le thème redevient visible (`view.changed`).
+ */
+export type ThemeSettings = Record<string, string | number | boolean | string[]>;
+
+/** Champs d'image d'un élément servis à un thème. */
+export const THEME_IMAGE_FIELDS = ['poster', 'background', 'logo'] as const;
+export type ThemeImageField = (typeof THEME_IMAGE_FIELDS)[number];
 
 /** Élément vu par un thème : ni chemin, ni adresse, ni source. */
 export interface ThemeElement {
@@ -98,6 +139,11 @@ export interface ThemeElement {
   infos: Record<string, InfoValue>;
   /** Date d'ajout (millisecondes). */
   added: number;
+  /**
+   * Version 2 : images de l'élément (fichiers locaux seulement), par des adresses `mire-theme://<thème>/_core/image/…`
+   * délivrées par Mire, à utiliser telles quelles (`<img src>`, CSS) ; valables le temps de la session de Mire.
+   */
+  images?: Partial<Record<ThemeImageField, string>>;
   /** L'élément n'est plus disponible (source absente). */
   unavailable?: true;
 }

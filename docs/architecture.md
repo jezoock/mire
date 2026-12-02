@@ -207,7 +207,8 @@ de plugins : `packages/plugin-sdk/README.md`.
   voit un thème) et `theme-client.ts` (client sans dépendance, `@mire/plugin-sdk/theme` : `connect()`, puis
   `pages.list`, `pages.level`, `elements.get`, `tags.list`, `lists.list`, `search`, `app.info`, `on(événement)` ;
   version 2, P4-27b : `elements.open`, `elements.edit`, `screens.open`, `playback.state`, `playback.control` et ses
-  raccourcis, événements `playback.changed`, `view.changed`, `input`). L'interface de Mire lit les mêmes constantes. Voir « Thèmes avec leur propre code » dans Sécurité.
+  raccourcis, `storage.get`, `storage.set`, `storage.remove`, `storage.keys`, `settings.get`, événements
+  `playback.changed`, `view.changed`, `input` ; images des éléments dans `images`). L'interface de Mire lit les mêmes constantes. Voir « Thèmes avec leur propre code » dans Sécurité.
 - **Valider un plugin** : `node packages/plugin-sdk/src/cli.ts validate <dossier> [--official]` dans Mire,
   `npx mire-plugin validate <dossier>` une fois l'archive installée. `--official` : validation pour le dépôt
   officiel (préfixe `mire.` permis, textes français obligatoires).
@@ -684,7 +685,11 @@ Un thème sans page d'entrée reste un thème de données (P5-10).
   passent par les contrôleurs existants (`renderer/root/theme-actions.ts` : `mire-page.openElement`,
   `mire-editor.edit`, `mire-app.go`, `mire-video-player`, `mire-mini-player`, `mire-player.setVolume`), sans méthode
   IPC nouvelle. Une action n'est permise que si le cadre est affiché (code `inactive` sinon : un thème caché derrière
-  un écran du cœur ne peut rien ouvrir). Un message mal formé ou d'un type inconnu est ignoré (un appel est refusé)
+  un écran du cœur ne peut rien ouvrir). Ouvrir un élément, son éditeur ou un écran du cœur demande en plus une entrée
+  récente de l'utilisateur (code `no-input` sinon : un thème ne le fait pas de lui-même) : une entrée transmise par
+  Mire depuis moins de 2 s (`THEME_LIMITS.inputWindow`), ou l'activation par l'utilisateur du navigateur
+  (`navigator.userActivation`, qu'un clic ou une touche dans le cadre donne aussi à la page de Mire, et qu'un
+  événement fabriqué par le thème ne donne pas). Piloter la lecture n'en demande pas. Un message mal formé ou d'un type inconnu est ignoré (un appel est refusé)
   et signalé une seule fois par raison dans la console.
 - **Entrées** : le cadre affiché reçoit le clavier (focus donné au cadre) et la souris de son propre document. La
   manette est lue par Mire ; sur l'écran du thème (hors dialogue et lecteurs), ses boutons sont transmis au thème
@@ -694,12 +699,28 @@ Un thème sans page d'entrée reste un thème de données (P5-10).
   cadre. Retour : les écrans du cœur, dialogues et lecteurs affichés par-dessus le traitent eux-mêmes ; sur l'écran
   du thème, où le cœur n'a rien à faire, B et Échap vont au thème.
 - **Ce que le thème voit** : un élément est désigné par un identifiant opaque (sa clé contient souvent un chemin),
-  sans `open`, sans source, sans images ; les infos `folder`, `server`, `playlist` et `subtitles`, et toute valeur
+  sans `open`, sans source, sans chemin d'image ; les infos `folder`, `server`, `playlist` et `subtitles`, et toute valeur
   qui ressemble à un chemin ou à une adresse, sont retirées ; un regroupement est désigné par un identifiant opaque.
   Rien en écriture, aucun fichier, aucun réglage de Mire ni des plugins, aucun secret.
-- **Images et aperçus** : pas encore servis au thème (P4-27b, seconde partie). Les ouvrir par `media://` au cadre est exclu ; piste :
-  un jeton opaque délivré par le cœur pour un élément et un champ, servi par `mire-theme://<id>/~image/<jeton>`, le
-  processus principal vérifiant le chemin par la politique d'accès.
+- **Images des éléments** (P4-27b, `main/plugins/theme-images.ts`) : jamais `media://` ni le disque pour le cadre.
+  En version 2, l'aiguilleur demande en une fois, par la méthode IPC `themesImages(thème, [{ key, field }])`
+  (`themes:images`), les adresses `mire-theme://<thème>/_core/image/<jeton>` des images (`poster`, `background`,
+  `logo`) des éléments qu'il rend. Le processus principal vérifie ses arguments (thème avec code actif, liste d'au
+  plus 500, clé texte bornée, champ sur liste fermée), lit le fichier d'après l'élément (jamais un chemin venu de
+  l'interface), et ne délivre un jeton aléatoire, propre à ce thème, que pour un chemin absolu autorisé par la
+  politique d'accès, sans lien symbolique, d'extension d'image sur liste fermée (ni SVG), fichier ordinaire d'au plus
+  16 Mio. Le protocole revérifie tout à chaque requête ; `/_core/` est réservé au cœur (jamais un fichier du thème) ;
+  20 000 jetons au plus, les plus anciens oubliés.
+- **Stockage d'un thème** (P4-27b, `renderer/root/theme-resources.ts`) : un objet JSON par thème, gardé par Mire dans
+  le stockage local de sa fenêtre (`mire.themeStorage.<thème>`), que le cadre (origine opaque) ne voit pas. Valeurs
+  JSON simples seulement (objets ordinaires, nombres finis, profondeur 32) ; clé de 128 caractères au plus ; quota :
+  512 Kio et 1 000 clés (`quota` au-delà) ; contenu illisible : il repart vide.
+- **Réglages d'un thème** : ceux que déclare le manifeste de son plugin (`settings`, P4-20), modifiés dans les Réglages
+  de Mire, lus par `settings.get` (méthode existante `pluginsSettings`), sans les secrets ni les chemins. Le thème les
+  relit quand il redevient visible (`view.changed`).
+- **Hôtes déclarés** : la fiche du Centre d'un plugin proposé montre ses hôtes (`permissions.hosts`) avant
+  l'installation, comme pour tout plugin ; les thèmes d'un plugin de niveau `code` y sont dits « thèmes qui ont leur
+  propre code ».
 - **Écrans du cœur et mode secours** : le cadre ne s'affiche qu'à la place de l'accueil et des pages
   (`renderer/themes/code/index.ts`) ; l'explorateur, les Réglages, le Centre, la recherche et les sites s'affichent à
   sa place, et la coquille sous le cadre est rendue inerte. Lecteurs, aide de la manette, messages et boîtes de

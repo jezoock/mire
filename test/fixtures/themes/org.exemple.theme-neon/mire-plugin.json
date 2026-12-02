@@ -17,5 +17,17 @@
   "permissions": {
     "hosts": ["api.exemple.org"]
   },
-  "i18n": "i18n/"
+  "i18n": "i18n/",
+  "settings": [
+    {
+      "key": "accent",
+      "type": "choice",
+      "default": "rose",
+      "options": ["rose", "cyan"]
+    },
+    {
+      "key": "jeton",
+      "type": "secret"
+    }
+  ]
 }

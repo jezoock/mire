@@ -53,6 +53,8 @@ export function createThemeActions({ active }: { active(): boolean }): ThemeActi
 
   return {
     active,
+    // Activation par l'utilisateur : un clic ou une touche dans le cadre active aussi la page de Mire (son parent).
+    userActive: () => !!(navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation?.isActive,
     open: async (key) => (await invokeAction('mire-page', 'openElement', { key })).ok,
     // L'éditeur rend la main quand il se ferme : le thème n'attend pas.
     edit: async (key) => {

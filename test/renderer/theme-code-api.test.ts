@@ -12,6 +12,7 @@ import {
   type PortLike,
   type ThemeActionsSource,
   type ThemeApiSource,
+  type ThemeResourcesSource,
   type ThemeConnection,
 } from '../../src/renderer/themes/code/dispatcher.ts';
 import type { Element } from '../../packages/shared/src/index.ts';
@@ -86,9 +87,10 @@ function fakeApi() {
 function fakeActions() {
   const calls: unknown[][] = [];
   const playbackListeners = new Set<Listener>();
-  const state = { active: true, playing: null as ThemePlaybackState | null };
+  const state = { active: true, userActive: true, playing: null as ThemePlaybackState | null };
   const actions: ThemeActionsSource = {
     active: () => state.active,
+    userActive: () => state.userActive,
     open: async (key) => {
       calls.push(['open', key]);
       return true;
@@ -111,13 +113,45 @@ function fakeActions() {
   return { actions, calls, state, playbackListeners };
 }
 
+/** Ressources factices d'un thème : stockage en mémoire, réglages, adresses d'images. */
+function fakeResources() {
+  const state = { text: null as string | null, writes: 0, settings: { couleur: 'rose', grand: true } as Record<string, unknown>, imageCalls: [] as unknown[] };
+  const resources: ThemeResourcesSource = {
+    storage: {
+      read: () => state.text,
+      write: (t) => {
+        state.text = t;
+        state.writes++;
+      },
+    },
+    settings: async () => ({ ...(state.settings as Record<string, string | boolean>) }),
+    images: async (refs) => {
+      state.imageCalls.push(refs);
+      return refs.map((r) => (r.field === 'poster' ? `mire-theme://neon/_core/image/${'a'.repeat(32)}` : null));
+    },
+  };
+  return { resources, state };
+}
+
 /**
  * Fenêtre factice du thème : son parent joue le rôle du cadre de Mire (un `ready` reçu crée le canal, sert un port et
  * transfère l'autre). `fromParent` : la source des messages remis au thème.
  */
 function themeWindow(
   api: ThemeApiSource,
-  { otherSource = false, actions = fakeActions().actions, log }: { otherSource?: boolean; actions?: ThemeActionsSource; log?: DispatcherDeps['log'] } = {},
+  {
+    otherSource = false,
+    actions = fakeActions().actions,
+    log,
+    now,
+    resources = fakeResources().resources,
+  }: {
+    otherSource?: boolean;
+    actions?: ThemeActionsSource;
+    log?: DispatcherDeps['log'];
+    now?: () => number;
+    resources?: ThemeResourcesSource;
+  } = {},
 ) {
   const handlers = new Set<(e: { source: unknown; data: unknown; ports: readonly ThemePortLike[] }) => void>();
   const connections: ThemeConnection[] = [];
@@ -129,9 +163,11 @@ function themeWindow(
         const conn = serveThemePort(channel.port1 as unknown as PortLike, {
           api,
           actions,
+          resources,
           text: (n) => (typeof n === 'string' ? n : `«${n.key}»`),
           language: () => 'fr',
           log: log ?? (() => {}),
+          ...(now ? { now } : {}),
         });
         connections.push(conn);
         opened.push(conn);
@@ -151,9 +187,11 @@ async function connected({ versions }: { versions?: number[] } = {}) {
   const fake = fakeApi();
   const acts = fakeActions();
   const logs: string[] = [];
-  const { win, connections } = themeWindow(fake.api, { actions: acts.actions, log: (r) => logs.push(r) });
+  const clock = { now: 1_000_000 };
+  const res = fakeResources();
+  const { win, connections } = themeWindow(fake.api, { actions: acts.actions, log: (r) => logs.push(r), now: () => clock.now, resources: res.resources });
   const mire: ThemeClient = await connect({ window: win, ...(versions ? { versions } : {}) });
-  return { mire, fake, acts, logs, connections };
+  return { mire, fake, acts, res, logs, clock, connections };
 }
 
 const code = async (p: Promise<unknown>) => {
@@ -197,6 +235,7 @@ describe('API des thèmes : poignée de main', () => {
     const conn = serveThemePort(channel.port1 as unknown as PortLike, {
       api: fake.api,
       actions: fakeActions().actions,
+      resources: fakeResources().resources,
       text: String,
       language: () => 'fr',
       log: () => {},
@@ -251,6 +290,7 @@ describe('API des thèmes : méthodes de lecture', () => {
         tags: ['video', 'film'],
         infos: { year: 1902, title: 'Le Voyage', genres: ['Fantastique'] },
         added: 1000,
+        images: { poster: `mire-theme://neon/_core/image/${'a'.repeat(32)}` },
       },
     );
     assert.equal(amelie.unavailable, true);
@@ -302,7 +342,7 @@ describe('API des thèmes : méthodes de lecture', () => {
 describe('API des thèmes : refus', () => {
   it('méthode inconnue ou hors de la liste (écriture, fichiers, réglages)', async () => {
     const { mire, fake } = await connected();
-    for (const m of ['configGet', 'catalogSetTags', 'files.read', 'settings.get', '__proto__', 'constructor', 'toString']) {
+    for (const m of ['configGet', 'catalogSetTags', 'files.read', 'settings.set', 'config.get', 'storage.clear', '__proto__', 'constructor', 'toString']) {
       assert.equal(await code(mire.call(m as never)), 'unknown-method', m);
     }
     assert.equal(fake.calls.length, 0);
@@ -488,6 +528,45 @@ describe('API des thèmes, version 2 : actions', () => {
   });
 });
 
+describe('API des thèmes, version 2 : entrée récente de l’utilisateur', () => {
+  it('ouvrir un élément, son éditeur ou un écran demande une entrée récente (no-input sinon)', async () => {
+    const { mire, acts, clock, connections } = await connected();
+    const [voyage] = await filmIds(mire);
+    acts.state.userActive = false;
+    assert.equal(await code(mire.elements.open(voyage)), 'no-input');
+    assert.equal(await code(mire.elements.edit(voyage)), 'no-input');
+    assert.equal(await code(mire.screens.open('settings')), 'no-input');
+    // Piloter la lecture ou la lire n'en demande pas.
+    assert.equal(await code(mire.playback.pause()), 'ok');
+    assert.deepEqual(acts.calls, [['control', 'pause', null]]);
+    // Un bouton de la manette transmis par Mire : permis pendant THEME_LIMITS.inputWindow, puis refusé de nouveau.
+    connections[0].input({ device: 'pad', button: 'a', repeat: false });
+    clock.now += THEME_LIMITS.inputWindow;
+    assert.equal(await mire.elements.open(voyage), true);
+    clock.now += 1;
+    assert.equal(await code(mire.elements.open(voyage)), 'no-input');
+    // Une touche transmise compte aussi ; une entrée refusée (bouton réservé) ne compte pas.
+    connections[0].input({ device: 'pad', button: 'select' as never, repeat: false });
+    assert.equal(await code(mire.screens.open('centre')), 'no-input');
+    connections[0].input({ device: 'key', key: 'Enter' });
+    assert.equal(await mire.screens.open('centre'), true);
+    // L'activation par l'utilisateur du navigateur (clic ou touche dans le cadre) suffit.
+    clock.now += 10_000;
+    acts.state.userActive = true;
+    assert.equal(await mire.elements.edit(voyage), true);
+    mire.close();
+  });
+
+  it('un thème caché est refusé (inactive) avant toute question d’entrée', async () => {
+    const { mire, acts } = await connected();
+    const [voyage] = await filmIds(mire);
+    acts.state.active = false;
+    acts.state.userActive = false;
+    assert.equal(await code(mire.elements.open(voyage)), 'inactive');
+    mire.close();
+  });
+});
+
 describe('API des thèmes, version 2 : événements et entrées', () => {
   it('relaie les changements de lecture, l’affichage du thème et les entrées', async () => {
     const { mire, acts, connections } = await connected();
@@ -553,6 +632,7 @@ describe('API des thèmes : messages mal formés', () => {
     const conn = serveThemePort(channel.port1 as unknown as PortLike, {
       api: fake.api,
       actions: fakeActions().actions,
+      resources: fakeResources().resources,
       text: String,
       language: () => 'fr',
       log: (r) => logs.push(r),
@@ -576,5 +656,91 @@ describe('API des thèmes : messages mal formés', () => {
     assert.deepEqual(logs, ['type:event', 'call-id', 'shape']);
     assert.equal(conn.version, 2);
     channel.port2.close();
+  });
+});
+
+describe('API des thèmes, version 2 : ressources', () => {
+  it('images : adresses du cœur demandées en une fois par clé et champ, jamais un chemin ; aucune en version 1', async () => {
+    const { mire, res } = await connected();
+    const top = await mire.pages.level('movies');
+    assert.ok(top?.kind === 'groups');
+    const level = await mire.pages.level('movies', top.groups[0].ref);
+    assert.ok(level?.kind === 'elements');
+    assert.deepEqual(res.state.imageCalls.at(-1), [
+      { key: VOYAGE.key, field: 'poster' },
+      { key: AMELIE.key, field: 'poster' },
+    ]);
+    assert.match(level.elements[0].images?.poster ?? '', /^mire-theme:\/\/neon\/_core\/image\/[0-9a-f]{32}$/);
+    const one = await mire.elements.get(level.elements[0].id);
+    assert.equal(one?.images?.poster, level.elements[0].images?.poster);
+    mire.close();
+    const v1 = await connected({ versions: [1] });
+    const top1 = await v1.mire.pages.level('movies');
+    assert.ok(top1?.kind === 'groups');
+    const l1 = await v1.mire.pages.level('movies', top1.groups[0].ref);
+    assert.ok(l1?.kind === 'elements');
+    assert.equal(l1.elements[0].images, undefined);
+    assert.equal(v1.res.state.imageCalls.length, 0);
+    v1.mire.close();
+  });
+
+  it('une adresse qui n’est pas du cœur est écartée', async () => {
+    const { mire, res } = await connected();
+    res.resources.images = async (refs) => refs.map(() => 'media://home/moi/affiche.jpg');
+    const top = await mire.pages.level('movies');
+    assert.ok(top?.kind === 'groups');
+    const level = await mire.pages.level('movies', top.groups[0].ref);
+    assert.ok(level?.kind === 'elements');
+    assert.equal(level.elements[0].images, undefined);
+    mire.close();
+  });
+
+  it('stockage : lire, écrire, retirer, lister ; valeurs JSON seulement ; quota', async () => {
+    const { mire, res } = await connected();
+    const call = <T>(m: string, ...a: unknown[]) => mire.call<T>(m as never, ...a);
+    assert.equal(await call('storage.get', 'absent'), null);
+    assert.equal(await call('storage.set', 'page', { id: 'movies', rang: 2, vu: [true, null, 'x'] }), true);
+    assert.deepEqual(await call('storage.get', 'page'), { id: 'movies', rang: 2, vu: [true, null, 'x'] });
+    assert.equal(await call('storage.set', '__proto__', 1), true);
+    assert.deepEqual(await call('storage.keys'), ['page', '__proto__']);
+    assert.equal(await call('storage.get', 'toString'), null);
+    assert.deepEqual(JSON.parse(res.state.text!), { page: { id: 'movies', rang: 2, vu: [true, null, 'x'] }, ['__proto__']: 1 });
+    assert.equal(await call('storage.remove', 'page'), true);
+    assert.equal(await call('storage.remove', 'page'), false);
+    assert.deepEqual(await call('storage.keys'), ['__proto__']);
+    const refused = [
+      call('storage.get', ''),
+      call('storage.get', 'x'.repeat(THEME_LIMITS.storageKey + 1)),
+      call('storage.set', 'a'),
+      call('storage.set', 'a', Number.NaN),
+      call('storage.set', 'a', new Map()),
+      call('storage.set', 'a', new Date(0)),
+      call('storage.set', 'a', JSON.parse('['.repeat(40) + ']'.repeat(40))),
+      call('storage.set', 42, 'v'),
+    ];
+    for (const [i, p] of refused.entries()) assert.equal(await code(p), 'invalid-args', String(i));
+    const writes = res.state.writes;
+    // Quota : un message est borné à 64 Kio ; plusieurs valeurs finissent par dépasser le stockage.
+    const big = 'x'.repeat(60 * 1024);
+    let quota = 'ok';
+    for (let n = 0; n < 12 && quota === 'ok'; n++) quota = await code(call('storage.set', `gros${n}`, big));
+    assert.equal(quota, 'quota');
+    assert.ok(res.state.text!.length <= THEME_LIMITS.storage);
+    assert.ok(res.state.writes > writes);
+    mire.close();
+  });
+
+  it('stockage illisible ou corrompu : repart vide', async () => {
+    const { mire, res } = await connected();
+    res.state.text = '{pas du json';
+    assert.deepEqual(await mire.call('storage.keys' as never), []);
+    mire.close();
+  });
+
+  it('réglages : ceux que le plugin du thème déclare', async () => {
+    const { mire } = await connected();
+    assert.deepEqual(await mire.call('settings.get' as never), { couleur: 'rose', grand: true });
+    assert.equal(await code(mire.call('settings.get' as never, 'x')), 'invalid-args');
+    mire.close();
   });
 });

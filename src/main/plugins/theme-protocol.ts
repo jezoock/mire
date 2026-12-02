@@ -7,7 +7,9 @@
  *   lien symbolique est refusé (le chemin réel doit être exactement le chemin demandé) ;
  * - type MIME d'après l'extension, sur une liste fermée (autre extension : 403) ; taille bornée (`THEME_FILE_MAX`) ;
  * - chaque réponse porte la CSP du cadre (`themeFrameCsp`) : rien par défaut, scripts, styles, polices, images et
- *   médias du seul `mire-theme://<id>`, `connect-src` limité aux hôtes déclarés (https seulement).
+ *   médias du seul `mire-theme://<id>`, `connect-src` limité aux hôtes déclarés (https seulement) ;
+ * - `/_core/…` est réservé au cœur (P4-27b) : images des éléments par jeton (`theme-images.ts`), jamais un fichier du
+ *   thème.
  *
  * Installé seulement sur la session de la fenêtre principale (celle par défaut), jamais sur `persist:web`.
  */
@@ -97,8 +99,28 @@ export function themeFrameCsp(id: string, hosts: readonly string[]): string {
 
 export type ThemeRequestResult = { ok: true; file: string; size: number; headers: Record<string, string> } | { ok: false; status: number };
 
-/** Fichier à servir pour une requête, ou le statut du refus. `lookup` : thème avec code actif, ou `null`. */
-export function resolveThemeRequest(method: string, url: string, lookup: (id: string) => CodeTheme | null): ThemeRequestResult {
+/** Ressource du cœur (`/_core/<genre>/<jeton>`) pour un thème : le fichier vérifié, ou `null`. */
+export type ThemeCoreLookup = (theme: string, kind: string, token: string) => { file: string; size: number; type: string } | null;
+
+/** Préfixe des adresses réservées au cœur. */
+export const THEME_CORE_PREFIX = '/_core/';
+
+function headersFor(theme: CodeTheme, type: string): Record<string, string> {
+  return {
+    'content-type': type,
+    'content-security-policy': themeFrameCsp(theme.id, theme.hosts),
+    'x-content-type-options': 'nosniff',
+    'cache-control': 'no-store',
+    // Modules chargés depuis le cadre, d'origine opaque : des fichiers publics du thème, sans secret.
+    'access-control-allow-origin': '*',
+  };
+}
+
+/**
+ * Fichier à servir pour une requête, ou le statut du refus. `lookup` : thème avec code actif, ou `null` ; `core` :
+ * ressources du cœur (sans elle, `/_core/` répond 404).
+ */
+export function resolveThemeRequest(method: string, url: string, lookup: (id: string) => CodeTheme | null, core?: ThemeCoreLookup): ThemeRequestResult {
   if (method !== 'GET') return { ok: false, status: 405 };
   let u: URL;
   let rel: string;
@@ -112,6 +134,11 @@ export function resolveThemeRequest(method: string, url: string, lookup: (id: st
   if (rel.includes('\0') || rel.includes('\\') || rel.split('/').includes('..')) return { ok: false, status: 403 };
   const theme = THEME_ID_RE.test(u.hostname) ? lookup(u.hostname) : null;
   if (!theme) return { ok: false, status: 404 };
+  if (rel.startsWith(THEME_CORE_PREFIX)) {
+    const [kind = '', token = '', ...rest] = rel.slice(THEME_CORE_PREFIX.length).split('/');
+    const found = !rest.length && core ? core(theme.id, kind, token) : null;
+    return found ? { ok: true, file: found.file, size: found.size, headers: headersFor(theme, found.type) } : { ok: false, status: 404 };
+  }
   const type = THEME_MIME[path.extname(rel).toLowerCase()];
   if (!type) return { ok: false, status: 403 };
   const wanted = path.join(theme.root, rel);
@@ -128,21 +155,13 @@ export function resolveThemeRequest(method: string, url: string, lookup: (id: st
   // Aucun lien : le chemin réel est le chemin demandé, sous le dossier du plugin.
   if (file !== wanted || !file.startsWith(theme.root + path.sep)) return { ok: false, status: 403 };
   if (size > THEME_FILE_MAX) return { ok: false, status: 413 };
-  const headers: Record<string, string> = {
-    'content-type': type,
-    'content-security-policy': themeFrameCsp(theme.id, theme.hosts),
-    'x-content-type-options': 'nosniff',
-    'cache-control': 'no-store',
-    // Modules chargés depuis le cadre, d'origine opaque : des fichiers publics du thème, sans secret.
-    'access-control-allow-origin': '*',
-  };
-  return { ok: true, file, size, headers };
+  return { ok: true, file, size, headers: headersFor(theme, type) };
 }
 
 /** Gestionnaire pour `protocol.handle` de la session de la fenêtre principale. */
-export function themeProtocolHandler(lookup: (id: string) => CodeTheme | null) {
+export function themeProtocolHandler(lookup: (id: string) => CodeTheme | null, core?: ThemeCoreLookup) {
   return async (req: { method: string; url: string }): Promise<Response> => {
-    const r = resolveThemeRequest(req.method, req.url, lookup);
+    const r = resolveThemeRequest(req.method, req.url, lookup, core);
     if (!r.ok) return new Response(null, { status: r.status });
     const body = await fs.promises.readFile(r.file).catch(() => null);
     return body && body.length <= THEME_FILE_MAX ? new Response(body, { headers: r.headers }) : new Response(null, { status: 404 });

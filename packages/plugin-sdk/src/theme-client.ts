@@ -28,6 +28,8 @@ import type {
   ThemePlaybackCommand,
   ThemePlaybackState,
   ThemeScreen,
+  ThemeSettings,
+  ThemeStorageValue,
   ThemeView,
   ThemePageLevel,
   ThemeSearchResult,
@@ -108,6 +110,16 @@ export interface ThemeClient {
     /** Volume, de 0 à 1. */
     volume(level: number): Promise<boolean>;
   };
+  /** v2 : stockage propre au thème, gardé par Mire (JSON, borné : `quota`). */
+  storage: {
+    get<T extends ThemeStorageValue = ThemeStorageValue>(key: string): Promise<T | null>;
+    set(key: string, value: ThemeStorageValue): Promise<boolean>;
+    /** Faux si la clé n'existait pas. */
+    remove(key: string): Promise<boolean>;
+    keys(): Promise<string[]>;
+  };
+  /** v2 : réglages déclarés par le plugin du thème (sans secrets ni chemins), modifiés dans les Réglages de Mire. */
+  settings: { get(): Promise<ThemeSettings> };
   tags: { list(): Promise<ThemeTag[]> };
   lists: { list(): Promise<ThemeList[]> };
   search(query: string, options?: { limit?: number }): Promise<ThemeSearchResult>;
@@ -209,6 +221,13 @@ export async function connect(options: ConnectOptions = {}): Promise<ThemeClient
       seek: (seconds) => call('playback.control', 'seek', seconds),
       volume: (level) => call('playback.control', 'volume', level),
     },
+    storage: {
+      get: (key) => call('storage.get', key),
+      set: (key, value) => call('storage.set', key, value),
+      remove: (key) => call('storage.remove', key),
+      keys: () => call('storage.keys'),
+    },
+    settings: { get: () => call('settings.get') },
     tags: { list: () => call('tags.list') },
     lists: { list: () => call('lists.list') },
     search: (query, opts = {}) => call('search', query, opts),

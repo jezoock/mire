@@ -19,6 +19,8 @@ function el(tag, text) {
 function item(mire, element) {
   const li = el('li');
   const button = Object.assign(el('button', element.name), { type: 'button' });
+  // Image de l'élément, par une adresse du cœur (P4-27b).
+  if (element.images?.poster) button.prepend(Object.assign(document.createElement('img'), { src: element.images.poster, alt: '' }));
   if (element.id) {
     li.dataset.element = element.id;
     button.addEventListener('click', () => mire.elements.open(element.id));
@@ -110,6 +112,15 @@ mire.on('input', (input) => {
 });
 mire.on('view.changed', (view) => (document.body.dataset.visible = String(view.visible)));
 mire.on('playback.changed', async () => (document.body.dataset.playback = JSON.stringify(await mire.playback.state())));
+// Ressources (P4-27b) : un compteur de visites dans le stockage du thème, et ses réglages déclarés.
+const visits = ((await mire.storage.get('visites')) ?? 0) + 1;
+await mire.storage.set('visites', visits);
+document.body.dataset.visits = String(visits);
+document.body.dataset.settings = JSON.stringify(await mire.settings.get());
+mire.on('view.changed', async (view) => {
+  if (view.visible) document.body.dataset.settings = JSON.stringify(await mire.settings.get());
+});
+
 // Pour le test de fumée : le client, et la lecture du premier élément trouvé par une recherche.
 globalThis.themeTest = {
   mire,
