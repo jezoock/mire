@@ -1,0 +1,42 @@
+{
+  "meta": {
+    "code": "en",
+    "name": "English",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Shelf theme (example)",
+      "description": "An example theme with its own code: the library laid out on a shelf, to browse with a keyboard, a mouse or a game controller."
+    },
+    "themes": {
+      "etagere": {
+        "name": "Shelf",
+        "description": "An index of pages on the left, a shelf of covers on the right, details below."
+      }
+    },
+    "ui": {
+      "index": "Pages",
+      "shelf": "Shelf",
+      "root": "Home",
+      "loading": "Loading…",
+      "empty": "Nothing to show here.",
+      "position": "{position} of {total}",
+      "group": "Group of {count} items",
+      "kind": {
+        "file": "To play",
+        "site": "Site to open",
+        "game": "Game to launch",
+        "program": "Program to launch",
+        "stream": "Stream to play"
+      },
+      "unavailable": "Not available right now",
+      "hintCard": "Enter or A: open. Back or B: go up.",
+      "hintGroup": "Enter or A: step in. Back or B: go up.",
+      "opening": "Opening {name}…",
+      "notFound": "{name} cannot be found.",
+      "failed": "Could not open {name}.",
+      "settings": "Mire settings"
+    }
+  }
+}
