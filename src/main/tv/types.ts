@@ -1,75 +1,37 @@
-/** Types de la télévision : entrées M3U, chaînes, fournisseurs (playlist, portail web) et dépendances du service. */
-import type { TvService } from '@mire/shared';
-import type { ElementInput } from '../catalog/types.ts';
+/** Types de la télévision : chaînes données à l'interface, réponses du service et ses dépendances. */
+import type { Element, ElementSourceRef } from '@mire/shared';
 import type { ConfigService } from '../config/service.ts';
 
-/** Ligne d'une liste M3U : titre et attributs de `#EXTINF`, puis l'adresse du flux. */
-export interface M3uEntry {
-  title: string;
-  url: string;
-  logo: string;
-  group: string;
-  chno: string;
-}
-
-/** Qualité d'un flux, déduite de son libellé ou de son adresse (`flavour=` des Freebox). */
-export type Quality = 'hd' | 'sd' | 'ld' | 'other';
-
-export interface ChannelVariant {
-  label: string;
-  url: string;
-  q: Quality;
-}
-
-/** Chaîne : ses variantes (HD, SD, bas débit) regroupées sous un même numéro et un même nom. */
+/** Chaîne donnée à l'interface : tirée de l'élément que la source d'un plugin a mis au catalogue (P5-06). */
 export interface Channel {
   number: number | null;
   name: string;
   logo: string;
-  group: string;
-  variants: ChannelVariant[];
-  /** Clé d'élément (`tv:<service>|<numéro>`), donnée à l'interface avec la liste. */
-  key?: string;
+  /** Clé d'élément (`tv:<service>|<numéro>`) : l'interface la donne à `watch` pour la regarder. */
+  key: string;
 }
 
-/** Réponse de `tvChannels` : les chaînes d'une playlist, le portail d'un service web, ou une erreur à afficher. */
+/** Réponse de `tvChannels` : les chaînes d'une liste, le portail d'un service web, ou une erreur à afficher. */
 export type ChannelsResult =
   { ok: true; channels: Channel[] } | { ok: true; web: { id: string; url: string; name: string | undefined } } | { ok: false; error: string };
 
 /** Réponse de `watch` : l'adresse du flux choisi et le titre à donner au lecteur, ou une erreur à afficher. */
 export type ChannelStream = { ok: true; url: string; title: string } | { ok: false; error: string };
 
-/** Client HTTP du service (celui de `net/http.ts`, simulable dans les tests). */
-export interface TvHttp {
-  request(url: string, opts?: { timeout?: number }): Promise<unknown>;
-  getText(url: string, opts?: { timeout?: number }): Promise<string>;
-}
-
-/** Ce que le service donne à un fournisseur pour lire les chaînes. */
-export interface TvProviderContext {
-  http: TvHttp;
-  readFile(file: string): Promise<string>;
-}
-
-/**
- * Fournisseur de télévision, choisi par le `kind` du service : « playlist » (liste M3U lue dans Mire) ou « web »
- * (portail du fournisseur, ouvert dans la vue intégrée par l'entrée `tv:` de `web/entries.ts`). Un addon pourra
- * en ajouter d'autres.
- */
-export interface TvProvider {
-  readonly kind: 'playlist' | 'web';
-  channels(service: TvService, ctx: TvProviderContext): Promise<ChannelsResult>;
+/** Sources des plugins (pont `sources`) : qui lit l'emplacement du service, sa dernière analyse. */
+export interface TvReaders {
+  /** Fin des synchronisations en cours (plugins démarrés, emplacements attribués). */
+  ready(): Promise<void>;
+  /** Vrai si la source d'un plugin a pris cet emplacement. */
+  claimed(key: string): boolean;
+  /** Analyse de nouveau ces emplacements. */
+  rescan(keys: readonly string[]): Promise<void>;
+  /** Message de la dernière analyse en échec (vide s'il n'y en a pas), `null` si elle a réussi. */
+  failure(key: string): string | null;
 }
 
 export interface TvDeps {
   config: Pick<ConfigService, 'get' | 'update'>;
-  /** Par défaut : `net/http.ts`. */
-  http?: TvHttp;
-  /** Par défaut : lecture UTF-8 du fichier. */
-  readFile?: (file: string) => Promise<string>;
-  /** Message à l'interface (`tv-detected`). */
-  toUi: (channel: string, payload: unknown) => void;
-  providers?: readonly TvProvider[];
-  /** Catalogue d'éléments que les chaînes lues alimentent (`element-sources.ts`). */
-  catalog?: { setSource(source: { plugin: string; instance: string }, elements: ElementInput[]): unknown };
+  catalog: { sources(): ElementSourceRef[]; keysOf(source: ElementSourceRef): string[]; element(key: unknown): Element | null };
+  readers: TvReaders;
 }

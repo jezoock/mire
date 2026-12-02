@@ -1,6 +1,6 @@
 /**
- * Racine de composition, télévision : liste des chaînes (qui les fait entrer au catalogue), chaîne regardée dans le
- * lecteur externe, service détecté sur le réseau.
+ * Racine de composition, télévision : liste des chaînes (le processus principal fait relire la liste du service choisi
+ * par le plugin qui la lit, P5-06), chaîne regardée dans le lecteur externe.
  */
 import { S } from '../state/index.ts';
 import { api } from '../api/index.ts';
@@ -42,19 +42,4 @@ export async function playChannel(c: Data | undefined): Promise<void> {
   pauseAudio();
   const r = (await api.tvWatch(c.key)) as Data | null;
   if (!r?.ok) toast(r?.error || t('webView.openFailed'), { duration: 7000 });
-}
-
-/** Service de télévision détecté sur le réseau : annoncé, puis la liste des chaînes est relue. */
-export function initTv(): void {
-  api.onTvDetected(({ name }) => {
-    if (name) toast(t('app.tv.detected', { name }), { duration: 5000 });
-    void api.getConfig().then((r) => {
-      S.config = (r as Data).config;
-      if (S.section === 'tv') {
-        S.channels = null;
-        S.tvWeb = null;
-        void loadChannels();
-      }
-    });
-  });
 }

@@ -149,11 +149,14 @@ function sourceGroup(kind: (typeof SOURCE_KINDS)[number], src: PanelSources): Se
   };
 }
 
-/** Services de télévision : un choix parmi eux, la détection de la box ; l'adresse d'une playlist active. */
+/**
+ * Services de télévision : un choix parmi eux ; l'adresse d'une playlist active. Un service dont le pack de box est
+ * désactivé ou absent n'est pas proposé (P5-06).
+ */
 function tvFields(base: Pick<SettingsFieldView, 'key' | 'label' | 'help'>, src: PanelSources): SettingsFieldView[] {
   const { t } = src;
   const active = asText(valueAtPath(src.config, 'tv.active'));
-  const services = asList(valueAtPath(src.config, 'tv.services'));
+  const services = asList(valueAtPath(src.config, 'tv.services')).filter((x) => x.inactive !== true);
   const entries = services.map((x) => ({
     id: asText(x.id),
     label: asText(x.name) || asText(x.id),
@@ -167,10 +170,7 @@ function tvFields(base: Pick<SettingsFieldView, 'key' | 'label' | 'help'>, src: 
     entries,
     empty: t('settingsView.tv.none'),
     choose: true,
-    buttons: [
-      { label: t('settingsView.tv.detect'), action: 'detectTvBox' },
-      ...(current ? [{ label: t('settingsView.tv.reload'), action: 'reloadTv' as const, ghost: true }] : []),
-    ],
+    buttons: current ? [{ label: t('settingsView.tv.reload'), action: 'reloadTv', ghost: true }] : [],
   };
   const fields: SettingsFieldView[] = [{ ...base, kind: 'entries', groups: [group] }];
   if (current?.kind === 'playlist') {

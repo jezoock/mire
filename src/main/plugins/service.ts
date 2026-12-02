@@ -16,6 +16,7 @@ import type { Element, PageDefinition } from '@mire/shared';
 import type { GamepadProfile, PluginMetadataProvider, PluginPalettes, PluginSettingsInfo, PluginSummary, PluginTheme } from '@mire/shared/ipc';
 import { readGamepadProfiles } from './gamepads.ts';
 import { freeGamesOf, romSitesFor } from './packs.ts';
+import { tvServicesOf, type TvPackService } from './tv-services.ts';
 import { readPluginPages } from './pages.ts';
 import { readExternalPlayers } from './apps.ts';
 import { readPluginEmulators } from './emulators.ts';
@@ -258,10 +259,13 @@ export function createPluginService(opts: PluginServiceOptions) {
     setFault(id, faultCode(err), String((err as Error)?.message ?? err));
   }
 
-  /** Contributions `apps` des plugins inclus ou du dépôt officiel : les seules qui peuvent faire lancer un programme. */
-  function trustedApps() {
-    return registry.list('apps').filter((e) => ['bundled', 'official'].includes(trustOf(known.get(e.pluginId) ?? { origin: 'installed', repository: null })));
+  /** Contributions d'une nature des plugins inclus ou du dépôt officiel. */
+  function trustedOf(kind: 'apps' | 'packs') {
+    return registry.list(kind).filter((e) => ['bundled', 'official'].includes(trustOf(known.get(e.pluginId) ?? { origin: 'installed', repository: null })));
   }
+
+  /** Contributions `apps` des plugins inclus ou du dépôt officiel : les seules qui peuvent faire lancer un programme. */
+  const trustedApps = () => trustedOf('apps');
 
   function setFault(id: string, code: FaultCode, details: string): void {
     if (!active.has(id) || stopped) return;
@@ -713,6 +717,11 @@ export function createPluginService(opts: PluginServiceOptions) {
     romSitesFor: (system: string) => romSitesFor(registry.list('packs'), system),
     /** Jeux libres des packs `freeGames` des plugins actifs (P5-07), vérifiés. */
     freeGames: () => freeGamesOf(registry.list('packs')),
+    /**
+     * Services de télévision des packs `tvService` des plugins actifs inclus ou du dépôt officiel (packs de box, P5-06),
+     * vérifiés : leur adresse, réseau de la box compris, est accordée au plugin qui la lit.
+     */
+    tvServices: (): TvPackService[] => tvServicesOf(trustedOf('packs')),
     /** Services de streaming des plugins actifs (contributions `webApps`, P5-05), vérifiés. */
     webApps: (): WebApp[] => readWebApps(registry.list('webApps')),
     /** Pages prêtes à l'emploi des plugins actifs (contributions `pages`, P5-03), vérifiées. */

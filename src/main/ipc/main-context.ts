@@ -56,7 +56,7 @@ export interface MainServices {
   downloads: MainContext['downloads'];
   adblock: MainContext['adblock'];
   players: { playExternal: Fn; list: () => ExternalPlayerInfo[] };
-  tv: { detect: Fn; channels: Fn; watch: Fn };
+  tv: { channels: Fn; watch: Fn };
   drm: Pick<Drm, 'status'>;
   searchStreaming: Fn;
   games: Games;
@@ -109,7 +109,6 @@ export function mainContext(s: MainServices): MainContext {
     metaDir: () => s.files.metaDir,
     playExternal: s.players.playExternal,
     externalPlayers: s.players.list,
-    detectTvService: s.tv.detect,
     fetchChannels: s.tv.channels,
     channelStream: s.tv.watch,
     drmStatus: s.drm.status,

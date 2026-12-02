@@ -265,7 +265,7 @@ describe('blocs propres aux pages (P4-20, partie 2)', () => {
     assert.equal(english[0]!.entries[0]!.sub, 'Folder · 1 video');
   });
 
-  it('télévision : un choix parmi les services, la détection ; l’adresse de la playlist active', () => {
+  it('télévision : un choix parmi les services (sauf ceux dont le pack est absent) ; l’adresse de la playlist active', () => {
     const panels = schemaPanels(sources({ config: config() }));
     const [group] = groupsOf(panels, 'tv.service');
     assert.equal(group!.choose, true);
@@ -275,11 +275,20 @@ describe('blocs propres aux pages (P4-20, partie 2)', () => {
     ]);
     assert.deepEqual(
       group!.buttons?.map((b) => b.action),
-      ['detectTvBox', 'reloadTv'],
+      ['reloadTv'],
     );
     const url = fieldOf(panels, 'tv.playlist');
     assert.equal(url.kind, 'text');
     assert.equal(url.value, 'http://iptv/liste.m3u');
+    const hidden = config();
+    hidden.tv.services[0].inactive = true;
+    assert.deepEqual(
+      groupsOf(schemaPanels(sources({ config: hidden })), 'tv.service')[0]!.entries.map((e) => e.id),
+      ['m3u'],
+    );
+    const none = config();
+    none.tv.active = '';
+    assert.deepEqual(groupsOf(schemaPanels(sources({ config: none })), 'tv.service')[0]!.buttons, []);
     const c = config();
     c.tv.active = 'box';
     assert.ok(
@@ -580,13 +589,12 @@ describe('contrôleur mire-settings (P4-20)', () => {
     assert.deepEqual(toasts, ['Indiquez un nom et une adresse.']);
   });
 
-  it('télévision : choix du service, adresse de la playlist active, détection de la box', async () => {
+  it('télévision : choix du service, adresse de la playlist active', async () => {
     S.config = structuredClone(DEFAULT_CONFIG) as typeof S.config;
     (S.config as Data).tv = { active: 'm3u', services: [{ id: 'm3u', kind: 'playlist', url: '' }] };
-    const { ctx, named, toasts } = context({
+    const { ctx, named } = context({
       'api.tvSetActive': () => S.config,
       'api.saveConfig': (c: Data) => c,
-      'api.tvDetect': { id: 'box', name: 'Ma box' },
       'api.getConfig': { config: S.config },
     });
     const c = new SettingsController(ctx);
@@ -595,8 +603,6 @@ describe('contrôleur mire-settings (P4-20)', () => {
     await c.setValue({ key: 'tv.playlist', value: 'http://iptv/liste.m3u' });
     assert.equal(((S.config as Data).tv.services as Data[])[0]!.url, 'http://iptv/liste.m3u');
     assert.equal(named('ui.setCfg').length, 0);
-    await c.detectTvBox();
-    assert.deepEqual(toasts.slice(-2), ['Recherche de votre box sur le réseau…', 'Ma box détecté.']);
   });
 
   it('jeu PC ajouté à la main : par le processus principal, puis l’écran se relit', async () => {

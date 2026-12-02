@@ -283,12 +283,6 @@ export class MireSettingsView {
             {b.label}
           </ds-trigger>
         );
-      case 'detectTvBox':
-        return (
-          <ds-trigger type="button" mods={mods} target="mire-settings" action="detectTvBox">
-            {b.label}
-          </ds-trigger>
-        );
       case 'reloadTv':
         return (
           <ds-trigger type="button" mods={mods} target="mire-settings" action="reloadTv">

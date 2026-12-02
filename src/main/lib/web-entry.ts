@@ -46,7 +46,8 @@ export function resolveWebEntry(id: unknown, config: WebEntryConfig, opts: Resol
     return { entry: { id: s, name: bm.title || bm.site, url: bm.url, mode: 'integrated', color: BOOKMARK_COLOR, search: '' } };
   }
   if (s.startsWith('tv:')) {
-    const svc = (config.tv?.services || []).find((x) => `tv:${x.id}` === s);
+    // Un service dont le pack de box est désactivé ou absent n'est plus proposé (P5-06).
+    const svc = (config.tv?.services || []).find((x) => `tv:${x.id}` === s && x.inactive !== true);
     if (!svc) return { error: t('web.errors.tvServiceGone') };
     if (svc.kind !== 'web' || !svc.url) return { error: t('web.errors.tvNotWeb', { service: String(svc.name) }) };
     return { entry: { id: s, name: svc.name, url: svc.url, mode: 'integrated', color: TV_COLOR, search: '' } };
