@@ -593,12 +593,15 @@ export function createPluginService(opts: PluginServiceOptions) {
     },
 
     /**
-     * `webExtensions` ou `downloaders` des plugins actifs, à brancher au démarrage (vues web, téléchargements). Code
-     * sensible : seulement un plugin `privileged` livré avec Mire (règle de P3-03), qui tourne dans ce processus.
+     * `webExtensions` ou `downloaders` des plugins actifs (vues web, téléchargements). Code sensible : seulement un
+     * plugin `privileged`, qui tourne dans ce processus, livré avec Mire ou venu du dépôt officiel (P5-17 ; jamais d'un
+     * dépôt tiers ni installé à la main) ; une extension des vues web demande en plus la permission `webViews`.
      */
     local(kind: 'webExtensions' | 'downloaders'): LocalContribution[] {
       return [...active.values()].flatMap(({ plugin: p, runner }) => {
-        if (p.manifest.level !== 'privileged' || known.get(p.id)?.origin !== 'bundled' || !runner?.local) return [];
+        const k = known.get(p.id);
+        if (p.manifest.level !== 'privileged' || !k || !['bundled', 'official'].includes(trustOf(k)) || !runner?.local) return [];
+        if (kind === 'webExtensions' && !grantedPermissions(p.manifest).webViews) return [];
         return (p.manifest.contributes[kind] ?? []).flatMap((c) => {
           const instance = runner.local!.get(`${kind}/${c.id}`);
           return instance ? [{ pluginId: p.id, id: c.id, instance }] : [];

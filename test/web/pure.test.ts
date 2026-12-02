@@ -1,4 +1,4 @@
-// Vues web (P1-12) : fonctions pures — identité « Chrome » et exception Google, raccourcis et touches de la manette,
+// Vues web (P1-12) : fonctions pures — identité « Chrome » et identité d'origine, raccourcis et touches de la manette,
 // modèle de recherche, résolution des entrées, permissions, liens ouverts dans une nouvelle fenêtre.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,13 +9,11 @@ import {
   createEntryRegistry,
   downloadContextOf,
   isPermissionAllowed,
-  isSigninPage,
   nativeUserAgent,
   padInputEvents,
   roundRect,
   searchTemplate,
   shortcutAction,
-  signinUserAgent,
   windowOpenAction,
   withSearchTemplate,
 } from '../../src/main/web/index.ts';
@@ -44,16 +42,6 @@ describe('identité', () => {
     assert.match(ua, /Chrome\/152\.0\.7444\.59/);
     assert.doesNotMatch(ua, /Mire\//);
     assert.equal(nativeUserAgent(ELECTRON_UA, 'Electron'), ELECTRON_UA);
-  });
-
-  test('exception Google : seulement la page de connexion', () => {
-    assert.equal(isSigninPage('https://accounts.google.com/v3/signin'), true);
-    assert.equal(isSigninPage('https://ACCOUNTS.google.com/'), true);
-    assert.equal(isSigninPage('https://www.google.com/'), false);
-    assert.equal(isSigninPage('https://accounts.google.com.evil.example/'), false);
-    assert.equal(isSigninPage('pas une adresse'), false);
-    assert.equal(signinUserAgent('https://accounts.google.com/', 'UA'), 'UA');
-    assert.equal(signinUserAgent('https://www.youtube.com/', 'UA'), '');
   });
 });
 

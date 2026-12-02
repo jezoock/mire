@@ -241,6 +241,7 @@ describe('code sensible des plugins inclus', () => {
         engines: { mire: '^1.0.0' },
         level: 'privileged',
         contributes: { webExtensions: [{ id: 'pubs', main: 'ext.mjs' }], downloaders: [{ id: 'ipfs', main: 'dl.mjs' }] },
+        permissions: { webViews: true },
         i18n: 'i18n/',
       }),
       'ext.mjs': `export default () => ({ id: 'pubs', attach() {}, detach() {}, guardNavigation: (url) => url.includes('pub') });`,
@@ -265,6 +266,45 @@ describe('code sensible des plugins inclus', () => {
     const off = await s.setEnabled('mire.exemple.sensible', false);
     assert.equal(off?.restartRequired, true);
     assert.deepEqual(s.local('webExtensions'), []);
+    await s.stop();
+  });
+
+  it('une extension des vues web d’un plugin du dépôt officiel est rendue, et suit le plugin sans redémarrage (P5-17)', async () => {
+    const t = setup();
+    const id = 'mire.exemple.connexion';
+    const dir = path.join(t.installed, id, '1.0.0');
+    const files: Record<string, string> = {
+      'mire-plugin.json': JSON.stringify({
+        id,
+        version: '1.0.0',
+        engines: { mire: '^1.0.0' },
+        level: 'privileged',
+        contributes: { webExtensions: [{ id: 'identite', main: 'ext.mjs' }] },
+        permissions: { webViews: true },
+        i18n: 'i18n/',
+      }),
+      'ext.mjs': `export default () => ({ id: 'identite', attach() {}, detach() {} });`,
+      'i18n/en.json': catalog('en', 'Sign-in'),
+      'i18n/fr.json': catalog('fr', 'Connexion'),
+    };
+    for (const [rel, c] of Object.entries(files)) {
+      mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+      writeFileSync(path.join(dir, rel), c);
+    }
+    writeFileSync(path.join(t.installed, id, 'origin.json'), JSON.stringify({ repository: 'official', version: '1.0.0' }));
+    const s = t.make();
+    const changes: string[][] = [];
+    s.onContributionsChange((kinds) => changes.push([...kinds]));
+    await s.start();
+    assert.equal(byId(s)[id].trust, 'official');
+    assert.deepEqual(
+      s.local('webExtensions').map((c) => `${c.pluginId}/${c.id}`),
+      [`${id}/identite`],
+    );
+    const off = await s.setEnabled(id, false);
+    assert.equal(off?.restartRequired, false);
+    assert.deepEqual(s.local('webExtensions'), []);
+    assert.ok(changes.every((kinds) => kinds.includes('webExtensions')) && changes.length === 2);
     await s.stop();
   });
 });

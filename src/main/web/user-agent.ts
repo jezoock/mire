@@ -7,7 +7,8 @@
  * annonçait « Chrome », et Cloudflare refusait la vérification. Le détail de version est retiré, comme le fait
  * Chrome (Chrome/152.0.0.0).
  *
- * Exception : la page de connexion Google, qui reçoit l'identité d'origine d'Electron (extension google-signin.ts).
+ * L'identité d'origine (sans le nom de l'application) est donnée aux extensions des plugins (`ExtensionSession`) :
+ * la connexion Google, par exemple, ne l'accepte que de cette identité (plugin `mire.google-signin`, P5-17).
  */
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

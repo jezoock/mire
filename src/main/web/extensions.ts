@@ -1,22 +1,38 @@
 /**
- * Extensions des vues web : ce qui s'ajoute aux pages ouvertes dans Mire (bloqueur de publicités, identité de la
- * connexion Google, plus tard des addons). Chaque extension peut agir sur les requêtes réseau, fournir un script
- * exécuté avant le code des pages, annuler une navigation et compter ce qu'elle bloque.
+ * Extensions des vues web : ce qui s'ajoute aux pages ouvertes dans Mire (bloqueur de publicités, extensions des
+ * plugins `privileged`, voir plugin-extensions.ts). Chaque extension peut agir sur les requêtes réseau, fournir un
+ * script exécuté avant le code des pages, annuler une navigation et compter ce qu'elle bloque.
  *
  * Electron n'accepte qu'un écouteur par événement `webRequest` et par session : l'hôte installe un seul écouteur
  * par événement et y appelle les extensions dans l'ordre de la liste. Pour une même requête, la première
  * annulation (ou redirection) l'emporte ; les en-têtes modifiés par une extension sont transmis à la suivante.
  */
-import type { ExtensionSession, RequestDetails, RequestResponse, WebExtension, WebRequestEvent, WebRequestHandler } from '@mire/plugin-sdk';
+import type { RequestDetails, RequestResponse, WebExtension as PluginWebExtension, WebRequestEvent, WebRequestHandler } from '@mire/plugin-sdk';
 
 // Interfaces publiées dans le SDK des plugins (contribution `webExtensions`).
-export type { ExtensionSession, RequestDetails, RequestResponse, WebExtension, WebRequestEvent, WebRequestHandlers } from '@mire/plugin-sdk';
+export type { RequestDetails, RequestResponse, WebRequestEvent, WebRequestHandlers } from '@mire/plugin-sdk';
+
+type Listener = (details: any, callback: (response: RequestResponse) => void) => void;
+
+/** Session des vues web d'Electron (sous-ensemble utilisé par l'hôte) ; jamais donnée à un plugin. */
+export interface WebSession {
+  webRequest: Record<WebRequestEvent, (listener: Listener | null) => void>;
+  [key: string]: any;
+}
+
+/**
+ * Extension telle que l'hôte la branche : celle d'un plugin passe par plugin-extensions.ts, qui ne lui donne que
+ * `ExtensionSession` ; une extension du cœur reçoit la session elle-même.
+ */
+export interface WebExtension extends Omit<PluginWebExtension, 'attach'> {
+  attach(session: WebSession): void;
+  /** État de l'extension (réglages du cœur). */
+  status?(): unknown;
+}
 
 type Handler = WebRequestHandler;
 
 export const WEB_REQUEST_EVENTS: readonly WebRequestEvent[] = ['onBeforeRequest', 'onBeforeSendHeaders', 'onHeadersReceived'];
-
-type Listener = (details: any, callback: (response: RequestResponse) => void) => void;
 
 // Appelle les extensions une à une ; une extension en erreur est ignorée (la requête ne doit jamais rester bloquée).
 async function run(handlers: Handler[], event: WebRequestEvent, details: RequestDetails): Promise<RequestResponse> {
@@ -79,25 +95,26 @@ export function beforePageScriptOf(extensions: readonly WebExtension[], url: str
 
 export function createWebExtensions(list: readonly WebExtension[]) {
   const extensions = [...list];
-  let session: ExtensionSession | null = null;
+  let session: WebSession | null = null;
 
-  function listen(ses: ExtensionSession) {
+  function listen(ses: WebSession) {
     for (const event of WEB_REQUEST_EVENTS) {
       const listener = composeWebRequest(extensions, event);
       if (listener) ses.webRequest[event](listener);
     }
   }
 
-  function attach(ses: ExtensionSession) {
+  function attach(ses: WebSession) {
     session = ses;
     listen(ses);
     for (const e of extensions) e.attach(ses);
   }
 
   /**
-   * Extensions des plugins (P3-05), ajoutées après celles du cœur une fois les plugins démarrés : branchées aussitôt
-   * si la session l'est déjà (Electron remplace l'écouteur d'un événement par le nouvel écouteur composé). Une extension
-   * qui échoue à se brancher est écartée. Pas de retrait à chaud : il faut redémarrer Mire.
+   * Extensions des plugins (P3-05, P5-17), ajoutées après celles du cœur : branchées aussitôt si la session l'est déjà
+   * (Electron remplace l'écouteur d'un événement par le nouvel écouteur composé). Une extension qui échoue à se
+   * brancher est écartée. Rien n'est retiré : l'extension d'un plugin désactivé reste en place, sans effet
+   * (plugin-extensions.ts).
    */
   function add(more: readonly WebExtension[]) {
     const added: WebExtension[] = [];

@@ -56,6 +56,13 @@ describe('manifeste de plugin', () => {
     assert.deepEqual(codes(base({ permissions: { launch: false } })), []);
   });
 
+  it('une extension des vues web demande la permission « webViews » (P5-17)', () => {
+    const ext = { level: 'privileged', contributes: { webExtensions: [{ id: 'connexion', main: 'index.js' }] } };
+    assert.deepEqual(codes(base({ ...ext, permissions: undefined })), ['missing-permission']);
+    assert.deepEqual(codes(base({ ...ext, permissions: { webViews: false } })), ['missing-permission']);
+    assert.deepEqual(codes(base({ ...ext, permissions: { webViews: true } })), []);
+  });
+
   it('refuse toute permission pour un plugin de données', () => {
     const data = base({ level: 'data', contributes: { packs: [{ id: 'p', file: 'p.json' }] } });
     assert.deepEqual(codes(data), ['permission-in-data']);

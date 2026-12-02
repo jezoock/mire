@@ -92,7 +92,7 @@ import { createTv } from './tv/index.ts';
 import { tvConfigFeed } from './tv/element-sources.ts';
 import { siteConfigFeed } from './web/element-sources.ts';
 import { createUsageService } from './usage/index.ts';
-import { chromeLikeUserAgent, createWebLayer, nativeUserAgent, WEB_PARTITION, type ViewLike, type WebExtension, type WebManagerDeps } from './web/index.ts';
+import { chromeLikeUserAgent, createWebLayer, nativeUserAgent, WEB_PARTITION, type ViewLike, type WebManagerDeps } from './web/index.ts';
 import { createDialogs } from './window/dialogs.ts';
 import { createMainWindow } from './window/main-window.ts';
 
@@ -198,7 +198,7 @@ function start(pending: PendingFiles): Running {
     session: () => session.fromPartition(WEB_PARTITION),
     ipcMain,
     preloadPath: dist('preload', 'web-preload.js'),
-    google: { nativeUserAgent: NATIVE_UA, contentsFromId: (id) => webContents.fromId(id) },
+    pluginExtensions: { nativeUserAgent: NATIVE_UA, contentsFromId: (id) => webContents.fromId(id) },
   });
   const { web, drm } = webLayer;
 
@@ -402,6 +402,8 @@ function start(pending: PendingFiles): Running {
     if (kinds.includes('webApps')) syncWebApps();
     // Lecteurs externes (P5-20) : l'interface montre ou cache son bouton.
     if (kinds.includes('apps')) toUi('player:externalChanged');
+    // Extensions des vues web (P5-17) : un plugin installé, activé ou désactivé agit aussitôt, sans redémarrer.
+    if (kinds.includes('webExtensions')) webLayer.syncPluginExtensions(plugins.local('webExtensions'));
   });
   catalogPages.setBuiltin(plugins.pageDefinitions());
   // Services de streaming des plugins (P5-05) : ajoutés, mis à jour ou masqués dans `config.web` ; sans changement,
@@ -486,7 +488,7 @@ function start(pending: PendingFiles): Running {
   tv.detectOnce().catch((err) => console.error('Détection TV :', err.message));
   setApplicationMenu(Menu, PLATFORM);
   registerMediaProtocol(protocol, { isAllowed: access.isAllowed, mimeType: (file) => MIME[path.extname(file).toLowerCase()] || 'application/octet-stream' });
-  // Bloqueur et connexion Google branchés sur la session des vues web, Widevine.
+  // Bloqueur et extensions des plugins branchés sur la session des vues web, Widevine.
   const adblock = webLayer.start();
 
   // Les handlers IPC (src/main/ipc/handlers/) reçoivent les services par leur contexte.
@@ -526,12 +528,12 @@ function start(pending: PendingFiles): Running {
   registerIpc(ipcMain, mainContext({ ...services, electron: { app, dialog, shell }, players, tv, drm, games, searchStreaming, rescue, assistant }));
   window.open();
   // Après la fenêtre : la découverte et le démarrage des plugins ne retardent pas l'affichage.
-  // Code sensible des plugins inclus (P3-05) : extensions des vues web et moteurs de téléchargement, branchés une fois,
-  // après le démarrage des plugins (en changer demande de redémarrer Mire).
+  // Code sensible des plugins inclus ou officiels (P3-05, P5-17) : extensions des vues web (suivies ensuite à chaque
+  // changement des plugins) et moteurs de téléchargement (branchés une fois : en changer demande de redémarrer Mire).
   plugins
     .start()
     .then(() => {
-      webLayer.addExtensions(plugins.local('webExtensions').map((c) => c.instance as WebExtension));
+      webLayer.syncPluginExtensions(plugins.local('webExtensions'));
       downloads.addEngines(plugins.local('downloaders').map((c) => ({ pluginId: c.pluginId, engine: c.instance as PluginDownloader })));
       // Sans attendre : les installations en attente dépendent du réseau.
       void continuity.start();
