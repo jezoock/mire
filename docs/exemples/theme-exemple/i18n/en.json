@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "code": "en",
+    "name": "English",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Example theme",
+      "description": "A simple theme to copy when making your own: midnight blue, large posters, serif headings."
+    },
+    "themes": {
+      "exemple": {
+        "name": "Example",
+        "description": "Midnight blue, large posters and serif headings."
+      }
+    },
+    "palettes": {
+      "exemple": {
+        "name": "Midnight blue"
+      }
+    }
+  }
+}

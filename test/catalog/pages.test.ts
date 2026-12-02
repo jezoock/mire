@@ -1,5 +1,6 @@
 // Pages et regroupements (P2-07) : définition et schéma, filtre (`require`, `exclude`, `where`), regroupements sur
 // plusieurs niveaux et groupe « Autres », tri, tranches, `pages.json`, événements et IPC.
+import '../i18n/french-default.ts';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -16,7 +17,7 @@ import { createRegistry } from '../../src/main/catalog/tags/registry.ts';
 import { BUILTIN_PAGES } from '../fixtures/builtin-pages.ts';
 import { bundledTaggers } from './bundled-taggers.ts';
 import type { ElementInput } from '../../src/main/catalog/types.ts';
-import { builtinTranslator } from '../../src/main/i18n/current.ts';
+import { translatorFor } from '../i18n/catalogs-fr.ts';
 import { catalogHandlers } from '../../src/main/ipc/handlers/catalog.ts';
 import type { MainContext } from '../../src/main/ipc/context.ts';
 import { channelElement } from '../../src/main/tv/element-sources.ts';
@@ -41,7 +42,7 @@ function setup(language = 'fr') {
   const catalog = createCatalog({ dir: path.join(dir, 'sources'), debounceMs: 0, onIgnored: () => {} });
   const overrides = createOverrides({ file: path.join(dir, 'overrides.json') });
   overrides.load();
-  const { t } = builtinTranslator(language);
+  const { t } = translatorFor(language);
   const engine = createTagEngine({
     catalog,
     overrides,

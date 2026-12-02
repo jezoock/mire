@@ -22,6 +22,7 @@ import type { WebManager } from '../web/index.ts';
 import type { PluginService } from '../plugins/service.ts';
 import type { RepoClient } from '../repos/client.ts';
 import type { Continuity } from '../plugins/continuity.ts';
+import type { ThemeImages } from '../plugins/theme-images.ts';
 
 // Fonction d'un service, passée telle quelle (types encore larges).
 type Fn = (...args: any[]) => any;
@@ -82,6 +83,8 @@ export interface MainContext {
   >;
   /** Continuité pour les installations existantes (P5-01) : récapitulatif, reprise après la mise à jour des index. */
   readonly continuity: Pick<Continuity, 'summary' | 'seen' | 'afterRefresh'>;
+  /** Images des éléments servies aux thèmes avec code (P4-27b). */
+  readonly themeImages: Pick<ThemeImages, 'issue'>;
 
   // Lus (et écrits) au moment de l'appel.
   readonly mainWindow: any;

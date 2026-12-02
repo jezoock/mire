@@ -480,6 +480,10 @@
         "file": {
           "$ref": "#/$defs/path",
           "description": "Fichier de données de la contribution, relatif au dossier du plugin."
+        },
+        "entry": {
+          "allOf": [{ "$ref": "#/$defs/path" }, { "pattern": "\\.[Hh][Tt][Mm][Ll]$" }],
+          "description": "Thème avec son propre code : page d'entrée HTML, relative au dossier du plugin (niveau « code » au moins)."
         }
       }
     },
@@ -501,13 +505,14 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["id", "file"],
+      "description": "Pack de langue (plugin de niveau data seulement) : identifiant = code BCP 47 de la langue en minuscules (pt-br).",
       "properties": {
         "id": {
           "$ref": "#/$defs/localId"
         },
         "file": {
-          "$ref": "#/$defs/path",
-          "description": "Fichier de données de la contribution, relatif au dossier du plugin."
+          "allOf": [{ "$ref": "#/$defs/path" }, { "pattern": "\\.[Jj][Ss][Oo][Nn]$" }],
+          "description": "Catalogue de la langue (meta : code, name, app ; messages), au format des catalogues de Mire."
         }
       }
     },

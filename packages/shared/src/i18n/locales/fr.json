@@ -97,6 +97,27 @@
           "label": "Système",
           "ok": "Valider"
         }
+      },
+      "menu": {
+        "about": "À propos de {name}",
+        "services": "Services",
+        "hide": "Masquer {name}",
+        "hideOthers": "Masquer les autres",
+        "unhide": "Tout afficher",
+        "quit": "Quitter {name}",
+        "edit": "Édition",
+        "undo": "Annuler",
+        "redo": "Rétablir",
+        "cut": "Couper",
+        "copy": "Copier",
+        "paste": "Coller",
+        "pasteAndMatchStyle": "Coller et adapter le style",
+        "delete": "Supprimer",
+        "selectAll": "Tout sélectionner",
+        "window": "Fenêtre",
+        "minimize": "Placer dans le Dock",
+        "zoom": "Réduire/agrandir",
+        "front": "Tout ramener au premier plan"
       }
     },
     "demo": {
@@ -374,10 +395,6 @@
         "folderNotFound": "Dossier introuvable : {path}",
         "sourceFailed": "Emplacement inaccessible : {details}",
         "sourceFailedPlain": "Emplacement inaccessible.",
-        "addressUnavailable": "Adresse inaccessible ({reason}).",
-        "crawlTimeout": "délai dépassé",
-        "crawlUnreachable": "serveur injoignable",
-        "crawlStatus": "le serveur a répondu avec le code {status}",
         "serverStatus": "Le serveur a répondu avec le code {status}.",
         "addressUnreachable": "Adresse injoignable."
       },
@@ -441,6 +458,8 @@
         "pcLocation": "Les jeux PC doivent se trouver sur un disque ou un partage réseau.",
         "pcNoPlugin": "Aucun plugin actif ne lit ce dossier de jeux. Vérifiez dans les Réglages que le plugin des jeux PC est activé.",
         "romNoPlugin": "Aucun plugin actif ne lit le dossier « {location} ». Vérifiez dans les Réglages que le plugin des jeux de console est activé.",
+        "romNoPluginOnline": "Aucun plugin actif ne lit l’adresse « {location} ». Vérifiez dans les Réglages que le plugin des jeux de console est activé.",
+        "notFromRomSource": "Cette adresse ne fait pas partie des sources en ligne de {console}.",
         "consoleGone": "Cette console n’existe plus dans la configuration.",
         "setMainFolderFirst": "Indiquez d’abord le dossier principal de {console} (Modifier la console).",
         "indexUnreadable": "Index du jeu illisible ({reason}).",
@@ -929,13 +948,14 @@
         "help": "Le thème dessine les pages : disposition, cartes, polices et fond. Il s’applique tout de suite."
       },
       "mire": {
-        "name": "Mire",
-        "description": "L’apparence habituelle de Mire, avec la palette choisie."
+        "name": "Mire (de base)",
+        "description": "Apparence de secours, sans le thème Mire : activez le plugin « Thème Mire » dans le Centre pour la retrouver."
       },
       "papier": {
         "name": "Papier",
         "description": "Thème d’essai : page claire, rangées de vignettes et menu en haut."
-      }
+      },
+      "codeFrame": "Interface du thème"
     },
     "pageView": {
       "path": "Chemin parcouru",
@@ -1291,6 +1311,7 @@
           "packs": "Des listes prêtes à l’emploi",
           "pages": "Des pages",
           "themes": "Des thèmes",
+          "codeThemes": "Des thèmes qui ont leur propre code : ils dessinent tout l’écran de Mire",
           "palettes": "Des palettes de couleurs",
           "languages": "Des langues",
           "gamepads": "Des profils de manettes"
@@ -2038,6 +2059,7 @@
     },
     "player": {
       "video": {
+        "name": "Lecteur vidéo",
         "close": "Fermer le lecteur",
         "external": "Lecteur externe",
         "seek": "Position dans la vidéo",
@@ -2084,6 +2106,7 @@
         "unsupportedNoExternal": "{name} : format non lu par le lecteur intégré"
       },
       "images": {
+        "name": "Visionneuse d’images",
         "close": "Fermer la visionneuse",
         "prev": "Image précédente",
         "next": "Image suivante",

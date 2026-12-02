@@ -22,6 +22,8 @@ export interface VideoUi {
   cycleSubtitles(): void;
   /** Ferme le lecteur et reprend la vidéo dans le lecteur externe. */
   openExternally(): void;
+  /** Avance (secondes positives) ou recule. */
+  seek(seconds: number): void;
 }
 
 /** Mini-lecteur de musique (`src/renderer/players/audio.ts`, P4-15) : ce que ses commandes font. */
@@ -31,6 +33,8 @@ export interface MusicUi {
   step(d: number): void;
   /** Arrête la musique et vide la file. */
   stop(): void;
+  /** Avance (secondes positives) ou recule dans le morceau. */
+  seek(seconds: number): void;
 }
 
 /** Visionneuse d'images (`src/renderer/players/images.ts`, P4-15) : ce que ses commandes font. */
@@ -101,6 +105,8 @@ export interface RootUi {
   /** Commandes du mini-lecteur de musique et de la visionneuse d'images (P4-15). */
   music: MusicUi;
   images: ImagesUi;
+  /** Volume des lecteurs intégrés, de 0 à 1. */
+  setVolume(volume: number): void;
   openExternal(item: { path: string; name: string }, start?: number): void;
   addRecent(item: Data): void;
   // Télévision

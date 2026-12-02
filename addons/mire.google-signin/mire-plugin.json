@@ -1,0 +1,21 @@
+{
+  "$schema": "../../sdk/schema/mire-plugin.schema.json",
+  "id": "mire.google-signin",
+  "version": "1.0.0",
+  "engines": {
+    "mire": "^1.0.0"
+  },
+  "level": "privileged",
+  "contributes": {
+    "webExtensions": [
+      {
+        "id": "google-signin",
+        "main": "src/signin.mjs"
+      }
+    ]
+  },
+  "permissions": {
+    "webViews": true
+  },
+  "i18n": "i18n/"
+}

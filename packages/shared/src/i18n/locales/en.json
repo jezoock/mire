@@ -97,6 +97,27 @@
           "label": "System",
           "ok": "OK"
         }
+      },
+      "menu": {
+        "about": "About {name}",
+        "services": "Services",
+        "hide": "Hide {name}",
+        "hideOthers": "Hide others",
+        "unhide": "Show all",
+        "quit": "Quit {name}",
+        "edit": "Edit",
+        "undo": "Undo",
+        "redo": "Redo",
+        "cut": "Cut",
+        "copy": "Copy",
+        "paste": "Paste",
+        "pasteAndMatchStyle": "Paste and match style",
+        "delete": "Delete",
+        "selectAll": "Select all",
+        "window": "Window",
+        "minimize": "Minimize",
+        "zoom": "Zoom",
+        "front": "Bring all to front"
       }
     },
     "demo": {
@@ -374,10 +395,6 @@
         "folderNotFound": "Folder not found: {path}",
         "sourceFailed": "Location unavailable: {details}",
         "sourceFailedPlain": "Location unavailable.",
-        "addressUnavailable": "Can't open this address ({reason}).",
-        "crawlTimeout": "timed out",
-        "crawlUnreachable": "server unreachable",
-        "crawlStatus": "the server responded with code {status}",
         "serverStatus": "The server responded with code {status}.",
         "addressUnreachable": "Can't reach this address."
       },
@@ -441,6 +458,8 @@
         "pcLocation": "PC games must be on a disk or a network share.",
         "pcNoPlugin": "No active plugin reads this game folder. Check in Settings that the PC games plugin is turned on.",
         "romNoPlugin": "No active plugin reads the folder “{location}”. Check in Settings that the console games plugin is turned on.",
+        "romNoPluginOnline": "No active plugin reads the address “{location}”. Check in Settings that the console games plugin is turned on.",
+        "notFromRomSource": "This address isn’t one of the online sources of {console}.",
         "consoleGone": "This console is no longer in the configuration.",
         "setMainFolderFirst": "First set the main folder for {console} (Edit console).",
         "indexUnreadable": "Can't read the game index ({reason}).",
@@ -929,13 +948,14 @@
         "help": "The theme draws the pages: layout, cards, fonts and background. It applies right away."
       },
       "mire": {
-        "name": "Mire",
-        "description": "The usual look of Mire, with the chosen palette."
+        "name": "Mire (basic)",
+        "description": "Fallback look, without the Mire theme: turn on the “Mire theme” plugin in the Centre to get it back."
       },
       "papier": {
         "name": "Paper",
         "description": "Test theme: light page, rows of thumbnails and the menu at the top."
-      }
+      },
+      "codeFrame": "Theme interface"
     },
     "pageView": {
       "path": "Path",
@@ -1291,6 +1311,7 @@
           "packs": "Ready-made lists",
           "pages": "Pages",
           "themes": "Themes",
+          "codeThemes": "Themes with their own code: they draw all of Mire’s screen",
           "palettes": "Colour palettes",
           "languages": "Languages",
           "gamepads": "Controller profiles"
@@ -2038,6 +2059,7 @@
     },
     "player": {
       "video": {
+        "name": "Video player",
         "close": "Close the player",
         "external": "External player",
         "seek": "Position in the video",
@@ -2084,6 +2106,7 @@
         "unsupportedNoExternal": "{name}: format not supported by the built-in player"
       },
       "images": {
+        "name": "Image viewer",
         "close": "Close the viewer",
         "prev": "Previous image",
         "next": "Next image",

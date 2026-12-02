@@ -29,6 +29,7 @@ import type { SearchOptions, SearchResult } from './search.ts';
 import type { CatalogSources, FolderLevel } from './browse.ts';
 import type { Catalog, CatalogMeta } from './i18n/types.ts';
 import type { RescueRequest } from './rescue.ts';
+import type { ThemeDefinition } from './theme.ts';
 
 // Types de la configuration, exposés aussi par le contrat sous leurs noms d'origine.
 export type { Bookmark, ConsoleRef, GameBookmark };
@@ -408,10 +409,30 @@ export interface PluginPalette {
   tokens: Record<string, string>;
 }
 
-/** Palettes des plugins actifs ; `ready` : les plugins ont démarré (avant, une palette absente n'est pas manquante). */
+/**
+ * Thème d'un plugin actif (contribution `themes`, P5-10), vérifié par le processus principal (`validateTheme`) : des
+ * données, jamais du CSS ni du code. Son nom et sa description sont des clés des catalogues du plugin
+ * (`pluginTexts.<plugin>.…`) ou des textes.
+ */
+export interface PluginTheme {
+  /** Plugin qui l'apporte. */
+  plugin: string;
+  theme: ThemeDefinition;
+  /**
+   * Thème avec son propre code (P4-27) : adresse `mire-theme://<id>/…` de sa page d'entrée, affichée dans un cadre
+   * isolé. Absente pour un thème de données.
+   */
+  entry?: string;
+}
+
+/**
+ * Habillage apporté par les plugins actifs : palettes (P5-02) et thèmes (P5-10). `ready` : les plugins ont démarré
+ * (avant, une palette ou un thème absent n'est pas manquant).
+ */
 export interface PluginPalettes {
   ready: boolean;
   palettes: PluginPalette[];
+  themes: PluginTheme[];
 }
 
 /** Fournisseur d'infos en ligne d'un plugin actif (contribution `metadata`), pour l'ordre des fournisseurs (P4-20). */
@@ -684,6 +705,9 @@ export interface IpcMethods {
   pluginsSetSetting(id: string, key: string, value: unknown): Outcome<{ plugin: PluginSettingsInfo }>;
   // Palettes des plugins actifs (P5-02) : elles rejoignent le choix des Réglages.
   palettesList(): PluginPalettes;
+  // Thèmes avec code (P4-27b) : adresses `mire-theme://<thème>/_core/image/<jeton>` des images d'éléments désignés
+  // par leur clé (même ordre ; `null` : pas d'image servable) ; `null` : arguments refusés.
+  themesImages(theme: string, refs: { key: string; field: string }[]): (string | null)[] | null;
   // Fournisseurs d'infos des plugins actifs (P4-20) : ils rejoignent l'ordre des fournisseurs des Réglages.
   pluginsMetadataProviders(): PluginMetadataProvider[];
   // Profils de manettes des plugins actifs (P5-04) ; sans eux, le cœur garde son profil générique.
@@ -885,6 +909,7 @@ export const IPC_METHODS = {
   pluginsSettings: 'plugins:settings',
   pluginsSetSetting: 'plugins:setSetting',
   palettesList: 'palettes:list',
+  themesImages: 'themes:images',
   pluginsMetadataProviders: 'plugins:metadataProviders',
   gamepadsProfiles: 'gamepads:profiles',
   reposList: 'repos:list',

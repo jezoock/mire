@@ -17,6 +17,7 @@ import type { Messages } from '@mire/shared/i18n';
 import type { ContributionKind, PluginManifest } from '@mire/plugin-sdk';
 // Sources du SDK plutôt que son paquet : son dist/ n'est construit que pour son archive (les tests lisent les sources).
 import { CODE_CONTRIBUTIONS, CONTRIBUTION_KINDS, DATA_CONTRIBUTIONS, MANIFEST_FILE } from '../../../packages/plugin-sdk/src/manifest.ts';
+import { canonicalLanguageCode, languageContributionId, readLanguageCatalog } from '../../../packages/plugin-sdk/src/languages.ts';
 import { PLUGIN_ID_RE } from '../../../packages/plugin-sdk/src/validate.ts';
 import { validatePluginDir } from '../../../packages/plugin-sdk/src/validate-dir.ts';
 import { compareVersions, parseVersion, satisfies } from './semver.ts';
@@ -214,7 +215,8 @@ async function listFiles(dir: string): Promise<{ ok: true; files: string[] } | {
 
 /** Le niveau déclaré correspond-il à ce que le dossier contient ? */
 function levelMatches(m: PluginManifest, files: string[]): Refusal | null {
-  const hasCodeContribution = CODE_CONTRIBUTIONS.some((k) => (m.contributes[k] ?? []).length > 0);
+  // Un thème avec sa propre page (P4-27) est du code, comme une contribution de code.
+  const hasCodeContribution = CODE_CONTRIBUTIONS.some((k) => (m.contributes[k] ?? []).length > 0) || (m.contributes.themes ?? []).some((t) => t.entry);
   if (m.level === 'data') {
     const code = files.find((f) => CODE_FILE.test(f));
     return code ? refusal('level', { level: m.level, details: code }) : null;
@@ -234,15 +236,44 @@ async function readJson(file: string): Promise<unknown> {
   }
 }
 
-/** Textes du plugin pour les langues de Mire ; l'anglais est obligatoire (vérifié par le SDK). */
+/** Nombre maximal de fichiers de langue lus en plus de ceux du cœur. */
+const MAX_EXTRA_LANGUAGES = 64;
+
+/**
+ * Textes du plugin : pour les langues du cœur (`languages`), puis pour toute autre langue dont il a un fichier
+ * (`i18n/<code>.json`), car le français et les autres langues viennent par des packs (P5-08c) qui peuvent être installés
+ * après le plugin. L'anglais est obligatoire (vérifié par le SDK) et sert de référence : un texte d'une autre langue n'est
+ * retenu que si sa clé existe en anglais, avec la même forme et les mêmes variables, sans balise ni caractère de
+ * contrôle (mêmes règles que les packs, `readLanguageCatalog`). Un fichier de langue illisible est ignoré : il ne
+ * refuse pas le plugin, l'anglais s'affiche.
+ */
 async function readTexts(dir: string, m: PluginManifest, languages: readonly string[]): Promise<Record<string, Messages>> {
+  const base = path.join(dir, m.i18n.replace(/\/$/, ''));
   const texts: Record<string, Messages> = {};
   for (const lang of languages) {
-    const file = path.join(dir, m.i18n.replace(/\/$/, ''), `${lang}.json`);
+    const file = path.join(base, `${lang}.json`);
     if (!fs.existsSync(file)) continue;
     const cat = (await readJson(file)) as { meta?: { code?: unknown }; messages?: unknown };
     if (cat?.meta?.code !== lang || !cat.messages || typeof cat.messages !== 'object' || Array.isArray(cat.messages)) throw new Error(`${lang}.json`);
     texts[lang] = cat.messages as Messages;
+  }
+  const reference = texts.en ?? {};
+  const names = (await fsp.readdir(base).catch(() => [] as string[])).filter((f) => f.endsWith('.json')).sort();
+  for (const name of names.slice(0, MAX_EXTRA_LANGUAGES + languages.length)) {
+    const code = name.slice(0, -'.json'.length);
+    if (Object.hasOwn(texts, code) || canonicalLanguageCode(code) !== code) continue;
+    try {
+      const cat = (await readJson(path.join(base, name))) as { meta?: { code?: unknown }; messages?: unknown };
+      if (cat?.meta?.code !== code) continue;
+      const report = readLanguageCatalog(
+        { meta: { code, name: code, app: '1.0.0' }, messages: cat?.messages },
+        { messages: reference },
+        languageContributionId(code),
+      );
+      if (report.catalog) texts[code] = report.catalog.messages as Messages;
+    } catch {
+      // Fichier de langue illisible : ignoré.
+    }
   }
   return texts;
 }
@@ -262,7 +293,7 @@ async function readData(dir: string, m: PluginManifest): Promise<Map<string, unk
 export interface CheckOptions {
   /** Version de Mire (`app.getVersion()`). */
   appVersion: string;
-  /** Langues de Mire dont on charge les textes du plugin. */
+  /** Langues du cœur dont on charge les textes du plugin ; ceux des autres langues (packs) le sont aussi, vérifiés (P5-08c). */
   languages: readonly string[];
   /** Accord de l'utilisateur pour un plugin tiers de code sensible (P3-08) ; sans lui, aucun n'est chargé. */
   consented?: (c: ConsentCheck) => boolean;

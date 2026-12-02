@@ -2,6 +2,7 @@
 // ou partage introuvable), marque-pages, fichiers ouverts. Les dossiers et les partages réseau sont lus par les plugins
 // inclus `mire.source.local` (P5-11c) et `mire.source.network` (P5-11d), testés dans plugins/<id>/test/ et
 // test/library/plugin-folders.test.ts ; ici, le cœur est vérifié avec un fournisseur factice.
+import '../i18n/french-default.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';

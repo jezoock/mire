@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "exemple",
+  "name": { "key": "themes.exemple.name" },
+  "description": { "key": "themes.exemple.description" },
+  "palette": "exemple",
+  "fonts": {
+    "body": { "family": "'Segoe UI', Roboto, 'Helvetica Neue', sans-serif" },
+    "heading": { "family": "Georgia, 'Times New Roman', serif" }
+  },
+  "menu": { "position": "left" },
+  "home": { "layout": "rows" },
+  "page": { "layout": "grid", "card": "poster", "size": "l", "background": "backdrop" }
+}

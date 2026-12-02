@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { BUILTIN_CATALOGS, checkCatalogs, flattenMessages, variablesOf, type Catalog } from '@mire/shared/i18n';
+import { FR as FR_FILE, FR_EN } from './catalogs-fr.ts';
 
 const ROOT = path.join(import.meta.dirname, '..', '..');
 const catalog = (code: string, messages: Catalog['messages']): Catalog => ({ meta: { code, name: code, app: '1.0.0' }, messages });
@@ -17,7 +18,7 @@ const FR = catalog('fr', {
 
 describe('checkCatalogs', () => {
   it('les catalogues intégrés sont complets', () => {
-    assert.deepEqual(checkCatalogs({ ...BUILTIN_CATALOGS }, 'fr'), []);
+    assert.deepEqual(checkCatalogs({ ...FR_EN }, 'en'), []);
   });
 
   it('catalogues identiques en forme : aucun problème', () => {
@@ -78,16 +79,16 @@ describe('npm run i18n:check', () => {
     assert.equal(run().code, 0);
   });
 
-  it('échoue si une clé manque en anglais', () => {
+  it('échoue si une clé manque en anglais (la référence)', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-i18n-'));
     try {
       const en = structuredClone(BUILTIN_CATALOGS.en) as Catalog;
       delete (en.messages.common as Record<string, unknown>).cancel;
-      fs.writeFileSync(path.join(dir, 'fr.json'), JSON.stringify(BUILTIN_CATALOGS.fr));
+      fs.writeFileSync(path.join(dir, 'fr.json'), JSON.stringify(FR_FILE));
       fs.writeFileSync(path.join(dir, 'en.json'), JSON.stringify(en));
       const { code, out } = run(dir);
       assert.equal(code, 1);
-      assert.match(out, /en : clé manquante common\.cancel/);
+      assert.match(out, /fr : clé en trop common\.cancel/);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

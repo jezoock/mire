@@ -16,6 +16,7 @@ import { isGameBookmarkKey, isGameKey } from '../games/model.ts';
 import { musicUi, playQueue, toggleAudio } from '../players/audio.ts';
 import { videoUi } from '../players/video.ts';
 import { imagesUi } from '../players/images.ts';
+import { setVolume } from '../players/volume.ts';
 import { EXPLORER_VIEW, SEARCH_VIEW, CENTRE_VIEW } from '../shell/index.ts';
 import { explorer, pageThemes, pages, pluralOf, rescue, search, shell } from './screens.ts';
 import { assistant, centre, settings } from './tools.ts';
@@ -75,6 +76,7 @@ const createRootUi = (): RootUi => ({
   video: videoUi,
   music: musicUi,
   images: imagesUi,
+  setVolume: (v) => void setVolume(v),
   playChannel,
   loadChannels,
   downloadGameBookmark,

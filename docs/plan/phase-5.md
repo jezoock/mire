@@ -76,6 +76,29 @@ Règles communes à chaque extraction :
     `mire-plugin i18n check` (couverture, variables) ; la CI de `mire-addons` valide chaque pack.
 - **Critères d'acceptation** : un système en français démarre en français après installation du pack ; désinstaller
   le pack ramène à l'anglais ; un pack incomplet affiche en anglais les textes manquants.
+- **Découpage** (proposé par la PR #131, 01/12/2026) :
+  - **P5-08a — Contribution, lecture, repli, outils, pack** (fait) : contribution `languages` (niveau `data` seulement,
+    catalogue JSON, identifiant = code BCP 47 en minuscules) lue par le SDK et le cœur avec les mêmes règles
+    (`packages/plugin-sdk/src/languages.ts`) : métadonnées vérifiées, textes retenus seulement si la clé existe en
+    anglais avec la même forme et les mêmes variables, jamais de balise ni de caractère de contrôle. Le service de
+    langue ajoute les langues des packs actifs à celles du cœur (une langue du cœur n'est pas remplacée), repli anglais
+    clé par clé, retour à l'anglais quand le pack part. Outils `mire-plugin i18n init <code>` et `i18n check` (référence :
+    `reference/en.json` de l'archive du SDK). `npm run lang:pack` produit `plugins/mire.lang.fr/` à partir de `fr.json`
+    (non inclus dans l'installateur) ; un test vérifie qu'ils ne divergent pas. Le français reste au cœur.
+  - **P5-08b — Installation au premier lancement** (fait, voir `docs/i18n.md`) : si la langue du système n'est pas disponible et qu'un pack officiel
+    existe (`mire.lang.<code>` dans l'index du dépôt officiel), installation d'office depuis le dépôt officiel seulement,
+    par le chemin d'installation existant (signature vérifiée), sans bloquer le démarrage ; sans connexion, démarrage
+    en anglais et nouvel essai au lancement suivant (pas de nouvelle méthode IPC nécessaire). Décisions de la session
+    de pilotage : langue des réglages si elle a été choisie, puis première langue du système ; code exact puis langue
+    de base ; seuls les `mire.lang.*` de niveau `data` ; un essai par lancement, échec silencieux (journal) ; un pack
+    désinstallé ou désactivé par l'utilisateur n'est jamais réinstallé d'office (`userData/plugins/language-install.json`).
+  - **P5-08c — Retrait du français du cœur** (fait, voir `docs/i18n.md`) : `BUILTIN_CATALOGS` réduit à l'anglais, `REFERENCE_LANGUAGE`
+    et repli (`DEFAULT_FALLBACK`) à `en`, traducteur par défaut du processus principal en anglais
+    (`src/main/i18n/current.ts`) ; `npm run i18n:check` continue d'exiger `fr.json` (comparé à l'anglais) ; règle de
+    continuité (P5-01) qui installe `mire.lang.fr` pour une installation existante en français (migration v7 : `ui.language`
+    = `fr`) ; textes propres des plugins lus aussi pour les langues des packs (aujourd'hui : langues du cœur seulement) ;
+    tests et test de fumée qui supposent le français par défaut (le test de fumée installe alors le pack dans son dossier
+    de données ou passe en anglais, captures à refaire).
 
 ---
 
@@ -136,7 +159,7 @@ Règles communes à chaque extraction :
 | P5-11d | Partage réseau | `src-smb` | inclus | P5-11a, P5-11c | S | 🧑 |
 | P5-12 | Serveur web, liste M3U | `src-http`, `src-m3u` | à installer | P5-11a | M | |
 | P5-13a | Jeux PC : dossiers de jeux (voir plus bas) | `jeux-pc` | inclus | P5-01, P5-11a | M | 🧑 |
-| P5-13b | Jeux PC : jeu ajouté à la main (voir plus bas) | `jeux-pc-manuel` | inclus | P5-13a | M | 🧑 |
+| P5-13b | Jeux PC : jeu ajouté à la main (voir plus bas) | `jeux-pc-manuel` | cœur | P5-13a | M | 🧑 |
 | P5-14a | Jeux de console : dossiers d'une console (voir plus bas) | `jeux-roms` | inclus | P5-01, P5-11a | M | |
 | P5-14b | Jeux de console : sources en ligne (voir plus bas) | `jeux-roms` | inclus | P5-14a, P5-12 | S | |
 | P5-14c | Marque-pages de jeux (voir plus bas) | `jeux-marque` | inclus | P5-14a, P5-18 | M | |
@@ -146,6 +169,14 @@ Règles communes à chaque extraction :
 | P5-20 | Lecteurs externes mpv et VLC | `lec-externes` | inclus | P5-01 | S | |
 | P5-21 | Bilan du cœur | — | — | P5-02 à P5-20 | S | |
 
+- **P5-10** (fait) : plugin inclus `mire.theme.mire`, niveau `data`, aucune permission (son `theme.json`, repris tel
+  quel de `src/renderer/themes/mire/`, ne contient que des données). Socle (décision de la session de pilotage) : le
+  cœur lit la contribution `themes` des plugins actifs comme `palettes` (`src/main/plugins/themes.ts`, `validateTheme`,
+  thème invalide ignoré avec une entrée de journal) et la transmet par le même canal (`palettesList`, champ `themes`) ;
+  aucune nouvelle méthode IPC, SDK inchangé. Papier ne se remplace pas ; `mire` ne vient que de `mire.theme.mire`. Les
+  fichiers d'un thème de plugin (polices, images, sons) ne sont pas encore servis : champs retirés, avec un journal.
+  L'interface garde un repli minimal du thème Mire (plugin désactivé ou invalide), sans mode secours. Continuité :
+  `P5-10` (mode `bundled`, toute installation).
 - **P5-12** (fait) : plugins à installer `mire.source.http` (pages d'index d'un serveur web) et `mire.source.m3u`
   (liste M3U en ligne, ou de cet ordinateur), niveau `code`, sans hôte ni réseau local (`folders` pour une liste
   locale). Socle (décision de la session de pilotage) : une adresse de `library.sources` prise par un plugin inclus ou
@@ -155,8 +186,8 @@ Règles communes à chaque extraction :
   séparateur encodé. Un emplacement qui désigne un fichier (liste locale) accorde aussi son dossier. Clés gardées :
   `remote:<adresse>` (fichier sous l'adresse de l'emplacement) et `m3u:<liste>|<flux>` (liste analysée). Le cœur ne
   lit plus aucun emplacement (`DEFAULT_PROVIDERS` vide) ; un emplacement qu'aucun plugin actif ne lit le dit dans son
-  état (`note`, sans erreur) ; `crawlHttp` reste au cœur (`net/crawl.ts`) pour les sources en ligne d'une console
-  (P5-14b, qui reprendra le même accord). `mire.source.local` 1.0.2 laisse les listes `.m3u` à `mire.source.m3u`.
+  état (`note`, sans erreur) ; `crawlHttp` est resté au cœur (`net/crawl.ts`) jusqu'à P5-14b, qui l'a retiré en
+  reprenant le même accord. `mire.source.local` 1.0.2 laisse les listes `.m3u` à `mire.source.m3u`.
   Emplacement injoignable (décision de la session de pilotage : pas de changement du SDK, le cœur respecte le contrat
   de `scan`) : l'exception levée par la source à l'analyse d'un emplacement ne désactive plus le plugin
   (`keepOnPluginError` ; délai dépassé, hôte disparu ou réponse trop grosse restent des pannes), le catalogue garde
@@ -169,10 +200,10 @@ Règles communes à chaque extraction :
     mêmes règles que P5-11a. Les clés des jeux ne changent pas (`pc:<chemin>`). Le cœur lance un programme par la clé
     de son élément (`gameLaunch`) : jeu ajouté à la main avec ses arguments, sinon seulement un programme d'un dossier
     de jeux (chemin écrit puis réel), sans les arguments du plugin.
-  - **P5-13b — Jeu ajouté à la main** : demande d'abord une décision de SDK, le SDK ne donnant pas à un plugin un
-    programme choisi par l'utilisateur ni la liste `config.games` (nom, chemin, arguments, image, édités par les
-    Réglages). Deux options : `ctx.files.requestProgram` + stockage du plugin + migration de `config.games` ; ou
-    proposer les jeux ajoutés à la main comme emplacements (type à définir), la liste restant dans la configuration.
+  - **P5-13b — Jeu ajouté à la main** (faite, décision de l'utilisateur, 02/12/2026) : les jeux PC ajoutés à la main
+    **restent dans le cœur** (`jeux-pc-manuel` reclassé « Cœur »). Raison : programme choisi par l'utilisateur, liste
+    `config.games` éditée par les Réglages, aucun gain à l'isoler. Ni plugin, ni changement du SDK, ni règle de
+    continuité. Le cœur lance ce jeu par la clé de son élément (`gameLaunch`), avec ses arguments (P5-13a).
 - **P5-14** (découpée, décision de la session de pilotage, 24/11/2026) :
   - **P5-14a — Dossiers d'une console** (fait) : plugin inclus `mire.games.roms` (`code`, `folders` : il liste des
     fichiers, le cœur lance l'émulateur par la clé de l'élément, `gameLaunch`). Socle : chaque dossier local d'une
@@ -181,8 +212,17 @@ Règles communes à chaque extraction :
     `rom:<console>|<chemin>`. Un plugin `code` peut rendre un élément `game` d'une console connue, sur un fichier local
     de ses dossiers accordés (vérifié aussi sur le chemin réel) ; sa clé `rom:<console>|<chemin>` n'est gardée que si
     elle vaut celle de son `open`. Le pont vérifie aussi la permission `launch` d'un élément `program`.
-  - **P5-14b — Sources en ligne d'une console** : les adresses saisies par l'utilisateur ne sont pas des hôtes du
-    manifeste ; demande un accord d'hôtes tiré de la configuration, décidé avec P5-12. D'ici là, le cœur les lit.
+  - **P5-14b — Sources en ligne d'une console** (fait) : `mire.games.roms` 1.1.0 (toujours `code` + `folders`, sans
+    `hosts` ni `localNetwork`) lit les pages d'index par `ctx.http` et cache les disques cités par une liste `.m3u` en
+    ligne. Socle : chaque adresse d'une console est proposée comme emplacement `rom` avec son `url` et sa console, sous
+    l'instance `rom:<console>|<adresse>`, et accordée au plugin qui la prend par l'accord de P5-12 (`assignedUrls`,
+    `urlGranted`) tant qu'elle reste configurée. Le pont n'accepte un `game` en ligne d'un plugin de code que pour la
+    console de la source analysée et sous son adresse ; sa clé `rom:<console>|<adresse>` (celle du cœur avant) n'est
+    gardée que si elle vaut celle de son `open`. Le cœur ne lit plus aucune source en ligne (`collect`, `listIn`,
+    `net/crawl.ts` et le flux `jeux-roms` retirés) ; `listRoms` lit le catalogue et montre « Emplacement inaccessible :
+    <message du plugin> » pour une source injoignable. Continuité : la règle `P5-14a` (plugin inclus) suffit, les clés
+    ne changent pas. `romDownload` n'accepte plus qu'une adresse sous une source en ligne de la console (`urlGranted`),
+    et pour un jeu sur disque, que les fichiers cités sous la même source.
   - **P5-14c — Marque-pages de jeux** : reportée jusqu'à une extension du SDK pour les téléchargements
     (`ctx.downloads`, fin d'un téléchargement, action de l'interface vers un plugin), à décider avec P5-18.
   - **Jeux sur disque** (`jeux-disque`) : reclassés « Cœur » (formats lus par les téléchargements, la copie locale et

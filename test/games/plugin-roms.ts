@@ -1,7 +1,8 @@
-// Banc de test du plugin inclus `mire.games.roms` (P5-14a) branché au cœur comme dans Mire : son code réel
-// (plugins/mire.games.roms/), le contexte réel des plugins (`files.walk`, `files.readBytes`, dossiers accordés), le pont
-// des sources et la lecture des jeux par le cœur (`romFolders` du service des jeux). Seul l'hôte isolé est remplacé :
-// les appels passent par une copie structurée, comme sur le canal.
+// Banc de test du plugin inclus `mire.games.roms` (P5-14a, P5-14b) branché au cœur comme dans Mire : son code réel
+// (plugins/mire.games.roms/), le contexte réel des plugins (`files.walk`, `files.readBytes`, dossiers accordés ;
+// `http.request` et l'accord des adresses tiré de la configuration), le pont des sources et la lecture des jeux par le
+// cœur (`romFolders` du service des jeux). Seul l'hôte isolé est remplacé : les appels passent par une copie
+// structurée, comme sur le canal.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -36,6 +37,7 @@ export async function wireRomsPlugin({
   const forPlugin = createContextHandler({
     pickFolder: async () => null,
     folders: { list: (id) => bridges?.assignedFolders(id) ?? [], add: () => {} },
+    origins: { list: (id) => bridges?.assignedUrls(id) ?? [] },
     storage: () => createPluginStorage(path.join(ROMS_PLUGIN_DIR, '.aucun'), 0),
   });
   const port = forPlugin({ id: manifest.id, manifest });
@@ -49,6 +51,7 @@ export async function wireRomsPlugin({
       readBytes: (p: string) => call('files.readBytes', [p]),
       exists: (p: string) => call('files.exists', [p]),
     },
+    http: { request: (url: string, o: unknown) => call('http.request', [url, o]) },
     log: { info() {}, warn() {}, error() {} },
     events: { on: () => () => {} },
   };
@@ -73,9 +76,11 @@ export async function wireRomsPlugin({
   const syncLocations = () => b.setLocations(romLocations(config.get().emulators));
   await syncLocations();
   config.onChange?.(() => void syncLocations());
-  const romFolders: RomFolderDeps = { rescan: (keys) => b.rescanLocations(keys), claimed: (k) => b.claimed(k), catalog };
+  const romFolders: RomFolderDeps = { rescan: (keys) => b.rescanLocations(keys), claimed: (k) => b.claimed(k), failure: (k) => b.failure(k), catalog };
   return {
     bridges: b,
+    /** Vrai tant que le plugin est actif (une source injoignable ne le désactive pas). */
+    enabled: () => enabled,
     romFolders,
     syncLocations,
     /** Active ou désactive le plugin, comme le service des plugins : le pont suit. */

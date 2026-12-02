@@ -5,7 +5,7 @@ const globals = require('globals');
 module.exports = [
   // Constructions (dist/ de la racine et des paquets, plugins inclus copiés dans resources/), cache de Stencil,
   // dépendances.
-  { ignores: ['**/dist/', '**/.stencil/', 'release/', 'resources/', 'node_modules/', 'vendor/'] },
+  { ignores: ['**/dist/', '**/.stencil/', 'release/', 'resources/', 'node_modules/', 'vendor/', 'examples/themes/*/web/mire-theme-client.mjs'] },
   js.configs.recommended,
   {
     files: ['**/*.js'],
@@ -47,8 +47,22 @@ module.exports = [
     languageOptions: { globals: globals.node },
   },
   {
-    // Tests de bout en bout : les fonctions passées à page.evaluate s'exécutent dans la page.
-    files: ['test/e2e/**/*.js'],
+    // Tests de bout en bout et mesures de performance : les fonctions passées à page.evaluate s'exécutent dans la page.
+    files: ['test/e2e/**/*.js', 'test/perf/**/*.js'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
+  {
+    // Thèmes d'essai avec code (P4-27) : modules exécutés dans le cadre du thème.
+    files: ['test/fixtures/themes/**/*.js'],
+    languageOptions: { sourceType: 'module', globals: globals.browser },
+  },
+  {
+    // Thèmes d'exemple avec code (P4-28) : modules exécutés dans le cadre du thème ; leurs tests tournent sous Node.
+    files: ['examples/themes/*/web/**/*.mjs'],
+    languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: globals.browser },
+  },
+  {
+    files: ['examples/themes/*/test/**/*.mjs', 'examples/themes/*/scripts/**/*.mjs'],
+    languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: globals.node },
   },
 ];

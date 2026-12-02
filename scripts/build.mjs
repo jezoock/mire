@@ -12,7 +12,7 @@
  * - hôte isolé des plugins (P3-03, docs/adr/0002-hote-isole.md) : sa page et le Worker de chaque plugin (modules ES
  *   pour le navigateur, sans carte de source : seuls trois fichiers nommés sont servis par mire-plugin://host/), son
  *   preload (CommonJS) et sa page HTML, dans dist/plugin-host/, à part du processus principal.
- * - plugins inclus (P3-05) : chaque dossier de plugins/ est copié dans resources/plugins/, que l'hôte de plugins lit
+ * - plugins inclus (P3-05) : chaque dossier de plugins/ (sauf les packs de langue, `mire.lang.*`) est copié dans resources/plugins/, que l'hôte de plugins lit
  *   en développement et qu'electron-builder emporte dans l'installateur (`extraResources` : process.resourcesPath/plugins).
  *   Ils sont vérifiés par le cœur au lancement et par test/plugins/bundled-sources.test.ts.
  * Usage : node scripts/build.mjs [--watch [--electron]]
@@ -34,6 +34,8 @@ const RENDERER = path.join(ROOT, 'src', 'renderer');
 const UI = path.join(ROOT, 'packages', 'ui');
 const DOT_STASH = path.join(ROOT, 'node_modules', 'dot-stash');
 const BUNDLED_PLUGINS = path.join(ROOT, 'plugins');
+// Dossiers de plugins/ publiés dans le dépôt officiel sans être inclus dans l'installateur (`scripts/lang-pack.mjs`).
+const NOT_BUNDLED = /^mire\.lang\./;
 const RESOURCES_PLUGINS = path.join(ROOT, 'resources', 'plugins');
 const watch = process.argv.includes('--watch');
 const require = createRequire(import.meta.url);
@@ -209,7 +211,8 @@ function copyBundledPlugins() {
   fs.rmSync(RESOURCES_PLUGINS, { recursive: true, force: true });
   fs.mkdirSync(RESOURCES_PLUGINS, { recursive: true });
   for (const e of fs.readdirSync(BUNDLED_PLUGINS, { withFileTypes: true })) {
-    if (!e.isDirectory()) continue;
+    // Les packs de langue (P5-08, D-20) ne sont pas inclus : ils s'installent depuis le dépôt officiel.
+    if (!e.isDirectory() || NOT_BUNDLED.test(e.name)) continue;
     const from = path.join(BUNDLED_PLUGINS, e.name);
     const to = path.join(RESOURCES_PLUGINS, e.name);
     const files = publishedFiles(from);

@@ -1,0 +1,25 @@
+{
+  "meta": {
+    "code": "fr",
+    "name": "Français",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Thème modèle",
+      "description": "Le plus petit thème avec code qui marche : la liste des pages, puis leurs éléments."
+    },
+    "themes": {
+      "modele": {
+        "name": "Modèle",
+        "description": "Un thème minimal, à copier pour créer le sien."
+      }
+    },
+    "ui": {
+      "pages": "Pages",
+      "empty": "Rien à afficher ici.",
+      "opening": "Ouverture de {name}…",
+      "failed": "Impossible d’ouvrir {name}."
+    }
+  }
+}

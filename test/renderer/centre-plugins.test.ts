@@ -2,7 +2,8 @@
 // contrôle de la saisie d'un dépôt et texte de l'accord, rédigés par les catalogues (français et anglais).
 import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILTIN_CATALOGS, createI18n } from '@mire/shared/i18n';
+import { createI18n } from '@mire/shared/i18n';
+import { FR_EN } from '../i18n/catalogs-fr.ts';
 import type { AvailablePlugin, PluginSummary, RepositoryInfo } from '@mire/shared/ipc';
 import { groupFingerprint, offerKey } from '@mire/ui/utils';
 import {
@@ -26,7 +27,7 @@ import type { ControllerContext } from '../../src/renderer/controllers/types.ts'
 import { PAGE, S } from '../../src/renderer/state/index.ts';
 
 const writer = (lang: 'fr' | 'en'): Writer => {
-  const i18n = createI18n({ locale: lang, catalogs: BUILTIN_CATALOGS });
+  const i18n = createI18n({ locale: lang, catalogs: FR_EN });
   return { t: (key, vars) => i18n.t(key, vars), lang };
 };
 const fr = writer('fr');
@@ -243,6 +244,27 @@ describe('Centre (P4-19) : fiche d’un plugin', () => {
       s.buttons.map((b) => [b.action, b.args, b.disabled]),
       [['installPlugin', '[{"id":"org.tiers.outil","repository":"repo-0123456789abcdef"}]', false]],
     );
+  });
+
+  it('thème avec son propre code proposé (P4-27b) : il est dit tel, avec les sites auxquels il se connecte, avant l’installation', () => {
+    const theme = offer({
+      id: 'org.tiers.neon',
+      level: 'code',
+      permissions: { hosts: ['api.exemple.org', 'images.exemple.org'] },
+      dependencies: {},
+      contributes: ['themes'],
+      sensitive: false,
+    });
+    const s = pluginSheet(offerKey('repo-0123456789abcdef', 'org.tiers.neon'), state({ available: [theme] }), fr)!;
+    assert.deepEqual(s.contributes, ['Des thèmes qui ont leur propre code : ils dessinent tout l’écran de Mire']);
+    assert.deepEqual(
+      s.permissions.map((p) => [p.text, p.sensitive]),
+      [['Se connecter à : api.exemple.org, images.exemple.org', false]],
+    );
+    assert.equal(s.buttons[0]?.action, 'installPlugin');
+    // Un thème de données reste « des thèmes ».
+    assert.deepEqual(contributesLines(['themes'], en.t, 'data'), ['Themes']);
+    assert.deepEqual(contributesLines(['themes'], en.t, 'code'), ['Themes with their own code: they draw all of Mire’s screen']);
   });
 
   it('installation impossible : aucune version compatible, déjà installé d’ailleurs, installation en cours', () => {

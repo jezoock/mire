@@ -1,0 +1,15 @@
+{
+  "name": "org.example.theme.etagere",
+  "private": true,
+  "type": "module",
+  "description": "Thème d'exemple de Mire : la bibliothèque sur une étagère",
+  "scripts": {
+    "validate": "mire-plugin validate .",
+    "client": "node ../../../scripts/theme-client.mjs web/mire-theme-client.mjs",
+    "texts": "node scripts/texts.mjs",
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "@mire/plugin-sdk": "0.1.0"
+  }
+}

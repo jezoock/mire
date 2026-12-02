@@ -1,6 +1,7 @@
 // Gestionnaire de téléchargements (P1-19) : transitions d'état au redémarrage, post-traitement, fichiers compagnons
 // d'un index de disque et commande « télécharger dans le cache puis prévenir ». Chromium est remplacé par une
 // fausse session : aucun accès au réseau.
+import '../i18n/french-default.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';

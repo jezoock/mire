@@ -7,7 +7,13 @@
   "messages": {
     "plugin": {
       "name": "Jeux de console",
-      "description": "Trouve les jeux posés dans les dossiers de chaque console, avec leurs jaquettes. Un jeu à plusieurs disques apparaît une seule fois."
+      "description": "Trouve les jeux posés dans les dossiers et sur les sources en ligne de chaque console, avec leurs jaquettes. Un jeu à plusieurs disques apparaît une seule fois."
+    },
+    "source": {
+      "addressUnavailable": "adresse inaccessible ({reason})",
+      "status": "le serveur a répondu avec le code {status}",
+      "unreachable": "serveur injoignable",
+      "elsewhere": "le serveur renvoie vers une autre adresse"
     }
   }
 }

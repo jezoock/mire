@@ -1,0 +1,29 @@
+{
+  "meta": {
+    "code": "en",
+    "name": "en",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Code test theme"
+    },
+    "themes": {
+      "neon": {
+        "name": "Neon"
+      }
+    },
+    "settings": {
+      "accent": {
+        "label": "Accent colour",
+        "options": {
+          "rose": "Pink",
+          "cyan": "Cyan"
+        }
+      },
+      "jeton": {
+        "label": "Token"
+      }
+    }
+  }
+}

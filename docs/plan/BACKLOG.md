@@ -148,11 +148,12 @@ Fiches dans `phase-4.md`. P4-01 à P4-04 ne dépendent pas des phases 2 et 3.
 | P4-23 | Assistant du premier lancement | M | P4-19, P4-20 | 🧑 | faite | [#106](https://github.com/jezoock/mire/pull/106) |
 | P4-24a1 | Retrait de l'interface historique : vues, pont, panneau, boîtes, styles | M | P4-08…P4-23, P4-29 | 🧑 | faite | [#119](https://github.com/jezoock/mire/pull/119) |
 | P4-24a2 | Retrait de l'interface historique : racine de composition, méthodes IPC, `domain/` | M | P4-24a1 | 🧑 | faite | [#123](https://github.com/jezoock/mire/pull/123) |
-| P4-24b | Audits : accessibilité, performance, comparaison des captures | M | P4-24a2 |  | à faire | |
-| P4-25 | Guide « Créer un thème » | S | P4-11, P4-24a2 |  | à faire | |
-| P4-26 | Sélecteur de langue et finitions de la localisation | S | P4-20, P4-24a2, P1-28, P1-29 |  | à faire | |
-| P4-27 | Thèmes avec leur propre code : cadre et API | L | P4-11, P4-24a2, P3-04 | 🧑 | à faire | |
-| P4-28 | Thème d'exemple avec code et guide | M | P4-27, P4-25 |  | à faire | |
+| P4-24b | Audits : accessibilité, performance, comparaison des captures | M | P4-24a2 |  | faite | [#125](https://github.com/jezoock/mire/pull/125) |
+| P4-25 | Guide « Créer un thème » | S | P4-11, P4-24a2 |  | faite | [#126](https://github.com/jezoock/mire/pull/126) |
+| P4-26 | Sélecteur de langue et finitions de la localisation | S | P4-20, P4-24a2, P1-28, P1-29 |  | faite | [#127](https://github.com/jezoock/mire/pull/127) |
+| P4-27a | Thèmes avec leur propre code : cadre, protocole et API de lecture | M | P4-11, P4-24a2, P3-04 |  | faite | [#129](https://github.com/jezoock/mire/pull/129), [#130](https://github.com/jezoock/mire/pull/130) |
+| P4-27b | Thèmes avec leur propre code : actions, entrées, ressources, hôtes affichés | M | P4-27a | 🧑 | faite | [#132](https://github.com/jezoock/mire/pull/132), [#134](https://github.com/jezoock/mire/pull/134) |
+| P4-28 | Thème d'exemple avec code et guide | M | P4-27b, P4-25 |  | faite | [#136](https://github.com/jezoock/mire/pull/136) |
 | P4-29 | Fonctions manquantes de la nouvelle interface | M | P4-17, P4-13, P4-21 |  | faite | [#120](https://github.com/jezoock/mire/pull/120) |
 | **G6** | **Point d'étape : fin de la phase 4** | | P4-01…P4-28 | | | |
 
@@ -187,18 +188,20 @@ Fiches dans `phase-5.md`. Chaque tâche publie un ou plusieurs plugins dans `jez
 | P5-05 | Services de streaming | M | P5-01 | 🧑 | faite | |
 | P5-06 | Télévision : liste M3U, portail web, packs des box | M | P5-01, P3-05 | 🧑 | à faire | |
 | P5-07 | Sites de jeux légaux, jeux libres | S | P5-01 |  | faite | |
-| P5-08 | Langue française et packs de langue | M | P5-01, P4-26 |  | à faire | |
+| P5-08a | Packs de langue : contribution, lecture, repli, outils du SDK, pack français | M | P5-01, P4-26 |  | faite | [#131](https://github.com/jezoock/mire/pull/131) |
+| P5-08b | Packs de langue : installation au premier lancement | S | P5-08a |  | faite | [#133](https://github.com/jezoock/mire/pull/133) |
+| P5-08c | Retrait du français du cœur | M | P5-08b |  | faite | [#137](https://github.com/jezoock/mire/pull/137) |
 | P5-09 | Tags automatiques | M | P5-01, P2-05, P2-06 |  | faite | [#108](https://github.com/jezoock/mire/pull/108) |
-| P5-10 | Thème Mire | S | P4-11, P4-24a2 |  | à faire | |
+| P5-10 | Thème Mire | S | P4-11, P4-24a2 |  | faite | [#128](https://github.com/jezoock/mire/pull/128) |
 | P5-11a | Socle des sources de fichiers | M | P5-01, P3-04 |  | faite | [#107](https://github.com/jezoock/mire/pull/107) |
 | P5-11b | Sous-titres | S | P5-11a |  | faite | |
 | P5-11c | Dossier local | M | P5-11a |  | faite | |
 | P5-11d | Partage réseau | S | P5-11a, P5-11c | 🧑 | faite | [#115](https://github.com/jezoock/mire/pull/115) |
 | P5-12 | Serveur web, liste M3U | M | P5-11a |  | faite | [#117](https://github.com/jezoock/mire/pull/117) |
 | P5-13a | Jeux PC : dossiers de jeux | M | P5-01, P5-11a | 🧑 | faite | [#111](https://github.com/jezoock/mire/pull/111) |
-| P5-13b | Jeux PC : jeu ajouté à la main | M | P5-13a | 🧑 | à faire | |
+| P5-13b | Jeux PC : jeu ajouté à la main | M | P5-13a | 🧑 | faite | |
 | P5-14a | Jeux de console : dossiers d'une console | M | P5-01, P5-11a |  | faite | |
-| P5-14b | Jeux de console : sources en ligne d'une console | S | P5-14a, P5-12 |  | à faire | |
+| P5-14b | Jeux de console : sources en ligne d'une console | S | P5-14a, P5-12 |  | faite | [#124](https://github.com/jezoock/mire/pull/124) |
 | P5-14c | Marque-pages de jeux (reportée : SDK des téléchargements, avec P5-18) | M | P5-14a, P5-18 |  | à faire | |
 | P5-15 | Infos en ligne TMDB et « Où regarder » | M | P5-01, P2-06 |  | faite | [#101](https://github.com/jezoock/mire/pull/101) |
 | P5-16 | Infos en ligne MusicBrainz, libretro, Steam | M | P5-01, P2-06 |  | faite | [#112](https://github.com/jezoock/mire/pull/112) |

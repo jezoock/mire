@@ -5,6 +5,7 @@
 // Les dossiers de cet ordinateur et les partages réseau sont lus par les plugins `mire.source.local` (P5-11c) et
 // `mire.source.network` (P5-11d) (test/library/plugin-folders.test.ts) : la mécanique du catalogue est vérifiée ici
 // avec une source factice du cœur (`dossier-factice`, test/library/fixtures.ts), sur des dossiers temporaires.
+import '../i18n/french-default.ts';
 import { describe, it, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

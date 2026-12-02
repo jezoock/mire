@@ -182,7 +182,16 @@ export function createCentre(opts: CentreOptions, doc: Document = document): Cen
   }
 
   view.addEventListener('mireCentreRender', () => opts.onRendered());
-  opts.onLanguageChange(() => refresh());
+  // L'annonce vient aussi quand les textes des plugins changent, dans la même langue : seul un vrai changement relit.
+  let language = opts.language();
+  opts.onLanguageChange(() => {
+    const changed = !!language && opts.language() !== language;
+    language = opts.language();
+    // Plugins et boutique déjà lus : leurs noms et descriptions sont rédigés par le processus principal, relus.
+    if (changed && opts.plugins?.() && opts.loadPlugins) void opts.loadPlugins();
+    if (changed && opts.catalog()) void opts.loadCatalog();
+    refresh();
+  });
 
   return {
     host,

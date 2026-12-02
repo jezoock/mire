@@ -1,0 +1,55 @@
+body {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  min-height: 100vh;
+  background: #120024;
+  color: #f0f;
+  font-family: monospace;
+}
+
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+  background: #000;
+}
+
+button {
+  padding: 8px;
+  border: 1px solid #0ff;
+  background: none;
+  color: #0ff;
+  font: inherit;
+  text-align: left;
+}
+
+button:focus {
+  outline: 3px solid #ff0;
+}
+
+section {
+  padding: 16px 24px;
+}
+
+ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  padding: 8px 12px;
+  border: 1px solid #f0f;
+}
+
+button img {
+  width: 48px;
+  height: 48px;
+  margin-right: 8px;
+  object-fit: cover;
+  vertical-align: middle;
+}

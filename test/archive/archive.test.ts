@@ -1,4 +1,5 @@
 // Service d'archives : extraction avec le 7za livré par 7zip-bin.
+import '../i18n/french-default.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

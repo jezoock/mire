@@ -1,0 +1,13 @@
+{
+  "meta": {
+    "code": "en",
+    "name": "English",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Google sign-in",
+      "description": "Lets you sign in to your Google account in the sites opened in Mire (YouTube, for example)."
+    }
+  }
+}

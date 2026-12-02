@@ -16,7 +16,7 @@ import { createTagEngine } from '../../src/main/catalog/tags/engine.ts';
 import { fileTagRules } from '../../src/main/catalog/tags/file-rules.ts';
 import { createRegistry } from '../../src/main/catalog/tags/registry.ts';
 import type { ElementInput } from '../../src/main/catalog/types.ts';
-import { builtinTranslator } from '../../src/main/i18n/current.ts';
+import { translatorFor } from '../i18n/catalogs-fr.ts';
 import { catalogHandlers } from '../../src/main/ipc/handlers/catalog.ts';
 import type { MainContext } from '../../src/main/ipc/context.ts';
 import { BUILTIN_PAGES } from '../fixtures/builtin-pages.ts';
@@ -40,7 +40,7 @@ function setup() {
   const catalog = createCatalog({ dir: path.join(dir, 'sources'), debounceMs: 0, onIgnored: () => {} });
   const overrides = createOverrides({ file: path.join(dir, 'overrides.json') });
   overrides.load();
-  const { t } = builtinTranslator('fr');
+  const { t } = translatorFor('fr');
   const engine = createTagEngine({ catalog, overrides, registry: createRegistry(t), rules: () => fileTagRules(undefined) });
   const pages = createPages({ builtin: BUILTIN_PAGES, file: path.join(dir, 'pages.json'), engine, catalog, translate: t, onIgnored: () => {} });
   pages.load();

@@ -1,12 +1,13 @@
 // Logique métier sortie des handlers IPC (P1-08) : marque-pages de streaming, export et import de la configuration
 // (les jeux ont leurs tests dans test/games/). Contexte factice, fichiers dans un dossier temporaire.
+import '../i18n/french-default.ts';
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createConfigService, DEFAULT_CONFIG } from '../../src/main/config/index.ts';
-import { exportConfig, importConfig } from '../../src/main/ipc/handlers/config.ts';
+import { checkedLanguage, configHandlers, exportConfig, importConfig } from '../../src/main/ipc/handlers/config.ts';
 import { createAccessPolicy } from '../../src/main/security/access-policy.ts';
 import { createUsageService } from '../../src/main/usage/index.ts';
 import { addBookmark } from '../../src/main/ipc/handlers/bookmarks.ts';
@@ -192,5 +193,25 @@ describe('export et import de la configuration', () => {
     const before = kept.usage.get();
     await importConfig(kept, 'replace');
     assert.equal(kept.usage.get(), before);
+  });
+});
+
+describe('langue de l’interface enregistrée', () => {
+  it('« auto » ou une langue disponible ; une autre valeur garde la langue en place', () => {
+    const available = ['en', 'fr'];
+    assert.equal(checkedLanguage('auto', 'fr', available), 'auto');
+    assert.equal(checkedLanguage('en', 'fr', available), 'en');
+    assert.equal(checkedLanguage('EN', 'auto', available), 'en');
+    assert.equal(checkedLanguage('de', 'fr', available), 'fr');
+    assert.equal(checkedLanguage('pas une langue', 'en', available), 'auto');
+  });
+
+  it('saveConfig refuse une langue inconnue et accepte une langue disponible', () => {
+    const i18n = { snapshot: () => ({ available: [{ code: 'en' }, { code: 'fr' }] }) };
+    const { ctx } = makeContext({ ui: { language: 'fr' } }, { i18n });
+    const save = configHandlers(ctx).saveConfig as (next: Any) => Any;
+    assert.equal(save({ ...ctx.config.get(), ui: { ...ctx.config.get().ui, language: 'de' } }).ui.language, 'fr');
+    assert.equal(save({ ...ctx.config.get(), ui: { ...ctx.config.get().ui, language: 'en' } }).ui.language, 'en');
+    assert.equal(save({ ...ctx.config.get(), ui: { ...ctx.config.get().ui, language: 'auto' } }).ui.language, 'auto');
   });
 });

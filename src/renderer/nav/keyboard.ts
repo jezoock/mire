@@ -110,6 +110,8 @@ export interface KeyboardHooks {
   overlayKey(key: string, fromPad: boolean): boolean | null;
   /** Flèche bas depuis la barre d'un site : donne le clavier au site. `false` si l'élément n'est pas dans cette barre. */
   webBarDown(el: Element | null): boolean;
+  /** Touche reçue sur l'écran d'un thème avec code (P4-27b), hors dialogue et lecteurs : `true` si elle lui est transmise. */
+  themeKey?(key: string): boolean;
 }
 
 /** Contrôleurs appelés par le clavier. */
@@ -140,6 +142,7 @@ export function handleKey(key: string, fromPad = false): boolean {
   }
   const overlay = hooks.overlayKey(key, fromPad);
   if (overlay !== null) return overlay;
+  if (!fromPad && hooks.themeKey?.(key)) return true;
 
   const a = document.activeElement as HTMLElement | null;
   if (isTyping(a)) {

@@ -156,8 +156,15 @@ const hasStoreConsole =
   (c: Loose): boolean =>
     Array.isArray(c.emulators) && c.emulators.some((e) => isRecord(e) && typeof e.store === 'string' && e.store.startsWith(`${id}:`));
 
+/** Langue de l'interface choisie : le français (`ui.language`, fixé par la migration v7 pour toute installation d'avant). */
+const usesFrench = (c: Loose): boolean => isObjectLike(c.ui) && (c.ui as Loose).language === 'fr';
+
 /** Table des règles (P5-02 à P5-20 ajoutent la leur, voir plus haut). */
 export const CONTINUITY_RULES: readonly ContinuityRule[] = [
+  // P5-08c : le français quitte le cœur pour son pack de langue, plugin à installer ; une installation en français le
+  // retrouve. Le réglage `ui.language` reste `fr` : la langue revient dès que le pack est actif. Sans connexion,
+  // l'interface démarre en anglais et l'installation d'office (P5-08b) réessaie au lancement suivant.
+  { id: 'P5-08c', plugin: 'mire.lang.fr', mode: 'install', applies: usesFrench },
   // P5-04 : profils de manettes, plugins inclus ; tout le monde avait ces profils, aucun réglage à déplacer.
   { id: 'P5-04-xbox', plugin: 'mire.gamepad.xbox', mode: 'bundled', applies: always },
   { id: 'P5-04-playstation', plugin: 'mire.gamepad.playstation', mode: 'bundled', applies: always },
@@ -172,6 +179,9 @@ export const CONTINUITY_RULES: readonly ContinuityRule[] = [
   { id: 'P5-03-streaming', plugin: 'mire.page.streaming', mode: 'bundled', applies: always },
   { id: 'P5-03-tv', plugin: 'mire.page.tv', mode: 'bundled', applies: always },
   { id: 'P5-03-games', plugin: 'mire.page.games', mode: 'bundled', applies: always },
+  // P5-10 : thème Mire, plugin inclus ; c'était le thème de tout le monde (ou le repli d'un autre). Le réglage
+  // `ui.pageTheme` reste en place : rien à déplacer.
+  { id: 'P5-10', plugin: 'mire.theme.mire', mode: 'bundled', applies: always },
   // P5-20 : lecteurs externes mpv et VLC, plugin inclus ; tout le monde pouvait s'en servir (formats non lus,
   // télévision). Le programme choisi (`externalPlayer`) reste un réglage du cœur : rien à déplacer.
   { id: 'P5-20', plugin: 'mire.players.external', mode: 'bundled', applies: always },
@@ -217,7 +227,7 @@ export const CONTINUITY_RULES: readonly ContinuityRule[] = [
   // P5-13 : dossiers de jeux PC, plugin inclus ; toute installation existante (un dossier peut être ajouté plus tard).
   // Les dossiers restent dans `gameSources`, accordés au plugin tant qu'ils y restent (P5-11a) : rien à déplacer. Les
   // jeux gardent leur clé (`pc:<chemin>`) : favoris, temps de jeu, listes et fiches sont retrouvés. Les jeux ajoutés à
-  // la main (`games`) restent au cœur jusqu'à P5-13b.
+  // la main (`games`) restent au cœur (P5-13b : décision de l'utilisateur).
   { id: 'P5-13', plugin: 'mire.games.pc', mode: 'bundled', applies: always },
   // P5-14a : dossiers des consoles, plugin inclus ; toute installation existante (une console peut être ajoutée plus
   // tard par la boutique). Les consoles et leurs dossiers restent dans `emulators`, accordés au plugin tant qu'ils y

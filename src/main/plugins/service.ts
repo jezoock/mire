@@ -11,8 +11,9 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import type { ContributionKind } from '@mire/plugin-sdk';
+import { CODE_CONTRIBUTIONS } from '../../../packages/plugin-sdk/src/manifest.ts';
 import type { Element, PageDefinition } from '@mire/shared';
-import type { GamepadProfile, PluginMetadataProvider, PluginPalettes, PluginSettingsInfo, PluginSummary } from '@mire/shared/ipc';
+import type { GamepadProfile, PluginMetadataProvider, PluginPalettes, PluginSettingsInfo, PluginSummary, PluginTheme } from '@mire/shared/ipc';
 import { readGamepadProfiles } from './gamepads.ts';
 import { freeGamesOf, romSitesFor } from './packs.ts';
 import { readPluginPages } from './pages.ts';
@@ -21,7 +22,11 @@ import { readPluginEmulators } from './emulators.ts';
 import type { StoreEmulator } from '../store/catalog/index.ts';
 import { readWebApps, type WebApp } from './web-apps.ts';
 import type { ExternalPlayerSpec } from '../platform/types.ts';
+import { readPluginLanguages, type PluginLanguage } from './languages.ts';
 import { readPluginPalettes } from './palettes.ts';
+import { readCodeThemes } from './code-themes.ts';
+import { themeEntryUrl, type CodeTheme } from './theme-protocol.ts';
+import { readPluginThemes } from './themes.ts';
 import type { Messages } from '@mire/shared/i18n';
 import type { Contributor } from '../catalog/tags/engine.ts';
 import type { Registry } from '../catalog/tags/registry.ts';
@@ -179,6 +184,25 @@ export function createPluginService(opts: PluginServiceOptions) {
   let stopped = false;
   /** Plugins démarrés (fin de `start`) : les palettes des plugins sont alors connues (P5-02). */
   let started = false;
+  // Thèmes des plugins (P5-10) : relus seulement quand ils changent, pour ne journaliser un thème refusé qu'une fois.
+  let themes: PluginTheme[] | null = null;
+  registry.onChange((kinds) => {
+    if (kinds.includes('themes')) themes = null;
+  });
+  const pluginThemes = (): PluginTheme[] => (themes ??= withEntries(readPluginThemes(registry.list('themes'))));
+  // Thèmes avec leur propre code (P4-27) : seuls ceux que la lecture des thèmes a gardés sont servis.
+  let code: CodeTheme[] = [];
+  function withEntries(list: PluginTheme[]): PluginTheme[] {
+    const all = readCodeThemes(registry.list('themes'), (id) => {
+      const p = active.get(id)?.plugin;
+      return p ? { dir: p.dir, level: p.manifest.level, hosts: [...grantedPermissions(p.manifest).hosts] } : null;
+    });
+    code = all.filter((c) => list.some((t) => t.plugin === c.plugin && t.theme.id === c.id));
+    return list.map((t) => {
+      const c = code.find((x) => x.plugin === t.plugin && x.id === t.theme.id);
+      return c ? { ...t, entry: themeEntryUrl(c) } : t;
+    });
+  }
 
   const taggers = createPluginTaggers({
     refresh: (keys) => opts.refresh(keys),
@@ -333,7 +357,8 @@ export function createPluginService(opts: PluginServiceOptions) {
     active.set(id, a);
     opts.setTexts(pluginTextKey(id), p.texts);
     opts.tagRegistry.declarePlugin(id, { ...declaredTagsAndInfos(p.manifest), textPrefix: pluginTextPrefix(id) });
-    const hasCode = p.manifest.level !== 'data';
+    // Un plugin de code sans contribution de code (thème avec sa page, P4-27) ne démarre pas d'hôte isolé.
+    const hasCode = p.manifest.level !== 'data' && CODE_CONTRIBUTIONS.some((k) => (p.manifest.contributes[k] ?? []).length > 0);
     if (hasCode) {
       try {
         a.runner = await startCode(p);
@@ -677,6 +702,14 @@ export function createPluginService(opts: PluginServiceOptions) {
       return m ? [...grantedPermissions(m).hosts] : [];
     },
 
+    /** Thèmes avec leur propre code des plugins actifs (P4-27), servis par `mire-theme://`. */
+    codeThemes: (): CodeTheme[] => {
+      pluginThemes();
+      return code;
+    },
+
+    /** Langues des packs actifs (contributions `languages`, P5-08), vérifiées ; celles du cœur restent les siennes. */
+    languagePacks: (): PluginLanguage[] => readPluginLanguages(registry.list('languages')),
     /** Profils de manettes des plugins actifs (contributions `gamepads`, P5-04), vérifiés, dans l'ordre d'essai. */
     gamepadProfiles: (): GamepadProfile[] => readGamepadProfiles(registry.list('gamepads')),
     /** Sites de jeux proposés pour un système par les packs `romSites` des plugins actifs (P5-07), vérifiés. */
@@ -702,10 +735,10 @@ export function createPluginService(opts: PluginServiceOptions) {
     emulators: (before: readonly StoreEmulator[] = []): StoreEmulator[] => readPluginEmulators(trustedApps(), before),
 
     /**
-     * Palettes des plugins actifs (contributions `palettes`, P5-02), vérifiées. `ready` : les plugins ont démarré ;
-     * avant, une palette absente n'est pas encore « manquante ».
+     * Habillage des plugins actifs, vérifié : palettes (contributions `palettes`, P5-02) et thèmes (`themes`, P5-10).
+     * `ready` : les plugins ont démarré ; avant, une palette ou un thème absent n'est pas encore « manquant ».
      */
-    palettes: (): PluginPalettes => ({ ready: started, palettes: readPluginPalettes(registry.list('palettes')) }),
+    palettes: (): PluginPalettes => ({ ready: started, palettes: readPluginPalettes(registry.list('palettes')), themes: pluginThemes() }),
 
     /** Dossiers accordés à un plugin (`ctx.files`). */
     folders: (id: string): string[] => state.folders(id),

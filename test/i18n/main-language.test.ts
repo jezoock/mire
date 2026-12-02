@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Config } from '@mire/shared';
 import { BUILTIN_CATALOGS, flattenMessages } from '@mire/shared/i18n';
+import { FR, frenchTranslator } from './catalogs-fr.ts';
 import { DEFAULT_CONFIG, migrate, normalizeConfig } from '../../src/main/config/index.ts';
 import { builtinTranslator, createLanguageService, currentLanguage, t, useLanguage } from '../../src/main/i18n/index.ts';
 import { locationError } from '../../src/main/library/location.ts';
@@ -14,10 +15,11 @@ import { createStore } from '../../src/main/store/index.ts';
 
 const ROOT = path.join(import.meta.dirname, '..', '..');
 const english = () => useLanguage(builtinTranslator('en'));
+const french = () => useLanguage(frenchTranslator());
 afterEach(() => useLanguage(null));
 
 const KEYS = {
-  fr: new Set(flattenMessages(BUILTIN_CATALOGS.fr.messages).leaves.keys()),
+  fr: new Set(flattenMessages(FR.messages).leaves.keys()),
   en: new Set(flattenMessages(BUILTIN_CATALOGS.en.messages).leaves.keys()),
 };
 
@@ -50,17 +52,20 @@ describe('clés employées par le processus principal', () => {
 });
 
 describe('langue des textes', () => {
-  it('sans service branché : français ; avec le service : la langue de l’interface, suivie à chaud', () => {
-    assert.equal(currentLanguage(), 'fr');
-    assert.equal(locationError('/films', {}), 'Dossier introuvable : /films');
+  it('sans service branché : anglais (P5-08c) ; avec le service : la langue de l’interface, suivie à chaud', () => {
+    assert.equal(currentLanguage(), 'en');
+    assert.equal(locationError('/films', {}), 'Folder not found: /films');
     let current = normalizeConfig({ ui: { language: 'en' } });
     const listeners = new Set<(next: Config, previous: Config) => void>();
     const config = {
       get: () => current,
       onChange: (l: (next: Config, previous: Config) => void) => (listeners.add(l), () => listeners.delete(l)),
     };
-    useLanguage(createLanguageService({ config, systemLanguages: () => ['fr-FR'] }));
+    // Le français vient d'un pack : le service reçoit ici son catalogue, comme `setLanguagePacks` le fait avec le pack actif.
+    const service = createLanguageService({ config, systemLanguages: () => ['fr-FR'] });
+    useLanguage(service);
     assert.equal(locationError('/films', {}), 'Folder not found: /films');
+    service.setLanguagePacks([{ code: 'fr', catalog: FR }]);
     const previous = current;
     current = normalizeConfig({ ui: { language: 'fr' } });
     for (const l of listeners) l(current, previous);
@@ -68,6 +73,7 @@ describe('langue des textes', () => {
   });
 
   it('dossier introuvable et partage réseau, dans les deux langues', () => {
+    french();
     assert.match(locationError('//nas/films', { network: true }), /^Partage réseau inaccessible : \/\/nas\/films\. Vérifiez/);
     english();
     assert.equal(locationError('/films', {}), 'Folder not found: /films');
@@ -75,6 +81,7 @@ describe('langue des textes', () => {
   });
 
   it('les textes français du catalogue sont ceux d’avant (échantillon)', () => {
+    french();
     assert.equal(t('net.errors.unreachable', { host: 'exemple.fr' }), 'Impossible de joindre exemple.fr. Vérifiez la connexion Internet.');
     assert.equal(t('games.romProgress', { name: 'Jeu.cue', index: '2', total: '3' }), 'Jeu.cue (fichier 2 sur 3)');
     assert.equal(t('store.basedOn', { author: 'andwn', original: 'Daisuke Amaya' }), 'andwn, d’après Daisuke Amaya');
@@ -115,6 +122,7 @@ describe('langue des textes', () => {
       emulators: () => [EMU],
       freeGames: () => [GAME],
     } as never);
+    french();
     const fr = store.catalog();
     assert.equal(fr.emulators[0].desc, 'Émulateur inconnu.');
     assert.equal(fr.games.find((g: { id: string }) => g.id === 'cavestory')?.author, 'andwn, d’après Daisuke Amaya');

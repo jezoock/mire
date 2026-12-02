@@ -38,6 +38,8 @@ ne se commence pas : signale-le.
 - `npm install` puis `npm start` : lancer l'application (télécharge le moteur Electron au premier lancement).
 - `npm run lint` : ESLint (fichiers `.js` et `.mjs` seulement ; le TypeScript est vérifié par `npm run typecheck`, D-12) ; `npm run format:check` : vérifie le formatage Prettier (`npm run format` le corrige).
 - `npm run i18n:check` : vérifie les catalogues de textes (mêmes clés et variables en français et en anglais, aucun texte vide).
+  Après un changement de `fr.json`, `npm run lang:pack` met à jour le pack de langue française (`plugins/mire.lang.fr/`,
+  P5-08) ; un test échoue s'il diverge.
 - `npm run check:actions` : chaque action d'un `ds-trigger` (et chaque `data-action` historique, par le pont) désigne une
   méthode existante d'un contrôleur (`src/renderer/controllers/`).
 - `npm run build` : construit `dist/` (esbuild) ; `npm run dev` : reconstruit en continu et lance Mire ;
@@ -45,11 +47,14 @@ ne se commence pas : signale-le.
   paramètre imposé mais inutile). L'installateur de `npm run dist` sort dans `release/`.
 - `npm test` : tests unitaires (`node:test`, sans Electron). Un test de décodage Windows-1252 est sauté si le Node utilisé décode mal
   ce jeu de caractères (constaté avec un Node 22 compilé avec l'ICU du système) ; les Node officiels 22 et 24 le passent.
-- `npm run test:e2e` : test de fumée dans Electron (construit `dist/`, réécrit les captures de `test/e2e/__screenshots__/`) ;
-  sous Linux sans écran : `xvfb-run -a -s "-screen 0 1920x1080x24" npm run test:e2e`. Les captures varient selon
-  l'environnement : ne versionner que celles qu'un changement d'interface modifie vraiment.
+- `npm run test:e2e` : test de fumée dans Electron (construit `dist/`, compare chaque capture à sa référence de
+  `test/e2e/__screenshots__/` : échec au-delà de 1 % des pixels écartés de plus de 64, images `.actual.png` et `.diff.png`
+  écrites à côté, non versionnées) ; sous Linux sans écran : `xvfb-run -a -s "-screen 0 1920x1080x24" npm run test:e2e`.
+  Après un changement d'interface voulu : `MIRE_UPDATE_SCREENSHOTS=1` réécrit les références ; ne versionner que celles
+  que le changement modifie vraiment (`git checkout` des autres). Vérifie aussi l'arbre d'accessibilité des parcours principaux.
+- `npm run perf` : mesures sur un catalogue factice de 20 000 éléments (hors CI ; `MIRE_PERF_COUNT` pour un autre nombre).
 - La CI (`.github/workflows/ci.yml`) lance lint, formatage, types, catalogues, actions, tests (sous Node 22 et 24) et le test
-  de fumée à chaque push et à chaque PR.
+  de fumée à chaque push et à chaque PR ; l'écart de chaque capture est résumé en annotation du job.
 - `MIRE_USER_DATA=<dossier>` : dossier de données à utiliser à la place de celui de Mire (essais, test de fumée).
 
 ## Points sensibles

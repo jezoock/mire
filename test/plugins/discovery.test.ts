@@ -49,7 +49,7 @@ function roots() {
   return { base, installed, bundled };
 }
 
-const check = (c: Parameters<typeof checkPlugin>[0], appVersion = '1.0.0') => checkPlugin(c, { appVersion, languages: ['fr', 'en'] });
+const check = (c: Parameters<typeof checkPlugin>[0], appVersion = '1.0.0') => checkPlugin(c, { appVersion, languages: ['en'] });
 const refused = (r: CheckResult) => (r.ok ? null : r.refusal.code);
 
 describe('découverte', () => {
@@ -107,6 +107,24 @@ describe('vérification', () => {
     assert.equal((r.plugin.texts.en.tags as Record<string, string>).dated, 'Dated');
   });
 
+  it('lit aussi les textes des langues des packs (P5-08c), vérifiés contre ses textes anglais ; un fichier de langue illisible est ignoré', async () => {
+    const r = await check(
+      candidate({
+        ...codePlugin(),
+        'i18n/de.json': catalog('de', { plugin: { name: 'Jahre' }, inconnu: 'x', tags: { dated: '<b>Datiert</b>' } }),
+        'i18n/pt-BR.json': catalog('pt-BR', { plugin: { name: 'Anos' } }),
+        'i18n/it.json': '{ pas du json',
+        'i18n/zz-.json': catalog('zz-', { plugin: { name: 'X' } }),
+        'i18n/ja.json': catalog('ko', { plugin: { name: 'X' } }),
+      }),
+    );
+    assert.ok(r.ok);
+    assert.deepEqual(Object.keys(r.plugin.texts).sort(), ['de', 'en', 'fr', 'pt-BR']);
+    // Clé inconnue et texte avec balise écartés ; le reste est retenu.
+    assert.deepEqual(r.plugin.texts.de, { plugin: { name: 'Jahre' } });
+    assert.deepEqual(r.plugin.texts['pt-BR'], { plugin: { name: 'Anos' } });
+  });
+
   it('accepte un plugin de données et lit ses fichiers JSON', async () => {
     const m = manifest({ id: 'org.exemple.couleurs', level: 'data', contributes: { palettes: [{ id: 'nuit', file: 'nuit.json' }] } });
     const r = await check(
@@ -149,6 +167,12 @@ describe('vérification', () => {
     );
     // « data » qui déclare du code : refusé par le validateur du SDK.
     assert.equal(refused(await check(candidate(codePlugin(manifest({ level: 'data' }))))), 'invalid');
+  });
+
+  it('accepte au niveau « code » un plugin dont la seule contribution est un thème avec sa page (P4-27)', async () => {
+    const m = manifest({ contributes: { themes: [{ id: 'neon', file: 'theme.json', entry: 'index.html' }] } });
+    const files = { 'mire-plugin.json': m, 'theme.json': { format: 1, id: 'neon', name: 'Néon' }, 'index.html': '<!doctype html>', 'app.js': '' };
+    assert.equal(refused(await check(candidate({ ...files, 'i18n/en.json': catalog('en', { plugin: { name: 'P' } }) }))), null);
   });
 
   it('refuse un plugin privileged installé, l’accepte inclus', async () => {

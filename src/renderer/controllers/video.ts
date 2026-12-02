@@ -34,6 +34,11 @@ export class VideoController extends Controller {
     this.ctx.api.toggleFullscreen();
   }
 
+  /** Avance (secondes positives) ou recule. */
+  seek({ seconds }: { seconds: number }): void {
+    if (Number.isFinite(seconds)) this.ctx.ui.video.seek(seconds);
+  }
+
   /** Ferme le lecteur et reprend la vidéo dans le lecteur externe, à la même position. */
   openExternal(): void {
     this.ctx.ui.video.openExternally();

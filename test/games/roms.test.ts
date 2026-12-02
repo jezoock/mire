@@ -1,15 +1,17 @@
-// Jeux de console (P1-20) : liste web (serveur HTTP local 127.0.0.1), disques d'un .m3u masqués (y compris
-// un disque cité par son adresse complète dans un .m3u distant), jaquettes locales ; lancement avec un faux lanceur
-// et un faux gestionnaire de téléchargements (aucun programme réel n'est lancé, aucun accès hors de la machine).
+// Jeux de console (P1-20) : liste (erreurs), lancement avec un faux lanceur et un faux gestionnaire de
+// téléchargements (aucun programme réel n'est lancé, aucun accès hors de la machine) ; copie locale d'un jeu en ligne
+// limitée aux sources en ligne de la console (P5-14b). Les jeux des dossiers et des sources en ligne sont lus par le
+// plugin inclus `mire.games.roms` (ses tests, dans `plugins/mire.games.roms/test/` ; branché au cœur dans
+// `rom-locations.test.ts`).
+import '../i18n/french-default.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { createConfigService } from '../../src/main/config/index.ts';
 import { listRoms } from '../../src/main/games/roms/list.ts';
+import { downloadGame } from '../../src/main/games/roms/download.ts';
 import { launchRom } from '../../src/main/games/roms/launch.ts';
 import { createAccessPolicy } from '../../src/main/security/access-policy.ts';
 
@@ -20,62 +22,65 @@ const write = (rel: string, text = 'x') => {
   fs.writeFileSync(file, text);
   return file;
 };
-
-const index = (links: string[]) =>
-  `<html><head><title>Index of /</title></head><body><pre>${links.map((l) => `<a href="${l}">${l}</a>\n`).join('')}</pre></body></html>`;
-let base = '';
-const pages: Record<string, () => string> = {
-  '/roms/': () => index(['Jeu%20(Europe).sfc', 'Liste.m3u', 'Disque%201.cue', 'Disque%202.cue', 'Seul.cue', 'notes.txt', 'Sous/']),
-  '/roms/Sous/': () => index(['Autre.sfc']),
-  // Disque 1 par chemin relatif, disque 2 par adresse complète.
-  '/roms/Liste.m3u': () => `#EXTM3U\nDisque 1.cue\n${base}/roms/Disque%202.cue\n`,
-};
-const server = createServer((req, res) => {
-  const page = pages[req.url as string];
-  if (!page) {
-    res.writeHead(404).end('absent');
-    return;
-  }
-  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(page());
-});
-await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-test.after(() => {
-  server.close();
-  fs.rmSync(root, { recursive: true, force: true });
-});
+test.after(() => fs.rmSync(root, { recursive: true, force: true }));
 
 function makeDeps(emulators: unknown[], extra: Record<string, unknown> = {}) {
   const config = createConfigService({ file: path.join(root, `config-${Math.random().toString(36).slice(2)}.json`) });
   config.replace({ emulators });
-  const fetchText = async (url: string) => {
-    const r = await fetch(url);
-    if (!r.ok) throw new Error(`code ${r.status}`);
-    return r.text();
-  };
-  return { config, downloads: () => ({ fetchText }), ...extra } as never;
+  return { config, ...extra } as never;
 }
 
-// Dossiers locaux d'une console : lus par le plugin inclus `mire.games.roms` depuis P5-14a (ses tests, dans
-// `plugins/mire.games.roms/test/`, reprennent ceux du cœur) ; le cœur les lit du catalogue (`element-sources.test.ts`).
+test('downloadGame : seulement une adresse sous une source en ligne de cette console ; jeu sur disque : fichiers de la même source', async () => {
+  const src = 'http://192.168.1.10:8080/roms/ps1';
+  const emu = { id: 'ps1', name: 'PS1', path: 'ps1', romsDir: path.join(root, 'dl'), sources: [src, path.join(root, 'local')], extensions: ['cue', 'bin'] };
+  const other = { id: 'snes', name: 'SNES', path: 'snes', romsDir: path.join(root, 'dl2'), sources: ['https://ailleurs.example/snes/'], extensions: ['sfc'] };
+  const added: unknown[][] = [];
+  const texts: Record<string, string> = {
+    [`${src}/Jeu.cue`]: `FILE "Jeu.bin" BINARY\nFILE "../../autre/Piste.bin" BINARY\n`,
+    // Un .m3u peut citer un disque par adresse complète : hors de la source, il n'est pas téléchargé.
+    [`${src}/Multi.m3u`]: `Multi 1.cue\nhttp://192.168.1.10:8080/roms/ps1-bis/Multi%202.cue\n`,
+  };
+  const downloads = {
+    addUrl: (url: string, opts: unknown) => (added.push([url, opts]), { ok: true }),
+    fetchText: async (url: string) => texts[url] ?? '',
+  };
+  const deps = makeDeps([emu, other], { downloads: () => downloads });
+  const refused = [
+    'https://pirate.example/roms/ps1/Jeu.sfc', // autre origine
+    'https://192.168.1.10:8080/roms/ps1/Jeu.sfc', // autre schéma
+    'http://192.168.1.10:8081/roms/ps1/Jeu.sfc', // autre port
+    'http://192.168.1.10:8080/roms/ps1-bis/Jeu.sfc', // chemin voisin
+    'http://192.168.1.10:8080/roms/Jeu.sfc', // au-dessus
+    'http://192.168.1.10:8080/roms/ps1/..%2fJeu.sfc', // séparateur encodé
+    'http://moi:secret@192.168.1.10:8080/roms/ps1/Jeu.sfc', // identifiants
+    'https://ailleurs.example/snes/Jeu.sfc', // source d'une autre console
+    path.join(root, 'local', 'Jeu.cue'), // pas une adresse
+    'file:///etc/passwd',
+    '',
+  ];
+  for (const url of refused) {
+    const r = (await downloadGame(deps, 'ps1', url)) as { ok: boolean; error?: string };
+    assert.equal(r.ok, false, url);
+    assert.match(String(r.error), /ne fait pas partie des sources en ligne de PS1|isn’t one of the online sources of PS1/, url);
+  }
+  assert.deepEqual(added, []);
 
-test('listRoms : source web, disque cité par adresse complète dans un .m3u distant masqué', async () => {
-  const emu = { id: 'ps1', name: 'PS1', path: 'ps1', sources: [`${base}/roms/`], extensions: ['sfc', 'cue', 'm3u'] };
-  const deps = makeDeps([emu]);
-  const local = (await listRoms(deps, 'ps1')) as Record<string, unknown>;
-  assert.deepEqual(local, { ok: true, roms: [], errors: [], noLocal: true }, 'sans « en ligne », une source web n’est pas lue');
-  const r = (await listRoms(deps, 'ps1', { online: true })) as unknown as { ok: true; roms: Array<Record<string, unknown>> };
+  const one = await downloadGame(deps, 'ps1', `${src}/Sous/Jeu%20(Europe).bin`);
+  assert.equal(one.ok, true);
+  assert.deepEqual(added.shift(), [`${src}/Sous/Jeu%20(Europe).bin`, { console: 'ps1' }]);
+
+  const cue = (await downloadGame(deps, 'ps1', `${src}/Jeu.cue`)) as { ok: boolean; count: number; total: number };
+  assert.deepEqual([cue.ok, cue.count, cue.total], [true, 2, 2]);
   assert.deepEqual(
-    r.roms.map((x) => [x.name, x.path, x.remote]),
-    [
-      ['Autre', `${base}/roms/Sous/Autre.sfc`, true],
-      ['Jeu (Europe)', `${base}/roms/Jeu%20(Europe).sfc`, true],
-      ['Liste', `${base}/roms/Liste.m3u`, true],
-      ['Seul', `${base}/roms/Seul.cue`, true],
-    ],
+    added.splice(0).map((a) => a[0]),
+    [`${src}/Jeu.cue`, `${src}/Jeu.bin`],
   );
-  const only = (await listRoms(deps, 'ps1', { only: `${base}/roms/` })) as { roms: unknown[] };
-  assert.equal(only.roms.length, 4);
+  const m3u = (await downloadGame(deps, 'ps1', `${src}/Multi.m3u`)) as { ok: boolean; total: number };
+  assert.deepEqual(
+    added.splice(0).map((a) => a[0]),
+    [`${src}/Multi.m3u`, `${src}/Multi%201.cue`],
+  );
+  assert.equal(m3u.total, 2);
 });
 
 test('listRoms : console inconnue, sans dossier, ou dossiers tous inaccessibles', async () => {

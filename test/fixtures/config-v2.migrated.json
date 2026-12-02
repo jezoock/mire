@@ -101,6 +101,7 @@
       "detected": true
     },
     "continuity": [
+      "P5-08c",
       "P5-04-xbox",
       "P5-04-playstation",
       "P5-04-nintendo",
@@ -111,6 +112,7 @@
       "P5-03-streaming",
       "P5-03-tv",
       "P5-03-games",
+      "P5-10",
       "P5-20",
       "P5-11b",
       "P5-11c",

@@ -1,6 +1,7 @@
 // Plateforme (P1-11) : arguments des lecteurs externes (position de reprise, titre), fabriqués par le cœur à partir des
 // lecteurs des plugins (factices ici, P5-20), choix du lecteur, navigateur externe et lanceur. Le lancement est
 // simulé : aucun programme réel n'est démarré.
+import '../i18n/french-default.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';

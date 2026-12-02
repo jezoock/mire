@@ -5,6 +5,7 @@
 // Vérifié ici : mêmes clés que le cœur (`remote:`, `m3u:`) donc listes, reprise, fiches et tags retrouvés ; mêmes
 // fichiers pour l'interface historique ; sous-titres en ligne téléchargés par le cœur ; plugin désactivé : rien, sans
 // erreur, l'état le dit, et tout revient à la réactivation.
+import '../i18n/french-default.ts';
 import { after, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

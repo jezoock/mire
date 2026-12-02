@@ -1,5 +1,6 @@
 // Télévision (P1-15) : détection de la box et chaînes du service actif, sur un serveur HTTP local (127.0.0.1)
 // qui répond, puis sur une adresse où plus rien ne répond.
+import '../i18n/french-default.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';

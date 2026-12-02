@@ -3,6 +3,7 @@
 // `local:<chemin>`, mêmes éléments, rien de retiré), mêmes fichiers et même état des sources pour l'interface
 // historique, plugin désactivé puis réactivé, dossier atteint par un lien symbolique, liens qui sortent des dossiers
 // accordés, bibliothèque de démonstration du test de fumée. Les tests du code déplacé sont dans plugins/<id>/test/.
+import '../i18n/french-default.ts';
 import { after, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs, { readFileSync } from 'node:fs';

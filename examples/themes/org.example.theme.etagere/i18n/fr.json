@@ -1,0 +1,42 @@
+{
+  "meta": {
+    "code": "fr",
+    "name": "Français",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Thème Étagère (exemple)",
+      "description": "Thème d’exemple avec son propre code : la bibliothèque rangée sur une étagère, à parcourir au clavier, à la souris ou à la manette."
+    },
+    "themes": {
+      "etagere": {
+        "name": "Étagère",
+        "description": "Un index des pages à gauche, une étagère de couvertures à droite, un détail en dessous."
+      }
+    },
+    "ui": {
+      "index": "Pages",
+      "shelf": "Étagère",
+      "root": "Accueil",
+      "loading": "Chargement…",
+      "empty": "Rien à afficher ici.",
+      "position": "{position} sur {total}",
+      "group": "Regroupement de {count} éléments",
+      "kind": {
+        "file": "À lire",
+        "site": "Site à ouvrir",
+        "game": "Jeu à lancer",
+        "program": "Programme à lancer",
+        "stream": "Flux à lire"
+      },
+      "unavailable": "Indisponible pour le moment",
+      "hintCard": "Entrée ou A : ouvrir. Retour ou B : remonter.",
+      "hintGroup": "Entrée ou A : entrer. Retour ou B : remonter.",
+      "opening": "Ouverture de {name}…",
+      "notFound": "{name} est introuvable.",
+      "failed": "Impossible d’ouvrir {name}.",
+      "settings": "Réglages de Mire"
+    }
+  }
+}

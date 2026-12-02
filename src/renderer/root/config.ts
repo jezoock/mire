@@ -13,7 +13,8 @@ import { toast } from '../ui/toast.ts';
 import { HOME_VIEW, PAGE_VIEW, SETTINGS_VIEW, settingsPartOf } from '../shell/index.ts';
 import { drmStatusText } from '../settings/index.ts';
 import type { Data } from '../controllers/types.ts';
-import { home, pages, search, shell } from './screens.ts';
+import { home, pages, search, setCodeThemes, shell } from './screens.ts';
+import { BUILTIN_THEMES, mergeThemes } from '../themes/index.ts';
 import { settings } from './tools.ts';
 import { go } from './navigation.ts';
 import { syncWeb, webHome } from './sites.ts';
@@ -32,6 +33,14 @@ async function loadPluginPalettes(): Promise<void> {
   if (!info || !('palettes' in info)) return;
   pluginPalettes = info.palettes;
   palette.setPlugins(info);
+  // Thèmes des plugins (P5-10), dont le thème Mire : le thème choisi est réappliqué, il peut placer le menu.
+  const before = pages.engine.current().menu;
+  pages.engine.setThemes(mergeThemes(BUILTIN_THEMES, info.themes ?? []), info.ready);
+  // Thèmes avec leur propre code (P4-27a) : seule une adresse mire-theme:// de leur identifiant est retenue.
+  setCodeThemes(
+    new Map((info.themes ?? []).flatMap((p) => (p.entry?.startsWith(`mire-theme://${p.theme.id}/`) ? [[p.theme.id, { url: p.entry, plugin: p.plugin }]] : []))),
+  );
+  if (pages.engine.current().menu !== before) applyMenu();
   if (S.section === SETTINGS_VIEW) settings.refresh();
 }
 
@@ -94,11 +103,12 @@ export async function afterAdblockChange(st: unknown): Promise<void> {
   await refreshAdblock(st || undefined);
 }
 
-// État de la lecture protégée, rédigé pour les Réglages.
-let drm = '';
-export const drmText = () => drm;
+// État de la lecture protégée, rédigé pour les Réglages dans la langue du moment (il suit la bascule).
+type DrmStatus = Parameters<typeof drmStatusText>[0];
+let drm: DrmStatus | undefined;
+export const drmText = () => (drm === undefined ? '' : drmStatusText(drm, t));
 export async function fillDrmStatus(): Promise<void> {
-  drm = drmStatusText((await api.drmStatus()) as Parameters<typeof drmStatusText>[0], t);
+  drm = (await api.drmStatus()) as DrmStatus;
   if (S.section === SETTINGS_VIEW) settings.refresh();
 }
 

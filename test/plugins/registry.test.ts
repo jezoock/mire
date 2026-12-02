@@ -1,5 +1,6 @@
 // Registres : tags et infos déclarés par les plugins (registre du catalogue, mémoire de la recherche), contributions
 // par nature, tags automatiques par lots, protocole mire-plugin://, état mémorisé, textes des plugins.
+import { FR } from '../i18n/catalogs-fr.ts';
 import { after, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -192,6 +193,8 @@ describe('textes des plugins', () => {
   it('sont ajoutés aux catalogues, puis retirés ; les abonnés sont prévenus', () => {
     const config = { get: () => ({ ui: { language: 'fr' } }) as Config, onChange: () => () => {} };
     const lang = createLanguageService({ config, systemLanguages: () => ['fr'] });
+    // Le français est un pack (P5-08c) ; les textes d'un plugin dans cette langue comptent dès qu'il est actif.
+    lang.setLanguagePacks([{ code: 'fr', catalog: FR }]);
     let notified = 0;
     lang.onChange(() => notified++);
     assert.equal(lang.t('pluginTexts.org_exemple_a.plugin.name'), 'pluginTexts.org_exemple_a.plugin.name');

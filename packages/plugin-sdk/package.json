@@ -17,7 +17,12 @@
       "default": "./dist/validate-dir.js"
     },
     "./mire-plugin.schema.json": "./schema/mire-plugin.schema.json",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./theme": {
+      "mire-source": "./src/theme-client.ts",
+      "types": "./dist/theme-client.d.ts",
+      "default": "./dist/theme-client.js"
+    }
   },
   "bin": {
     "mire-plugin": "dist/cli.js"
@@ -25,13 +30,14 @@
   "files": [
     "dist",
     "schema",
-    "README.md"
+    "README.md",
+    "reference"
   ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "prepack": "npm run build"
+    "prepack": "npm run build && node scripts/copy-reference.mjs"
   }
 }

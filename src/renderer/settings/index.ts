@@ -64,6 +64,9 @@ export interface Settings {
 
 type ViewEl = HTMLElement & Record<string, unknown> & { componentOnReady?: () => Promise<unknown> };
 
+/** Durée pendant laquelle un champ retrouve le focus après une bascule de langue (ms). */
+const REFOCUS_WINDOW = 2000;
+
 export function createSettings(opts: SettingsOptions, doc: Document = document): Settings {
   const host = doc.createElement('mire-settings');
   const view = doc.createElement('mire-settings-view') as ViewEl;
@@ -109,8 +112,27 @@ export function createSettings(opts: SettingsOptions, doc: Document = document):
     const { kind, keys } = (e as CustomEvent<{ kind: string; keys: string[] }>).detail;
     void opts.onOrder(kind, keys);
   });
-  view.addEventListener('mireSettingsRender', () => opts.onRendered());
-  opts.onLanguageChange(() => void refresh());
+  // Bascule de langue : les listes de choix sont recréées (libellés changés), parfois en plusieurs rendus (la
+  // configuration enregistrée relance aussi l'écran) ; le champ qui avait le focus le retrouve à chacun, un court moment.
+  let refocus: string | null = null;
+  let refocusEnd: ReturnType<typeof setTimeout> | undefined;
+  view.addEventListener('mireSettingsRender', () => {
+    const id = refocus;
+    if (!id) return opts.onRendered();
+    requestAnimationFrame(() => {
+      const field = view.querySelector<HTMLElement>(`#${CSS.escape(id)}`);
+      const lost = !doc.activeElement || doc.activeElement === doc.body || !view.contains(doc.activeElement);
+      if (field && lost) field.focus();
+      opts.onRendered();
+    });
+  });
+  opts.onLanguageChange(() => {
+    const active = doc.activeElement as HTMLElement | null;
+    refocus = active && view.contains(active) && active.id ? active.id : null;
+    clearTimeout(refocusEnd);
+    if (refocus) refocusEnd = setTimeout(() => (refocus = null), REFOCUS_WINDOW);
+    void refresh();
+  });
 
   return {
     host,

@@ -26,6 +26,7 @@ import {
   padProfile,
   readPad,
   rescueCombo,
+  type PadButton,
   type PadContext,
   type PadMatcher,
   type PadMemory,
@@ -37,6 +38,11 @@ export interface GamepadHooks {
   context(): PadContext;
   /** Combinaison du mode secours (Affichage + Menu) : ouvrir l'explorateur (P4-10). */
   rescue?(): void;
+  /**
+   * Bouton pressé sur l'écran d'un thème avec code (P4-27b), hors dialogue et lecteurs : transmis au thème, ou traité
+   * par le cœur (boutons réservés) ; `true` si le bouton a été utilisé.
+   */
+  theme?(button: PadButton, repeat: boolean): boolean;
   /** Profils de manettes des plugins actifs (P5-04) ; sans eux, le profil générique. */
   profiles?(): Promise<GamepadProfile[]>;
   /** Abonnement : profils changés (plugin activé ou désactivé). */
@@ -61,7 +67,7 @@ function context(): PadContext {
   return ctx;
 }
 
-function padPress(k: string): void {
+function padPress(k: PadButton, repeat: boolean): void {
   const ctx = context();
   if (ctx === 'web') {
     if (k === 'select' || k === 'home') {
@@ -93,6 +99,7 @@ function padPress(k: string): void {
     if (key) handleKey(key, true);
     return;
   }
+  if (ctx === 'list' && hooks.theme?.(k, repeat)) return;
   // Explorateur (P4-09) : Y choisit l'élément qui a le focus (sélection multiple), au lieu de la recherche.
   if (ctx === 'columns' && k === 'y') {
     ctrl.explorer.pickFocused();
@@ -174,7 +181,7 @@ function pollPads(now: number): void {
         document.body.classList.remove('mouse');
         S.pendingFocus = false;
       }
-      padPress(button);
+      padPress(button, !first);
     }
     // Stick droit : défilement de la liste, de la colonne ou de la rangée qui a le focus.
     const rx = gp.axes[2] || 0;

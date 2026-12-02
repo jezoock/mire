@@ -16,7 +16,7 @@ import { fileTagRules } from '../../src/main/catalog/tags/file-rules.ts';
 import { createRegistry } from '../../src/main/catalog/tags/registry.ts';
 import { bundledTaggers } from './bundled-taggers.ts';
 import type { ElementInput } from '../../src/main/catalog/types.ts';
-import { builtinTranslator } from '../../src/main/i18n/current.ts';
+import { translatorFor } from '../i18n/catalogs-fr.ts';
 import { catalogHandlers } from '../../src/main/ipc/handlers/catalog.ts';
 import type { MainContext } from '../../src/main/ipc/context.ts';
 import { BUILTIN_PAGES } from '../fixtures/builtin-pages.ts';
@@ -33,7 +33,7 @@ function setup(dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-lists-'))) {
   catalog.load();
   const overrides = createOverrides({ file: path.join(dir, 'overrides.json') });
   overrides.load();
-  const { t } = builtinTranslator('fr');
+  const { t } = translatorFor('fr');
   const engine = createTagEngine({
     catalog,
     overrides,

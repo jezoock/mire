@@ -3,6 +3,7 @@
 // les 4 000 films par tranches de 100, le tag « Vidéo » (plus de 12 000 éléments) et l'aperçu ; puis la colonne Dossiers
 // (`catalog.folder`) : le dossier autorisé `/bib`, une série jusqu'à ses épisodes, les 4 000 films par tranches. Les temps
 // sont affichés dans le rapport des tests (`diagnostic`).
+import '../i18n/french-default.ts';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -17,7 +18,7 @@ import { createTagEngine } from '../../src/main/catalog/tags/engine.ts';
 import { fileTagRules } from '../../src/main/catalog/tags/file-rules.ts';
 import { createRegistry } from '../../src/main/catalog/tags/registry.ts';
 import { bundledTaggers } from '../catalog/bundled-taggers.ts';
-import { builtinTranslator } from '../../src/main/i18n/current.ts';
+import { translatorFor } from '../i18n/catalogs-fr.ts';
 import { createExplorerModel, folderNode, levelNode } from '../../src/renderer/explorer/index.ts';
 import type { ExplorerState } from '../../src/renderer/explorer/index.ts';
 import { fakeCatalog } from '../catalog/fake-catalog.ts';
@@ -55,7 +56,7 @@ async function time(fn: () => Promise<unknown>): Promise<number> {
 describe('mesure de l’explorateur sur 20 000 éléments factices', () => {
   it('chaque étape du parcours en moins de 100 ms, ou de 3 fois l’étalonnage sur une machine lente', async (t) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-explorer-bench-'));
-    const { t: tr } = builtinTranslator('fr');
+    const { t: tr } = translatorFor('fr');
     const catalog = createCatalog({ dir: path.join(dir, 'sources'), debounceMs: 0, onIgnored: () => {} });
     const overrides = createOverrides({ file: path.join(dir, 'overrides.json') });
     overrides.load();

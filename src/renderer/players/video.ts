@@ -71,6 +71,7 @@ const current = () => V.list[V.i] as Playable | undefined;
 function labels(): string {
   const k = (key: string) => t(`player.video.${key}`);
   return JSON.stringify({
+    name: k('name'),
     close: k('close'),
     external: k('external'),
     seek: k('seek'),
@@ -331,7 +332,18 @@ export const videoUi: VideoUi = {
     refocus();
   },
   openExternally: openCurrentExternally,
+  seek(s) {
+    seekBy(s);
+    refocus();
+  },
 };
+
+/** La vidéo ouverte (thèmes avec code, P4-27b) : nom sans chemin, position, durée ; `null` si le lecteur est fermé. */
+export function videoState(): { title: string; playing: boolean; position: number; duration: number | null } | null {
+  const it = current();
+  if (player.hidden || !it) return null;
+  return { title: it.name, playing: !video.paused, position: video.currentTime || 0, duration: Number.isFinite(video.duration) ? video.duration : null };
+}
 
 /** Touche pendant la lecture (du clavier, ou traduite depuis la manette) ; `true` si elle a été utilisée. */
 export function videoKey(key: string, fromPad: boolean): boolean {

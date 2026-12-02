@@ -15,7 +15,7 @@ import { createTagEngine } from '../../src/main/catalog/tags/engine.ts';
 import { fileTagRules } from '../../src/main/catalog/tags/file-rules.ts';
 import { createRegistry } from '../../src/main/catalog/tags/registry.ts';
 import { bundledTaggers } from './bundled-taggers.ts';
-import { builtinTranslator } from '../../src/main/i18n/current.ts';
+import { translatorFor } from '../i18n/catalogs-fr.ts';
 import { fakeCatalog } from './fake-catalog.ts';
 import { BUILTIN_PAGES } from '../fixtures/builtin-pages.ts';
 
@@ -36,7 +36,7 @@ describe('mesures de la recherche sur 20 000 éléments factices', () => {
     const catalog = createCatalog({ dir: path.join(dir, 'sources'), debounceMs: 0, onIgnored: () => {} });
     const overrides = createOverrides({ file: path.join(dir, 'overrides.json') });
     overrides.load();
-    const { t: translate } = builtinTranslator('fr');
+    const { t: translate } = translatorFor('fr');
     const registry = createRegistry(translate);
     const engine = createTagEngine({
       catalog,

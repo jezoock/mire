@@ -1,6 +1,7 @@
 // Recherche dans le catalogue (P2-09) : cas repris de la recherche de l'interface historique
 // (`test/renderer/domain/search.test.ts` : tous les mots, ordre libre, casse et accents ignorés), infos texte, noms des
 // tags, résultats groupés par page, éléments hors pages, limite, suivi des changements et IPC.
+import '../i18n/french-default.ts';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -17,7 +18,7 @@ import { fileTagRules } from '../../src/main/catalog/tags/file-rules.ts';
 import { CORE_INFOS, createRegistry, searchedAs } from '../../src/main/catalog/tags/registry.ts';
 import { bundledTaggers } from './bundled-taggers.ts';
 import type { ElementInput } from '../../src/main/catalog/types.ts';
-import { builtinTranslator } from '../../src/main/i18n/current.ts';
+import { translatorFor } from '../i18n/catalogs-fr.ts';
 import { catalogHandlers } from '../../src/main/ipc/handlers/catalog.ts';
 import type { MainContext } from '../../src/main/ipc/context.ts';
 import { BUILTIN_PAGES } from '../fixtures/builtin-pages.ts';
@@ -33,7 +34,7 @@ function setup(elements: ElementInput[], language = 'fr') {
   const catalog = createCatalog({ dir: path.join(dir, 'sources'), debounceMs: 0, onIgnored: () => {} });
   const overrides = createOverrides({ file: path.join(dir, 'overrides.json') });
   overrides.load();
-  const { t } = builtinTranslator(language);
+  const { t } = translatorFor(language);
   const registry = createRegistry(t);
   const engine = createTagEngine({
     catalog,
