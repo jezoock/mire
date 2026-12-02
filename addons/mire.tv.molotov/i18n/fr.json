@@ -1,0 +1,13 @@
+{
+  "meta": {
+    "code": "fr",
+    "name": "Français",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Molotov",
+      "description": "La télévision de Molotov, sur son site, dans Mire."
+    }
+  }
+}

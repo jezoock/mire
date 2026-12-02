@@ -1,0 +1,16 @@
+{
+  "name": "mire.tv.web",
+  "private": true,
+  "description": "Télévision par le portail web du fournisseur (SFR, B.tv, Molotov…) dans Mire",
+  "files": [
+    "mire-plugin.json",
+    "i18n/",
+    "src/"
+  ],
+  "scripts": {
+    "validate": "mire-plugin validate . --official"
+  },
+  "devDependencies": {
+    "@mire/plugin-sdk": "0.1.0"
+  }
+}

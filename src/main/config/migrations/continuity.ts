@@ -169,11 +169,13 @@ const tvBox =
   (c: Loose): boolean =>
     activeTv(c)?.id === id;
 
-/** Le service choisi est une liste de chaînes M3U, quelle qu'elle soit (P5-06). */
-const tvPlaylist = (c: Loose): boolean => {
-  const svc = activeTv(c);
-  return !!svc && svc.kind !== 'web' && nonEmpty(svc.url);
-};
+/** Le service choisi est une liste de chaînes M3U (`web: false`) ou un portail web (`web: true`), quel qu'il soit (P5-06). */
+const tvKind =
+  (web: boolean) =>
+  (c: Loose): boolean => {
+    const svc = activeTv(c);
+    return !!svc && (svc.kind === 'web') === web && nonEmpty(svc.url);
+  };
 
 /** Langue de l'interface choisie : le français (`ui.language`, fixé par la migration v7 pour toute installation d'avant). */
 const usesFrench = (c: Loose): boolean => isObjectLike(c.ui) && (c.ui as Loose).language === 'fr';
@@ -313,13 +315,18 @@ export const CONTINUITY_RULES: readonly ContinuityRule[] = [
   { id: 'P5-19-melonds', plugin: 'mire.emulator.melonds', mode: 'install', applies: hasStoreConsole('melonds') },
   { id: 'P5-19-azahar', plugin: 'mire.emulator.azahar', mode: 'install', applies: hasStoreConsole('azahar') },
   { id: 'P5-19-cemu', plugin: 'mire.emulator.cemu', mode: 'install', applies: hasStoreConsole('cemu') },
-  // P5-06 : télévision par liste M3U, plugin à installer, pour une configuration dont le service choisi est une liste ;
-  // et le pack de la box choisie (Freebox, Orange), qui l'installe aussi (D-19). Le service reste dans `tv.services`
-  // (même identifiant : l'adresse changée dans les Réglages est gardée), le pack le reprend ; ses chaînes gardent leurs
-  // clés (`tv:<service>|<numéro>`) : favoris, historique et fiches sont retrouvés. Rien à déplacer.
-  { id: 'P5-06-m3u', plugin: 'mire.tv.m3u', mode: 'install', applies: tvPlaylist },
+  // P5-06 : télévision par liste M3U ou par portail web, plugins à installer, pour une configuration dont le service
+  // choisi est une liste ou un portail ; et le pack de la box choisie, qui installe le plugin dont il dépend (D-19). Le
+  // service reste dans `tv.services` (même identifiant : l'adresse changée dans les Réglages est gardée), le pack le
+  // reprend ; chaînes et portail gardent leurs clés (`tv:<service>|…`) : favoris, historique et fiches sont retrouvés.
+  // Rien à déplacer.
+  { id: 'P5-06-m3u', plugin: 'mire.tv.m3u', mode: 'install', applies: tvKind(false) },
+  { id: 'P5-06-web', plugin: 'mire.tv.web', mode: 'install', applies: tvKind(true) },
   { id: 'P5-06-freebox', plugin: 'mire.tv.freebox', mode: 'install', applies: tvBox('freebox') },
   { id: 'P5-06-orange', plugin: 'mire.tv.orange', mode: 'install', applies: tvBox('orange') },
+  { id: 'P5-06-sfr', plugin: 'mire.tv.sfr', mode: 'install', applies: tvBox('sfr') },
+  { id: 'P5-06-bouygues', plugin: 'mire.tv.btv', mode: 'install', applies: tvBox('bouygues') },
+  { id: 'P5-06-molotov', plugin: 'mire.tv.molotov', mode: 'install', applies: tvBox('molotov') },
   // P5-17a : la connexion Google des vues web devient un plugin à installer (code sensible, dépôt officiel). Toute
   // installation existante : chacune pouvait ouvrir des sites (services, sites de jeux, marque-pages, portails TV, sites
   // ajoutés à la main) et s'y connecter avec Google ; la configuration ne dit pas lesquels le demandent (un site ajouté

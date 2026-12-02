@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "code": "en",
+    "name": "English",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "TV from a web portal",
+      "description": "Watch TV on your provider’s website (SFR, B.tv, Molotov…), inside Mire."
+    },
+    "source": {
+      "name": "TV portal"
+    }
+  }
+}

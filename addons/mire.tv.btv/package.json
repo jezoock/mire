@@ -1,0 +1,16 @@
+{
+  "name": "mire.tv.btv",
+  "private": true,
+  "description": "B.tv dans Mire : le portail web de Bouygues Telecom.",
+  "files": [
+    "mire-plugin.json",
+    "i18n/",
+    "packs/"
+  ],
+  "scripts": {
+    "validate": "mire-plugin validate . --official"
+  },
+  "devDependencies": {
+    "@mire/plugin-sdk": "0.1.0"
+  }
+}

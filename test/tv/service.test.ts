@@ -77,7 +77,7 @@ const fakeSource =
   });
 
 describe('emplacement du service choisi', () => {
-  it('seulement le service choisi, s’il est une liste utilisable (adresse ou chemin absolu)', () => {
+  it('seulement le service choisi : une liste (adresse ou chemin absolu) ou un portail en https', () => {
     const tv = (active: string, services: TvService[]) => tvLocations({ services, active }, 'linux');
     assert.deepEqual(tv('box', [svc('box', `${base}/tv/liste.m3u`), svc('autre', `${base}/x.m3u`)]), [
       {
@@ -93,12 +93,20 @@ describe('emplacement du service choisi', () => {
     ]);
     assert.deepEqual(tv('box', [svc('box', '/home/moi/tv.m3u')])[0].location.path, '/home/moi/tv.m3u');
     assert.deepEqual(tvLocations({ services: [svc('box', 'C:\\TV\\liste.m3u')], active: 'box' }, 'win32')[0].location.path, 'C:\\TV\\liste.m3u');
+    assert.deepEqual(tv('sfr', [svc('sfr', 'https://tv.sfr.fr/', { kind: 'web' })])[0].location, {
+      location: 'https://tv.sfr.fr/',
+      url: 'https://tv.sfr.fr/',
+      network: false,
+      kinds: ['tv'],
+      tv: { id: 'sfr', name: 'SFR', portal: true },
+    });
     for (const [active, services] of [
       ['', [svc('box', `${base}/a.m3u`)]],
       ['box', [svc('box', `${base}/a.m3u`, { inactive: true })]],
       ['box', [svc('box', 'relatif.m3u')]],
       ['box', [svc('box', '')]],
-      ['sfr', [svc('sfr', 'https://tv.sfr.fr/', { kind: 'web' })]],
+      ['sfr', [svc('sfr', 'http://tv.sfr.fr/', { kind: 'web' })]],
+      ['sfr', [svc('sfr', '/home/moi/portail.html', { kind: 'web' })]],
     ] as const)
       assert.deepEqual(tv(active, [...services]), [], `${active} ${JSON.stringify(services)}`);
   });
@@ -206,8 +214,19 @@ describe('chaînes du service choisi', () => {
     assert.deepEqual(await w.tv.channels(), { ok: false, error: fr('tv.errors.noReader', { service: 'BOX' }) });
   });
 
-  it('portail web : rendu à l’interface pour sa vue intégrée', async () => {
-    const w = await wireTv({ config: fakeConfig([svc('sfr', 'https://tv.sfr.fr/', { kind: 'web', name: 'SFR TV' })], 'sfr'), catalog: newCatalog() });
+  it('portail web : élément du plugin `mire.tv.web` au catalogue, rendu à l’interface pour sa vue intégrée', async () => {
+    const config = fakeConfig([svc('sfr', 'https://tv.sfr.fr/', { kind: 'web', name: 'SFR TV' })], 'sfr');
+    const sans = await wireTv({ config, catalog: newCatalog() });
+    assert.deepEqual(await sans.tv.channels(), { ok: false, error: fr('tv.errors.noReader', { service: 'SFR TV' }) });
+    const catalog = newCatalog();
+    const w = await wireTv({ config, catalog, pluginId: 'mire.tv.web', createSource: await realTvSource('mire.tv.web') });
     assert.deepEqual(await w.tv.channels(), { ok: true, web: { id: 'sfr', url: 'https://tv.sfr.fr/', name: 'SFR TV' } });
+    const e = catalog.element('tv:sfr|https://tv.sfr.fr/')!;
+    assert.deepEqual(
+      [e.source, e.name, e.open, e.tags],
+      [{ plugin: 'mire.tv.web', instance: 'tv:sfr' }, 'SFR TV', { kind: 'site', url: 'https://tv.sfr.fr/', site: 'tv:sfr' }, ['tv']],
+    );
+    // Un portail n'est pas une chaîne : `watch` le refuse.
+    assert.deepEqual(await w.tv.watch('tv:sfr|https://tv.sfr.fr/'), { ok: false, error: fr('tv.errors.channelGone') });
   });
 });

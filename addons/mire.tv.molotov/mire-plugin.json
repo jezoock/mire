@@ -1,0 +1,21 @@
+{
+  "$schema": "../../sdk/schema/mire-plugin.schema.json",
+  "id": "mire.tv.molotov",
+  "version": "1.0.0",
+  "engines": {
+    "mire": "^1.0.0"
+  },
+  "level": "data",
+  "contributes": {
+    "packs": [
+      {
+        "id": "molotov",
+        "file": "packs/molotov.json"
+      }
+    ]
+  },
+  "dependencies": {
+    "mire.tv.web": "^1.0.0"
+  },
+  "i18n": "i18n/"
+}
