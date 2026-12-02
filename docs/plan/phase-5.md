@@ -165,7 +165,7 @@ Règles communes à chaque extraction :
 | P5-14c | Marque-pages de jeux (voir plus bas) | `jeux-marque` | inclus | P5-14a, P5-18 | M | |
 | P5-15 | Infos en ligne TMDB et « Où regarder » | `info-tmdb`, `info-ouregarder` | à installer | P5-01, P2-06 | M | |
 | P5-16 | Infos en ligne MusicBrainz, libretro, Steam | `info-mb`, `info-libretro`, `info-steam` | à installer | P5-01, P2-06 | M | |
-| P5-17 | Bloqueur de publicités, connexion Google | `web-adblock` (à installer), `web-google` (inclus) | voir colonne | P5-01 | M | 🧑 |
+| P5-17 | Bloqueur de publicités, connexion Google (voir plus bas) | `web-adblock`, `web-google` | à installer | P5-01 | M | 🧑 |
 | P5-20 | Lecteurs externes mpv et VLC | `lec-externes` | inclus | P5-01 | S | |
 | P5-21 | Bilan du cœur | — | — | P5-02 à P5-20 | S | |
 
@@ -229,7 +229,20 @@ Règles communes à chaque extraction :
     le cache des jeux en ligne du cœur) ; le plugin des consoles garde sa copie de la lecture des listes `.m3u` et
     `.cue` pour cacher les disques cités.
 - **P5-15** : la clé TMDB d'une installation existante devient le réglage `secret` du plugin.
-- **P5-17** : les dépendances `@ghostery/*` quittent l'application ; 🧑 YouTube sans publicité.
+- **P5-17** : les dépendances `@ghostery/*` quittent l'application ; 🧑 YouTube sans publicité. Décision de
+  l'utilisateur (02/12/2026) : le bloqueur et la connexion Google sont des plugins officiels **à installer**, de niveau
+  `privileged`. **Découpage** (PR #139) :
+  - **P5-17a — Point d'extension, connexion Google** (fait) : les extensions des vues web (`webExtensions`) des plugins
+    `privileged` inclus ou du dépôt officiel, avec la permission `webViews` (exigée par le SDK), passent par un relais
+    du cœur (`src/main/web/plugin-extensions.ts`) : le plugin ne reçoit qu'`ExtensionSession` (adresse d'une vue web de
+    Mire, identité d'origine du moteur), jamais la session d'Electron ni la fenêtre de Mire, ni préchargement à lui ;
+    détails de requête copiés champ par champ ; réponses vérifiées (redirection `http:`, `https:` ou `data:`) ; plugin
+    désactivé plus appelé, plugin installé ou réactivé branché aussitôt (sans redémarrage). Plugin à installer
+    `mire.google-signin` ; continuité `P5-17-google` (toute installation existante).
+  - **P5-17b — Bloqueur** (à faire) : plugin `mire.adblock` et retrait de `@ghostery/*`. Attend que la chaîne de
+    mire-addons sache publier un plugin construit avec des dépendances (construction avant la validation et dans la
+    publication, dépendances d'un plugin permises) ; à trancher aussi : le masquage d'après la page, qui demande
+    aujourd'hui un préchargement propre à Ghostery (canal générique du préchargement du cœur, ou masquage réduit).
 - **P5-21** : le cœur ne contient plus que les éléments « Cœur » de l'inventaire (vérification dans la PR) ;
   `docs/architecture.md` reprend `docs/architecture-cible.md`, qui devient historique ; mesures (démarrage, mémoire)
   comparées à celles de la fin de la phase 4.
