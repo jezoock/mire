@@ -10,6 +10,8 @@
  *
  * Mire ne donne à l'extension que `pageUrl` (adresse d'une vue web) et `nativeUserAgent` (`ExtensionSession`).
  */
+import { URL } from 'node:url';
+
 export const SIGNIN_HOSTS = new Set(['accounts.google.com']);
 
 const hostOf = (url) => {
