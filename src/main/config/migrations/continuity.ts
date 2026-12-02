@@ -220,7 +220,7 @@ export const CONTINUITY_RULES: readonly ContinuityRule[] = [
   // P5-13 : dossiers de jeux PC, plugin inclus ; toute installation existante (un dossier peut être ajouté plus tard).
   // Les dossiers restent dans `gameSources`, accordés au plugin tant qu'ils y restent (P5-11a) : rien à déplacer. Les
   // jeux gardent leur clé (`pc:<chemin>`) : favoris, temps de jeu, listes et fiches sont retrouvés. Les jeux ajoutés à
-  // la main (`games`) restent au cœur jusqu'à P5-13b.
+  // la main (`games`) restent au cœur (P5-13b : décision de l'utilisateur).
   { id: 'P5-13', plugin: 'mire.games.pc', mode: 'bundled', applies: always },
   // P5-14a : dossiers des consoles, plugin inclus ; toute installation existante (une console peut être ajoutée plus
   // tard par la boutique). Les consoles et leurs dossiers restent dans `emulators`, accordés au plugin tant qu'ils y
