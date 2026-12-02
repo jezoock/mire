@@ -1,11 +1,18 @@
 // Services de télévision des packs de box (P5-06) : lecture des packs `tvService` par le cœur (données vérifiées,
 // invalides ignorées), synchronisation avec les services de la configuration (ajout, reprise, adresse de
 // l'utilisateur gardée, pack désactivé, premier service choisi).
-import { describe, it } from 'node:test';
+import { after, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import type { Config, TvService } from '@mire/shared';
 import type { ContributionEntry } from '../../src/main/plugins/registry.ts';
 import { readTvServicePack, syncTvServices, tvServicesOf, withTvServices, type TvPackService } from '../../src/main/plugins/tv-services.ts';
+import { createJournal } from '../../src/main/plugins/journal.ts';
+import { createPluginService } from '../../src/main/plugins/service.ts';
+import { createPluginState } from '../../src/main/plugins/state.ts';
+import { createRegistry } from '../../src/main/catalog/tags/registry.ts';
 
 const FREEBOX = { kind: 'tvService', name: 'Freebox TV', type: 'playlist', url: 'http://mafreebox.freebox.fr/freeboxtv/playlist.m3u', localNetwork: true };
 const ORANGE = { kind: 'tvService', name: 'Orange TV', type: 'playlist', url: 'https://lafibre.info/images/orange/TV_sur_PC_Orange.m3u' };
@@ -128,5 +135,68 @@ describe('services de la configuration', () => {
     const cfg = { tv: syncTvServices(tv([]), [FB]) } as Config;
     assert.equal(withTvServices(cfg, [FB]), cfg);
     assert.notEqual(withTvServices(cfg, []), cfg);
+  });
+});
+
+describe('packs de box dans le service des plugins', () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'mire-tv-packs-'));
+  after(() => rmSync(root, { recursive: true, force: true }));
+  const catalog = (code: string) => JSON.stringify({ meta: { code, name: code, app: '1.0.0' }, messages: { plugin: { name: 'Box' } } });
+
+  /** Pack de box `id` (service `service`) écrit dans `dir`. */
+  function pack(dir: string, id: string, service: string) {
+    const files: Record<string, string> = {
+      'mire-plugin.json': JSON.stringify({
+        id,
+        version: '1.0.0',
+        engines: { mire: '^1.0.0' },
+        level: 'data',
+        contributes: { packs: [{ id: service, file: 'pack.json' }] },
+        i18n: 'i18n/',
+      }),
+      'pack.json': JSON.stringify(FREEBOX),
+      'i18n/en.json': catalog('en'),
+      'i18n/fr.json': catalog('fr'),
+    };
+    for (const [rel, c] of Object.entries(files)) {
+      mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+      writeFileSync(path.join(dir, rel), c);
+    }
+  }
+
+  it('seuls les packs des plugins inclus ou du dépôt officiel donnent un service (leur adresse est accordée)', async () => {
+    const bundled = path.join(root, 'resources', 'plugins');
+    const installed = path.join(root, 'userData', 'plugins');
+    mkdirSync(installed, { recursive: true });
+    pack(path.join(bundled, 'org.essai.inclus'), 'org.essai.inclus', 'inclus');
+    pack(path.join(installed, 'org.essai.local', '1.0.0'), 'org.essai.local', 'local');
+    const s = createPluginService({
+      roots: { bundled, installed },
+      appVersion: '1.0.0',
+      languages: ['fr', 'en'],
+      state: createPluginState(path.join(installed, 'state.json')),
+      journal: createJournal({ dir: path.join(installed, 'logs') }),
+      tagRegistry: createRegistry((k) => k),
+      setTexts: () => {},
+      translate: (k) => k,
+      locale: () => 'fr',
+      runners: () => ({
+        isolated: () => Promise.reject(new Error('aucun code ici')),
+        inProcess: () => Promise.reject(new Error('aucun code ici')),
+        base: () => '',
+        shutdown: () => {},
+      }),
+      onTaggersChange: () => {},
+      refresh: () => {},
+      watchdog: { interval: 0, timeout: 0 },
+    });
+    await s.start();
+    await s.setEnabled('org.essai.local', true);
+    assert.ok(s.list().some((p) => p.id === 'org.essai.local' && p.enabled));
+    assert.deepEqual(
+      s.tvServices().map((x) => [x.id, x.plugin]),
+      [['inclus', 'org.essai.inclus']],
+    );
+    await s.stop();
   });
 });

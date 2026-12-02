@@ -1,12 +1,13 @@
-/** Télévision : les services de l'utilisateur et des packs de box (P5-06), le service choisi. */
+/** Télévision : les portails proposés par défaut, complétés par les services de l'utilisateur et des packs de box. */
 import { newId, slug } from '@mire/shared';
 import type { TvService, TvSettings } from '@mire/shared';
+import { DEFAULT_TV } from '../catalogs/tv.ts';
 import { isObjectLike, listOf } from './common.ts';
 
-/** `src` : section `tv` d'origine ; un service sans adresse est écarté, un identifiant en double garde le dernier. */
+/** `src` : section `tv` d'origine (les services par défaut ne sont pas complétés clé par clé, mais par service). */
 export function normalizeTv(src: unknown): TvSettings {
   const tv = isObjectLike(src) ? src : {};
-  const byId = new Map<string, TvService>();
+  const byId = new Map<string, TvService>(DEFAULT_TV.map((t) => [t.id, structuredClone(t)]));
   for (const t of listOf(tv.services)) {
     if (!isObjectLike(t) || !t.url) continue;
     const id = String(t.id || slug(t.name) || newId());

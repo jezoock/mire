@@ -44,11 +44,11 @@ export function createTv(deps: TvDeps) {
   async function channels(): Promise<ChannelsResult> {
     const svc = active();
     if (!svc) return { ok: false, error: t('tv.errors.noService') };
+    // Portail du fournisseur : l'interface l'ouvre dans la vue intégrée (entrée `tv:<id>` de `web/entries.ts`).
+    if (svc.kind === 'web') return { ok: true, web: { id: svc.id, url: svc.url, name: svc.name } };
     await readers.ready();
     const key = tvLocationKey(svc.id);
     if (!readers.claimed(key)) return { ok: false, error: t('tv.errors.noReader', { service: nameOf(svc) }) };
-    // Portail du fournisseur : l'interface l'ouvre dans la vue intégrée (entrée `tv:<id>` de `web/entries.ts`).
-    if (svc.kind === 'web') return { ok: true, web: { id: svc.id, url: svc.url, name: svc.name } };
     await readers.rescan([key]);
     const failure = readers.failure(key);
     if (failure !== null) return { ok: false, error: failure || t('tv.errors.playlistUnreachable', { service: nameOf(svc) }) };

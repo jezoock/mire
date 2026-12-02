@@ -65,7 +65,7 @@ Electron. Les tests passent donc de fausses dépendances. Tout le processus prin
 | `downloads/` | Téléchargements : gestionnaire (`manager.ts`), moteurs HTTP et torrent, fin d'un téléchargement (`finish.ts` : décompression, programme d'installation, fichiers d'un jeu sur disque). |
 | `games/` | Jeux : jeux PC (dossiers, ajout manuel, lancement), jeux de console (liste, lancement, copie locale), jeux sur disque, marque-pages de jeux, nettoyage, suppression, sites « Ajouter des jeux », fin d'un téléchargement vue des jeux. |
 | `store/` | Boutique : catalogue (données seules, `catalog/`), installateurs (GitHub, page de téléchargement, RetroArch), consoles créées, BIOS. |
-| `tv/` | Télévision : service choisi, proposé aux sources des plugins comme emplacement de type `tv` (`locations.ts`, P5-06 : la liste M3U est lue par le plugin `mire.tv.m3u`, les services viennent des packs de box, `plugins/tv-services.ts`) ; chaînes relues dans le catalogue (`tvChannels`) et `tvWatch(clé)` : l'interface ne donne que la clé de la chaîne, le flux vient du catalogue (P4-16) ; portail web d'un service (`element-sources.ts`). |
+| `tv/` | Télévision : service choisi, proposé aux sources des plugins comme emplacement de type `tv` (`locations.ts`, P5-06 : la liste M3U est lue par le plugin `mire.tv.m3u`, les services viennent des packs de box, `plugins/tv-services.ts`) ; chaînes relues dans le catalogue (`tvChannels`) et `tvWatch(clé)` : l'interface ne donne que la clé de la chaîne, le flux vient du catalogue (P4-16) ; portail web d'un service, encore lu par le cœur jusqu'à P5-06b (`element-sources.ts`). |
 | `platform/` | Ce qui dépend du système : lancement de programmes (`launcher.ts`), lecteurs externes (décrits par les plugins, P5-20) et navigateur (`players.ts`), détection (`detect.ts`). |
 | `archive/` | Décompression `.zip` et `.7z` avec le 7za de `7zip-bin` (boutique, téléchargements). |
 | `i18n/` | Langue de l'interface (`index.ts`), traduction des textes du processus principal (`current.ts`, fonction `t`), langue des fiches (`metadata.ts`). |
@@ -1183,8 +1183,8 @@ part, comme avant.
 `src/main/config/` détient la configuration (`config.json`) ; ses types (`Config`, `WebSite`, `TvService`,
 `Emulator`…) sont dans `@mire/shared`.
 
-- `defaults.ts` (`DEFAULT_CONFIG`, valeurs admises) et `catalogs/` (`DEFAULT_TV` : portails web de télévision, jusqu'à la
-  seconde partie de P5-06) ;
+- `defaults.ts` (`DEFAULT_CONFIG`, valeurs admises) et `catalogs/` (`DEFAULT_TV` : portails web de télévision SFR, B.tv et
+  Molotov, jusqu'à P5-06b) ;
 - `migrations/` : une étape par version (`v2.ts` … `v10.ts`) et leur registre ; `migrate(brut)` rend
   `{ config, from, changed }`. Nouvelle version : ajouter `vN.ts`, l'inscrire dans `MIGRATIONS`, monter
   `CONFIG_VERSION` ;

@@ -467,7 +467,7 @@ describe('ctx.settings', () => {
 });
 
 describe('ponts', () => {
-  it('chaînes de télévision (P5-06) : clé `tv:` et flux du réseau de la box, seulement pour le service analysé', () => {
+  it('chaînes de télévision (P5-06) : clé `tv:` et flux du réseau de la box (son hôte), seulement pour le service analysé', () => {
     const tv = {
       location: 'http://box/tv.m3u',
       url: 'http://box/tv.m3u',
@@ -479,7 +479,17 @@ describe('ponts', () => {
       {
         key: 'tv:box|2',
         name: 'Deux',
-        open: { kind: 'stream', url: 'rtsp://box/2', variants: [{ label: 'SD', url: 'udp://@239.0.0.2:1234' }] },
+        open: {
+          kind: 'stream',
+          url: 'rtsp://box/2',
+          // Même hôte que la liste : gardé ; autre hôte, ou identifiants dans l'adresse : écartés.
+          variants: [
+            { label: 'SD', url: 'udp://box:1234/2' },
+            { label: 'Multicast', url: 'udp://@239.0.0.2:1234' },
+            { label: 'Ailleurs', url: 'rtsp://autre.example/2' },
+            { label: 'Secret', url: 'rtsp://moi:secret@box/2' },
+          ],
+        },
         infos: { channel: 2 },
       },
       { key: 'tv:box|http://box/a', name: 'Sans numéro', open: { kind: 'stream', url: 'http://box/b', variants: [{ label: 'HD', url: 'http://box/a' }] } },
@@ -487,10 +497,8 @@ describe('ponts', () => {
       { key: 'tv:autre|3', name: 'Autre', open: { kind: 'stream', url: 'rtsp://box/3' }, infos: { channel: 3 } },
       { key: 'tv:box|4', name: 'Faux numéro', open: { kind: 'stream', url: 'rtsp://box/4' }, infos: { channel: 5 } },
       { key: 'tv:box|6', name: 'Fichier', open: { kind: 'stream', url: 'file:///etc/passwd' }, infos: { channel: 6 } },
+      { key: 'tv:box|8', name: 'Autre box', open: { kind: 'stream', url: 'rtsp://autre.example/8' }, infos: { channel: 8 } },
       { key: 'tv:box|7', name: 'Site', open: { kind: 'site', url: 'https://box/7' }, infos: { channel: 7 } },
-      // Portail : celui du service analysé, à l'adresse de l'emplacement ; jamais celui d'un autre service.
-      { key: 'tv:box|http://box/tv.m3u', name: 'Portail', open: { kind: 'site', url: 'http://box/tv.m3u', site: 'tv:box' } },
-      { key: 'tv:autre|https://x/', name: 'Autre portail', open: { kind: 'site', url: 'https://x/', site: 'tv:autre' } },
     ];
     const r = checkElements('mire.tv.m3u', 'code', [], raw, 'linux', { location: tv });
     assert.deepEqual(
@@ -501,16 +509,21 @@ describe('ponts', () => {
         ['plugin:mire.tv.m3u|tv:autre|3', 0],
         ['plugin:mire.tv.m3u|tv:box|4', 0],
         ['plugin:mire.tv.m3u|tv:box|7', 0],
-        ['tv:box|http://box/tv.m3u', 0],
       ],
     );
-    // Hors d'un emplacement de télévision : ni flux rtsp, ni clé `tv:`.
+    // Hors d'un emplacement de télévision, ou liste de cet ordinateur (aucun hôte accordé) : ni flux rtsp, ni clé `tv:`
+    // (sauf pour la liste de cet ordinateur : clé gardée, flux en ligne seulement).
     const lib = { location: 'http://box/tv.m3u', url: 'http://box/tv.m3u', network: false, kinds: ['video' as const] };
+    const file = { location: '/tv.m3u', path: '/tv.m3u', network: false, kinds: ['tv' as const], tv: tv.tv };
+    assert.ok(
+      !checkElements('mire.tv.m3u', 'code', [], raw, 'linux', { location: file }).elements.some(
+        (e) => e.open.kind === 'stream' && /^(rtsp|udp):/.test(e.open.url),
+      ),
+    );
     for (const location of [lib, null, { ...tv, kinds: ['video' as const] }]) {
       const out = checkElements('mire.tv.m3u', 'code', [], raw, 'linux', { location });
       assert.ok(!out.elements.some((e) => e.open.kind === 'stream' && /^(rtsp|udp):/.test(e.open.url)), JSON.stringify(location));
       assert.ok(!out.elements.some((e) => e.key.startsWith('tv:')), JSON.stringify(location));
-      assert.ok(!out.elements.some((e) => e.open.kind === 'site' && e.open.site?.startsWith('tv:')), JSON.stringify(location));
     }
   });
 

@@ -1,5 +1,6 @@
 /** Configuration par défaut d'une installation neuve, et listes de valeurs admises. */
 import type { Config, HomeBar } from '@mire/shared';
+import { DEFAULT_TV } from './catalogs/tv.ts';
 
 export const CONFIG_VERSION = 10;
 
@@ -14,8 +15,8 @@ export const DEFAULT_CONFIG: Readonly<Config> = {
   gameSources: [],
   externalPlayer: { path: '', args: [] },
   browser: { path: '', args: [] },
-  // Télévision : services des packs de box (P5-06) et de l'utilisateur ; "active" = celui choisi.
-  tv: { services: [], active: '' },
+  // Télévision : portails proposés d'office, puis les services des packs de box ; "active" = celui choisi.
+  tv: { services: structuredClone([...DEFAULT_TV]), active: '' },
   ui: {
     fullscreen: false,
     theme: 'ecran',

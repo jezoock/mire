@@ -21,6 +21,17 @@ npm install --save-dev https://github.com/jezoock/mire/releases/download/<versio
 | `@mire/plugin-sdk/mire-plugin.schema.json` | Schéma JSON du manifeste, pour les éditeurs (`"$schema"`). |
 | `@mire/plugin-sdk/theme` | Client de l'API des thèmes avec code (`connect`, sans dépendance), version de l'API (`THEME_API_VERSION`) et types de ce que voit un thème. |
 
+## Contexte et sources : points à connaître
+
+- **Taille des réponses** : `ctx.http.*` et `ctx.files.readText` / `readBytes` rendent au plus 8 Mio par défaut. Une
+  grande liste (de chaînes, par exemple) demande plus avec l'option `maxBytes`, 64 Mio au plus (une valeur plus grande
+  est ramenée à 64 Mio) ; Mire ne fait qu'une telle lecture à la fois par plugin.
+- **Emplacements proposés à une source** (`SourceLocation.kinds`) : `video`, `audio`, `image` (bibliothèque), `game`
+  (dossier de jeux PC), `rom` (jeux d'une console, `console`), `tv` (service de télévision choisi, `tv` : identifiant,
+  nom, `portal`). Une source ne prend que les types qu'elle sait lire. Pour un emplacement `tv`, une chaîne garde la clé
+  `tv:<service>|<numéro>` (info `channel`) et peut être un flux `rtsp:`, `rtp:` ou `udp:` sur l'hôte de l'adresse
+  accordée, sans identifiants (lu par le lecteur externe).
+
 ## Thème avec son propre code
 
 Une contribution `themes` peut désigner, en plus de son `theme.json`, la page d'entrée HTML du thème (`"entry":

@@ -58,18 +58,25 @@ Règles communes à chaque extraction :
   le portail web), chacun avec sa dépendance (D-19) ; retrait de la détection automatique de la box
   (`src/main/tv/detect.ts`) ; la box d'une installation existante est reprise par P5-01.
 - **Critères d'acceptation** : installer le pack Freebox installe la liste M3U ; 🧑 chaînes d'une box réelle.
-- **Fait** (PR #138) : plugins à installer `mire.tv.m3u` (`code` + `folders`) et `mire.tv.web` (`code`, aucune
-  permission), packs `data` `mire.tv.freebox`, `mire.tv.orange` (liste M3U), `mire.tv.sfr`, `mire.tv.btv`,
-  `mire.tv.molotov` (portail web). Socle : packs `kind: "tvService"` lus et validés (`src/main/plugins/tv-services.ts` :
-  nom en texte brut, type `playlist` ou `web`, `https:` seulement, `http:` pour une liste déclarée sur le réseau de la
-  box, `localNetwork: true`) et synchronisés dans `tv.services` comme les services de streaming (pack absent : service
-  masqué ; adresse changée par l'utilisateur gardée ; premier pack installé = service choisi). Le service choisi est
-  proposé aux sources des plugins comme emplacement de type `tv` (SDK : `SourceMediaKind` `tv`, `SourceLocation.tv`),
-  son adresse accordée par l'accord de P5-12 ; le pont garde les clés `tv:<service>|…` et accepte pour lui des flux
-  `rtsp:`, `rtp:`, `udp:` (lecteur externe). `tvChannels` et `tvWatch` relisent le catalogue. Option `maxBytes` du
-  contexte (8 Mio par défaut, 64 Mio au plus, décision de l'utilisateur du 02/12/2026). Détection de la box retirée
-  (`tvDetect`, `tv-detected`, bouton des Réglages), `DEFAULT_TV` retiré. Continuité : `P5-06-m3u`, `P5-06-web` et une
-  règle par box, d'après le service choisi.
+- **Découpage** (accepté par la session de pilotage, 02/12/2026) :
+  - **P5-06a — Liste M3U, Freebox, Orange** (fait, PR #138) : plugin à installer `mire.tv.m3u` (`code` + `folders`) et
+    packs `data` `mire.tv.freebox`, `mire.tv.orange` (dépendance `mire.tv.m3u`). Socle : packs `kind: "tvService"` des
+    plugins inclus ou du dépôt officiel seulement, lus et validés (`src/main/plugins/tv-services.ts` : nom en texte brut,
+    type `playlist` ou `web`, `https:` seulement, `http:` pour une liste déclarée sur le réseau de la box,
+    `localNetwork: true`, qui n'accorde que l'adresse de ce service) et synchronisés dans `tv.services` comme les
+    services de streaming (pack absent : service masqué ; adresse changée par l'utilisateur gardée ; premier pack
+    installé = service choisi). Le service choisi (une liste) est proposé aux sources des plugins comme emplacement de
+    type `tv` (SDK : `SourceMediaKind` `tv`, `SourceLocation.tv`), son adresse accordée par l'accord de P5-12 ; le pont
+    garde les clés `tv:<service>|…` et accepte pour lui des flux `rtsp:`, `rtp:`, `udp:` sur l'hôte de l'adresse
+    accordée, sans identifiants (lecteur externe, comme avant). `tvChannels` et `tvWatch` relisent le catalogue. Option
+    `maxBytes` du contexte (8 Mio par défaut, 64 Mio au plus, décision de l'utilisateur du 02/12/2026). Détection de la
+    box retirée (`tvDetect`, `tv-detected`, bouton des Réglages). Continuité : `P5-06-m3u`, `P5-06-freebox`,
+    `P5-06-orange`, d'après le service choisi.
+  - **P5-06b — Portail web, SFR, B.tv, Molotov** : plugin à installer `mire.tv.web` (`code`, aucune permission : il rend
+    l'élément du portail, Mire ouvre lui-même la vue web), packs `mire.tv.sfr`, `mire.tv.btv` (service `bouygues`),
+    `mire.tv.molotov` ; retrait de `DEFAULT_TV` et de la source `tv-web` du cœur ; continuité par box. Jusque-là, les
+    trois portails restent proposés par le cœur, comme avant. Un premier jet est sur la branche
+    `refonte/p5-06b-portail-web` (sans PR).
 
 ---
 

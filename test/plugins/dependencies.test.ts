@@ -118,12 +118,11 @@ describe('packs de box (P5-06)', () => {
   it('installer le pack d’une box installe d’abord le plugin qui le lit', () => {
     const available = repo(
       node('mire.tv.freebox', '1.0.0', { 'mire.tv.m3u': '^1.0.0' }),
-      node('mire.tv.sfr', '1.0.0', { 'mire.tv.web': '^1.0.0' }),
+      node('mire.tv.orange', '1.0.0', { 'mire.tv.m3u': '^1.0.0' }),
       node('mire.tv.m3u', '1.0.0'),
-      node('mire.tv.web', '1.0.0'),
     );
     assert.deepEqual(ids(resolveInstall('mire.tv.freebox', '*', { available })), ['mire.tv.m3u@1.0.0', 'mire.tv.freebox@1.0.0']);
-    assert.deepEqual(ids(resolveInstall('mire.tv.sfr', '*', { available })), ['mire.tv.web@1.0.0', 'mire.tv.sfr@1.0.0']);
+    assert.deepEqual(ids(resolveInstall('mire.tv.orange', '*', { available })), ['mire.tv.m3u@1.0.0', 'mire.tv.orange@1.0.0']);
   });
 });
 

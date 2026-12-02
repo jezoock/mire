@@ -15,7 +15,8 @@ import { tvLocations } from '../../src/main/tv/index.ts';
 import { t } from '../../src/main/i18n/current.ts';
 import { realTvSource, wireTv } from './plugin-tv.ts';
 
-const LIST = '#EXTM3U\n#EXTINF:0,2 - Deux (HD)\nrtsp://box/2?flavour=hd\n#EXTINF:0,2 - Deux (SD)\nrtsp://box/2?flavour=sd\n#EXTINF:0,1 - Une\nhttp://box/1\n';
+const LIST =
+  '#EXTM3U\n#EXTINF:0,2 - Deux (HD)\nrtsp://127.0.0.1/2?flavour=hd\n#EXTINF:0,2 - Deux (SD)\nrtsp://127.0.0.1/2?flavour=sd\n#EXTINF:0,1 - Une\nhttp://box/1\n';
 
 const server = createServer((req, res) => {
   if (req.url === '/tv/liste.m3u') res.writeHead(200).end(LIST);
@@ -76,7 +77,7 @@ const fakeSource =
   });
 
 describe('emplacement du service choisi', () => {
-  it('seulement le service choisi : une liste (adresse ou chemin absolu) ou un portail en https', () => {
+  it('seulement le service choisi, s’il est une liste utilisable (adresse ou chemin absolu)', () => {
     const tv = (active: string, services: TvService[]) => tvLocations({ services, active }, 'linux');
     assert.deepEqual(tv('box', [svc('box', `${base}/tv/liste.m3u`), svc('autre', `${base}/x.m3u`)]), [
       {
@@ -92,20 +93,12 @@ describe('emplacement du service choisi', () => {
     ]);
     assert.deepEqual(tv('box', [svc('box', '/home/moi/tv.m3u')])[0].location.path, '/home/moi/tv.m3u');
     assert.deepEqual(tvLocations({ services: [svc('box', 'C:\\TV\\liste.m3u')], active: 'box' }, 'win32')[0].location.path, 'C:\\TV\\liste.m3u');
-    assert.deepEqual(tv('sfr', [svc('sfr', 'https://tv.sfr.fr/', { kind: 'web' })])[0].location, {
-      location: 'https://tv.sfr.fr/',
-      url: 'https://tv.sfr.fr/',
-      network: false,
-      kinds: ['tv'],
-      tv: { id: 'sfr', name: 'SFR', portal: true },
-    });
     for (const [active, services] of [
       ['', [svc('box', `${base}/a.m3u`)]],
       ['box', [svc('box', `${base}/a.m3u`, { inactive: true })]],
       ['box', [svc('box', 'relatif.m3u')]],
       ['box', [svc('box', '')]],
-      ['sfr', [svc('sfr', 'http://tv.sfr.fr/', { kind: 'web' })]],
-      ['sfr', [svc('sfr', '/home/moi/portail.html', { kind: 'web' })]],
+      ['sfr', [svc('sfr', 'https://tv.sfr.fr/', { kind: 'web' })]],
     ] as const)
       assert.deepEqual(tv(active, [...services]), [], `${active} ${JSON.stringify(services)}`);
   });
@@ -115,7 +108,8 @@ describe('chaînes du service choisi', () => {
   it('lues par la source du plugin : au catalogue sous la clé du cœur, rendues triées, flux rtsp accepté', async () => {
     const catalog = newCatalog();
     const config = fakeConfig([svc('box', `${base}/tv/liste.m3u`)], 'box');
-    const lines = '1 http://box/1\n3 rtsp://box/3\n2 udp://@239.0.0.2:1234\n';
+    // Flux du réseau de la box sur l'hôte de la liste (127.0.0.1) ; celui d'un autre hôte est écarté.
+    const lines = '1 http://box/1\n3 rtsp://127.0.0.1/3\n2 udp://127.0.0.1:1234/2\n4 rtsp://autre.example/4\n';
     const w = await wireTv({ config, catalog, createSource: fakeSource(), fetch: (async () => new Response(lines)) as never });
     const r = await w.tv.channels();
     assert.ok(r.ok && 'channels' in r, JSON.stringify(r));
@@ -128,8 +122,8 @@ describe('chaînes du service choisi', () => {
       ],
     );
     assert.deepEqual(catalog.element('tv:box|3')?.source, { plugin: 'mire.tv.m3u', instance: 'tv:box' });
-    assert.deepEqual(await w.tv.watch('tv:box|3'), { ok: true, url: 'rtsp://box/3', title: '3. Chaîne 3' });
-    assert.deepEqual(await w.tv.watch('tv:box|2'), { ok: true, url: 'udp://@239.0.0.2:1234', title: '2. Chaîne 2' });
+    assert.deepEqual(await w.tv.watch('tv:box|3'), { ok: true, url: 'rtsp://127.0.0.1/3', title: '3. Chaîne 3' });
+    assert.deepEqual(await w.tv.watch('tv:box|2'), { ok: true, url: 'udp://127.0.0.1:1234/2', title: '2. Chaîne 2' });
   });
 
   it('clé propre au plugin : préfixée, et un flux d’une source qui n’est pas la télévision reste en http(s)', async () => {
@@ -159,7 +153,7 @@ describe('chaînes du service choisi', () => {
     );
     const deux = catalog.element('tv:box|2')!;
     assert.ok(deux.open.kind === 'stream');
-    assert.equal(deux.open.url, 'rtsp://box/2?flavour=hd');
+    assert.equal(deux.open.url, 'rtsp://127.0.0.1/2?flavour=hd');
     assert.deepEqual(
       deux.open.variants?.map((v) => v.label),
       ['HD', 'SD'],
@@ -212,19 +206,8 @@ describe('chaînes du service choisi', () => {
     assert.deepEqual(await w.tv.channels(), { ok: false, error: fr('tv.errors.noReader', { service: 'BOX' }) });
   });
 
-  it('portail web : élément du plugin `mire.tv.web` au catalogue, rendu à l’interface pour sa vue intégrée', async () => {
-    const config = fakeConfig([svc('sfr', 'https://tv.sfr.fr/', { kind: 'web', name: 'SFR TV' })], 'sfr');
-    const sans = await wireTv({ config, catalog: newCatalog() });
-    assert.deepEqual(await sans.tv.channels(), { ok: false, error: fr('tv.errors.noReader', { service: 'SFR TV' }) });
-    const catalog = newCatalog();
-    const w = await wireTv({ config, catalog, pluginId: 'mire.tv.web', createSource: await realTvSource('mire.tv.web') });
+  it('portail web : rendu à l’interface pour sa vue intégrée', async () => {
+    const w = await wireTv({ config: fakeConfig([svc('sfr', 'https://tv.sfr.fr/', { kind: 'web', name: 'SFR TV' })], 'sfr'), catalog: newCatalog() });
     assert.deepEqual(await w.tv.channels(), { ok: true, web: { id: 'sfr', url: 'https://tv.sfr.fr/', name: 'SFR TV' } });
-    const e = catalog.element('tv:sfr|https://tv.sfr.fr/')!;
-    assert.deepEqual(
-      [e.source, e.name, e.open, e.tags],
-      [{ plugin: 'mire.tv.web', instance: 'tv:sfr' }, 'SFR TV', { kind: 'site', url: 'https://tv.sfr.fr/', site: 'tv:sfr' }, ['tv']],
-    );
-    // Un portail n'est pas une chaîne : `watch` le refuse.
-    assert.deepEqual(await w.tv.watch('tv:sfr|https://tv.sfr.fr/'), { ok: false, error: fr('tv.errors.channelGone') });
   });
 });

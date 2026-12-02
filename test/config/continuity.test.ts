@@ -666,40 +666,26 @@ test.describe('serveur web et liste M3U (P5-12)', () => {
 test.describe('télévision : liste M3U et packs des box (P5-06)', () => {
   const queue = (tv: unknown) => (((migrate({ version: 9, tv }).config as Any).continuity ?? []) as string[]).filter((id) => id.startsWith('P5-06'));
   const svc = (id: string, kind = 'playlist', url = `http://${id}/tv.m3u`) => ({ id, name: id, kind, url });
-  const LEGACY = [
-    svc('freebox'),
-    svc('orange'),
-    svc('sfr', 'web', 'https://tv.sfr.fr/'),
-    svc('bouygues', 'web', 'https://www.bouyguestelecom.fr/tv-direct/'),
-    svc('molotov', 'web', 'https://www.molotov.tv/'),
-    svc('maison', 'playlist', '/home/moi/tv.m3u'),
-    svc('portail', 'web', 'https://tv.exemple.org/'),
-  ];
+  const LEGACY = [svc('freebox'), svc('orange'), svc('sfr', 'web', 'https://tv.sfr.fr/'), svc('maison', 'playlist', '/home/moi/tv.m3u')];
 
-  test('plugins à installer : la liste M3U, le portail web, le pack de chaque box ; rien à déplacer', () => {
+  test('plugins à installer : la liste M3U, le pack de chaque box ; rien à déplacer', () => {
     const rules = CONTINUITY_RULES.filter((r) => r.id.startsWith('P5-06'));
     assert.deepEqual(
       rules.map((r) => [r.id, r.plugin, r.mode, r.settings]),
       [
         ['P5-06-m3u', 'mire.tv.m3u', 'install', undefined],
-        ['P5-06-web', 'mire.tv.web', 'install', undefined],
         ['P5-06-freebox', 'mire.tv.freebox', 'install', undefined],
         ['P5-06-orange', 'mire.tv.orange', 'install', undefined],
-        ['P5-06-sfr', 'mire.tv.sfr', 'install', undefined],
-        ['P5-06-bouygues', 'mire.tv.btv', 'install', undefined],
-        ['P5-06-molotov', 'mire.tv.molotov', 'install', undefined],
       ],
     );
   });
 
-  test('la box choisie reçoit son pack (et le plugin qui le lit) ; un autre service choisi n’installe que ce qu’il lui faut', () => {
+  test('la box choisie reçoit son pack (et la liste M3U) ; un autre service choisi n’installe que ce qu’il lui faut', () => {
     assert.deepEqual(queue({ services: LEGACY, active: 'freebox' }), ['P5-06-m3u', 'P5-06-freebox']);
     assert.deepEqual(queue({ services: LEGACY, active: 'orange' }), ['P5-06-m3u', 'P5-06-orange']);
-    assert.deepEqual(queue({ services: LEGACY, active: 'sfr' }), ['P5-06-web', 'P5-06-sfr']);
-    assert.deepEqual(queue({ services: LEGACY, active: 'bouygues' }), ['P5-06-web', 'P5-06-bouygues']);
-    assert.deepEqual(queue({ services: LEGACY, active: 'molotov' }), ['P5-06-web', 'P5-06-molotov']);
     assert.deepEqual(queue({ services: LEGACY, active: 'maison' }), ['P5-06-m3u']);
-    assert.deepEqual(queue({ services: LEGACY, active: 'portail' }), ['P5-06-web']);
+    // Portail web : sa partie de P5-06 vient ensuite.
+    assert.deepEqual(queue({ services: LEGACY, active: 'sfr' }), []);
     const tv = { services: LEGACY, active: 'freebox', detected: true };
     const { config } = migrate({ version: 9, tv: structuredClone(tv) });
     assert.deepEqual((config as Any).tv, tv);

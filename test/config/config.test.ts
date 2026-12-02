@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { CONFIG_VERSION, DEFAULT_CONFIG, MIGRATIONS, mergeConfig, migrate, normalizeConfig } from '../../src/main/config/index.ts';
+import { CONFIG_VERSION, DEFAULT_CONFIG, DEFAULT_TV, MIGRATIONS, mergeConfig, migrate, normalizeConfig } from '../../src/main/config/index.ts';
 import { createConfigService } from '../../src/main/config/service.ts';
 import { homeRowsFromV8 } from '../../src/main/config/migrations/v9.ts';
 import os from 'node:os';
@@ -26,7 +26,7 @@ test.describe('normalizeConfig', () => {
       assert.deepEqual(c.ui.home, DEFAULT_CONFIG.ui.home);
       assert.deepEqual(c.library, { sources: [] });
       assert.deepEqual(c.web, []);
-      assert.deepEqual(c.tv, { services: [], active: '' });
+      assert.deepEqual(c.tv, { services: DEFAULT_TV, active: '' });
     }
   });
 
@@ -34,7 +34,7 @@ test.describe('normalizeConfig', () => {
     const before = structuredClone(DEFAULT_CONFIG);
     const c = normalizeConfig({});
     (c.ui.home.bars as Any).push('x');
-    c.tv.services.push({ id: 'x', kind: 'playlist', url: 'x' });
+    c.tv.services[0].url = 'x';
     assert.deepEqual(DEFAULT_CONFIG, before);
   });
 
@@ -52,7 +52,7 @@ test.describe('normalizeConfig', () => {
       },
       gamesOpts: { autoOnline: true },
       pcSites: [{ name: 'Site', url: 'https://jeux.example/', search: 'https://jeux.example/?q={q}' }],
-      tv: { services: [{ id: 'sfr', name: 'SFR TV', kind: 'web', url: 'https://tv.sfr.fr/' }], active: 'sfr', detected: true },
+      tv: { active: 'sfr', detected: true },
     };
     const c = normalizeConfig(raw);
     assert.deepEqual(c.library.sources, [{ id: 's1', kind: 'audio', location: '/musique' }]);
@@ -146,10 +146,10 @@ test.describe('normalizeConfig', () => {
         active: 'ma-tele',
       },
     });
-    // Aucun service proposé d'office (packs de box, P5-06) : ceux de la configuration restent tels quels.
+    // La Freebox n'est plus proposée d'office (pack de box, P5-06) : le service de la configuration reste tel quel.
     assert.deepEqual(
       c.tv.services.map((t) => t.id),
-      ['freebox', 'ma-tele'],
+      [...DEFAULT_TV.map((t) => t.id), 'freebox', 'ma-tele'],
     );
     const fb = c.tv.services.find((t) => t.id === 'freebox')!;
     assert.equal(fb.url, 'http://box/playlist.m3u');
