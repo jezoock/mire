@@ -262,14 +262,18 @@ Règles communes à chaque extraction :
     détails de requête copiés champ par champ ; réponses vérifiées (redirection `http:`, `https:` ou `data:`) ; plugin
     désactivé plus appelé, plugin installé ou réactivé branché aussitôt (sans redémarrage). Plugin à installer
     `mire.google-signin` ; continuité `P5-17-google` (toute installation existante).
-  - **P5-17b — Bloqueur** (à faire ; dépend de P5-17a et d'une tâche de la chaîne de mire-addons) : plugin
-    `mire.adblock` et retrait de `@ghostery/*`. Attend que la chaîne de mire-addons sache publier un plugin construit
-    avec des dépendances (construction avant la validation et dans la publication, dépendances d'un plugin permises).
-    Le bloqueur reste au cœur, inchangé, d'ici là. Reste à décider (avec l'utilisateur) le masquage d'après la page,
-    qui demande aujourd'hui un préchargement propre à Ghostery et des canaux ipcMain : deux options, (1) un canal
-    générique dans le préchargement web du cœur (`web-preload.js` transmet à l'extension classes, identifiants et
-    liens de la page ; elle rend du CSS), ou (2) un masquage réduit aux règles par site, inséré depuis le processus
-    principal.
+  - **P5-17b — Bloqueur** (fait, PR #142) : plugin à installer `mire.adblock` (`privileged`, `webViews`, hôtes des
+    listes ; dépendances `@ghostery/adblocker` 2.20.1 et ses compagnons, `tldts-experimental`, intégrées par esbuild) ;
+    `@ghostery/*` quittent l'application. Masquage d'après la page (décision de l'utilisateur, 07/12/2026, option 1) :
+    canal générique du préchargement des vues web du cœur (`web-preload.js` relève classes, identifiants et liens et
+    les envoie par `mire:cosmetics` ; `src/main/web/cosmetics.ts` vérifie l'émetteur, le relevé et le débit, et insère
+    le CSS rendu par le crochet `cosmetics` du SDK dans le cadre qui l'a demandé). Scriptlets par le crochet existant
+    `beforePageScript` (décision de la session de pilotage), borné à 1 Mio. SDK (décisions de la session de pilotage) :
+    `WebExtension.toggleSite` (bouclier de la barre du site, IPC `webToggleSite`) et `ctx.settings.set` (réglage
+    déclaré du plugin lui-même, valeur vérifiée). Cœur, générique : compteur du bouclier et repli des éléments dont la
+    requête est annulée (`collapse.ts`). Retirés (fonctions perdues, dites à l'utilisateur) : état des listes et bouton
+    « Mettre à jour les listes » des Réglages ; listes ajoutées hors des hôtes déclarés. Le réglage « bloqueur »
+    devient l'activation du plugin. Continuité : `P5-17-adblock` (bloqueur actif ; sites et listes → réglages).
 - **P5-21** : le cœur ne contient plus que les éléments « Cœur » de l'inventaire (vérification dans la PR) ;
   `docs/architecture.md` reprend `docs/architecture-cible.md`, qui devient historique ; mesures (démarrage, mémoire)
   comparées à celles de la fin de la phase 4.

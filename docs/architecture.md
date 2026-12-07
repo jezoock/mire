@@ -61,7 +61,7 @@ Electron. Les tests passent donc de fausses dépendances. Tout le processus prin
 | `scrape/` | Récupération d'infos et d'images : moteur (`engine.ts`) et fournisseurs du cœur (MusicBrainz, libretro, Steam) ; TMDB est le plugin `mire.tmdb` (P5-15). |
 | `search/` | Recherche « où regarder » (`watch.ts`) : réponse d'un plugin `search` (comme `mire.tmdb`) vérifiée et rapprochée des sites configurés. |
 | `net/` | Client HTTP unique (`http.ts` : délais, identité, erreurs). |
-| `web/` | Vues web intégrées : gestionnaire des vues, entrées (`netflix`, `rom:`, `bm:`, `tv:`), session `persist:web`, extensions (bloqueur, relais des extensions des plugins), identité, raccourcis, Widevine. |
+| `web/` | Vues web intégrées : gestionnaire des vues, entrées (`netflix`, `rom:`, `bm:`, `tv:`), session `persist:web`, extensions (relais des extensions des plugins, masquage d'après la page `cosmetics.ts`, repli des éléments annulés `collapse.ts`), identité, raccourcis, Widevine. |
 | `downloads/` | Téléchargements : gestionnaire (`manager.ts`), moteurs HTTP et torrent, fin d'un téléchargement (`finish.ts` : décompression, programme d'installation, fichiers d'un jeu sur disque). |
 | `games/` | Jeux : jeux PC (dossiers, ajout manuel, lancement), jeux de console (liste, lancement, copie locale), jeux sur disque, marque-pages de jeux, nettoyage, suppression, sites « Ajouter des jeux », fin d'un téléchargement vue des jeux. |
 | `store/` | Boutique : catalogue (données seules, `catalog/`), installateurs (GitHub, page de téléchargement, RetroArch), consoles créées, BIOS. |
@@ -115,8 +115,8 @@ Les preloads sont dans `src/preload/` (JavaScript, CommonJS) :
 12. Boutique, puis téléchargements. Les téléchargements reprennent (`downloads.start()`). La box de télévision n'est
     plus cherchée sur le réseau (P5-06) : elle se choisit par son pack.
 13. Menu de l'application, gestionnaire du protocole `media://` (branché sur la politique d'accès).
-14. Démarrage de la couche web (`webLayer.start()`) : bloqueur et extensions des plugins (P5-17) branchés sur la
-    session `persist:web`, Widevine lancé.
+14. Démarrage de la couche web (`webLayer.start()`) : extensions des plugins (P5-17) branchées sur la session
+    `persist:web`, Widevine lancé.
 15. Handlers IPC (`registerIpc`, avec le contexte assemblé par `mainContext`), puis ouverture de la fenêtre.
 
 Quelques services sont créés après ceux qui les utilisent (téléchargements, moteur de récupération, vues web). Ils
@@ -139,7 +139,7 @@ composants `ds-*` de dot-stash (`vendor/dot-stash/`), et la feuille de `@mire/ui
 
 | Dossier ou fichier | Rôle |
 | --- | --- |
-| `root/` | Racine de composition de la page, en TypeScript (P4-24a2, à la place d'`app.js`), un module par rôle : `index.ts` (démarrage : configuration, textes, pages du menu, données, premier écran) ; `screens.ts` (coquille, accueil, Recherche, explorateur, vue de page, mode secours) et `tools.ts` (Centre, assistant, Réglages, vue web) créent les écrans, `common.ts` porte ce qu'ils partagent ; `navigation.ts` (section affichée et son hôte dans `#view`, en-tête, focus demandé au contenu, retour, page de démonstration) ; `ui.ts` (contrôleurs et opérations qu'ils demandent, `RootUi`) ; `config.ts` (palette, thème des pages, menu, réglages enregistrés, état du bloqueur et de la lecture protégée) ; `library.ts` (analyse des sources, sources ajoutées ou retirées, récupération des infos) ; `playback.ts` (lecteurs, clavier, manette, touches multimédias, glisser-déposer) ; `sites.ts` (vues web et leurs événements) ; `bookmarks.ts` (marque-pages pris depuis la barre d'un site) ; `tv.ts` (chaînes) ; `centre.ts` (téléchargements, boutique, plugins) ; `usage.ts` (« Reprendre », recherches récentes) ; `model.ts` (leur logique sans DOM ni état, testée sous Node). Règle : un module ne lit les valeurs d'un autre (écrans, contrôleurs) que dans ses fonctions, jamais au premier niveau (les imports sont circulaires : l'ordre d'évaluation n'est pas garanti). |
+| `root/` | Racine de composition de la page, en TypeScript (P4-24a2, à la place d'`app.js`), un module par rôle : `index.ts` (démarrage : configuration, textes, pages du menu, données, premier écran) ; `screens.ts` (coquille, accueil, Recherche, explorateur, vue de page, mode secours) et `tools.ts` (Centre, assistant, Réglages, vue web) créent les écrans, `common.ts` porte ce qu'ils partagent ; `navigation.ts` (section affichée et son hôte dans `#view`, en-tête, focus demandé au contenu, retour, page de démonstration) ; `ui.ts` (contrôleurs et opérations qu'ils demandent, `RootUi`) ; `config.ts` (palette, thème des pages, menu, réglages enregistrés, état de la lecture protégée) ; `library.ts` (analyse des sources, sources ajoutées ou retirées, récupération des infos) ; `playback.ts` (lecteurs, clavier, manette, touches multimédias, glisser-déposer) ; `sites.ts` (vues web et leurs événements) ; `bookmarks.ts` (marque-pages pris depuis la barre d'un site) ; `tv.ts` (chaînes) ; `centre.ts` (téléchargements, boutique, plugins) ; `usage.ts` (« Reprendre », recherches récentes) ; `model.ts` (leur logique sans DOM ni état, testée sous Node). Règle : un module ne lit les valeurs d'un autre (écrans, contrôleurs) que dans ses fonctions, jamais au premier niveau (les imports sont circulaires : l'ordre d'évaluation n'est pas garanti). |
 | `shell/` | Coquille (P4-07), côté page : montage de `<mire-app>`, entrées du menu (écrans du cœur et pages épinglées, `menu.ts`), en-tête, aide de la manette, zone de dépôt des fichiers, et routeur par état (cible de `@mire/shared` et chemin dans les regroupements, `router.ts`) ; une page s'affiche dans la vue de page (section `page`, P4-11), un écran du cœur dans la sienne. Le rouage de l'en-tête ouvre les Réglages sur la partie de la page affichée (`settingsPartOf`, P4-24a1). |
 | `pages/` | Vue de page (P4-11) : l'hôte `<mire-page>` et sa `mire-page-view`, remplis d'après la route (page et chemin) ; niveaux chargés par tranches (`catalog.page`), regroupements (« Autres », « Saison 1 »), chemin parcouru, rangées (`model.ts`, sans DOM). |
 | `explorer/` | Explorateur (P4-08) : l'hôte `<mire-explorer>` et sa `mire-explorer-view` ; colonnes Pages, Listes, Tags, Sources et Dossiers, puis les niveaux de `catalog.page` (page, `list:<id>`, `tag:<id>`) ou les dossiers de `catalog.folder` (source et chemin relatif) par tranches, et l'aperçu d'un élément (`model.ts`, sans DOM). Une ligne qui reçoit le focus montre ce qu'elle ouvre ; B revient à la colonne précédente. Affichage fixe : habillage du cœur, jamais le thème. Gérer ses fichiers (P4-09, `files.ts` sans DOM) : renommer, déplacer, mettre à la corbeille depuis l'aperçu, avec confirmation, désactivés hors des dossiers autorisés (`filesCheck`) ; sélection multiple (Ctrl + clic, Maj + clic pour une plage, Espace, Y à la manette) avec une barre : ajouter ou retirer un tag, ranger dans une liste, mettre à la corbeille. |
@@ -314,11 +314,13 @@ ni dossier, ni fichier, ni hôte.
   seulement d'un plugin `privileged` inclus ou du dépôt officiel (P5-17), qui tourne dans le processus principal ; une
   extension des vues web demande en plus la permission `webViews`. Leur interface est appelée de façon synchrone à
   chaque requête : le runtime en processus principal les rend au cœur par référence (`local`, `service.local(kind)`),
-  au lieu de messages. Les extensions passent par un relais par contribution (`web/plugin-extensions.ts`), ajouté après
-  le bloqueur (`webLayer.syncPluginExtensions`, `createWebExtensions().add`, écouteurs `webRequest` recomposés) et remis
+  au lieu de messages. Les extensions passent par un relais par contribution (`web/plugin-extensions.ts`), ajouté à
+  l'hôte des extensions (`webLayer.syncPluginExtensions`, `createWebExtensions().add`, écouteurs `webRequest` recomposés) et remis
   à jour à chaque changement des plugins actifs (`onContributionsChange`) : le plugin ne reçoit qu'`ExtensionSession`
   (`pageUrl` d'une vue web de Mire, `nativeUserAgent`), des détails de requête copiés champ par champ, et ce qu'il rend
-  est vérifié (redirection `http:`, `https:` ou `data:`, en-têtes faits de textes) ; désactivé, il n'est plus appelé.
+  est vérifié (redirection `http:`, `https:` ou `data:`, en-têtes faits de textes, script d'avant-page de 1 Mio au
+  plus, CSS de masquage de 256 Kio au plus) ; désactivé, il n'est plus appelé. Un plugin change ses propres réglages
+  déclarés par `ctx.settings.set` (valeur vérifiée d'après le type déclaré, P5-17b).
   Les moteurs sont branchés une fois, après `plugins.start()`, au gestionnaire de téléchargements
   (`downloads.addEngines` : chacun reçoit le gestionnaire par `attach(host)` du SDK, ses fiches portent la nature
   `plugin:<plugin>/<moteur>` ; il prend les marque-pages et `downloads.add` des liens qu'il sait prendre, avant HTTP ;
@@ -526,10 +528,11 @@ réglage de chaque plugin (`language`, `auto` : celle de l'interface).
    enregistré (`netflix`), les sites de jeux d'une console (`rom:<console>`), un marque-page (`bm:<id>`), un portail
    TV (`tv:<id>`).
 2. Une entrée en mode `browser` s'ouvre dans le navigateur du système. Sinon, le premier site attend Widevine et le
-   bloqueur (dix secondes au plus pour le bloqueur), puis une `WebContentsView` est créée avec `WEB_PREFERENCES`.
+   démarrage des plugins (dix secondes au plus : le bloqueur de publicités est un plugin), puis une `WebContentsView` est créée avec `WEB_PREFERENCES`.
    Une vue par site : on revient sur un site sans le recharger.
 3. `webShow(id, rectangle)` pose la vue sur la zone que l'interface lui réserve ; `webHide` la masque et met en pause
-   ses vidéos. L'état de la vue part à l'interface (événement `web-state`) : titre, navigation, bloqueur, et le genre
+   ses vidéos. L'état de la vue part à l'interface (événement `web-state`) : titre, navigation, bouclier (`shield` : une extension
+   sait s'activer ou se désactiver sur un site, `toggleSite` ; `adOn`, `blocked`), et le genre
    (`kind` : `site`, `rom`, `bookmark`, `tv`), le nom et la couleur de la vue, tirés de l'entrée résolue (couleur
    contrôlée : `#rrggbb` ou la couleur neutre). Une adresse donnée par l'interface (`webOpen`) n'est chargée que si
    c'est une adresse http(s) ; le rectangle est arrondi et jamais négatif (`roundRect`).
@@ -539,11 +542,20 @@ réglage de chaque plugin (`language`, `auto` : celle de l'interface).
    (`slotBounds`), transmise par `webShow` et `webBounds`.
 5. Les fenêtres surgissantes sont refusées : le lien est téléchargé (fichier de jeu), chargé dans la vue (même site)
    ou ignoré (`windowOpenAction`). Les liens magnet vont aux téléchargements.
-6. Les extensions (`web/extensions.ts`) agissent sur toutes les vues, dans l'ordre : le bloqueur de publicités
-   (`adblock.ts`), puis celles des plugins (`plugin-extensions.ts`, par exemple la connexion Google du plugin
-   `mire.google-signin`). L'hôte installe un seul écouteur par événement
-   réseau et y appelle les extensions une à une. Il fournit aussi le script d'avant-page (par `web-preload.js`) et
-   annule les navigations vers une régie publicitaire (`guardNavigation`).
+6. Les extensions (`web/extensions.ts`) agissent sur toutes les vues, dans l'ordre : celles des plugins
+   (`plugin-extensions.ts` : le bloqueur de publicités du plugin `mire.adblock`, la connexion Google du plugin
+   `mire.google-signin`). L'hôte installe un seul écouteur par événement réseau et y appelle les extensions une à
+   une ; une requête annulée met à jour le compteur du bouclier et, pour un cadre, une image, une vidéo ou un objet,
+   le cœur cache l'élément (`collapse.ts`). Il fournit aussi le script d'avant-page (par `web-preload.js`, canal
+   `mire:before-page`, qui dit aussi s'il faut relever la page) et annule les navigations vers une régie
+   publicitaire (`guardNavigation`).
+7. Masquage d'après la page (`web/cosmetics.ts`, P5-17b) : si une extension déclare le crochet `cosmetics`,
+   `web-preload.js` (préchargement du cœur, aucun préchargement de plugin) relève les classes, identifiants et liens
+   des éléments (au début de la page, puis à chaque changement) et les envoie par `mire:cosmetics`. Le processus
+   principal n'accepte que le cadre principal d'une vue web de Mire, vérifie le relevé (1 000 textes au plus par
+   liste, 256 ou 2 048 caractères), limite le débit (40 relevés par cadre et par 10 s), prend l'adresse sur le cadre,
+   et insère le CSS rendu (256 Kio au plus) dans ce cadre (`insertCSS`), s'il montre toujours la même page. Aucun
+   script de plugin n'est injecté pour cela ; sans extension qui le déclare, rien n'est relevé ni envoyé.
 
 ### Langue
 
@@ -570,7 +582,7 @@ implémentent.
 | --- | --- | --- | --- |
 | `MetadataProvider` | `src/main/scrape/types.ts` | Une source d'infos : natures décrites (`kinds`), famille (`group`), concurrence, `requires`, `key`, `collect`, `scrape`, `candidates`, `byId`. | `musicBrainzProvider`, `libretroProvider`, `steamProvider` (`defaultProviders`) ; plugins par `bridges.ts` |
 | `SearchProvider` | `@mire/plugin-sdk` (contribution `search`) | Un catalogue interrogé par la recherche : `id`, `search(query, ctx)`. | `mire.tmdb` (« où regarder », lu par `src/main/search/watch.ts`) |
-| `WebExtension` | `src/main/web/extensions.ts` | Ce qui s'ajoute aux vues web : `attach`/`detach`, filtres réseau (`onBeforeRequest`, `onBeforeSendHeaders`, `onHeadersReceived`), `beforePageScript`, `guardNavigation`, compteurs du bouclier. Celle d'un plugin passe par `plugin-extensions.ts` (session réduite `ExtensionSession`). | Bloqueur de publicités ; plugin `mire.google-signin` |
+| `WebExtension` | `src/main/web/extensions.ts` | Ce qui s'ajoute aux vues web : `attach`/`detach`, filtres réseau (`onBeforeRequest`, `onBeforeSendHeaders`, `onHeadersReceived`), `beforePageScript`, `guardNavigation`, `cosmetics` (masquage d'après la page), compteurs et `toggleSite` du bouclier. Celle d'un plugin passe par `plugin-extensions.ts` (session réduite `ExtensionSession`). | plugins `mire.adblock`, `mire.google-signin` |
 | `ElementSource` | `src/main/catalog/types.ts` | Une source d'éléments du catalogue : `id` (celui du plugin prévu), `tags` de source, `handles(emplacement)`, `instance(emplacement)`, `scan(emplacement)` → éléments. | `src-local`, `src-smb`, `src-http`, `src-m3u` (`src/main/library/element-sources.ts`) ; `jeux-roms`, `jeux-pc`, `jeux-pc-manuel`, `jeux-marque` (`src/main/games/element-sources.ts`) ; chaînes et portails de télévision : plugins `mire.tv.m3u` et `mire.tv.web` (P5-06) ; `svc-<id>`, `web-perso`, `web-bm` (`src/main/web/element-sources.ts`) |
 | Catalogue de langue (`Catalog`) | `packages/shared/src/i18n/types.ts` | Un fichier JSON par langue : `meta` (`code`, `name`, `app`) et `messages`. Contrat détaillé dans `docs/i18n.md`. | `locales/en.json` (cœur), `locales/fr.json` (source du pack `mire.lang.fr`) |
 
@@ -842,8 +854,6 @@ reçoivent le dossier de données (`dataDir`) et en tirent leurs chemins par cet
 | `torrents/` | Fichiers `.torrent` gardés pour reprendre un torrent | moteur torrent (`src/main/downloads/torrent.ts`) |
 | `emulators/` | Émulateurs installés par la boutique, un dossier chacun | boutique (`src/main/store/`) |
 | `emulators/installed.json` | Version et programme de chaque émulateur installé | boutique (`src/main/store/`), stockage JSON |
-| `adblock/moteur.bin` | Moteur compilé du bloqueur de publicités | `src/main/web/adblock.ts` |
-| `adblock/listes.json` | Date de mise à jour et état des listes de filtres | `src/main/web/adblock.ts`, stockage JSON |
 | `cache/roms/` | Jeux en ligne téléchargés pour être lancés | jeux (`src/main/games/`) |
 | `plugins/<id>/<version>/` | Plugins installés (depuis un dépôt, P3-07, ou posés à la main) | client des dépôts (`src/main/repos/`) |
 | `plugins/<id>/origin.json` | Dépôt qui a installé le plugin : `{ repository, version, sha256, installedAt }` | `src/main/repos/installer.ts` |
@@ -1279,7 +1289,6 @@ plus), dans `usage.json` (décision D-06). Les règles sont des fonctions pures 
 | `usage.json` | 1 | différée (1 s) : position de reprise toutes les 5 s, volume à chaque cran |
 | `emulators/installed.json` | 2 | immédiate |
 | `meta/meta.json` | 2 | immédiate |
-| `adblock/listes.json` | aucune | immédiate |
 
 Ordre de grandeur (mesuré sous Linux, SSD) : un `scrape/db.json` de 5 000 fiches pèse 3,6 Mo ; `JSON.stringify`
 prend environ 13 ms (toujours sur le processus principal), l'écriture sur le disque environ 11 ms (hors du

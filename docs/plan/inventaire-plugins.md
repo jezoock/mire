@@ -166,7 +166,7 @@ Ce qui s'applique à tous les sites ouverts dans Mire.
 | --- | --- | --- | --- | --- | --- | --- |
 | `web-vues` | Vues web | Cœur | Socle | Vue web ⚠ | src/main/web/manager.ts, web/session.ts |  |
 | `web-drm` | Widevine | Cœur | Socle | Widevine | src/main/web/drm.ts |  |
-| `web-adblock` | Bloqueur de publicités | À installer | Extension des sites | Internet, Vue web ⚠ | src/main/web/adblock.ts (au cœur jusqu'à P5-17b : futur plugin `mire.adblock`) | Décision du 02/12/2026 : plugin officiel à installer, de niveau `privileged` (extension des vues web) |
+| `web-adblock` | Bloqueur de publicités | À installer | Extension des sites | Internet, Vue web ⚠ | plugin `mire.adblock` (mire-addons, à installer, P5-17b ; niveau `privileged`, permission `webViews`, hôtes des listes, réglages `allowlist` et `customLists`) ; cœur : masquage d'après la page générique (src/main/web/cosmetics.ts, src/preload/web-preload.js), repli des éléments annulés (src/main/web/collapse.ts), bouclier (`toggleSite`) | Décision du 02/12/2026 : plugin officiel à installer, de niveau `privileged` (extension des vues web) |
 | `web-google` | Compatibilité connexion Google | À installer | Extension des sites | Vue web ⚠ | plugin `mire.google-signin` (mire-addons, à installer, P5-17a ; niveau `privileged`, permission `webViews`) ; cœur : point d'extension des vues web ouvert aux plugins officiels (src/main/web/plugin-extensions.ts), identité d'origine du moteur (src/main/web/user-agent.ts) | Décision du 02/12/2026 : plugin officiel à installer (et non plus inclus) |
 | `web-ua` | Identité « Chrome » des sites | Cœur | Socle | Vue web ⚠ | src/main/web/user-agent.ts |  |
 | `web-raccourcis` | Raccourcis dans les sites | Cœur | Socle | Vue web ⚠ | src/main/web/shortcuts.ts |  |

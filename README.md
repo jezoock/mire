@@ -176,18 +176,18 @@ Google peut changer ses règles à tout moment. Si la connexion était de nouvea
 
 ### Bloqueur de publicités
 
-Les sites ouverts dans Mire passent par un bloqueur de publicités (le moteur open source de Ghostery), avec les listes d’Adblock Plus (EasyList, EasyPrivacy, Liste FR) et celles d’uBlock Origin. Il bloque :
+Le plugin **Bloqueur de publicités** (à installer depuis le Centre ; une installation où il était actif le reçoit d’elle-même) fait passer les sites ouverts dans Mire par le moteur open source de Ghostery, avec les listes d’Adblock Plus (EasyList, EasyPrivacy, Liste FR) et celles d’uBlock Origin. Il bloque :
 
 - les publicités et les traqueurs, avant même leur téléchargement ;
 - les blocs de pub intégrés aux pages, et les cases vides laissées par les publicités bloquées ;
 - les fenêtres surgissantes ;
 - les redirections publicitaires (« je clique sur la vidéo et j’atterris sur une page de pub ») : la page reste en place et un court message l’indique.
 
-Comme uBlock Origin, le bloqueur exécute aussi de petits scripts correcteurs sur certains sites (sur YouTube, ils retirent les publicités des données du lecteur). Mire les lance au tout début de chaque page, avant le code du site, chacun isolé des autres : c’est indispensable pour que les vidéos YouTube se lisent normalement, sans pub.
+Comme uBlock Origin, le bloqueur fournit aussi de petits scripts correcteurs pour certains sites (sur YouTube, ils retirent les publicités des données du lecteur). Mire les lance au tout début de chaque page, avant le code du site, chacun isolé des autres : c’est indispensable pour que les vidéos YouTube se lisent normalement, sans pub.
 
-Dans la barre du site, l’icône **bouclier** porte le nombre d’éléments bloqués sur la page. Un appui sur le bouclier désactive le bloqueur sur ce site, s’il empêche une page de fonctionner ; un nouvel appui le réactive. Dans **Réglages → Bloqueur de publicités** : tout activer ou désactiver, voir la date de mise à jour des listes, les mettre à jour, gérer les sites exemptés et ajouter des listes de filtres au format Adblock Plus ou uBlock.
+Dans la barre du site, l’icône **bouclier** porte le nombre d’éléments bloqués sur la page. Un appui sur le bouclier désactive le bloqueur sur ce site, s’il empêche une page de fonctionner ; un nouvel appui le réactive. Dans les réglages du plugin : les sites exemptés, et des listes de filtres en plus au format Adblock Plus ou uBlock (publiées sur l’un des hôtes que le plugin déclare : raw.githubusercontent.com, easylist.to, filters.adtidy.org…). Pour tout désactiver, désactivez le plugin dans le Centre.
 
-Les listes sont téléchargées au premier lancement (quelques secondes), gardées en mémoire, puis mises à jour tous les quatre jours.
+Les listes sont téléchargées une fois le plugin installé (quelques secondes), gardées en mémoire, puis mises à jour tous les quatre jours et dès qu’on change les listes ajoutées.
 
 ### Services protégés : la signature Widevine
 
@@ -483,7 +483,7 @@ Tout est enregistré dans un fichier `config.json`. Le bouton **Afficher le fich
 - `bookmarks` : pages de streaming mises en marque-page (url, titre, type, saison, épisode).
 - `tv.services` (liste des services de télévision), `tv.active` (celui choisi) ; `pcSites` (sites de téléchargement de jeux PC) ; `gamesOpts.autoOnline` (afficher d’emblée les jeux en ligne). `web`, `games`, `emulators` sont vides à l’installation.
 - `downloads.dir` (dossier, vide = Téléchargements/Mire), `downloads.torrentClient` (`mire` ou `system`), `downloads.seed` : téléchargements et torrents.
-- `adblock.enabled`, `adblock.allowlist`, `adblock.customLists` : le bloqueur de publicités, les sites où il est désactivé et les listes de filtres ajoutées.
+- `plugins.mire.adblock.allowlist`, `plugins.mire.adblock.customLists` : réglages du bloqueur de publicités (plugin), les sites où il est désactivé et les listes de filtres ajoutées (avant P5-17b : `adblock.*`, repris par la continuité).
 - `scrape.auto` : récupération automatique des infos et images après chaque analyse (`true` par défaut).
 - `store.romsRoot` : dossier où la Boutique crée les dossiers de jeux des consoles.
 - `ui.theme` (`auto`, `ecran`, `jour`, `minuit`, `velours`, `contraste`), `ui.start` (`home`, `tv`, `web:netflix`…) et `ui.home` (`clock`, `recent`, `bars`, `services`) : le thème et l’accueil, réglables aussi depuis Réglages.
