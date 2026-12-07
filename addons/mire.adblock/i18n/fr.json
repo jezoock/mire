@@ -1,0 +1,25 @@
+{
+  "meta": {
+    "code": "fr",
+    "name": "Français",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Bloqueur de publicités",
+      "description": "Bloque les publicités, le pistage, les fenêtres surgissantes et les redirections vers des pages de pub dans les sites ouverts dans Mire. Le bouclier de la barre du site le désactive pour un site."
+    },
+    "settings": {
+      "allowlist": {
+        "label": "Sites où le bloqueur est désactivé",
+        "placeholder": "Nom du site (exemple.com)",
+        "help": "Le bouclier de la barre du site ajoute ou retire le site affiché."
+      },
+      "customLists": {
+        "label": "Listes de filtres supplémentaires",
+        "placeholder": "Adresse d’une liste au format Adblock Plus ou uBlock (https://…)",
+        "help": "Seulement des listes de raw.githubusercontent.com, easylist-downloads.adblockplus.org, easylist.to, secure.fanboy.co.nz, filters.adtidy.org, ublockorigin.github.io ou pgl.yoyo.org ; une autre adresse est ignorée. Les listes sont mises à jour tous les quatre jours, et dès qu’on change celles-ci."
+      }
+    }
+  }
+}

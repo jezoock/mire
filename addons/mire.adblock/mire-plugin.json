@@ -1,0 +1,42 @@
+{
+  "$schema": "../../sdk/schema/mire-plugin.schema.json",
+  "id": "mire.adblock",
+  "version": "1.0.0",
+  "engines": {
+    "mire": "^1.0.0"
+  },
+  "level": "privileged",
+  "contributes": {
+    "webExtensions": [
+      {
+        "id": "adblock",
+        "main": "dist/adblock.mjs"
+      }
+    ]
+  },
+  "permissions": {
+    "webViews": true,
+    "hosts": [
+      "raw.githubusercontent.com",
+      "easylist-downloads.adblockplus.org",
+      "easylist.to",
+      "secure.fanboy.co.nz",
+      "filters.adtidy.org",
+      "ublockorigin.github.io",
+      "pgl.yoyo.org"
+    ]
+  },
+  "settings": [
+    {
+      "key": "allowlist",
+      "type": "list",
+      "default": []
+    },
+    {
+      "key": "customLists",
+      "type": "list",
+      "default": []
+    }
+  ],
+  "i18n": "i18n/"
+}

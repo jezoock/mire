@@ -1,0 +1,24 @@
+{
+  "name": "mire.adblock",
+  "private": true,
+  "description": "Bloqueur de publicités des sites ouverts dans Mire (moteur open source de Ghostery)",
+  "files": [
+    "mire-plugin.json",
+    "i18n/",
+    "dist/"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "validate": "mire-plugin validate . --official"
+  },
+  "dependencies": {
+    "@ghostery/adblocker": "2.20.1",
+    "@ghostery/adblocker-content": "2.20.1",
+    "@ghostery/adblocker-extended-selectors": "2.20.1",
+    "tldts-experimental": "7.4.16"
+  },
+  "devDependencies": {
+    "@mire/plugin-sdk": "0.1.0",
+    "esbuild": "0.28.2"
+  }
+}

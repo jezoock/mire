@@ -1,0 +1,18 @@
+{
+  "scriptlets": [
+    {
+      "name": "window.name-defuser.js",
+      "aliases": [],
+      "body": "function windowNameDefuser(){if(window===window.top)window.name=\"\"}",
+      "dependencies": []
+    }
+  ],
+  "redirects": [
+    {
+      "name": "noop.js",
+      "aliases": ["noopjs", "abp-resource:blank-js"],
+      "body": "(function(){\"use strict\"})();",
+      "contentType": "application/javascript"
+    }
+  ]
+}

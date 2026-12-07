@@ -1,0 +1,25 @@
+{
+  "meta": {
+    "code": "en",
+    "name": "English",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Ad blocker",
+      "description": "Blocks ads, tracking, pop-ups and redirects to ad pages in the sites opened in Mire. The shield in the site bar turns it off for a site."
+    },
+    "settings": {
+      "allowlist": {
+        "label": "Sites where the blocker is off",
+        "placeholder": "Site name (example.com)",
+        "help": "The shield in the site bar adds or removes the site shown."
+      },
+      "customLists": {
+        "label": "Extra filter lists",
+        "placeholder": "Address of a list in the Adblock Plus or uBlock format (https://…)",
+        "help": "Only lists from raw.githubusercontent.com, easylist-downloads.adblockplus.org, easylist.to, secure.fanboy.co.nz, filters.adtidy.org, ublockorigin.github.io or pgl.yoyo.org; any other address is ignored. The lists are updated every four days, and as soon as these ones change."
+      }
+    }
+  }
+}
