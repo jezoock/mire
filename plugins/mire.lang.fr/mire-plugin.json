@@ -1,7 +1,7 @@
 {
   "$schema": "../../sdk/schema/mire-plugin.schema.json",
   "id": "mire.lang.fr",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "engines": {
     "mire": "^1.0.0"
   },
