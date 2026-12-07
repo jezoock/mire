@@ -8,16 +8,7 @@ import { SETTINGS_SCHEMA } from '@mire/shared/settings/schema';
 import type { PluginSettingsInfo } from '@mire/shared/ipc';
 import { parsePluginFieldKey, pluginFieldKey, settingsArgs, settingsDomId } from '@mire/ui/utils';
 import type { SettingsFieldView } from '@mire/ui/utils';
-import {
-  adblockStatusText,
-  advancedJson,
-  drmStatusText,
-  pluginPanels,
-  providerOrder,
-  schemaPanels,
-  settingsLabels,
-  settingsPanels,
-} from '../../src/renderer/settings/index.ts';
+import { advancedJson, drmStatusText, pluginPanels, providerOrder, schemaPanels, settingsLabels, settingsPanels } from '../../src/renderer/settings/index.ts';
 import type { PanelSources } from '../../src/renderer/settings/index.ts';
 import { SettingsController } from '../../src/renderer/controllers/settings.ts';
 import { SearchController } from '../../src/renderer/controllers/search.ts';
@@ -75,11 +66,14 @@ describe('panneaux générés depuis le schéma', () => {
   it('chaque champ simple a sa valeur dans la configuration, et le contrôle de son type', () => {
     const config = structuredClone(DEFAULT_CONFIG) as Data;
     config.ui.home.clock = false;
-    config.adblock.allowlist = ['exemple.com'];
     config.externalPlayer.path = '/usr/bin/mpv';
     const panels = schemaPanels(sources({ config }));
     assert.deepEqual(fieldOf(panels, 'ui.home.clock'), { key: 'ui.home.clock', kind: 'toggle', label: 'Afficher l’heure et la date', value: false });
-    assert.deepEqual(fieldOf(panels, 'adblock.allowlist').value, ['exemple.com']);
+    // Bloqueur de publicités (P5-17b) : réglages du plugin `mire.adblock`, plus du cœur.
+    assert.equal(
+      panels.some((p) => p.id === 'adblock'),
+      false,
+    );
     const player = fieldOf(panels, 'externalPlayer.path');
     assert.equal(player.kind, 'path');
     assert.equal(player.pick, 'program');
@@ -192,14 +186,9 @@ describe('panneaux générés depuis le schéma', () => {
     }
   });
 
-  it('informations et actions : bloqueur, lecture protégée, éditeur JSON, configuration', () => {
-    const panels = settingsPanels(sources({ adblockStatus: 'Trois listes', drmStatus: 'Widevine', configPath: '/tmp/config.json' }));
+  it('informations et actions : lecture protégée, éditeur JSON, configuration', () => {
+    const panels = settingsPanels(sources({ drmStatus: 'Widevine', configPath: '/tmp/config.json' }));
     const byId = (id: string) => panels.find((p) => p.id === id)!;
-    assert.deepEqual(byId('adblock').notes, ['Trois listes']);
-    assert.deepEqual(
-      byId('adblock').actions?.map((a) => a.action),
-      ['updateFilterLists'],
-    );
     assert.deepEqual(byId('drm').notes, ['Widevine']);
     assert.deepEqual(JSON.parse(byId('advanced').json!), JSON.parse(advancedJson(DEFAULT_CONFIG)));
     assert.deepEqual(
@@ -393,24 +382,6 @@ describe('réglages d’un plugin depuis son manifeste', () => {
 });
 
 describe('textes d’état', () => {
-  const date = () => '3 novembre 2026';
-
-  it('bloqueur : en cours, listes chargées (pluriel, date), jamais chargées, indisponibles', () => {
-    assert.equal(adblockStatusText({ updating: true }, fr.t, date), 'Mise à jour des listes en cours…');
-    assert.equal(adblockStatusText({ ready: true, loaded: 1 }, fr.t, date), '1 liste chargée.');
-    assert.equal(adblockStatusText({ ready: true, loaded: 3, updated: 1 }, fr.t, date), '3 listes chargées, mises à jour le 3 novembre 2026.');
-    assert.equal(
-      adblockStatusText({ ready: true, loaded: 2, failed: ['https://x/easylist.txt'] }, fr.t, date),
-      '2 listes chargées. Indisponible pour l’instant : easylist.txt.',
-    );
-    assert.equal(adblockStatusText(null, fr.t, date), 'Vérification…');
-  });
-
-  it('bloqueur désactivé et listes jamais chargées : elles se téléchargent quand il est activé (et non « au premier lancement »)', () => {
-    assert.equal(adblockStatusText({ ready: false }, fr.t, date), 'Les listes se téléchargent quand le bloqueur est activé.');
-    assert.equal(adblockStatusText({ ready: false }, en.t, date), 'The lists are downloaded when the blocker is on.');
-  });
-
   it('lecture protégée', () => {
     assert.match(drmStatusText({ ecs: false }, fr.t), /ne contient pas Widevine/);
     assert.equal(drmStatusText({ ecs: true, widevine: { version: '4.10' }, platform: 'linux' }, fr.t), 'Widevine est installé (version 4.10).');
@@ -463,14 +434,6 @@ describe('contrôleur mire-settings (P4-20)', () => {
     assert.equal(named('ui.settings.refresh').length, 1);
   });
 
-  it('le bloqueur passe par son service, avec son message', async () => {
-    const { ctx, named, toasts } = context({ 'api.adblockSetEnabled': { ready: false } });
-    await new SettingsController(ctx).setValue({ key: 'adblock.enabled', value: true });
-    assert.deepEqual(named('api.adblockSetEnabled'), [['api.adblockSetEnabled', true]]);
-    assert.equal(named('ui.setCfg').length, 0);
-    assert.deepEqual(toasts, ['Bloqueur activé. Les sites ouverts se rechargent.']);
-  });
-
   it('réglage d’un plugin : par son IPC ; un secret laissé vide n’efface rien ; un refus est affiché', async () => {
     const { ctx, named, toasts } = context({
       'api.pluginsSetSetting': (_id: string, key: string) => (key === 'bad' ? { ok: false, error: 'Refusé.' } : { ok: true }),
@@ -503,15 +466,19 @@ describe('contrôleur mire-settings (P4-20)', () => {
     await assert.rejects(c.setOrder({ kind: 'nope', keys: [] }));
   });
 
-  it('listes : ajout du texte tapé (bloqueur), retrait', async () => {
-    S.adblock = { allowlist: ['a.com'], customLists: [] };
-    const { ctx, named } = context({ 'ui.settings.draft': () => ' b.com ' });
+  it('listes d’un plugin : ajout du texte tapé, retrait', async () => {
+    const values = { allowlist: ['a.com'] };
+    const { ctx, named } = context({
+      'ui.settings.draft': () => ' b.com ',
+      'api.pluginsSettings': () => [{ id: 'org.a', values }],
+      'api.pluginsSetSetting': () => ({ ok: true }),
+    });
     const c = new SettingsController(ctx);
-    await c.addToList({ key: 'adblock.allowlist' });
-    assert.deepEqual(named('api.adblockSetLists'), [['api.adblockSetLists', { allowlist: ['a.com', 'b.com'] }]]);
-    assert.deepEqual(named('ui.settings.clearDraft'), [['ui.settings.clearDraft', 'adblock.allowlist']]);
-    await c.removeFromList({ key: 'adblock.allowlist', value: 'a.com' });
-    assert.deepEqual(named('api.adblockSetLists')[1], ['api.adblockSetLists', { allowlist: [] }]);
+    await c.addToList({ key: 'plugin:org.a:allowlist' });
+    assert.deepEqual(named('api.pluginsSetSetting'), [['api.pluginsSetSetting', 'org.a', 'allowlist', ['a.com', 'b.com']]]);
+    assert.deepEqual(named('ui.settings.clearDraft'), [['ui.settings.clearDraft', 'plugin:org.a:allowlist']]);
+    await c.removeFromList({ key: 'plugin:org.a:allowlist', value: 'a.com' });
+    assert.deepEqual(named('api.pluginsSetSetting')[1], ['api.pluginsSetSetting', 'org.a', 'allowlist', []]);
   });
 
   it('chemin : choisi puis enregistré', async () => {

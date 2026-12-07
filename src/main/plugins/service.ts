@@ -311,6 +311,8 @@ export function createPluginService(opts: PluginServiceOptions) {
     const ctx = opts.context?.({ id, manifest: p.manifest }) ?? null;
     const handle: RequestHandler = (target, method, args, signal) => {
       if (target !== 'ctx') throw new ChannelError(CHANNEL_ERRORS.notFound, `${target}.${method}`);
+      // Un plugin ne change que ses propres réglages déclarés, avec une valeur du type déclaré (P5-17b).
+      if (method === 'settings.set') return setOwnSetting(id, args);
       if (!ctx) throw new ChannelError(CHANNEL_ERRORS.unavailable, `ctx.${method} is not available.`);
       return ctx.handle(method, args, signal);
     };
@@ -324,6 +326,21 @@ export function createPluginService(opts: PluginServiceOptions) {
         log(id, lvl, `${String(message)}${extra}`);
       },
     };
+  }
+
+  /** `ctx.settings.set(key, value)` : réglage déclaré du plugin lui-même (`null` : valeur par défaut), vérifié par `setSetting`. */
+  async function setOwnSetting(id: string, args: unknown[]): Promise<void> {
+    const [key, value] = Array.isArray(args) ? args : [];
+    if (typeof key !== 'string' || !key) throw new ChannelError(CHANNEL_ERRORS.plugin, 'settings.set expects a setting key.');
+    setSetting(id, key, value === undefined ? null : value);
+  }
+
+  function setSetting(id: string, key: string, value: unknown): void {
+    const p = known.get(id)?.plugin;
+    if (!p || !opts.settings) throw new ChannelError(CHANNEL_ERRORS.notFound, `${id} has no settings.`);
+    opts.settings.set(id, p.manifest.settings ?? [], key, value);
+    const v = opts.settings.values(id, p.manifest.settings)[key];
+    active.get(id)?.runner?.channel.event('settings', { key, value: v });
   }
 
   function runtimePlugin(p: CheckedPlugin, locale: string): RuntimePlugin {
@@ -666,13 +683,7 @@ export function createPluginService(opts: PluginServiceOptions) {
      * Change un réglage déclaré d'un plugin (`null` : valeur par défaut) ; le plugin actif le voit aussitôt
      * (`ctx.settings.get`, `onChange`). Pour les réglages des plugins (P4-20). Une erreur ne cite jamais la valeur.
      */
-    setSetting(id: string, key: string, value: unknown): void {
-      const p = known.get(id)?.plugin;
-      if (!p || !opts.settings) throw new ChannelError(CHANNEL_ERRORS.notFound, `${id} has no settings.`);
-      opts.settings.set(id, p.manifest.settings ?? [], key, value);
-      const v = opts.settings.values(id, p.manifest.settings)[key];
-      active.get(id)?.runner?.channel.event('settings', { key, value: v });
-    },
+    setSetting,
 
     /**
      * Plugins qui déclarent des réglages, pour l'écran Réglages (P4-20) : leurs déclarations, et leurs valeurs sans

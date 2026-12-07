@@ -2,11 +2,16 @@
  * Session des vues web (`persist:web`) : permissions accordées aux pages, téléchargements et liens magnet, extensions
  * (bloqueur, extensions des plugins) et script d'avant-page. Les objets Electron sont injectés.
  */
+import type { CosmeticPage } from '@mire/plugin-sdk';
+import { setupCosmetics } from './cosmetics.ts';
 import type { WebSession } from './extensions.ts';
 
 export const WEB_PARTITION = 'persist:web';
 
-/** Canal synchrone par lequel web-preload.js demande le script d'avant-page de la page qui se charge. */
+/**
+ * Canal synchrone par lequel web-preload.js demande ce qu'il doit faire dans la page qui se charge : le script
+ * d'avant-page, et s'il relève la page pour le masquage (`{ script, cosmetics }`).
+ */
 export const BEFORE_PAGE_CHANNEL = 'mire:before-page';
 
 // Permissions accordées aux pages ; tout le reste est refusé. L'accès au stockage est accordé, comme dans Chrome,
@@ -40,6 +45,8 @@ export interface WebSessionDeps {
   extensions: {
     attach(session: WebSession): void;
     beforePageScript(url: string, topUrl?: string): string;
+    wantsCosmetics(): boolean;
+    cosmetics(page: CosmeticPage): Promise<string>;
   };
 }
 
@@ -74,10 +81,12 @@ export function setupWebSession(deps: WebSessionDeps) {
   deps.ipcMain.on(BEFORE_PAGE_CHANNEL, (event, url) => {
     const sender = event.sender as Sender | undefined;
     if (!isWebView(sender, ses)) {
-      event.returnValue = '';
+      event.returnValue = { script: '', cosmetics: false };
       return;
     }
     const href = String(url || '');
-    event.returnValue = deps.extensions.beforePageScript(href, sender!.getURL() || href);
+    event.returnValue = { script: deps.extensions.beforePageScript(href, sender!.getURL() || href), cosmetics: deps.extensions.wantsCosmetics() };
   });
+  // Masquage d'après la page : relevés des pages, CSS des extensions inséré dans le cadre qui l'a demandé.
+  setupCosmetics({ ipcMain: deps.ipcMain, session: ses, cosmetics: (page) => deps.extensions.cosmetics(page) });
 }

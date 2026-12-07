@@ -21,7 +21,7 @@ import { EXPLORER_VIEW, SEARCH_VIEW, CENTRE_VIEW } from '../shell/index.ts';
 import { explorer, pageThemes, pages, pluralOf, rescue, search, shell } from './screens.ts';
 import { assistant, centre, settings } from './tools.ts';
 import { back, go, render } from './navigation.ts';
-import { afterAdblockChange, openPageSettings, revealSettings, saveUi, setCfg } from './config.ts';
+import { openPageSettings, revealSettings, saveUi, setCfg } from './config.ts';
 import { addSourceFolder, askSourceAddress, reloadScrape, removeSource, scan, startScrape } from './library.ts';
 import { openExternal, openFileDialog, pauseAudio, playInContext, playRecent } from './playback.ts';
 import { addRecent, getQueries, rememberQuery } from './usage.ts';
@@ -109,7 +109,6 @@ const createRootUi = (): RootUi => ({
     centre.showTab(tab);
     if (S.section === CENTRE_VIEW) render();
   },
-  afterAdblockChange,
   setCfg,
   saveUi,
   loadPlugins,

@@ -326,21 +326,6 @@
           "help": "For the same detail, the first one in the list wins. Providers come from online info plugins, which you can install from the Centre."
         }
       },
-      "adblock": {
-        "title": "Ad blocker",
-        "help": "Blocks ads, tracking, pop-ups and redirections to ad pages in the sites opened in Mire.",
-        "enabled": {
-          "label": "Block ads in the sites"
-        },
-        "allowlist": {
-          "label": "Sites where the blocker is off",
-          "placeholder": "Site name (example.com)"
-        },
-        "customLists": {
-          "label": "Extra filter lists",
-          "placeholder": "Address of a list in Adblock Plus or uBlock format (https://…)"
-        }
-      },
       "streaming": {
         "title": "Streaming sites",
         "sites": {
@@ -617,8 +602,7 @@
         "crashed": "{site} stopped working. Reload the page.",
         "noSiteOpen": "No site open.",
         "unreadableUrl": "Can't read the page address.",
-        "searchMireFirst": "First search for the word \"mire\" with the site's search engine, then press this button again.",
-        "adblockListsFailed": "None of the filter lists could be downloaded. Check your internet connection."
+        "searchMireFirst": "First search for the word \"mire\" with the site's search engine, then press this button again."
       }
     },
     "tv": {
@@ -1551,22 +1535,6 @@
         "sign": "If Netflix or Prime Video refuse to play, sign Mire once with npm run drm:signer (see the README).",
         "pending": "Widevine is installed on first start (Internet connection needed). Restart Mire if playback fails."
       },
-      "adblock": {
-        "updating": "Updating the lists…",
-        "loaded": {
-          "one": "{count} list loaded.",
-          "other": "{count} lists loaded."
-        },
-        "loadedOn": {
-          "one": "{count} list loaded, updated on {date}.",
-          "other": "{count} lists loaded, updated on {date}."
-        },
-        "notLoaded": "The lists are downloaded when the blocker is on.",
-        "failed": "Unavailable for now: {lists}.",
-        "on": "Blocker on. The open sites reload.",
-        "off": "Blocker off.",
-        "badList": "Enter the full address of the list (https://…)."
-      },
       "advanced": {
         "title": "Sites, games and consoles",
         "help": "List in JSON format. For a site, “search” is its search address ({q} is replaced by the words searched) and “background”: true lets playback go on when you leave the site. For a game, “image” can point to a cover. For a console, {rom} is replaced by the path of the game. The README file gives examples.",
@@ -1592,7 +1560,6 @@
         "rescan": "Scan again",
         "scrapeAll": "Fetch everything again",
         "scrapeClear": "Clear the fetched details",
-        "adblockUpdate": "Update the lists",
         "export": "Export the configuration",
         "importReplace": "Import (replace)",
         "importMerge": "Import (complete)",

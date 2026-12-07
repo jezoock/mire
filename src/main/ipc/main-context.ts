@@ -54,7 +54,6 @@ export interface MainServices {
   scraper: MainContext['scraper'];
   store: MainContext['store'];
   downloads: MainContext['downloads'];
-  adblock: MainContext['adblock'];
   players: { playExternal: Fn; list: () => ExternalPlayerInfo[] };
   tv: { channels: Fn; watch: Fn };
   drm: Pick<Drm, 'status'>;
@@ -95,7 +94,6 @@ export function mainContext(s: MainServices): MainContext {
     scraper: s.scraper,
     store: s.store,
     downloads: s.downloads,
-    adblock: s.adblock,
     configPath: () => s.files.config,
     themeBackground: s.window.themeBackground,
     // Sans argument venu de l'interface : l'analyse complète, sources des plugins comprises.

@@ -5,12 +5,16 @@
  *   vue web de Mire, identité d'origine du moteur), rien d'autre. Pas de script de préchargement à lui, pas de fenêtre
  *   de Mire : il n'agit que par les crochets de l'hôte, qui n'est branché que sur la session des vues web.
  * - Les détails d'une requête lui sont copiés champ par champ (ni la page ni le cadre d'Electron) ; ce qu'il rend est
- *   vérifié (redirection `http:`, `https:` ou `data:` seulement, en-têtes faits de textes) : le reste est ignoré.
+ *   vérifié (redirection `http:`, `https:` ou `data:` seulement, en-têtes faits de textes, script d'avant-page borné) :
+ *   le reste est ignoré.
  * - Chaque contribution a un relais, branché une fois pour toutes sur l'hôte des extensions (qui ne sait pas en
  *   retirer) ; `sync` lui donne l'instance du plugin actif, ou aucune : un plugin désactivé n'est plus appelé, un
  *   plugin installé ou réactivé l'est aussitôt, sans redémarrer Mire.
+ * - Masquage d'après la page (`cosmetics`, P5-17b) : le relevé de la page lui est copié, le CSS rendu est borné ; le
+ *   cœur l'insère lui-même (cosmetics.ts).
  */
 import type { ExtensionSession, RequestDetails, RequestResponse, WebExtension as PluginWebExtension, WebRequestEvent } from '@mire/plugin-sdk';
+import { cosmeticCss } from './cosmetics.ts';
 import { WEB_REQUEST_EVENTS, type WebExtension } from './extensions.ts';
 
 /** Contribution d'un plugin actif, telle que la rend le service des plugins (`local('webExtensions')`). */
@@ -34,6 +38,8 @@ const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !
 const NUMBER_FIELDS = ['id', 'timestamp', 'webContentsId', 'frameId', 'statusCode'] as const;
 const TEXT_FIELDS = ['method', 'resourceType', 'referrer', 'statusLine'] as const;
 const REDIRECT_RE = /^(?:https?|data):/i;
+/** Script d'avant-page d'un plugin, en caractères (les scripts correcteurs de YouTube en font environ 250 000). */
+export const BEFORE_PAGE_MAX = 1024 * 1024;
 
 /** En-têtes d'une requête : chaque valeur est un texte, sinon rien. */
 function requestHeaders(v: unknown): Record<string, string> | undefined {
@@ -136,7 +142,13 @@ export function createPluginExtensions(deps: PluginExtensionsDeps) {
       const v = safely(r, what, () => f(inst), fallback);
       return ok(v) ? v : fallback;
     };
-    const isText = (v: unknown): v is string => typeof v === 'string';
+    // Au-delà de la borne, rien n'est exécuté (journal) : un script coupé casserait la page.
+    const isScript = (v: unknown): v is string => {
+      if (typeof v !== 'string') return false;
+      if (v.length <= BEFORE_PAGE_MAX) return true;
+      log(`Extension web ${r.key} (beforePageScript) : script de plus de ${BEFORE_PAGE_MAX} caractères ignoré.`);
+      return false;
+    };
     const isTrue = (v: unknown): v is boolean => v === true;
     const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
     r.ext = {
@@ -154,7 +166,7 @@ export function createPluginExtensions(deps: PluginExtensionsDeps) {
         r.live = false;
       },
       webRequest: Object.fromEntries(WEB_REQUEST_EVENTS.map((e) => [e, handler(e)])),
-      beforePageScript: (url, topUrl) => call('beforePageScript', (i) => i.beforePageScript?.(url, topUrl), isText, ''),
+      beforePageScript: (url, topUrl) => call('beforePageScript', (i) => i.beforePageScript?.(url, topUrl), isScript, ''),
       guardNavigation: (url, from) => call('guardNavigation', (i) => i.guardNavigation?.(url, from), isTrue, false),
       blockedCount: (id) => Math.floor(call('blockedCount', (i) => i.blockedCount?.(id), isCount, 0)),
       resetPage(id) {
@@ -162,6 +174,28 @@ export function createPluginExtensions(deps: PluginExtensionsDeps) {
         if (inst) safely(r, 'resetPage', () => void inst.resetPage?.(id), undefined);
       },
       activeOn: (url) => call('activeOn', (i) => i.activeOn?.(url), isTrue, false),
+      wantsCosmetics: () => typeof r.current?.cosmetics === 'function',
+      togglesSite: () => typeof r.current?.toggleSite === 'function',
+      async toggleSite(url) {
+        const inst = r.current;
+        if (typeof inst?.toggleSite !== 'function') return false;
+        try {
+          return (await inst.toggleSite(url)) === true;
+        } catch (err) {
+          log(`Extension web ${r.key} (toggleSite) : ${(err as Error)?.message ?? err}`);
+          return false;
+        }
+      },
+      async cosmetics(page) {
+        const inst = r.current;
+        if (typeof inst?.cosmetics !== 'function') return undefined;
+        try {
+          return { css: cosmeticCss(await inst.cosmetics(page)) };
+        } catch (err) {
+          log(`Extension web ${r.key} (cosmetics) : ${(err as Error)?.message ?? err}`);
+          return undefined;
+        }
+      },
     };
     return r;
   }

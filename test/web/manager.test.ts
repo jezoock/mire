@@ -494,7 +494,7 @@ describe('session', () => {
     const ask = (url: string, sender: Any) => {
       const ev: Any = { sender };
       ses.ipc['mire:before-page'](ev, url);
-      return ev.returnValue as string;
+      return ev.returnValue.script as string;
     };
     const view = (url: string, session: Any = ses) => ({ getURL: () => url, isDestroyed: () => false, session });
 

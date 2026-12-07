@@ -174,14 +174,6 @@ export interface Emulator {
   [key: string]: unknown;
 }
 
-export interface AdblockSettings {
-  enabled: boolean;
-  /** Sites où le bloqueur est désactivé. */
-  allowlist: string[];
-  /** Listes de filtres en plus. */
-  customLists: string[];
-}
-
 export interface DownloadSettings {
   /** Dossier des téléchargements (vide = Téléchargements/Mire). */
   dir: string;
@@ -229,7 +221,6 @@ export interface Config {
   /** autoOnline : affiche d'emblée les jeux en ligne en ouvrant une console. */
   gamesOpts: { autoOnline: boolean };
   pcSites: LinkSite[];
-  adblock: AdblockSettings;
   downloads: DownloadSettings;
   store: { romsRoot: string };
   bookmarks: Bookmark[];

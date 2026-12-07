@@ -91,18 +91,6 @@ export async function saveUi(mutate: (ui: Data) => void): Promise<void> {
   if (S.section === HOME_VIEW) home.refresh();
 }
 
-/** État du bloqueur, rédigé par les Réglages. */
-export async function refreshAdblock(fresh?: unknown): Promise<void> {
-  S.adblock = ((fresh || (await api.adblockStatus())) as Data | null) ?? null;
-  if (S.section === SETTINGS_VIEW) settings.refresh();
-}
-
-/** Les réglages du bloqueur sont enregistrés par le processus principal : on relit la configuration. */
-export async function afterAdblockChange(st: unknown): Promise<void> {
-  S.config = ((await api.getConfig()) as Data).config;
-  await refreshAdblock(st || undefined);
-}
-
 // État de la lecture protégée, rédigé pour les Réglages dans la langue du moment (il suit la bascule).
 type DrmStatus = Parameters<typeof drmStatusText>[0];
 let drm: DrmStatus | undefined;

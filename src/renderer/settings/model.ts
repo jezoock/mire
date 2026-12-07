@@ -54,7 +54,6 @@ export interface PanelSources {
   gameSourceStatus?: Readonly<Record<string, SourceStatus>>;
   scanning?: boolean;
   /** Informations rédigées : état du bloqueur, de la lecture protégée ; chemin du fichier de configuration. */
-  adblockStatus?: string;
   drmStatus?: string;
   configPath?: string;
   /** Pages, avec leur origine et leur nombre d'éléments (`pages.overview`, P4-21) ; absent tant qu'elles manquent. */
@@ -349,8 +348,6 @@ function blockExtras(block: SettingsBlock, src: PanelSources): Pick<SettingsPane
       return { actions: [a('rescan', 'rescan', true)] };
     case 'scrape':
       return { actions: [a('scrapeAll', 'scrapeAll'), a('scrapeClear', 'clearScrape', true)] };
-    case 'adblock':
-      return { notes: src.adblockStatus ? [src.adblockStatus] : [], actions: [a('adblockUpdate', 'updateFilterLists')] };
     default:
       return {};
   }
@@ -485,28 +482,6 @@ export function settingsPanels(src: PanelSources): SettingsPanelView[] {
     },
     ...pluginPanels(src.plugins, t),
   ];
-}
-
-/** État du bloqueur (`adblockStatus`), tel que l'écran l'affiche. */
-export interface AdblockState {
-  updating?: boolean;
-  ready?: boolean;
-  loaded?: number;
-  updated?: number | string | null;
-  failed?: string[];
-}
-
-/** Texte de l'état du bloqueur ; `date` met en forme le jour de la dernière mise à jour. */
-export function adblockStatusText(st: AdblockState | null | undefined, t: Translate, date: (d: Date) => string): string {
-  if (!st) return t('settingsView.checking');
-  let text: string;
-  if (st.updating) text = t('settingsView.adblock.updating');
-  else if (st.ready) {
-    const count = st.loaded ?? 0;
-    text = st.updated ? t('settingsView.adblock.loadedOn', { count, date: date(new Date(st.updated)) }) : t('settingsView.adblock.loaded', { count });
-  } else text = t('settingsView.adblock.notLoaded');
-  if (st.failed?.length) text += ` ${t('settingsView.adblock.failed', { lists: st.failed.map((u) => u.split('/').pop()).join(', ') })}`;
-  return text;
 }
 
 /** État de la lecture protégée (`drmStatus`), tel que l'écran l'affiche. */

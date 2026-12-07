@@ -33,9 +33,10 @@ const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 
 /**
  * Barre d'un site d'après son état publié. Nom et couleur viennent du processus principal (entrée résolue, couleur
- * contrôlée) : l'interface ne relit pas la configuration. `adblock` : bloqueur allumé dans les réglages.
+ * contrôlée) : l'interface ne relit pas la configuration. Le bouclier n'est montré que si une extension des vues web
+ * sait s'activer ou se désactiver sur un site (`shield`, bloqueur de publicités installé et actif).
  */
-export function webBarView(state: Record<string, unknown> | null | undefined, opts: { t: Translate; adblock: boolean }): WebBarView | null {
+export function webBarView(state: Record<string, unknown> | null | undefined, opts: { t: Translate }): WebBarView | null {
   if (!state || typeof state.id !== 'string') return null;
   const { t } = opts;
   const id = state.id;
@@ -55,7 +56,7 @@ export function webBarView(state: Record<string, unknown> | null | undefined, op
     canGoBack: !!state.canGoBack,
     canGoForward: !!state.canGoForward,
     hasSearch: !!state.hasSearch,
-    adblock: opts.adblock ? { on, blocked, label, title: t('webView.bar.adHint', { state: label }) } : null,
+    adblock: state.shield === true ? { on, blocked, label, title: t('webView.bar.adHint', { state: label }) } : null,
     rom: rom ? { sites, site: num(rom.site) } : null,
   };
 }

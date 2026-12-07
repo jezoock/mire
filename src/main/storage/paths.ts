@@ -38,9 +38,6 @@ export interface DataPaths {
   emulatorsDir: string;
   emulatorsInstalled: string;
   /** Bloqueur de publicités : moteur compilé et état des listes. */
-  adblockDir: string;
-  adblockEngine: string;
-  adblockLists: string;
   /** Jeux en ligne téléchargés pour être lancés. */
   romCache: string;
   /** Copie exécutable de 7za quand l'original ne peut pas l'être. */
@@ -87,9 +84,6 @@ export function dataPaths(root: string): DataPaths {
     torrents: at('torrents'),
     emulatorsDir: at('emulators'),
     emulatorsInstalled: at('emulators', 'installed.json'),
-    adblockDir: at('adblock'),
-    adblockEngine: at('adblock', 'moteur.bin'),
-    adblockLists: at('adblock', 'listes.json'),
     romCache: at('cache', 'roms'),
     binDir: at('bin'),
     sevenZip: at('bin', '7za'),

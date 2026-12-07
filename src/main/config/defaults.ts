@@ -44,8 +44,6 @@ export const DEFAULT_CONFIG: Readonly<Config> = {
   gamesOpts: { autoOnline: false },
   // Sites pour télécharger des jeux PC (aucun d'office). name, url, search avec {q}.
   pcSites: [],
-  // Bloqueur de publicités des sites : sites où il est désactivé, listes de filtres en plus.
-  adblock: { enabled: true, allowlist: [], customLists: [] },
   // Téléchargements : dossier (vide = Téléchargements/Mire), client torrent (mire = intégré, system = logiciel installé), partage après téléchargement.
   downloads: { dir: '', torrentClient: 'mire', seed: false },
   store: { romsRoot: '' },
@@ -61,6 +59,6 @@ export const DEFAULT_CONFIG: Readonly<Config> = {
 };
 
 // Sections objets : complétées clé par clé par les valeurs par défaut.
-export const NESTED = ['library', 'externalPlayer', 'browser', 'tv', 'ui', 'scrape', 'gamesOpts', 'store', 'adblock', 'downloads'] as const;
+export const NESTED = ['library', 'externalPlayer', 'browser', 'tv', 'ui', 'scrape', 'gamesOpts', 'store', 'downloads'] as const;
 // Sections listes : remplacées par la valeur par défaut si ce n'est pas une liste.
 export const LISTS = ['web', 'games', 'emulators', 'gameSources'] as const;

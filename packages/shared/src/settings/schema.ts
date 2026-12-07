@@ -131,15 +131,6 @@ export const SETTINGS_SCHEMA: SettingsSchema = keyed([
     ],
   },
   {
-    id: 'adblock',
-    help: true,
-    fields: [
-      { id: 'enabled', type: 'toggle', path: 'adblock.enabled', default: true },
-      { id: 'allowlist', type: 'list', path: 'adblock.allowlist', default: [], placeholder: true },
-      { id: 'customLists', type: 'list', path: 'adblock.customLists', default: [], placeholder: true },
-    ],
-  },
-  {
     id: 'streaming',
     fields: [{ id: 'sites', type: 'custom', component: 'web-sites', paths: ['web'] }],
   },

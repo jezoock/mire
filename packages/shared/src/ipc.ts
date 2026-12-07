@@ -569,13 +569,9 @@ export interface IpcMethods {
   biosAdd(id: string): unknown;
   biosOpen(id: string): Outcome;
 
-  // DRM et bloqueur de publicités
+  // DRM, et bouclier de la barre du site (extensions des vues web qui savent s'activer ou se désactiver sur un site)
   drmStatus(): { ecs: boolean; platform: string; widevine?: { status: unknown; version: unknown } | null };
-  adblockStatus(): Record<string, unknown> | null;
-  adblockSetEnabled(on: boolean): unknown;
-  adblockToggleSite(): Record<string, unknown> | null;
-  adblockSetLists(lists: Record<string, unknown>): unknown;
-  adblockUpdate(): Record<string, unknown>;
+  webToggleSite(): { adOn: boolean } | null;
 
   // « Où regarder » : recherche d'un plugin (P5-15), rapprochée des sites de streaming configurés. `reason: 'noprovider'` :
   // aucun plugin ne répond ; `setup` : réglage du plugin `plugin` à remplir (une clé) ; `attribution` : texte du plugin.
@@ -817,11 +813,7 @@ export const IPC_METHODS = {
   biosAdd: 'store:biosAdd',
   biosOpen: 'store:biosOpen',
   drmStatus: 'drm:status',
-  adblockStatus: 'adblock:status',
-  adblockSetEnabled: 'adblock:setEnabled',
-  adblockToggleSite: 'adblock:toggleSite',
-  adblockSetLists: 'adblock:setLists',
-  adblockUpdate: 'adblock:update',
+  webToggleSite: 'web:toggleSite',
   searchStreaming: 'search:streaming',
 
   scanGameSources: 'games:scanSources',

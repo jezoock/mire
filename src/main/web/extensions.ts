@@ -1,13 +1,15 @@
 /**
- * Extensions des vues web : ce qui s'ajoute aux pages ouvertes dans Mire (bloqueur de publicités, extensions des
- * plugins `privileged`, voir plugin-extensions.ts). Chaque extension peut agir sur les requêtes réseau, fournir un
- * script exécuté avant le code des pages, annuler une navigation et compter ce qu'elle bloque.
+ * Extensions des vues web : ce qui s'ajoute aux pages ouvertes dans Mire (extensions des plugins `privileged`, voir
+ * plugin-extensions.ts : bloqueur de publicités, connexion Google). Chaque extension peut agir sur les requêtes
+ * réseau, fournir un script exécuté avant le code des pages, masquer des éléments d'après la page (cosmetics.ts),
+ * annuler une navigation et compter ce qu'elle bloque.
  *
  * Electron n'accepte qu'un écouteur par événement `webRequest` et par session : l'hôte installe un seul écouteur
  * par événement et y appelle les extensions dans l'ordre de la liste. Pour une même requête, la première
  * annulation (ou redirection) l'emporte ; les en-têtes modifiés par une extension sont transmis à la suivante.
  */
-import type { RequestDetails, RequestResponse, WebExtension as PluginWebExtension, WebRequestEvent, WebRequestHandler } from '@mire/plugin-sdk';
+import type { CosmeticPage, RequestDetails, RequestResponse, WebExtension as PluginWebExtension, WebRequestEvent, WebRequestHandler } from '@mire/plugin-sdk';
+import { cosmeticCss } from './cosmetics.ts';
 
 // Interfaces publiées dans le SDK des plugins (contribution `webExtensions`).
 export type { RequestDetails, RequestResponse, WebRequestEvent, WebRequestHandlers } from '@mire/plugin-sdk';
@@ -26,8 +28,10 @@ export interface WebSession {
  */
 export interface WebExtension extends Omit<PluginWebExtension, 'attach'> {
   attach(session: WebSession): void;
-  /** État de l'extension (réglages du cœur). */
-  status?(): unknown;
+  /** Masquage d'après la page en place (`cosmetics`) : un relais le dit selon le plugin actif ; sinon, la présence du crochet. */
+  wantsCosmetics?(): boolean;
+  /** Bouclier en place (`toggleSite`) : même règle. */
+  togglesSite?(): boolean;
 }
 
 type Handler = WebRequestHandler;
@@ -70,11 +74,27 @@ async function run(handlers: Handler[], event: WebRequestEvent, details: Request
 }
 
 /** Écouteur unique d'un événement `webRequest`, qui appelle les extensions dans l'ordre (null : aucune ne l'utilise). */
-export function composeWebRequest(extensions: readonly WebExtension[], event: WebRequestEvent): Listener | null {
+export function composeWebRequest(
+  extensions: readonly WebExtension[],
+  event: WebRequestEvent,
+  onBlocked?: (details: RequestDetails, response: RequestResponse) => void,
+): Listener | null {
   const handlers = extensions.map((e) => e.webRequest?.[event]).filter((h): h is Handler => typeof h === 'function');
   if (!handlers.length) return null;
   return (details, callback) => {
-    run(handlers, event, details).then(callback, () => callback({}));
+    run(handlers, event, details).then(
+      (r) => {
+        callback(r);
+        if (onBlocked && (r.cancel || r.redirectURL)) {
+          try {
+            onBlocked(details, r);
+          } catch {
+            /* la requête a déjà sa réponse */
+          }
+        }
+      },
+      () => callback({}),
+    );
   };
 }
 
@@ -93,13 +113,36 @@ export function beforePageScriptOf(extensions: readonly WebExtension[], url: str
   return parts.join('\n');
 }
 
-export function createWebExtensions(list: readonly WebExtension[]) {
+const hasToggle = (e: WebExtension) => typeof e.toggleSite === 'function' && (e.togglesSite ? e.togglesSite() : true);
+const hasCosmetics = (e: WebExtension) => typeof e.cosmetics === 'function' && (e.wantsCosmetics ? e.wantsCosmetics() : true);
+
+/** CSS de masquage des extensions pour un relevé de page, réunis ; une extension en erreur ou hors bornes ne compte pas. */
+export async function cosmeticsOf(extensions: readonly WebExtension[], page: CosmeticPage): Promise<string> {
+  const parts: string[] = [];
+  for (const e of extensions) {
+    if (!hasCosmetics(e)) continue;
+    try {
+      const css = cosmeticCss(await e.cosmetics!({ ...page, classes: [...page.classes], ids: [...page.ids], hrefs: [...page.hrefs] }));
+      if (css) parts.push(css);
+    } catch (err) {
+      console.error(`Extension web ${e.id} (cosmetics) :`, (err as Error)?.message || err);
+    }
+  }
+  return parts.join('\n');
+}
+
+export interface WebExtensionsOptions {
+  /** Requête annulée ou redirigée par une extension (compteur de la page, repli de l'élément annulé). */
+  onBlocked?: (details: RequestDetails, response: RequestResponse) => void;
+}
+
+export function createWebExtensions(list: readonly WebExtension[], options: WebExtensionsOptions = {}) {
   const extensions = [...list];
   let session: WebSession | null = null;
 
   function listen(ses: WebSession) {
     for (const event of WEB_REQUEST_EVENTS) {
-      const listener = composeWebRequest(extensions, event);
+      const listener = composeWebRequest(extensions, event, options.onBlocked);
       if (listener) ses.webRequest[event](listener);
     }
   }
@@ -153,7 +196,23 @@ export function createWebExtensions(list: readonly WebExtension[]) {
       for (const e of extensions) e.resetPage?.(webContentsId);
     },
     activeOn: (url: string) => extensions.some((e) => !!e.activeOn?.(url)),
-    statuses: () => Object.fromEntries(extensions.filter((e) => e.status).map((e) => [e.id, e.status!()])),
+    /** Bouclier de la barre du site : une extension au moins sait s'activer ou se désactiver sur un site. */
+    togglesSite: () => extensions.some(hasToggle),
+    /** Bouclier pressé sur cette page : chaque extension qui le sait change d'état ; rend vrai si l'une agit ensuite. */
+    async toggleSite(url: string): Promise<boolean> {
+      let on = false;
+      for (const e of extensions.filter(hasToggle)) {
+        try {
+          if ((await e.toggleSite!(url)) === true) on = true;
+        } catch (err) {
+          console.error(`Extension web ${e.id} (toggleSite) :`, (err as Error)?.message || err);
+        }
+      }
+      return on;
+    },
+    /** Une extension déclare-t-elle le masquage d'après la page ? Sinon, les pages ne relèvent rien. */
+    wantsCosmetics: () => extensions.some(hasCosmetics),
+    cosmetics: (page: CosmeticPage) => cosmeticsOf(extensions, page),
   };
 }
 

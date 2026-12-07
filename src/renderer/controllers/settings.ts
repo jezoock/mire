@@ -19,11 +19,8 @@ function sourceKind(key: string): string {
   return kind;
 }
 
-/** Listes de la configuration modifiées par les boutons « Ajouter » et « Retirer » des Réglages. */
-const ADBLOCK_LISTS: Readonly<Record<string, string>> = { 'adblock.allowlist': 'allowlist', 'adblock.customLists': 'customLists' };
-
 /**
- * `mire-settings` : réglages de Mire et des pages (apparence, menu, accueil, sites, bloqueur, télévision…). L'écran
+ * `mire-settings` : réglages de Mire et des pages (apparence, menu, accueil, sites, télévision…). L'écran
  * Réglages (P4-20) enregistre chaque champ dès qu'il change (`setValue`) ; seul l'éditeur JSON a son bouton
  * (`saveAdvanced`).
  */
@@ -50,10 +47,7 @@ export class SettingsController extends Controller {
       await this.setTvService({ id: String(value) });
       toast(t('settingsView.saved'), { duration: 1500 });
     } else if (key === 'tv.playlist') await this.setTvPlaylist(String(value));
-    else if (key === 'adblock.enabled') {
-      await ui.afterAdblockChange(await api.adblockSetEnabled(!!value));
-      toast(t(value ? 'settingsView.adblock.on' : 'settingsView.adblock.off'));
-    } else await ui.setCfg(key, value);
+    else await ui.setCfg(key, value);
     await ui.settings.refresh();
   }
 
@@ -66,17 +60,11 @@ export class SettingsController extends Controller {
 
   /** Ajoute à la liste `key` le texte tapé à côté (brouillon de la page). */
   async addToList({ key }: { key: string }): Promise<void> {
-    const { S, ui } = this.ctx;
+    const { ui } = this.ctx;
     const text = (ui.settings.draft(key) ?? '').trim();
     if (!text) return;
     const plugin = parsePluginFieldKey(key);
-    if (key === 'adblock.customLists') {
-      if (!(await this.addFilterList({ url: text }))) return;
-    } else if (ADBLOCK_LISTS[key]) {
-      const list = ADBLOCK_LISTS[key];
-      const st = ((S.adblock as Data | null) || (await this.ctx.api.adblockStatus())) as Data;
-      await ui.afterAdblockChange(await this.ctx.api.adblockSetLists({ [list]: [...new Set([...(st[list] as string[]), text])] } as never));
-    } else if (plugin) {
+    if (plugin) {
       const info = ((await this.ctx.api.pluginsSettings()) as Data[]).find((p) => p.id === plugin.plugin);
       const current = (info?.values?.[plugin.key] as string[] | undefined) ?? [];
       await this.setValue({ key, value: [...new Set([...current, text])] });
@@ -89,8 +77,7 @@ export class SettingsController extends Controller {
   async removeFromList({ key, value }: { key: string; value: string }): Promise<void> {
     const { ui } = this.ctx;
     const plugin = parsePluginFieldKey(key);
-    if (ADBLOCK_LISTS[key]) await this.removeFilterList({ kind: ADBLOCK_LISTS[key], id: value });
-    else if (plugin) {
+    if (plugin) {
       const info = ((await this.ctx.api.pluginsSettings()) as Data[]).find((p) => p.id === plugin.plugin);
       const current = (info?.values?.[plugin.key] as string[] | undefined) ?? [];
       await this.setValue({ key, value: current.filter((x) => x !== value) });
@@ -445,47 +432,6 @@ export class SettingsController extends Controller {
     next.web.push({ name, url, mode: 'integrated', color: '#59625B', search: '' });
     S.config = (await api.saveConfig(next as never)) as typeof S.config;
     toast(this.ctx.t('settingsView.web.added', { name }));
-    return true;
-  }
-
-  // ---------- Bloqueur de publicités ----------
-
-  /** Met à jour les listes de filtres. */
-  async updateFilterLists(): Promise<void> {
-    const { api, ui, toast } = this.ctx;
-    toast('Mise à jour des listes de filtres…', { duration: 2500 });
-    const st = (await api.adblockUpdate()) as Data | null;
-    if (st?.ok === false) toast(st.error, { duration: 8000 });
-    else {
-      await ui.afterAdblockChange(st);
-      toast('Listes de filtres à jour');
-    }
-  }
-
-  /** Retire une liste de filtres (`kind` : `lists` ou `customLists`, `id` : la liste). */
-  async removeFilterList({ kind, id }: { kind: string; id: string }): Promise<void> {
-    const { S, api, ui, toast } = this.ctx;
-    const st = ((S.adblock as Data | null) || (await api.adblockStatus())) as Data;
-    const next = (st[kind] as string[]).filter((x) => x !== id);
-    await ui.afterAdblockChange(await api.adblockSetLists({ [kind]: next } as never));
-    if (kind === 'customLists') toast('Liste retirée. Elle ne servira plus après la prochaine mise à jour des listes.');
-  }
-
-  /** Ajoute une liste de filtres (adresse complète), puis lance la mise à jour des listes ; vrai si elle est ajoutée. */
-  async addFilterList({ url }: { url: string }): Promise<boolean> {
-    const { S, api, ui, toast } = this.ctx;
-    if (!/^https?:\/\//i.test(url)) {
-      toast(this.ctx.t('settingsView.adblock.badList'));
-      return false;
-    }
-    const st = ((S.adblock as Data | null) || (await api.adblockStatus())) as Data;
-    await ui.afterAdblockChange(await api.adblockSetLists({ customLists: [...new Set([...st.customLists, url])] } as never));
-    toast('Liste ajoutée. Mise à jour des listes…', { duration: 2500 });
-    // La mise à jour prend du temps : la liste est déjà ajoutée, l'action est terminée.
-    void (api.adblockUpdate() as Promise<Data | null>).then(async (st2) => {
-      if (st2?.ok === false) toast(st2.error, { duration: 8000 });
-      else await ui.afterAdblockChange(st2);
-    });
     return true;
   }
 

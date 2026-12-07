@@ -113,6 +113,10 @@ export interface WebManagerExtensions {
   guardNavigation(url: string, from: string): boolean;
   /** Une extension agit-elle sur cette page (bouclier actif) ? */
   activeOn(url: string): boolean;
+  /** Une extension sait-elle s'activer ou se désactiver sur un site (bouclier montré) ? */
+  togglesSite(): boolean;
+  /** Bouclier pressé : rend vrai si une extension agit ensuite sur ce site. */
+  toggleSite(url: string): Promise<boolean>;
 }
 
 export interface WebManagerDeps {
@@ -127,7 +131,7 @@ export interface WebManagerDeps {
   guessSystem: (console: unknown) => string;
   downloads: () => WebDownloads | null;
   extensions: () => WebManagerExtensions | null;
-  /** Ce qu'il faut attendre avant d'ouvrir le premier site (Widevine, bloqueur). */
+  /** Ce qu'il faut attendre avant d'ouvrir le premier site (Widevine, extensions des plugins). */
   whenReady: () => Promise<unknown>;
   openInBrowser: (url: string) => Promise<{ ok: boolean; error?: string }>;
   toUi: (channel: string, payload?: unknown) => void;

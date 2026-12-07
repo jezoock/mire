@@ -19,6 +19,7 @@ export { BEFORE_PAGE_CHANNEL, isPermissionAllowed, isWebView, setupWebSession, W
 export {
   beforePageScriptOf,
   composeWebRequest,
+  cosmeticsOf,
   createWebExtensions,
   WEB_REQUEST_EVENTS,
   type RequestDetails,
@@ -30,10 +31,10 @@ export {
   type WebSession,
 } from './extensions.ts';
 export { createPluginExtensions, pluginRequestDetails, pluginResponse, type PluginExtensionEntry, type PluginExtensions } from './plugin-extensions.ts';
+export { COSMETIC_LIMITS, COSMETICS_CHANNEL, cosmeticCss, cosmeticPage, createRateLimit, setupCosmetics, type CosmeticsDeps } from './cosmetics.ts';
 export { chromeLikeUserAgent, nativeUserAgent } from './user-agent.ts';
 export { padInputEvents, PAD_KEYS, shortcutAction, type ShortcutAction } from './shortcuts.ts';
 export { searchTemplate, withSearchTemplate, type LearnResult } from './learn-search.ts';
 export { createDrm, type Drm, type DrmStatus } from './drm.ts';
-export { createAdblock, type Adblock, type AdblockStatus } from './adblock.ts';
 export { createWebLayer, type WebLayer, type WebLayerDeps } from './setup.ts';
 export type * from './types.ts';

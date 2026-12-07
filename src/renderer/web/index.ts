@@ -12,8 +12,6 @@ export { adLabel, kindOf, webBarView, webHome } from './model.ts';
 export interface WebOptions {
   t(key: string, vars?: Record<string, string | number>): string;
   icons: WebBarIcons;
-  /** Bloqueur de publicités allumé dans les réglages. */
-  adblock(): boolean;
   /** Menu automatique déplié par-dessus le contenu : sa zone et son côté ; `null` sinon. */
   menu(): { box: Box; side: MenuSide } | null;
   /** La vue native peut-elle se montrer (section web affichée, aucune couche ni boîte devant) ? */
@@ -76,7 +74,7 @@ export function createWeb(opts: WebOptions, doc: Document = document): Web {
   };
 
   function render() {
-    view = id ? webBarView(state ?? { id }, { t: opts.t, adblock: opts.adblock() }) : null;
+    view = id ? webBarView(state ?? { id }, { t: opts.t }) : null;
     barEl.labels = labels();
     barEl.icons = opts.icons;
     barEl.bar = view;

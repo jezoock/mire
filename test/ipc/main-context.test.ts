@@ -25,7 +25,6 @@ function services() {
     scraper: { name: 'scraper' },
     store: { name: 'store' },
     downloads: { name: 'downloads' },
-    adblock: { name: 'adblock' },
     players: { playExternal: fn('play') },
     tv: { channels: fn('channels') },
     drm: { status: fn('drm') },
@@ -69,7 +68,7 @@ describe('mainContext', () => {
     assert.equal(ctx.configPath(), '/data/config.json');
     assert.equal(ctx.metaDir(), '/data/meta');
     assert.equal(ctx.locationError, locationError);
-    for (const key of ['config', 'usage', 'i18n', 'catalog', 'tags', 'access', 'web', 'scraper', 'store', 'downloads', 'adblock', 'games']) {
+    for (const key of ['config', 'usage', 'i18n', 'catalog', 'tags', 'access', 'web', 'scraper', 'store', 'downloads', 'games']) {
       assert.deepEqual((ctx as any)[key], { name: key }, key);
     }
   });
