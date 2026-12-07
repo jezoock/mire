@@ -72,11 +72,15 @@ Règles communes à chaque extraction :
     `maxBytes` du contexte (8 Mio par défaut, 64 Mio au plus, décision de l'utilisateur du 02/12/2026). Détection de la
     box retirée (`tvDetect`, `tv-detected`, bouton des Réglages). Continuité : `P5-06-m3u`, `P5-06-freebox`,
     `P5-06-orange`, d'après le service choisi.
-  - **P5-06b — Portail web, SFR, B.tv, Molotov** : plugin à installer `mire.tv.web` (`code`, aucune permission : il rend
-    l'élément du portail, Mire ouvre lui-même la vue web), packs `mire.tv.sfr`, `mire.tv.btv` (service `bouygues`),
-    `mire.tv.molotov` ; retrait de `DEFAULT_TV` et de la source `tv-web` du cœur ; continuité par box. Jusque-là, les
-    trois portails restent proposés par le cœur, comme avant. Un premier jet est sur la branche
-    `refonte/p5-06b-portail-web` (sans PR).
+  - **P5-06b — Portail web, SFR, B.tv, Molotov** (fait) : plugin à installer `mire.tv.web` (`code`, aucune permission :
+    il rend l'élément du portail, `open: { kind: 'site', site: 'tv:<service>' }`, et Mire ouvre lui-même la vue web
+    d'après sa configuration), packs `data` `mire.tv.sfr`, `mire.tv.btv` (service `bouygues`, l'identifiant d'avant) et
+    `mire.tv.molotov` (dépendance `mire.tv.web`). Socle : le service choisi est proposé aux sources aussi quand c'est un
+    portail (`tv.portal`, adresse `https:` seulement) ; le pont garde la clé `tv:<service>|<adresse>` du portail et ne
+    laisse un site désigner `tv:<service>` que pour le service analysé. `DEFAULT_TV` et la source `tv-web` du cœur sont
+    retirés (les éléments des anciennes sources `tv-m3u` et `tv-web` quittent le catalogue) ; une nouvelle installation
+    n'a plus aucun service d'office. Sans plugin qui le lit, un portail choisi donne le message d'installation du pack.
+    Continuité : `P5-06-web`, `P5-06-sfr`, `P5-06-bouygues`, `P5-06-molotov`, d'après le service choisi.
 
 ---
 
