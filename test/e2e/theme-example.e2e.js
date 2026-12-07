@@ -15,6 +15,7 @@ const path = require('node:path');
 const http = require('node:http');
 const { _electron: electron } = require('playwright-core');
 const { createMatcher, RENDER_ARGS } = require('./screenshots');
+const { installFrenchPack } = require('./french-pack.js');
 
 const ROOT = path.join(__dirname, '..', '..');
 const FIXTURES = path.join(__dirname, 'fixtures');
@@ -50,6 +51,8 @@ function prepareData() {
   const config = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'config.json'), 'utf8').replaceAll('@FIXTURES@', prefix));
   config.ui = { ...config.ui, pageTheme: 'etagere' };
   fs.writeFileSync(path.join(data, 'config.json'), JSON.stringify(config, null, 2));
+  // Le français n'est plus au cœur (P5-08c) : sans son pack, l'interface démarre en anglais.
+  installFrenchPack(data);
   // Le dossier du thème, tel quel (hors tests et dépendances), posé comme un plugin installé : userData/plugins/<id>/<version>/.
   fs.cpSync(THEME, path.join(data, 'plugins', 'org.example.theme.etagere', '1.0.0'), {
     recursive: true,
