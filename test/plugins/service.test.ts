@@ -12,6 +12,7 @@ import { adaptPort, createChannel } from '../../src/main/plugins/channel.ts';
 import { fileBase, startInProcess } from '../../src/main/plugins/in-process.ts';
 import { createJournal } from '../../src/main/plugins/journal.ts';
 import { createPluginService, type RunnerEvents, type Runners } from '../../src/main/plugins/service.ts';
+import { createPluginSettings } from '../../src/main/plugins/settings.ts';
 import { createPluginState } from '../../src/main/plugins/state.ts';
 import { createRegistry } from '../../src/main/catalog/tags/registry.ts';
 
@@ -39,7 +40,7 @@ function plugin(installed: string, id: string, level: string, contributes: objec
 
 const TAGGER = `export default () => ({ id: 'annee', compute(e) { if (e.name === 'boom') throw new Error('panne voulue'); const m = /(\\d{4})/.exec(e.name); return m ? { tags: ['date'] } : null; }, hello(x) { return 'bonjour ' + x; }, attends() { return new Promise(() => {}); } });`;
 
-function setup(extra: { hang?: boolean } = {}) {
+function setup(extra: { hang?: boolean; settings?: ReturnType<typeof createPluginSettings> } = {}) {
   const base = path.join(root, `s${++n}`);
   const installed = path.join(base, 'plugins');
   plugin(installed, 'org.exemple.annees', 'code', { taggers: [{ id: 'annee', main: 'annee.mjs', tags: ['date'] }] }, { 'annee.mjs': TAGGER });
@@ -86,6 +87,7 @@ function setup(extra: { hang?: boolean } = {}) {
     onTaggersChange: () => taggersChanged++,
     refresh: (keys) => refreshed.push(...keys),
     watchdog: { interval: 20, timeout: 60 },
+    settings: extra.settings,
   });
   return { service, installed, texts, tagRegistry, refreshed, taggersChanged: () => taggersChanged, events: () => events };
 }
@@ -96,6 +98,49 @@ const el = (key: string, name: string) => ({ key, name, tags: [], infos: {} }) a
 describe('service des plugins', () => {
   const opened: { service: { stop(): Promise<void> } }[] = [];
   after(() => Promise.all(opened.map((o) => o.service.stop())));
+
+  it('ctx.settings.set (P5-17b) : réglage déclaré du plugin lui-même, valeur vérifiée, vue aussitôt par get et onChange', async () => {
+    let section: Record<string, Record<string, unknown>> = {};
+    const settings = createPluginSettings({
+      read: () => section as never,
+      write: (id, values) => void (section = { ...section, [id]: values }),
+      box: { available: () => false, encrypt: (x) => x, decrypt: (x) => x },
+    });
+    const t = setup({ settings });
+    opened.push(t);
+    const code = `export default (ctx) => { const vus = []; ctx.settings.onChange((k) => vus.push(k));
+      return { id: 'annee', compute() { return null; }, async poser(k, v) { await ctx.settings.set(k, v); return [ctx.settings.get(k), [...vus]]; } }; };`;
+    write(path.join(t.installed, 'org.exemple.reglages', '1.0.0'), {
+      'mire-plugin.json': {
+        id: 'org.exemple.reglages',
+        version: '1.0.0',
+        engines: { mire: '^1.0.0' },
+        level: 'code',
+        contributes: { taggers: [{ id: 'annee', main: 'r.mjs' }] },
+        settings: [
+          { key: 'sites', type: 'list', default: [] },
+          { key: 'actif', type: 'toggle', default: true },
+        ],
+        i18n: 'i18n/',
+      },
+      'r.mjs': code,
+      'i18n/en.json': catalog('en', { plugin: { name: 'Settings' }, settings: { sites: { label: 'Sites' }, actif: { label: 'On' } } }),
+    });
+    await t.service.start();
+    const poser = (k: unknown, v: unknown) => t.service.call('org.exemple.reglages', 'taggers', 'annee', 'poser', [k, v]);
+    assert.deepEqual(await poser('sites', ['a.example']), [['a.example'], ['sites']]);
+    assert.deepEqual(section['org.exemple.reglages'], { sites: ['a.example'] });
+    assert.deepEqual(await poser('actif', null), [true, ['sites', 'actif']]);
+    // Réglage non déclaré, valeur d'un autre type, clé mal formée : refusés, rien n'est écrit.
+    for (const [k, v] of [
+      ['autre', 'x'],
+      ['actif', 'oui'],
+      ['sites', [1]],
+      [42, true],
+    ])
+      await assert.rejects(poser(k, v));
+    assert.deepEqual(section, { 'org.exemple.reglages': { sites: ['a.example'] } });
+  });
 
   it('active les plugins valides, refuse les autres, branche contributions, textes et tags', async () => {
     const t = setup();

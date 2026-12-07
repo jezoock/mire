@@ -64,6 +64,12 @@ const always = (): boolean => true;
 
 const nonEmpty = (v: unknown): boolean => typeof v === 'string' && v.trim() !== '';
 
+/** Liste de textes non vides, sans doublon ; `undefined` (rien n'est déplacé) si elle est vide. */
+const textList = (v: unknown): string[] | undefined => {
+  const list = Array.isArray(v) ? [...new Set(v.filter(nonEmpty).map((x) => String(x).trim()))] : [];
+  return list.length ? list : undefined;
+};
+
 /** Une console sans liste de sites à elle : elle prenait ceux que Mire proposait pour son système. */
 const usesDefaultRomSites = (config: Loose): boolean =>
   Array.isArray(config.emulators) && config.emulators.some((e) => isRecord(e) && !Array.isArray(e.romSites));
@@ -332,6 +338,20 @@ export const CONTINUITY_RULES: readonly ContinuityRule[] = [
   // ajoutés à la main) et s'y connecter avec Google ; la configuration ne dit pas lesquels le demandent (un site ajouté
   // plus tard aussi). Le plugin n'agit que sur la page de connexion de Google. Rien à déplacer.
   { id: 'P5-17-google', plugin: 'mire.google-signin', mode: 'install', applies: always },
+  // P5-17b : le bloqueur de publicités devient un plugin à installer (code sensible, dépôt officiel), pour une
+  // installation où il était actif (`adblock.enabled` absent valait « activé »). Sites où il est désactivé et listes de
+  // filtres en plus deviennent ses réglages ; l'interrupteur devient l'activation du plugin. Désactivé : rien n'est
+  // installé et la section reste telle quelle (le plugin, installé plus tard depuis le Centre, part de zéro).
+  {
+    id: 'P5-17-adblock',
+    plugin: 'mire.adblock',
+    mode: 'install',
+    applies: (c) => !isRecord(c.adblock) || c.adblock.enabled !== false,
+    settings: [
+      { from: 'adblock.allowlist', to: 'allowlist', convert: textList },
+      { from: 'adblock.customLists', to: 'customLists', convert: textList },
+    ],
+  },
 ];
 
 /**

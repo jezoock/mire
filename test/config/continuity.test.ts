@@ -117,6 +117,28 @@ test.describe('migration v10 (P5-01)', () => {
     assert.equal((migrate({ version: CONFIG_VERSION }).config as Any).continuity, undefined);
   });
 
+  test('P5-17b : le bloqueur, plugin à installer, s’il était actif ; sites et listes deviennent ses réglages', () => {
+    const rule = CONTINUITY_RULES.find((r) => r.id === 'P5-17-adblock');
+    assert.deepEqual([rule?.plugin, rule?.mode], ['mire.adblock', 'install']);
+    const run = (raw: Any) => migrate(structuredClone({ ...raw, version: 9 })).config as Any;
+    // Actif, avec des sites et des listes : réglages du plugin (sans vide ni doublon), l'interrupteur reste où il est.
+    const on = run({ adblock: { enabled: true, allowlist: ['arte.tv', ' arte.tv ', ''], customLists: ['https://listes.example/a.txt'] } });
+    assert.ok(on.continuity.includes('P5-17-adblock'));
+    assert.deepEqual(on.plugins['mire.adblock'], { allowlist: ['arte.tv'], customLists: ['https://listes.example/a.txt'] });
+    assert.deepEqual(on.adblock, { enabled: true });
+    // Section absente ou mal formée (valait « activé ») ; listes vides : rien à déplacer.
+    for (const raw of [{}, { adblock: 'mal formé' }, { adblock: { allowlist: [], customLists: 'x' } }]) {
+      const c = run(raw);
+      assert.ok(c.continuity.includes('P5-17-adblock'), JSON.stringify(raw));
+      assert.equal(c.plugins?.['mire.adblock'], undefined);
+    }
+    // Désactivé : rien n'est installé ni déplacé (configuration de référence v9 comprise).
+    const off = run({ adblock: { enabled: false, allowlist: ['arte.tv'], customLists: [] } });
+    assert.ok(!(off.continuity ?? []).includes('P5-17-adblock'));
+    assert.deepEqual(off.adblock, { enabled: false, allowlist: ['arte.tv'], customLists: [] });
+    assert.ok(!run(readFixture('config-v9.json')).continuity.includes('P5-17-adblock'));
+  });
+
   test('P5-03 : les sept pages prêtes à l’emploi, plugins inclus, pour toute installation existante', () => {
     const slugs = ['movies', 'series', 'music', 'images', 'streaming', 'tv', 'games'];
     for (const raw of [readFixture('config-v9.json'), {}, { ui: 'mal formé' }]) {
