@@ -67,7 +67,7 @@ async function wire(dir: string, config: ReturnType<typeof createConfigService>)
   catalog.onChange(({ added }) => {
     if (added.length) metadata.adopt(added.map((k) => catalog.get(k)).filter((e) => !!e));
   });
-  syncFeeds(catalog, [gameConfigFeed(config.get(), P), tvConfigFeed(config.get()), siteConfigFeed(config.get())]);
+  syncFeeds(catalog, [gameConfigFeed(config.get(), P), tvConfigFeed(), siteConfigFeed(config.get())]);
   // Dossiers des consoles : plugin inclus `mire.games.roms` (P5-14a).
   const { romFolders } = await wireRomsPlugin({ config, catalog });
   const games = createGames({

@@ -1,5 +1,5 @@
-// Banc de test de la télévision (P5-06) branchée au cœur comme dans Mire : une source de plugin (factice, ou le code du
-// plugin `mire.tv.m3u` copié dans `test/fixtures/plugins/`), le contexte réel des plugins (adresse accordée tirée de
+// Banc de test de la télévision (P5-06) branchée au cœur comme dans Mire : une source de plugin (factice, ou le code des
+// plugins `mire.tv.m3u` et `mire.tv.web` copiés dans `test/fixtures/plugins/`), le contexte réel des plugins (adresse accordée tirée de
 // la configuration, dossiers accordés), le pont des sources, l'emplacement du service choisi (`tvLocations`) et le
 // service de télévision du cœur. Seul l'hôte isolé est remplacé : les appels passent par une copie structurée.
 import { readFileSync } from 'node:fs';
@@ -14,16 +14,17 @@ import { createPluginStorage } from '../../src/main/plugins/plugin-storage.ts';
 import type { ContributionEntry } from '../../src/main/plugins/registry.ts';
 import { createTv, tvLocations } from '../../src/main/tv/index.ts';
 
-export const TV_PLUGIN_DIR = path.join(import.meta.dirname, '..', 'fixtures', 'plugins', 'mire.tv.m3u');
+const PLUGINS = path.join(import.meta.dirname, '..', 'fixtures', 'plugins');
 
 // Source telle qu'un plugin la rend (méthodes et champs).
 type Source = Record<string, any>;
 type Ctx = Record<string, unknown>;
 
-/** Code du plugin `mire.tv.m3u` (copie de `test/fixtures/plugins/`). */
-export async function realTvSource(): Promise<(ctx: Ctx) => Source> {
-  const manifest = JSON.parse(readFileSync(path.join(TV_PLUGIN_DIR, 'mire-plugin.json'), 'utf8'));
-  const file = pathToFileURL(path.join(TV_PLUGIN_DIR, manifest.contributes.sources[0].main)).href;
+/** Code d'un plugin de télévision (copie de `test/fixtures/plugins/`) : `mire.tv.m3u` par défaut, ou `mire.tv.web`. */
+export async function realTvSource(id = 'mire.tv.m3u'): Promise<(ctx: Ctx) => Source> {
+  const dir = path.join(PLUGINS, id);
+  const manifest = JSON.parse(readFileSync(path.join(dir, 'mire-plugin.json'), 'utf8'));
+  const file = pathToFileURL(path.join(dir, manifest.contributes.sources[0].main)).href;
   return ((await import(file)) as { default: (ctx: Ctx) => Source }).default;
 }
 
@@ -56,7 +57,7 @@ export async function wireTv({
     pickFolder: async () => null,
     folders: { list: (id) => bridges?.assignedFolders(id) ?? [], add: () => {} },
     origins: { list: (id) => bridges?.assignedUrls(id) ?? [] },
-    storage: () => createPluginStorage(path.join(TV_PLUGIN_DIR, '.aucun'), 0),
+    storage: () => createPluginStorage(path.join(PLUGINS, '.aucun'), 0),
     fetch,
   });
   const port = forPlugin({ id: pluginId, manifest: manifest as never });

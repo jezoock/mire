@@ -627,7 +627,7 @@
         "noChannels": "La playlist ne contient aucune chaîne.",
         "channelGone": "Cette chaîne n’est plus dans la liste. Rechargez les chaînes.",
         "noService": "Aucun service de télévision choisi. Choisissez-en un dans les réglages de la page Télévision.",
-        "noReader": "Aucun plugin installé ne lit les chaînes de {service}. Installez « Télévision par liste M3U » depuis le Centre (le pack de votre box l’installe avec lui)."
+        "noReader": "Aucun plugin installé ne lit {service}. Installez le pack de votre box depuis le Centre : il installe avec lui ce qu’il faut."
       }
     },
     "search": {

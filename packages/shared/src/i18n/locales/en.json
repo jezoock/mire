@@ -627,7 +627,7 @@
         "noChannels": "The playlist has no channels.",
         "channelGone": "This channel is no longer in the list. Reload the channels.",
         "noService": "No TV service chosen. Choose one in the TV page settings.",
-        "noReader": "No installed plugin reads the {service} channels. Install “TV from an M3U list” from the Centre (your box’s pack installs it too)."
+        "noReader": "No installed plugin reads {service}. Install your box’s pack from the Centre: it brings what it needs with it."
       }
     },
     "search": {
