@@ -1,4 +1,4 @@
-/** Types de la bibliothèque : éléments, sources, fournisseurs. */
+/** Types de la bibliothèque : éléments, emplacements, état des sources. */
 import type { MediaKind } from '@mire/shared';
 import type { ResolvedLocation } from './location.ts';
 
@@ -39,27 +39,6 @@ export interface SourceTarget {
   resolved: ResolvedLocation;
 }
 
-/** Contexte d'une analyse, partagé par toutes les sources. */
-export interface ScanContext {
-  /** Éléments trouvés : chaque fournisseur y ajoute les siens. */
-  out: LibraryItem[];
-  /** Nombre maximal d'éléments de toute l'analyse. */
-  maxItems: number;
-  /** Sous-titres des vidéos en ligne. */
-  subtitles: RemoteSubtitles;
-  /** Sous-titres .srt / .vtt à côté des vidéos locales (chemins), pour le catalogue d'éléments. */
-  localSubtitles?: Map<string, string[]>;
-  platform?: NodeJS.Platform;
-}
-
-/** Fournisseur de sources du cœur : sait parcourir un genre d'emplacement (les tests en passent un factice). */
-export interface SourceProvider {
-  id: string;
-  canHandle(target: SourceTarget): boolean;
-  /** Ajoute à `ctx.out` les éléments des types demandés ; lève une erreur au message affichable si la source est inaccessible. */
-  scan(target: SourceTarget, kinds: ReadonlySet<MediaKind>, ctx: ScanContext): Promise<void>;
-}
-
 /** État d'une source après l'analyse. */
 export interface SourceStatus {
   ok: boolean;
@@ -69,21 +48,7 @@ export interface SourceStatus {
   note?: string;
 }
 
-/** Emplacement analysé, avec ce que son fournisseur y a trouvé (pour alimenter le catalogue d'éléments). */
-export interface ScannedLocation {
-  target: SourceTarget;
-  /** Types demandés à cet emplacement. */
-  kinds: ReadonlySet<MediaKind>;
-  /** Éléments de bibliothèque trouvés à cet emplacement. */
-  items: LibraryItem[];
-  /** Sous-titres trouvés à côté d'une vidéo (chemins ou adresses). */
-  subtitles: (videoPath: string) => string[];
-  /** Faux si l'analyse s'est arrêtée avant la fin (emplacement inaccessible, nombre maximal d'éléments atteint). */
-  complete: boolean;
-}
-
 export interface ScanResult {
   items: LibraryItem[];
   status: Record<string, SourceStatus>;
-  subtitles: RemoteSubtitles;
 }

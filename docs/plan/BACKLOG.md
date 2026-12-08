@@ -213,7 +213,8 @@ Fiches dans `phase-5.md`. Chaque tâche publie un ou plusieurs plugins dans `jez
 | P5-19b | Émulateurs : PCSX2, PPSSPP, Dolphin, melonDS, Azahar, Cemu | M | P5-19a | 🧑 | faite | [#122](https://github.com/jezoock/mire/pull/122) |
 | P5-20 | Lecteurs externes mpv et VLC | S | P5-01 |  | faite | |
 | P5-21 | Bilan du cœur | S | P5-02…P5-20 |  | faite | [#145](https://github.com/jezoock/mire/pull/145) |
-| **G7** | **Point d'étape : fin de la phase 5, bilan du cœur** | | P5-01…P5-21 | | | |
+| P5-22 | Retrait des anciennes sources de la bibliothèque | S | P5-21 |  | faite | [#146](https://github.com/jezoock/mire/pull/146) |
+| **G7** | **Point d'étape : fin de la phase 5, bilan du cœur** | | P5-01…P5-22 | | | |
 
 ## Phase 6 — Nouveaux plugins
 

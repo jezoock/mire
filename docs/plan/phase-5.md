@@ -203,6 +203,7 @@ Règles communes à chaque extraction :
 | P5-17 | Bloqueur de publicités, connexion Google (voir plus bas) | `web-adblock`, `web-google` | à installer | P5-01 | M | 🧑 |
 | P5-20 | Lecteurs externes mpv et VLC | `lec-externes` | inclus | P5-01 | S | |
 | P5-21 | Bilan du cœur | — | — | P5-02 à P5-20 | S | |
+| P5-22 | Retrait des anciennes sources de la bibliothèque | — | — | P5-21 | S | |
 
 - **P5-10** (fait) : plugin inclus `mire.theme.mire`, niveau `data`, aucune permission (son `theme.json`, repris tel
   quel de `src/renderer/themes/mire/`, ne contient que des données). Socle (décision de la session de pilotage) : le
@@ -294,6 +295,12 @@ Règles communes à chaque extraction :
 - **P5-21** : le cœur ne contient plus que les éléments « Cœur » de l'inventaire (vérification dans la PR) ;
   `docs/architecture.md` reprend `docs/architecture-cible.md`, qui devient historique ; mesures (démarrage, mémoire)
   comparées à celles de la fin de la phase 4.
+- **P5-22** (proposée par P5-21, acceptée le 08/12/2026) : retrait du mécanisme des anciens fournisseurs de la
+  bibliothèque, que seuls les tests utilisaient depuis P5-12 (`SourceProvider`, `DEFAULT_PROVIDERS`, boucle des
+  fournisseurs de `scanLibrary`, `onScanned`, `librarySource`, `librarySources()`, `fileElement`). Sans changement de
+  comportement : `isLibrarySource` reste, pour retirer du catalogue les éléments des anciennes sources (`src-local`…).
+  Les tests qui s'en servaient comme source factice passent par le plugin des dossiers branché comme dans Mire, ou par
+  `pluginItems`.
 
 ---
 

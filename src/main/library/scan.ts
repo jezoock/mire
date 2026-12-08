@@ -1,37 +1,28 @@
 /**
- * Analyse de toutes les sources de la bibliothèque : une même source déclarée pour plusieurs types n'est parcourue
- * qu'une fois ; l'état de chaque source (nombre d'éléments, erreur) est rendu avec les éléments, ainsi que les
- * sous-titres trouvés à côté des vidéos en ligne. Les marque-pages de streaming s'ajoutent comme des vidéos.
+ * Analyse de toutes les sources de la bibliothèque : le cœur ne lit aucun emplacement, il reprend les fichiers que
+ * les plugins ont mis au catalogue (`pluginItems`). Un même emplacement déclaré pour plusieurs types n'est regroupé
+ * qu'une fois ; l'état de chaque source (nombre d'éléments, erreur) est rendu avec les éléments. Les marque-pages de
+ * streaming s'ajoutent comme des vidéos.
  */
 import type { Bookmark, LibrarySource, MediaKind } from '@mire/shared';
 import fsp from 'node:fs/promises';
 import { pathKey } from '../fs/walk.ts';
 import { locationError, resolveLocation } from './location.ts';
-import type { LibraryItem, RemoteSubtitles, ScanContext, ScannedLocation, ScanResult, SourceProvider, SourceStatus, SourceTarget } from './types.ts';
+import type { LibraryItem, ScanResult, SourceStatus, SourceTarget } from './types.ts';
 import { t } from '../i18n/current.ts';
 
 /** Nombre maximal d'éléments d'une analyse. */
 export const MAX_ITEMS = 150000;
 
-/**
- * Fournisseurs du cœur, essayés dans l'ordre : le premier qui sait lire l'emplacement l'analyse. Il n'en reste aucun
- * (les tests en passent un factice) : les dossiers et les partages réseau sont lus par des plugins inclus
- * (`mire.source.local`, P5-11c ; `mire.source.network`, P5-11d), les serveurs web et les listes M3U par des plugins à
- * installer (`mire.source.http`, `mire.source.m3u`, P5-12).
- */
-export const DEFAULT_PROVIDERS: readonly SourceProvider[] = [];
-
 export interface ScanOptions {
   sources: readonly LibrarySource[];
   bookmarks?: readonly Bookmark[];
-  providers?: readonly SourceProvider[];
   maxItems?: number;
   platform?: NodeJS.Platform;
-  /** Appelé après chaque emplacement analysé (catalogue d'éléments). */
-  onScanned?: (scanned: ScannedLocation) => void;
   /**
-   * Fichiers d'un emplacement lu par un plugin (P5-11c), ou `null` si aucun plugin ne le lit : le cœur ne le parcourt
-   * pas, il vérifie seulement qu'il est accessible (état de la source).
+   * Fichiers d'un emplacement lu par un plugin (dossiers et partages : P5-11c, P5-11d ; serveurs web et listes M3U :
+   * P5-12), ou `null` si aucun plugin ne le lit : le cœur ne le parcourt pas, il vérifie seulement qu'il est
+   * accessible (état de la source).
    */
   pluginItems?: (target: SourceTarget, kinds: ReadonlySet<MediaKind>) => LibraryItem[] | null;
   /** État d'un emplacement lu par un plugin, s'il a déjà été vérifié (par défaut : `unreachable`). */
@@ -93,14 +84,10 @@ export function bookmarkItem(b: Bookmark): LibraryItem {
 }
 
 export async function scanLibrary(opts: ScanOptions): Promise<ScanResult> {
-  const { sources, bookmarks = [], providers = DEFAULT_PROVIDERS, maxItems = MAX_ITEMS, platform, onScanned, pluginItems } = opts;
+  const { sources, bookmarks = [], maxItems = MAX_ITEMS, platform, pluginItems } = opts;
   const stateOf = opts.unreachable ?? unreachable;
   const items: LibraryItem[] = [];
-  const subtitles: RemoteSubtitles = new Map();
   const status: Record<string, SourceStatus> = {};
-  const ctx: ScanContext = { out: items, maxItems, subtitles, platform };
-  if (onScanned) ctx.localSubtitles = new Map();
-  const subtitlesOf = (p: string) => ctx.localSubtitles?.get(p) ?? subtitles.get(p)?.map((s) => s.url) ?? [];
   for (const g of groupSources(sources, platform)) {
     const start = items.length;
     let error: string | null = null;
@@ -111,10 +98,8 @@ export async function scanLibrary(opts: ScanOptions): Promise<ScanResult> {
         error = await stateOf(g.target);
         items.push(...taken.slice(0, Math.max(0, maxItems - items.length)));
       } else {
-        const provider = providers.find((p) => p.canHandle(g.target));
-        if (provider) await provider.scan(g.target, g.kinds, ctx);
         // Aucun plugin actif ne lit cet emplacement (absent ou désactivé) : rien à montrer, et l'état le dit.
-        else note = t('library.noReader');
+        note = t('library.noReader');
       }
     } catch (err) {
       error = (err as Error).message;
@@ -123,10 +108,7 @@ export async function scanLibrary(opts: ScanOptions): Promise<ScanResult> {
       const count = items.slice(start).filter((it) => it.kind === src.kind).length;
       status[src.id] = { ok: !error, error, count, ...(note && !error ? { note } : {}) };
     }
-    // Nombre maximal atteint : la liste de cet emplacement peut être incomplète.
-    const complete = !error && items.length < maxItems;
-    onScanned?.({ target: g.target, kinds: g.kinds, items: items.slice(start), subtitles: subtitlesOf, complete });
   }
   for (const b of bookmarks) items.push(bookmarkItem(b));
-  return { items, status, subtitles };
+  return { items, status };
 }

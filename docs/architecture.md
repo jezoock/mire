@@ -161,9 +161,6 @@ plugin, permissions, bornes) sont décrites dans « Hôte de plugins ».
 - **Plugins encore à créer** (phase 6) : les deux plugins inclus des infos des fichiers audio et des photos (P6-01,
   P6-02), et 70 éléments à installer (services, radios, podcasts, jeux dans le cloud, serveurs multimédias, infos
   en ligne, émulateurs, thèmes ; voir `docs/plan/phase-6.md`), ainsi que les packs des autres langues.
-- **Mécanisme des anciennes sources de la bibliothèque** : le cœur ne lit plus aucun emplacement (P5-12), mais garde
-  le mécanisme de ses anciens fournisseurs (`SourceProvider`, `DEFAULT_PROVIDERS` vide, `librarySource`,
-  `fileElement`), qui ne sert plus qu'aux tests ; son retrait est proposé par le bilan du cœur (P5-21).
 - 🧑 **Sandbox de l'hôte isolé** : à éprouver sur une vraie machine (point G4).
 
 ## Processus principal : les modules
@@ -725,8 +722,6 @@ Autres points d'extension du même genre, plus internes :
 
 - `EntryResolver` (`src/main/web/types.ts`) : traduit un préfixe d'identifiant de vue web (`rom:`, `bm:`, `tv:`) en
   entrée à afficher ; le registre refuse un préfixe déjà pris ;
-- `SourceProvider` (`src/main/library/types.ts`) : un genre d'emplacement de la bibliothèque lu par le cœur ; il n'en
-  reste aucun (`DEFAULT_PROVIDERS` vide, P5-12), les tests en passent un faux ;
 - `Downloader` (`src/main/downloads/types.ts`) : un moteur de téléchargement (HTTP, relais d'un fournisseur de
   plugin, `DownloadProvider` du SDK) ;
 - les contributions de données des plugins (`webApps`, `apps`, `packs`, `pages`, `palettes`, `gamepads`…), lues et
@@ -1054,7 +1049,10 @@ l'alimente (voir « Sources de la bibliothèque » plus bas), et depuis P2-03 le
 Une source d'éléments (`ElementSource`, `catalog/types.ts`) trouve des éléments dans les emplacements qu'elle gère et
 les donne au catalogue ; c'est la contribution `sources` des plugins. Une par plugin prévu à l'inventaire ; les deux
 premières sont devenues les plugins inclus `mire.source.local` (P5-11c) et `mire.source.network` (P5-11d), les deux
-autres sont encore dans le cœur (`library/element-sources.ts`) :
+autres les plugins à installer `mire.source.http` et `mire.source.m3u` (P5-12). Le cœur n'en garde aucune (mécanisme
+des anciens fournisseurs retiré, P5-22) : `library/element-sources.ts` ne retient que leurs anciens identifiants, pour
+retirer du catalogue les éléments qu'elles y avaient rangés. Tableau des sources d'avant P5-11c, dont les plugins
+reprennent les clés :
 
 | Source | Emplacements | Tags de source | Élément |
 | --- | --- | --- | --- |
@@ -1070,9 +1068,10 @@ autres sont encore dans le cœur (`library/element-sources.ts`) :
   trouvés à côté du fichier (`poster`, `background`), logo d'une entrée M3U (`logo`) ; `mediaType` (`video`, `audio`,
   `image`) pour une entrée M3U sans extension reconnue, qui tient son type de celui de la source configurée. Le type de
   fichier vient du moteur de tags (« Tags et infos ») ; les séries, films, albums et systèmes viennent des tags automatiques (« Tags et infos »).
-- **Une seule analyse** : `scanLibrary` parcourt chaque emplacement une fois, rend ses `LibraryItem` à l'interface
-  historique (inchangés) et appelle `onScanned` ; le service de la bibliothèque y passe les éléments au catalogue
-  (`elementsOf`). `scan(emplacement)` analyse un emplacement seul, comme le fera l'hôte des plugins.
+- **Une seule analyse** : `scanLibrary` ne lit aucun emplacement ; pour chacun (regroupé, un même emplacement
+  déclaré pour plusieurs types n'est vu qu'une fois), il reprend les fichiers que le plugin qui le lit a mis au
+  catalogue et rend ses `LibraryItem` à l'interface historique (inchangés). Sans plugin qui le lit, l'état de la
+  source le dit (`note`).
 - **Rien n'est retiré à tort** : un emplacement inaccessible, ou coupé par le nombre maximal d'éléments, garde les
   éléments de l'analyse précédente. Un emplacement qui n'est plus dans la configuration quitte le catalogue à
   l'analyse suivante. Deux emplacements qui se recouvrent (dossier inclus dans un autre) donnent un seul élément
