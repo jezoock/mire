@@ -1,7 +1,11 @@
-/** Types partagés par le gestionnaire de téléchargements et ses moteurs (HTTP, torrent). */
-import type { DownloadAddResult, Downloader as SdkDownloader } from '@mire/plugin-sdk';
+/** Types partagés par le gestionnaire de téléchargements et ses moteurs (HTTP, fournisseurs des plugins). */
+import type { DownloadAddResult } from '@mire/plugin-sdk';
 
-/** Moteur d'une fiche : ceux du cœur, ou `plugin:<id du plugin>/<id du moteur>` (P3-05). */
+/**
+ * Moteur d'une fiche : HTTP (cœur), fournisseur d'un plugin (`plugin:<id du plugin>/<id de la contribution>`, P5-18),
+ * ou `torrent` : lien torrent confié au logiciel du système, marque-page torrent sans fournisseur, ou fiche d'avant
+ * P5-18 (moteur intégré), reprise par le fournisseur qui prend son lien.
+ */
 export type DownloadKind = 'http' | 'torrent' | `plugin:${string}`;
 
 /**
@@ -45,8 +49,11 @@ export interface DownloadContext {
   onStart?: (it: DownloadRecord) => void;
 }
 
-/** Résultat d'un ajout. */
-export type AddResult = DownloadAddResult;
+/**
+ * Résultat d'un ajout. `missingProvider` : aucun plugin actif ne prend ce lien (lien magnet, fichier .torrent) ;
+ * l'interface propose d'en installer un depuis le Centre, sans parler d'erreur.
+ */
+export type AddResult = DownloadAddResult | { ok: false; error: string; missingProvider: true };
 
 export interface Destination {
   dir: string;
@@ -57,11 +64,11 @@ export interface Destination {
 
 export interface DownloadSettings {
   dir: string;
+  /** Liens torrent : `mire` (fournisseur d'un plugin) ou `system` (logiciel de torrent installé). */
   torrentClient: string;
-  seed: boolean;
 }
 
-/** Ce que le gestionnaire met à disposition de ses moteurs. */
+/** Ce que le gestionnaire met à disposition de ses moteurs (ceux du cœur ; un plugin n'en reçoit qu'une partie vérifiée). */
 export interface DownloaderHost {
   readonly items: Map<string, DownloadRecord>;
   /** Modifie une fiche, l'enregistre et prévient l'interface. */
@@ -72,9 +79,17 @@ export interface DownloaderHost {
   finish(it: DownloadRecord, files: string[]): Promise<void>;
 }
 
-/** Moteur de téléchargement interchangeable : l'interface du SDK (contribution `downloaders`), avec les fiches de Mire. */
-export interface Downloader extends SdkDownloader<DownloadRecord, DownloadContext> {
+/** Moteur de téléchargement du gestionnaire (HTTP, ou relais d'un fournisseur de plugin, `providers.ts`). */
+export interface Downloader {
   readonly id: DownloadKind;
+  canHandle(source: string): boolean;
+  /** Nouveau téléchargement, ou relance de la fiche `item`. */
+  add(source: string, ctx?: DownloadContext, item?: DownloadRecord | null): AddResult | Promise<AddResult>;
+  isLive(id: string): boolean;
+  pause(item: DownloadRecord): void;
+  resume(item: DownloadRecord): void | Promise<void>;
+  cancel(item: DownloadRecord, removeFiles: boolean): Promise<void>;
+  stop(): Promise<void>;
 }
 
 /** Options de la commande « télécharger dans le cache puis prévenir ». */

@@ -66,7 +66,7 @@ export async function addGame(): Promise<void> {
   toast(t('app.games.added'));
 }
 
-// Fin d'un torrent qui contient un programme d'installation : on propose de le lancer.
+// Fin d'un téléchargement d'un plugin (torrent) qui contient un programme d'installation : on propose de le lancer.
 async function downloadFinished(d: Data): Promise<void> {
   // Un jeu bookmarké vient d'être téléchargé : on recharge la configuration (sa carte « à télécharger » disparaît), les
   // fiches (celle du marque-page reportée sur le jeu) et les jeux de sa console (relus, ils mettent le catalogue à jour).
@@ -78,7 +78,7 @@ async function downloadFinished(d: Data): Promise<void> {
   const m = (key: string, vars?: Record<string, string>) => t(`centre.downloads.messages.${key}`, vars);
   if (d.console == null) toast(m('finished', { name: d.name }), { duration: 5000 });
   const installer = (d.installers || [])[0] as string | undefined;
-  if (d.kind !== 'torrent' || !installer) return;
+  if (d.kind === 'http' || !installer) return;
   if (dialogs.dialogsOpen()) return toast(m('installerLater', { name: d.name }), { duration: 8000 });
   const res = await dialogs.openForm({
     title: m('installerTitle'),
@@ -105,7 +105,11 @@ export function initCentre(): void {
     clearTimeout(dlRenderTimer);
     dlRenderTimer = window.setTimeout(() => render(), 80);
   });
-  api.onDownloadAdded((r) => toast(downloadAddedNotice(r as never, t), { duration: r.ok ? 4000 : 8000 }));
+  api.onDownloadAdded((r) => {
+    // Sans plugin pour un lien magnet ou un .torrent (P5-18) : le message propose d'en installer un.
+    if (!r.ok && r.missingProvider) return controllers().centre.addFailed(r as Data, t('centre.downloads.messages.startFailed'));
+    toast(downloadAddedNotice(r as never, t), { duration: r.ok ? 4000 : 8000 });
+  });
   api.onDownloadFinished((d) => void downloadFinished(d));
   // Avancement d'une installation (rédigé par le Centre). La fin est traitée par l'action qui l'a lancée
   // (afterStoreChange) ; une erreur est annoncée ici.

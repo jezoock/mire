@@ -100,7 +100,8 @@ export interface WindowLike {
 /** Ce que le gestionnaire utilise du gestionnaire de téléchargements. */
 export interface WebDownloads {
   handleWebDownload(item: unknown, ctx?: DownloadContext): unknown;
-  addTorrent(url: string, ctx?: DownloadContext): Promise<{ ok: boolean; external?: boolean; error?: string } | null | undefined>;
+  /** Lien magnet ouvert par une page : au fournisseur d'un plugin, ou au logiciel de torrent du système (P5-18). */
+  add(url: string, ctx?: DownloadContext): Promise<{ ok: boolean; external?: boolean; error?: string; missingProvider?: boolean } | null | undefined>;
 }
 
 /** Ce que le gestionnaire utilise des extensions des vues web (src/main/web/extensions.ts). */

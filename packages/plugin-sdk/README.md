@@ -16,7 +16,7 @@ npm install --save-dev https://github.com/jezoock/mire/releases/download/<versio
 
 | Import | Contenu |
 | --- | --- |
-| `@mire/plugin-sdk` | Types : `Element`, `OpenSpec`, `InfoValue`… ; contributions de code (`ElementSource`, `Tagger`, `InfoDeclaration`, `MetadataProvider`, `SearchProvider`, `SubtitleProvider`, `WebExtension`, `Downloader`) ; contexte d'un plugin (`PluginContext` : `http`, `files`, `storage`, `settings`, `log`, `events`) ; manifeste (`PluginManifest`). Fonctions : cibles (`parseTarget`, `formatTarget`, `CORE_SCREENS`), `validateManifest`, packs de langue (`readLanguageCatalog`, `emptyLanguageCatalog`). |
+| `@mire/plugin-sdk` | Types : `Element`, `OpenSpec`, `InfoValue`… ; contributions de code (`ElementSource`, `Tagger`, `InfoDeclaration`, `MetadataProvider`, `SearchProvider`, `SubtitleProvider`, `WebExtension`, `DownloadProvider`) ; contexte d'un plugin (`PluginContext` : `http`, `files`, `storage`, `settings`, `log`, `events`) ; manifeste (`PluginManifest`). Fonctions : cibles (`parseTarget`, `formatTarget`, `CORE_SCREENS`), `validateManifest`, packs de langue (`readLanguageCatalog`, `emptyLanguageCatalog`). |
 | `@mire/plugin-sdk/validate` | `validatePluginDir(dossier, { official })` (Node). |
 | `@mire/plugin-sdk/mire-plugin.schema.json` | Schéma JSON du manifeste, pour les éditeurs (`"$schema"`). |
 | `@mire/plugin-sdk/theme` | Client de l'API des thèmes avec code (`connect`, sans dépendance), version de l'API (`THEME_API_VERSION`) et types de ce que voit un thème. |
@@ -59,8 +59,8 @@ npx mire-plugin validate <dossier> --official  # dépôt officiel : préfixe « 
 ```
 
 L'outil vérifie le manifeste (champs, listes fermées de contributions et de permissions, versions), la cohérence entre
-le niveau et les contributions (un plugin `data` n'a pas de code ; extensions des vues web, moteurs de téléchargement
-et permissions sensibles demandent `privileged` ; une extension des vues web demande aussi la permission `webViews`),
+le niveau et les contributions (un plugin `data` n'a pas de code ; extensions des vues web, fournisseurs de
+téléchargements et permissions sensibles demandent `privileged` ; une extension des vues web demande aussi la permission `webViews`),
 la présence des fichiers déclarés (`main`, `file`) et des textes anglais (`plugin.name`, tags, infos et réglages
 déclarés). Il rend 0 si le plugin est valide, 1 sinon.
 
@@ -80,6 +80,21 @@ changement, et Mire appelle `cosmetics({ url, first, classes, ids, hrefs })` (`u
 listes de 1 000 textes au plus, relevés limités en nombre par page). L'extension rend `{ css }` : Mire l'insère dans le
 cadre qui a envoyé le relevé (256 Kio au plus, au-delà rien n'est inséré). Aucun script de plugin n'est injecté pour
 cela ; sans extension qui déclare le crochet, les pages ne relèvent ni n'envoient rien.
+
+## Fournisseur de téléchargements
+
+Une contribution `downloaders` (niveau `privileged`, plugin inclus ou du dépôt officiel) télécharge ce que Mire ne
+télécharge pas lui-même : les liens des schémas qu'elle déclare (`"schemes": ["magnet"]`) et les fichiers des types
+qu'elle déclare (`"fileTypes": [".torrent"]`) ; jamais `http:` ni `https:`, qui restent à Mire. Mire garde la file des
+téléchargements, leur affichage, la reprise après un redémarrage et la fin d'un téléchargement (décompression pour une
+console, programme d'installation). Le fournisseur (`DownloadProvider`) reçoit à `attach` un `DownloadProviderHost` :
+`progress`, `done`, `failed`, `saveResume`, pour ses seules fiches ; rien d'autre (ni fenêtre, ni session d'Electron,
+ni configuration). Chaque demande (`start(job)`) donne le dossier où écrire (`job.dir`, choisi par Mire : dossier des
+téléchargements ou d'une console), le lien, ou le contenu du fichier (`job.file`, lu par Mire : jamais son chemin), et
+les données de reprise gardées (`job.resume`). À la fin, `done(id, fichiers)` : des chemins relatifs à `job.dir`, que
+Mire vérifie (dans le dossier, sans lien symbolique) avant de les traiter. Sans fournisseur pour un lien `magnet:` ou un
+fichier `.torrent`, Mire propose d'installer un plugin depuis le Centre. Branché dès que le plugin est actif, sans
+redémarrer Mire ; désactivé, ses fiches attendent son retour.
 
 ## Pack de langue
 

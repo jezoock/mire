@@ -10,6 +10,7 @@ import type {
 } from '@mire/shared/ipc';
 import { groupFingerprint } from '@mire/ui/utils';
 import { consentHelp, nameFinder, repoInputError } from '../centre/plugins.ts';
+import { CENTRE_VIEW } from '../shell/router.ts';
 import { Controller } from './base.ts';
 import type { Data } from './types.ts';
 
@@ -72,7 +73,7 @@ export class CentreController extends Controller {
     }
     const r = (await api.downloadsAddUrl(url, destOf(console) as never)) as Data | null;
     if (!r?.ok) {
-      toast(r?.error || t('centre.downloads.messages.addFailed'), { duration: 8000 });
+      this.addFailed(r, t('centre.downloads.messages.addFailed'));
       return false;
     }
     toast(t(r.external ? 'centre.downloads.messages.external' : 'centre.downloads.messages.added'));
@@ -82,7 +83,23 @@ export class CentreController extends Controller {
   /** Ajoute un fichier .torrent choisi sur l'ordinateur. */
   async addTorrentFile({ console = '' }: { console?: string } = {}): Promise<void> {
     const r = (await this.ctx.api.downloadsAddTorrentFile(destOf(console) as never)) as Data | null;
-    if (r && !r.ok && !r.canceled) this.ctx.toast(r.error || this.ctx.t('centre.downloads.messages.torrentFailed'), { duration: 8000 });
+    if (r && !r.ok && !r.canceled) this.addFailed(r, this.ctx.t('centre.downloads.messages.torrentFailed'));
+  }
+
+  /**
+   * Ajout refusé. Sans plugin pour ce lien (magnet, .torrent : P5-18), ce n'est pas une erreur : le message propose
+   * d'installer le plugin, avec un bouton vers les plugins du Centre.
+   */
+  addFailed(r: Data | null, fallback: string): void {
+    const { toast, t, ui } = this.ctx;
+    if (!r?.missingProvider) return toast(String(r?.error || fallback), { duration: 8000 });
+    toast(String(r.error || fallback), {
+      duration: 10000,
+      action: t('centre.downloads.messages.openPlugins'),
+      onAction: () => {
+        if (ui.open(CENTRE_VIEW)) ui.showCentreTab('plugins');
+      },
+    });
   }
 
   async pauseDownload({ id }: { id: string }): Promise<void> {

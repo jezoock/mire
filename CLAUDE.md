@@ -61,6 +61,7 @@ ne se commence pas : signale-le.
 
 - Sécurité de la fenêtre principale : `contextIsolation`, `sandbox`, CSP `script-src 'self'`, protocole `media://`
   limité aux dossiers autorisés. Ne jamais affaiblir ces protections.
-- Le dossier `vendor/` et la section `overrides` de `package.json` remplacent des dépendances de WebTorrent :
-  ne pas les modifier sans lire la section correspondante du README.
+- Plus de dossier `vendor/` ni de section `overrides` dans `package.json` (P5-18) : WebTorrent est dans le plugin
+  `mire.torrents` (mire-addons), qui remplace ses modules natifs à sa construction. Ne pas en réintroduire sans
+  décision (voir « Dépendances et scripts d’installation » dans le README).
 - Widevine et la signature VMP (`scripts/drm.js`) ne se testent que sur une vraie machine Windows ou macOS.

@@ -33,8 +33,7 @@
     "lang:pack": "node scripts/lang-pack.mjs"
   },
   "dependencies": {
-    "7zip-bin": "5.2.0",
-    "webtorrent": "3.0.21"
+    "7zip-bin": "5.2.0"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -48,20 +47,6 @@
     "prettier": "3.9.10",
     "sass": "1.107.1",
     "typescript": "6.0.3"
-  },
-  "overrides": {
-    "@ghostery/adblocker": "2.20.1",
-    "@ghostery/adblocker-content": "2.20.1",
-    "@ghostery/adblocker-electron-preload": "2.20.1",
-    "@ghostery/adblocker-extended-selectors": "2.20.1",
-    "tldts-experimental": "7.4.16",
-    "bufferutil": "file:vendor/bufferutil-4.0.9-mire.1.tgz",
-    "ip": "file:vendor/ip-2.0.1-mire.1.tgz",
-    "ip-set": "file:vendor/ip-set-3.0.0-mire.1.tgz",
-    "node-domexception": "file:vendor/node-domexception-1.0.0-mire.1.tgz",
-    "utf-8-validate": "file:vendor/utf-8-validate-6.0.5-mire.1.tgz",
-    "utp-native": "file:vendor/utp-native-2.5.3-mire.1.tgz",
-    "webrtc-polyfill": "file:vendor/webrtc-polyfill-1.2.2-mire.1.tgz"
   },
   "build": {
     "appId": "fr.mire.app",

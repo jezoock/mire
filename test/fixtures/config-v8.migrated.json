@@ -140,8 +140,7 @@
     },
     "downloads": {
       "dir": "/home/moi/Téléchargements/Mire",
-      "torrentClient": "system",
-      "seed": true
+      "torrentClient": "system"
     },
     "store": {
       "romsRoot": "/home/moi/Roms"
@@ -222,6 +221,9 @@
       },
       "mire.steam": {
         "language": "en-US"
+      },
+      "mire.torrents": {
+        "seed": true
       }
     },
     "continuity": [
@@ -257,7 +259,8 @@
       "P5-09-consoles",
       "P5-09-photos",
       "P5-06-m3u",
-      "P5-17-google"
+      "P5-17-google",
+      "P5-18-torrents"
     ]
   },
   "changed": true

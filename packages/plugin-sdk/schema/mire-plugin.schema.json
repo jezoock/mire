@@ -396,6 +396,18 @@
         "main": {
           "$ref": "#/$defs/path",
           "description": "Fichier JavaScript de la contribution, relatif au dossier du plugin."
+        },
+        "schemes": {
+          "type": "array",
+          "description": "Schémas de liens pris par le fournisseur, en minuscules, sans « : » (magnet) ; jamais http, https, file…",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9+.-]{1,31}$" }
+        },
+        "fileTypes": {
+          "type": "array",
+          "description": "Extensions des fichiers pris par le fournisseur, en minuscules, avec le point (.torrent).",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^\\.[a-z0-9]{1,16}$" }
         }
       }
     },

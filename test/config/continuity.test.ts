@@ -38,7 +38,7 @@ const INSTALL: ContinuityRule = {
 const RULES = [BUNDLED, INSTALL];
 
 test.describe('migration v10 (P5-01)', () => {
-  test('configuration v9 réelle : passe en v10, la clé TMDB change de place (P5-15), la langue des fiches part dans les plugins (P5-15, P5-16)', () => {
+  test('configuration v9 réelle : passe en v10, la clé TMDB change de place (P5-15), la langue des fiches part dans les plugins (P5-15, P5-16), le partage des torrents aussi (P5-18)', () => {
     const v9 = readFixture('config-v9.json');
     const { config, from, changed } = migrate(structuredClone(v9));
     assert.equal(from, 9);
@@ -48,11 +48,14 @@ test.describe('migration v10 (P5-01)', () => {
       ...v9.plugins,
       'mire.tmdb': { token: { $secret: 'jeton-tmdb', encrypted: false }, region: 'be', language: 'en-US' },
       'mire.steam': { language: 'en-US' },
+      'mire.torrents': { seed: true },
     };
+    const { seed: _seed, ...downloads } = v9.downloads;
     const catalog = { ...v9.catalog, metadataProviders: ['mire.tmdb/tmdb'] };
     assert.deepEqual(config, {
       ...v9,
       search,
+      downloads,
       plugins,
       catalog,
       continuity: readFixture('config-v9.migrated.json').raw.continuity,
@@ -137,6 +140,30 @@ test.describe('migration v10 (P5-01)', () => {
     assert.ok(!(off.continuity ?? []).includes('P5-17-adblock'));
     assert.deepEqual(off.adblock, { enabled: false, allowlist: ['arte.tv'], customLists: [] });
     assert.ok(!run(readFixture('config-v9.json')).continuity.includes('P5-17-adblock'));
+  });
+
+  test('P5-18 : les torrents, plugin à installer, si le client intégré servait ; le partage devient son réglage', () => {
+    const rule = CONTINUITY_RULES.find((r) => r.id === 'P5-18-torrents');
+    assert.deepEqual([rule?.plugin, rule?.mode], ['mire.torrents', 'install']);
+    const run = (raw: Any) => migrate(structuredClone({ ...raw, version: 9 })).config as Any;
+    // Client intégré (réglage par défaut, section absente ou mal formée) : installé ; le partage le suit.
+    const on = run({ downloads: { dir: '', torrentClient: 'mire', seed: true } });
+    assert.ok(on.continuity.includes('P5-18-torrents'));
+    assert.deepEqual(on.plugins['mire.torrents'], { seed: true });
+    assert.deepEqual(on.downloads, { dir: '', torrentClient: 'mire' });
+    for (const raw of [{}, { downloads: 'mal formé' }, { downloads: { seed: 'oui' } }, { downloads: { torrentClient: 'mire', seed: false } }]) {
+      const c = run(raw);
+      assert.ok(c.continuity.includes('P5-18-torrents'), JSON.stringify(raw));
+      assert.equal(c.plugins?.['mire.torrents']?.seed, (raw as Any).downloads?.seed === false ? false : undefined);
+    }
+    // Logiciel du système, partage jamais activé : rien n'est installé ni déplacé.
+    const off = run({ downloads: { torrentClient: 'system', seed: false } });
+    assert.ok(!(off.continuity ?? []).includes('P5-18-torrents'));
+    assert.deepEqual(off.downloads, { torrentClient: 'system', seed: false });
+    // Logiciel du système, mais partage activé (configuration de référence v9) : le client intégré a servi.
+    const v9 = run(readFixture('config-v9.json'));
+    assert.ok(v9.continuity.includes('P5-18-torrents'));
+    assert.deepEqual([v9.plugins['mire.torrents'], v9.downloads.torrentClient], [{ seed: true }, 'system']);
   });
 
   test('P5-03 : les sept pages prêtes à l’emploi, plugins inclus, pour toute installation existante', () => {

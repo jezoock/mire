@@ -50,10 +50,24 @@ describe('manifeste de plugin', () => {
   });
 
   it('refuse une contribution sensible ou une permission sensible sous le niveau « privileged »', () => {
-    assert.deepEqual(codes(base({ contributes: { downloaders: [{ id: 'torrent', main: 'index.js' }] } })), ['level-too-low']);
+    assert.deepEqual(codes(base({ contributes: { downloaders: [{ id: 'torrent', main: 'index.js', schemes: ['magnet'] }] } })), ['level-too-low']);
     assert.deepEqual(codes(base({ permissions: { launch: true } })), ['privileged-permission']);
     // Une permission à `false` ne demande rien.
     assert.deepEqual(codes(base({ permissions: { launch: false } })), []);
+  });
+
+  it('un fournisseur de téléchargements déclare ce qu’il prend, jamais http ni https (P5-18)', () => {
+    const dl = (entry: Record<string, unknown>) =>
+      codes(base({ level: 'privileged', contributes: { downloaders: [{ id: 'torrents', main: 'index.js', ...entry }] } }));
+    assert.deepEqual(dl({ schemes: ['magnet'], fileTypes: ['.torrent'] }), []);
+    assert.deepEqual(dl({ fileTypes: ['.torrent'] }), []);
+    assert.deepEqual(dl({}), ['invalid-value']);
+    assert.deepEqual(dl({ schemes: [] }), ['invalid-value']);
+    assert.deepEqual(dl({ schemes: ['https'] }), ['reserved-scheme']);
+    assert.deepEqual(dl({ schemes: ['Magnet:'] }), ['invalid-value']);
+    assert.deepEqual(dl({ schemes: ['m'] }), ['invalid-value']);
+    assert.deepEqual(dl({ fileTypes: ['torrent'] }), ['invalid-value']);
+    assert.deepEqual(dl({ schemes: ['magnet'], other: 1 }), ['unknown-field']);
   });
 
   it('une extension des vues web demande la permission « webViews » (P5-17)', () => {

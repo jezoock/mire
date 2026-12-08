@@ -354,14 +354,11 @@
         "title": "Downloads",
         "torrentClient": {
           "label": "Torrent client",
-          "help": "With an installed program, Mire hands it the link or the file: you then follow the download in that program.",
+          "help": "With the Torrents plugin, downloads are followed here (install it from the Centre). With an installed program, Mire hands it the link or the file: you then follow the download in that program.",
           "options": {
-            "mire": "Built into Mire (progress shown here)",
+            "mire": "The Torrents plugin (progress shown here)",
             "system": "Program installed on the computer (qBittorrent, Transmission…)"
           }
-        },
-        "seed": {
-          "label": "Keep sharing a torrent once downloaded (while Mire is open)"
         },
         "dir": {
           "label": "Downloads folder",
@@ -412,11 +409,7 @@
     "downloads": {
       "torrentName": "Torrent",
       "errors": {
-        "torrentFileNotFound": ".torrent file not found.",
-        "noTorrentApp": "No torrent app opened ({reason}). Install one (qBittorrent, Transmission…) or choose the built-in client in the Centre settings.",
-        "torrentClientFailed": "The built-in torrent client couldn't start ({reason}).",
-        "torrentUnreadable": "Can't read this torrent ({reason}).",
-        "torrentError": "Torrent error: {reason}",
+        "noTorrentApp": "No torrent app opened ({reason}). Install one (qBittorrent, Transmission…) or choose the Torrents plugin in the Centre settings.",
         "extractFailed": "Download finished, but the archive couldn't be extracted ({reason}).",
         "invalidUrl": "Invalid address: it must start with http:// or https://.",
         "interrupted": "The download stopped (connection lost or file unavailable).",
@@ -424,7 +417,12 @@
         "indexTooBig": "file too big for an index",
         "cancelled": "Download cancelled.",
         "installerNotFound": "Installer not found.",
-        "notStarted": "The download didn't start: the site isn't responding. Try again later."
+        "notStarted": "The download didn't start: the site isn't responding. Try again later.",
+        "torrentPluginMissing": "To download torrents in Mire, install the “Torrents” plugin from the Centre. You can also hand them to your torrent app (Centre settings).",
+        "noProvider": "No installed plugin downloads this kind of link.",
+        "providerFiles": "The download ended with files outside its folder: they were not kept.",
+        "providerError": "Download error: {reason}",
+        "providerFileUnreadable": "Can’t read this file."
       }
     },
     "games": {
@@ -1025,7 +1023,7 @@
         "add": "Add a link",
         "torrent": "Open a .torrent file",
         "hint": {
-          "mire": "Magnet links and .torrent files are downloaded by Mire’s built-in client (change it with the gear). Downloads from sites opened in Mire also arrive here; from “Add games”, they go to the console’s folder.",
+          "mire": "Magnet links and .torrent files are downloaded by the Torrents plugin (change it with the gear). Downloads from sites opened in Mire also arrive here; from “Add games”, they go to the console’s folder.",
           "system": "Magnet links and .torrent files are handed to your torrent app (change it with the gear). Downloads from sites opened in Mire also arrive here; from “Add games”, they go to the console’s folder."
         },
         "running": "In progress",
@@ -1035,7 +1033,8 @@
         "clear": "Clear the list",
         "kind": {
           "torrent": "Torrent",
-          "http": "HTTP"
+          "http": "HTTP",
+          "plugin": "Plugin"
         },
         "untitled": "Download",
         "state": {
@@ -1107,7 +1106,8 @@
           "installerTitle": "Download finished",
           "installerHelp": "“{name}” contains an installer: {file}. Do you want to run it now?",
           "installerRun": "Run the installer",
-          "installerNotNow": "Later"
+          "installerNotNow": "Later",
+          "openPlugins": "See the plugins"
         }
       },
       "size": {

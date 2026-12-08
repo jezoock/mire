@@ -352,6 +352,20 @@ export const CONTINUITY_RULES: readonly ContinuityRule[] = [
       { from: 'adblock.customLists', to: 'customLists', convert: textList },
     ],
   },
+  // P5-18 : le moteur de torrents intégré devient le plugin à installer `mire.torrents`. Critère : les liens torrent
+  // allaient au client intégré (le réglage par défaut, `downloads.torrentClient` absent ou autre que `system`), ou le
+  // partage après téléchargement a été activé (il ne servait qu'au client intégré). L'historique des téléchargements
+  // n'est pas dans la configuration (`telechargements.json`) : ce critère, lu dans la configuration seule, ne manque
+  // aucune installation dont des torrents étaient suivis par Mire. Ceux en cours reprennent avec le plugin (les fiches
+  // `torrent` sont adoptées par le fournisseur qui prend leur lien) ; le partage devient son réglage `seed`. Logiciel du
+  // système choisi et partage jamais activé : rien n'est installé (le plugin s'installe depuis le Centre au besoin).
+  {
+    id: 'P5-18-torrents',
+    plugin: 'mire.torrents',
+    mode: 'install',
+    applies: (c) => !isRecord(c.downloads) || c.downloads.torrentClient !== 'system' || c.downloads.seed === true,
+    settings: [{ from: 'downloads.seed', to: 'seed', convert: (v) => (typeof v === 'boolean' ? v : undefined) }],
+  },
 ];
 
 /**

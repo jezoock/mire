@@ -40,8 +40,7 @@ const RESOURCES_PLUGINS = path.join(ROOT, 'resources', 'plugins');
 const watch = process.argv.includes('--watch');
 const require = createRequire(import.meta.url);
 
-// Tout import de paquet reste externe, sauf ceux de l'espace de travail. Liste plus large que les
-// « dependencies » : le code charge aussi des dépendances indirectes (parse-torrent, tldts-experimental).
+// Tout import de paquet reste externe, sauf ceux de l'espace de travail.
 const externalPackages = {
   name: 'paquets-externes',
   setup(build) {
@@ -56,7 +55,7 @@ const common = {
   bundle: true,
   platform: 'node',
   format: 'cjs',
-  // Node d'Electron 44 ; les import() dynamiques (webtorrent, ESM uniquement) sont conservés tels quels.
+  // Node d'Electron 44 ; les import() dynamiques sont conservés tels quels.
   target: 'node24',
   sourcemap: 'linked',
   logLevel: 'info',

@@ -8,8 +8,9 @@
  * module).
  *
  * Exception (P3-05) : `webExtensions` et `downloaders` sont rendues au cœur par référence (`local`), parce que leur
- * interface reçoit la session des vues web et est appelée de façon synchrone à chaque requête. Ce n'est rien de plus
- * que ce que ce code a déjà (Node, processus principal) ; elles sont branchées au démarrage seulement.
+ * interface est appelée de façon synchrone (requêtes des vues web, avancement des téléchargements). Ce n'est rien de
+ * plus que ce que ce code a déjà (Node, processus principal) ; le cœur les branche derrière un relais qui vérifie ce
+ * qu'elles rendent (src/main/web/plugin-extensions.ts, src/main/downloads/providers.ts).
  */
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';

@@ -148,7 +148,6 @@ export const SETTINGS_SCHEMA: SettingsSchema = keyed([
     id: 'downloads',
     fields: [
       { id: 'torrentClient', type: 'choice', path: 'downloads.torrentClient', default: 'mire', help: true, options: ['mire', 'system'] },
-      { id: 'seed', type: 'toggle', path: 'downloads.seed', default: false },
       { id: 'dir', type: 'path', pick: 'folder', path: 'downloads.dir', default: '', placeholder: true },
     ],
   },

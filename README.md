@@ -423,7 +423,7 @@ Chaque ligne montre l’avancement, la vitesse, le temps restant et, pour un tor
 
 Pour une console, une archive `.zip` ou `.7z` que son émulateur ne lit pas est décompressée dans un sous-dossier.
 
-**Torrents.** Par défaut, Mire les télécharge lui-même (client intégré WebTorrent, connexions TCP et DHT comme les logiciels de bureau). Dans les réglages de la page (rouage), vous pouvez plutôt les confier au **logiciel de torrent installé** (qBittorrent, Transmission…) : Mire lui transmet le lien ou le fichier, et le téléchargement se suit dans ce logiciel. Une autre option permet de continuer à partager un torrent terminé tant que Mire est ouvert. Le même torrent ajouté deux fois ne crée pas de doublon.
+**Torrents.** Ils sont téléchargés par le plugin **Torrents** (`mire.torrents`, à installer depuis le Centre : connexions TCP et DHT comme les logiciels de bureau) ; sans lui, un lien magnet ou un `.torrent` propose de l’installer. Dans les réglages de la page (rouage), vous pouvez plutôt les confier au **logiciel de torrent installé** (qBittorrent, Transmission…) : Mire lui transmet le lien ou le fichier, et le téléchargement se suit dans ce logiciel. Le réglage du plugin « Continuer à partager » garde un torrent terminé en partage tant que Mire est ouvert. Le même torrent ajouté deux fois ne crée pas de doublon.
 
 **Programmes d’installation.** Quand un torrent terminé contient un programme d’installation (`setup.exe`, `.msi` sous Windows ; `.pkg`, `.dmg` sous macOS ; `.AppImage`, `setup.sh` sous Linux), Mire propose de le lancer ; le bouton reste ensuite disponible sur la ligne du téléchargement. Ne lancez que des programmes dont vous connaissez la provenance.
 
@@ -482,7 +482,7 @@ Tout est enregistré dans un fichier `config.json`. Le bouton **Afficher le fich
 - `gameBookmarks` : jeux mis en marque-page depuis un site de téléchargement, en attente (source, titre, système).
 - `bookmarks` : pages de streaming mises en marque-page (url, titre, type, saison, épisode).
 - `tv.services` (liste des services de télévision), `tv.active` (celui choisi) ; `pcSites` (sites de téléchargement de jeux PC) ; `gamesOpts.autoOnline` (afficher d’emblée les jeux en ligne). `web`, `games`, `emulators` sont vides à l’installation.
-- `downloads.dir` (dossier, vide = Téléchargements/Mire), `downloads.torrentClient` (`mire` ou `system`), `downloads.seed` : téléchargements et torrents.
+- `downloads.dir` (dossier, vide = Téléchargements/Mire), `downloads.torrentClient` (`mire` : plugin Torrents, ou `system`) : téléchargements et torrents (le partage après téléchargement est le réglage `seed` du plugin `mire.torrents`).
 - `plugins.mire.adblock.allowlist`, `plugins.mire.adblock.customLists` : réglages du bloqueur de publicités (plugin), les sites où il est désactivé et les listes de filtres ajoutées (avant P5-17b : `adblock.*`, repris par la continuité).
 - `scrape.auto` : récupération automatique des infos et images après chaque analyse (`true` par défaut).
 - `store.romsRoot` : dossier où la Boutique crée les dossiers de jeux des consoles.
@@ -508,7 +508,6 @@ packages/
 test/          tests unitaires (même découpage que src/), e2e/ (test de fumée), fixtures/
 scripts/       build.mjs (esbuild), i18n-check.mjs, drm.js (signature Widevine)
 docs/          architecture.md, i18n.md, settings-schema.md, adr/ (décisions), analyse/ et plan/ (refonte)
-vendor/        dépendances remplacées de WebTorrent (voir plus bas)
 dist/          construction (générée, non versionnée)
 release/       installateurs de npm run dist (générés)
 ```
@@ -589,19 +588,14 @@ La CI (`.github/workflows/ci.yml`) tourne à chaque push et à chaque pull reque
 
 Widevine et la signature VMP ne se testent que sur une vraie machine Windows ou macOS.
 
-## Dépendances remplacées (dossier `vendor/`)
+## Dépendances et scripts d’installation
 
-WebTorrent tire quelques modules natifs ou fragiles qui n’ont pas leur place dans Mire. Ils sont remplacés, via la section `overrides` de `package.json`, par de petits paquets locaux du dossier `vendor/` :
-
-| Paquet | Remplacé par |
-| --- | --- |
-| `webrtc-polyfill` | WebRTC déclaré indisponible : pas de module natif ; le client utilise TCP et la DHT |
-| `utp-native`, `bufferutil`, `utf-8-validate` | modules natifs facultatifs déclarés absents ; leurs utilisateurs passent à leur version JavaScript |
-| `ip` | la seule fonction utilisée (adresse binaire vers texte), sans les fonctions concernées par la faille GHSA-2p57-rm9w-gvfp |
-| `ip-set` | le code d’origine (licence MIT), sans son script d’installation qui imposait pnpm |
-| `node-domexception` | le `DOMException` intégré à Node |
-
-Résultat : `npm install` n’exécute aucun script d’installation venant de ces dépendances, n’installe aucun paquet obsolète et ne signale aucune faille venant d’elles. Les seuls scripts d’installation sont ceux d’outils de construction : celui d’esbuild vérifie son exécutable, et celui de `@parcel/watcher` (dépendance facultative de Sass) ne fait rien, sauf si on lui demande de se compiler (`npm_config_build_from_source`). La construction fonctionne aussi sans eux (`npm install --ignore-scripts`).
+Mire n’a plus de dépendance remplacée ni de section `overrides` : WebTorrent et les petits paquets qui remplaçaient ses
+modules natifs (ancien dossier `vendor/`) sont partis avec le plugin `mire.torrents` (P5-18), qui fait ces
+remplacements à sa construction, dans le dépôt `jezoock/mire-addons`. Les seuls scripts d’installation sont ceux
+d’outils de construction : celui d’esbuild vérifie son exécutable, et celui de `@parcel/watcher` (dépendance
+facultative de Sass) ne fait rien, sauf si on lui demande de se compiler (`npm_config_build_from_source`). La
+construction fonctionne aussi sans eux (`npm install --ignore-scripts`).
 
 **Electron.** Mire utilise la version castLabs `v44.9.3+wvcus` (publiée le 22 octobre 2026), qui corrige la faille d’Electron 44.0 à 44.9.0 (certificats intermédiaires compromis, GHSA-jr5w-w6x2-84p9) : l’audit ne la signale plus. Comme après chaque changement de version d’Electron, relancez `npm install` puis `npm run drm:signer`.
 

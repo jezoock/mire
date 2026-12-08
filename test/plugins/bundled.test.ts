@@ -240,12 +240,12 @@ describe('code sensible des plugins inclus', () => {
         version: '1.0.0',
         engines: { mire: '^1.0.0' },
         level: 'privileged',
-        contributes: { webExtensions: [{ id: 'pubs', main: 'ext.mjs' }], downloaders: [{ id: 'ipfs', main: 'dl.mjs' }] },
+        contributes: { webExtensions: [{ id: 'pubs', main: 'ext.mjs' }], downloaders: [{ id: 'ipfs', main: 'dl.mjs', schemes: ['ipfs'] }] },
         permissions: { webViews: true },
         i18n: 'i18n/',
       }),
       'ext.mjs': `export default () => ({ id: 'pubs', attach() {}, detach() {}, guardNavigation: (url) => url.includes('pub') });`,
-      'dl.mjs': `export default () => ({ id: 'ipfs', canHandle: (s) => s.startsWith('ipfs:'), add: () => ({ ok: true }), isLive: () => false, pause() {}, resume() {}, cancel: async () => {}, stop: async () => {} });`,
+      'dl.mjs': `export default () => ({ id: 'ipfs', attach() {}, start() {}, isLive: () => false, pause() {}, cancel() {}, stop() {} });`,
       'i18n/en.json': catalog('en', 'Sensitive'),
       'i18n/fr.json': catalog('fr', 'Sensible'),
     };
@@ -260,12 +260,14 @@ describe('code sensible des plugins inclus', () => {
     assert.equal(ext.pluginId, 'mire.exemple.sensible');
     assert.equal((ext.instance as { guardNavigation(u: string): boolean }).guardNavigation('https://pub.test/'), true);
     assert.deepEqual(
-      s.local('downloaders').map((c) => c.id),
-      ['ipfs'],
+      s.local('downloaders').map((c) => [c.id, c.entry.schemes]),
+      [['ipfs', ['ipfs']]],
     );
+    // Désactivé : plus rien n'est rendu, sans redémarrage (les deux natures suivent les plugins actifs, P5-17, P5-18).
     const off = await s.setEnabled('mire.exemple.sensible', false);
-    assert.equal(off?.restartRequired, true);
+    assert.equal(off?.restartRequired, false);
     assert.deepEqual(s.local('webExtensions'), []);
+    assert.deepEqual(s.local('downloaders'), []);
     await s.stop();
   });
 
