@@ -1,28 +1,47 @@
 // Analyse de la bibliothèque (P1-14) : regroupement des sources, nombre maximal d'éléments, état des sources (dossier
 // ou partage introuvable), marque-pages, fichiers ouverts. Les dossiers et les partages réseau sont lus par les plugins
 // inclus `mire.source.local` (P5-11c) et `mire.source.network` (P5-11d), testés dans plugins/<id>/test/ et
-// test/library/plugin-folders.test.ts ; ici, le cœur est vérifié avec un fournisseur factice.
+// test/library/plugin-folders.test.ts ; ici, le cœur est vérifié avec des fichiers rendus par `pluginItems`, comme
+// le fait la bibliothèque pour un emplacement lu par un plugin.
 import '../i18n/french-default.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
-import { scanLibrary as scanWith, DEFAULT_PROVIDERS, itemFromPath, MAX_ITEMS, resolveLocation } from '../../src/main/library/index.ts';
-import type { ScanOptions } from '../../src/main/library/index.ts';
-import type { Bookmark, LibrarySource } from '@mire/shared';
-import { fakeFolderProvider, libraryTree } from './fixtures.ts';
+import { scanLibrary as scanWith, itemFromPath, MAX_ITEMS, resolveLocation } from '../../src/main/library/index.ts';
+import type { LibraryItem, ScanOptions } from '../../src/main/library/index.ts';
+import { KIND, NATIVE, type Bookmark, type LibrarySource } from '@mire/shared';
+import { libraryTree } from './fixtures.ts';
 
 const { root, remove } = libraryTree();
-const scanLibrary = (o: ScanOptions) => scanWith({ providers: [fakeFolderProvider], ...o });
 test.after(remove);
+
+/** Médias d'un dossier (fichiers cachés écartés, sans affiches), comme les rendrait un plugin ; `null` hors de l'arborescence. */
+const folderItems: NonNullable<ScanOptions['pluginItems']> = (target, kinds) => {
+  if (target.resolved.type !== 'path' || !target.resolved.path.startsWith(root) || !fs.existsSync(target.resolved.path)) return null;
+  const dir = target.resolved.path;
+  const rels = (fs.readdirSync(dir, { recursive: true }) as string[]).sort();
+  return rels.flatMap((rel): LibraryItem[] => {
+    const file = path.join(dir, rel);
+    const ext = path.extname(file).toLowerCase();
+    const kind = KIND[ext];
+    if (rel.split(path.sep).some((p) => p.startsWith('.') || p.startsWith('$')) || !kind || !kinds.has(kind) || !fs.statSync(file).isFile()) return [];
+    const parent = path.dirname(file);
+    return [
+      { path: file, name: path.basename(file, ext), ext, kind, folder: path.basename(parent), dir: parent, native: NATIVE.has(ext), cover: null, fanart: null },
+    ];
+  });
+};
+const scanLibrary = (o: ScanOptions) => scanWith({ pluginItems: folderItems, ...o });
 
 const src = (id: string, kind: LibrarySource['kind'], rel: string): LibrarySource => ({ id, kind, location: path.join(root, rel) });
 
 test('une même source pour deux types n’est parcourue qu’une fois ; chaque type compte les siens', async () => {
   let scans = 0;
-  const counting = { ...fakeFolderProvider, scan: (...a: Parameters<typeof fakeFolderProvider.scan>) => (scans++, fakeFolderProvider.scan(...a)) };
-  const { items, status } = await scanWith({ providers: [counting], sources: [src('films', 'video', 'Films'), src('photos', 'image', 'Films')] });
+  const counting: NonNullable<ScanOptions['pluginItems']> = (...a) => (scans++, folderItems(...a));
+  const { items, status } = await scanWith({ pluginItems: counting, sources: [src('films', 'video', 'Films'), src('photos', 'image', 'Films')] });
   assert.equal(scans, 1);
-  // Le fournisseur factice ne met pas les affiches à part : toutes les images comptent.
+  // Les affiches ne sont pas mises à part ici : toutes les images comptent.
   assert.deepEqual(
     items.filter((i) => i.kind === 'video').map((i) => i.name),
     ['Amélie (2001)', 'Sans affiche (1999)'],
@@ -37,15 +56,18 @@ test('nombre maximal d’éléments', async () => {
 });
 
 test('source en échec : erreur affichable, les autres sources continuent', async () => {
-  const { items, status } = await scanLibrary({ sources: [src('x', 'video', 'Absent'), src('m', 'audio', 'Musique')] });
+  const failing: NonNullable<ScanOptions['pluginItems']> = (target, kinds) => {
+    if (target.location.endsWith('Absent')) throw new Error(`Introuvable : ${target.location}`);
+    return folderItems(target, kinds);
+  };
+  const { items, status } = await scanWith({ pluginItems: failing, sources: [src('x', 'video', 'Absent'), src('m', 'audio', 'Musique')] });
   assert.equal(items.length, 1);
   assert.deepEqual(status.x, { ok: false, error: `Introuvable : ${path.join(root, 'Absent')}`, count: 0 });
   assert.equal(status.m.count, 1);
 });
 
 test('emplacement qu’aucune source ne lit (plugin absent ou désactivé) : ni élément ni erreur, l’état le dit', async () => {
-  // Le cœur n'a plus de fournisseur : dossiers, partages, serveurs web et listes M3U sont lus par des plugins (P5-12).
-  assert.deepEqual(DEFAULT_PROVIDERS, []);
+  // Le cœur ne lit rien : dossiers, partages, serveurs web et listes M3U sont lus par des plugins (P5-12).
   const sources: LibrarySource[] = [
     src('films', 'video', 'Films'),
     { id: 'nas', kind: 'video', location: '\\\\NAS-absent\\Films' },

@@ -1,10 +1,11 @@
-// Sources de la bibliothèque → éléments (P2-02) : un élément par fichier avec ses tags de source, sous-titres,
-// analyses répétées sans doublon ni réécriture, emplacements qui se recouvrent, emplacement inaccessible ou retiré,
-// et `library.scan` qui rend les mêmes `LibraryItem` qu'avant.
+// Catalogue d'éléments et bibliothèque (P2-02, repris en P5-22) : un élément par fichier, analyses répétées sans doublon
+// ni réécriture, emplacements qui se recouvrent, emplacement inaccessible ou retiré, erreur du catalogue, et anciennes
+// sources du cœur (`src-http`, `src-m3u`…) retirées du catalogue.
 //
-// Les dossiers de cet ordinateur et les partages réseau sont lus par les plugins `mire.source.local` (P5-11c) et
-// `mire.source.network` (P5-11d) (test/library/plugin-folders.test.ts) : la mécanique du catalogue est vérifiée ici
-// avec une source factice du cœur (`dossier-factice`, test/library/fixtures.ts), sur des dossiers temporaires.
+// Le cœur ne lit plus aucun emplacement : les dossiers et les partages sont lus par les plugins `mire.source.local`
+// (P5-11c) et `mire.source.network` (P5-11d), les serveurs web et les listes M3U par des plugins à installer (P5-12).
+// La mécanique du catalogue est vérifiée ici avec le plugin des dossiers, branché comme dans Mire
+// (test/library/plugin-folders.ts), sur des dossiers temporaires.
 import '../i18n/french-default.ts';
 import { describe, it, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,16 +16,14 @@ import type { Config, LibrarySource } from '@mire/shared';
 import { createCatalog, type CatalogChange } from '../../src/main/catalog/index.ts';
 import { localFileKey, m3uEntryKey, remoteFileKey } from '../../src/main/catalog/keys.ts';
 import { sourceFileName } from '../../src/main/catalog/persistence.ts';
-import { DEFAULT_PROVIDERS, librarySources, resolveLocation, scanLibrary } from '../../src/main/library/index.ts';
-import type { ScannedLocation, ScanOptions } from '../../src/main/library/index.ts';
 import { createLibraryService } from '../../src/main/library/service.ts';
-import { fakeFolderProvider, fakeFolderSource, indexServer, libraryTree } from './fixtures.ts';
+import { indexServer, libraryTree } from './fixtures.ts';
+import { wireLocalPlugin } from './plugin-folders.ts';
 
 const tree = libraryTree();
-const { root, touch } = tree;
-touch('Films/Amélie (2001).fr.srt');
-touch('Films/Amélie (2001).en.vtt');
-touch('Films/Autre.srt');
+// Chemin réel : sous macOS, le dossier temporaire passe par un lien (/var → /private/var).
+const root = fs.realpathSync(tree.root);
+const { touch } = tree;
 const server = await indexServer();
 after(() => {
   tree.remove();
@@ -34,11 +33,6 @@ after(() => {
 const PLATFORM = process.platform;
 const at = (rel: string) => path.join(root, rel);
 const src = (id: string, kind: LibrarySource['kind'], location: string): LibrarySource => ({ id, kind, location });
-
-/** Analyse où chaque dossier temporaire est lu par le fournisseur factice. */
-const asShares = (o: ScanOptions) => scanLibrary({ ...o, providers: [...DEFAULT_PROVIDERS, fakeFolderProvider] });
-/** Sources d'éléments du cœur, plus la source factice. */
-const withFake = () => [...librarySources(), fakeFolderSource()];
 
 function setup(sources: LibrarySource[]) {
   const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mire-catalog-')), 'sources');
@@ -52,32 +46,31 @@ function setup(sources: LibrarySource[]) {
     access: { allowFile: () => {}, isAllowed: () => true },
     catalog,
     onCatalogError: (err) => errors.push(err),
-    scan: asShares,
-    sources: withFake(),
   });
-  return { dir, catalog, changes, cfg, library, errors };
+  return { dir, catalog, changes, cfg, config: { get: () => cfg }, library, errors };
 }
 
-describe('sources de la bibliothèque : dossiers (source factice)', () => {
-  it('un élément par fichier, avec ses tags de source et son dossier', async () => {
-    const { catalog, library } = setup([src('films', 'video', at('Films')), src('photos', 'image', at('Films'))]);
+/** Bibliothèque dont les dossiers sont lus par le plugin `mire.source.local`. */
+async function setupPlugin(sources: LibrarySource[]) {
+  const s = setup(sources);
+  const plugin = await wireLocalPlugin({ config: s.config, catalog: s.catalog });
+  return { ...s, library: plugin.library, syncLocations: plugin.syncLocations };
+}
+
+describe('catalogue de la bibliothèque : dossiers lus par un plugin', () => {
+  it('un élément par fichier, avec sa source, ses tags et sa clé', async () => {
+    const { catalog, library } = await setupPlugin([src('films', 'video', at('Films')), src('photos', 'image', at('Films'))]);
     const { items } = await library.scan();
     assert.deepEqual(catalog.keys().sort(), items.map((i) => localFileKey(i.path, PLATFORM)).sort());
     const amelie = catalog.element(localFileKey(at('Films/Amélie (2001).mkv'), PLATFORM));
-    assert.deepEqual(amelie && { ...amelie, added: 0 }, {
-      key: localFileKey(at('Films/Amélie (2001).mkv'), PLATFORM),
-      source: { plugin: 'dossier-factice', instance: localFileKey(at('Films'), PLATFORM).slice('local:'.length) },
-      name: 'Amélie (2001)',
-      open: { kind: 'file', path: at('Films/Amélie (2001).mkv') },
-      tags: ['factice'],
-      infos: { folder: 'Films' },
-      images: {},
-      added: 0,
-    });
+    assert.equal(amelie?.name, 'Amélie (2001)');
+    assert.deepEqual(amelie?.source, { plugin: 'mire.source.local', instance: localFileKey(at('Films'), PLATFORM).slice('local:'.length) });
+    assert.deepEqual(amelie?.open, { kind: 'file', path: at('Films/Amélie (2001).mkv') });
+    assert.deepEqual(amelie?.tags, ['local']);
   });
 
   it('analyses répétées : mêmes éléments, aucun doublon, aucun changement annoncé, fichier non réécrit', async () => {
-    const { dir, catalog, changes, library } = setup([src('films', 'video', at('Films')), src('m', 'audio', at('Musique'))]);
+    const { dir, catalog, changes, library } = await setupPlugin([src('films', 'video', at('Films')), src('m', 'audio', at('Musique'))]);
     await library.scan();
     await catalog.flush();
     const size = catalog.size();
@@ -102,7 +95,7 @@ describe('sources de la bibliothèque : dossiers (source factice)', () => {
   });
 
   it('emplacements qui se recouvrent (dossier inclus dans un autre) : ni doublon, ni retrait intempestif', async () => {
-    const { catalog, changes, cfg, library } = setup([src('tout', 'video', root), src('films', 'video', at('Films'))]);
+    const { catalog, changes, cfg, library, syncLocations } = await setupPlugin([src('tout', 'video', root), src('films', 'video', at('Films'))]);
     const { items } = await library.scan();
     // Les vidéos de Films sont deux fois dans les `LibraryItem` (comportement inchangé), une fois dans le catalogue.
     assert.ok(items.length > new Set(items.map((i) => i.path)).size);
@@ -112,26 +105,33 @@ describe('sources de la bibliothèque : dossiers (source factice)', () => {
     // Le dossier englobant quitte la configuration : les vidéos de Films restent, les autres partent.
     cfg.library.sources = [src('films', 'video', at('Films'))];
     changes.splice(0);
+    await syncLocations();
     await library.scan();
     assert.ok(catalog.element(filmKey));
-    assert.equal(changes.length, 1);
-    assert.ok(changes[0].removed.length > 0);
-    assert.ok(changes[0].removed.every((k) => !k.startsWith(localFileKey(at('Films'), PLATFORM) + '/')));
-    assert.deepEqual(changes[0].added, []);
+    assert.ok(changes.length > 0);
+    assert.ok(changes.flatMap((c) => c.removed).length > 0);
+    assert.ok(changes.flatMap((c) => c.removed).every((k) => !k.startsWith(localFileKey(at('Films'), PLATFORM) + '/')));
+    assert.deepEqual(
+      changes.flatMap((c) => c.added),
+      [],
+    );
     // Il revient : les vidéos de Films ne sont ni ajoutées une deuxième fois ni retirées.
     cfg.library.sources = [src('films', 'video', at('Films')), src('tout', 'video', root)];
     changes.splice(0);
+    await syncLocations();
     await library.scan();
     assert.equal(catalog.size(), new Set(items.map((i) => i.path)).size);
-    const back = changes.at(-1) as CatalogChange;
-    assert.ok(back.added.every((k) => !k.startsWith(localFileKey(at('Films'), PLATFORM) + '/')));
-    assert.deepEqual(back.removed, []);
+    assert.ok(changes.flatMap((c) => c.added).every((k) => !k.startsWith(localFileKey(at('Films'), PLATFORM) + '/')));
+    assert.deepEqual(
+      changes.flatMap((c) => c.removed),
+      [],
+    );
   });
 
   it('un emplacement inaccessible garde ses éléments ; retiré de la configuration, il les retire', async () => {
-    const moved = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-moved-'));
+    const moved = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mire-moved-')));
     fs.writeFileSync(path.join(moved, 'Film.mkv'), '');
-    const { catalog, cfg, library } = setup([src('x', 'video', moved)]);
+    const { catalog, cfg, library, syncLocations } = await setupPlugin([src('x', 'video', moved)]);
     await library.scan();
     const key = localFileKey(path.join(moved, 'Film.mkv'), PLATFORM);
     assert.ok(catalog.element(key));
@@ -140,19 +140,11 @@ describe('sources de la bibliothèque : dossiers (source factice)', () => {
     assert.equal(status.x.ok, false);
     assert.ok(catalog.element(key));
     cfg.library.sources = [];
+    await syncLocations();
     await library.scan();
     assert.equal(catalog.element(key), null);
-    assert.deepEqual(catalog.sources(), []);
+    assert.equal(catalog.size(), 0);
     fs.rmSync(`${moved}-ailleurs`, { recursive: true, force: true });
-  });
-
-  it('nombre maximal d’éléments atteint : la liste coupée ne retire rien du catalogue', async () => {
-    const seen: ScannedLocation[] = [];
-    await asShares({ sources: [src('films', 'video', at('Films'))], maxItems: 1, onScanned: (s) => seen.push(s) });
-    assert.equal(seen.length, 1);
-    assert.equal(seen[0].complete, false);
-    await asShares({ sources: [src('films', 'video', at('Films'))], onScanned: (s) => seen.push(s) });
-    assert.equal(seen[1].complete, true);
   });
 
   it('une erreur du catalogue n’empêche pas la bibliothèque de répondre', async () => {
@@ -161,47 +153,23 @@ describe('sources de la bibliothèque : dossiers (source factice)', () => {
       config: { get: () => ({ library: { sources: [src('films', 'video', at('Films'))] }, bookmarks: [] }) as never },
       access: { allowFile: () => {}, isAllowed: () => true },
       catalog: {
-        setSource: () => {
+        setSource: () => ({ added: [], changed: [], removed: [] }),
+        // Une ancienne source du cœur à retirer : le catalogue refuse.
+        removeSource: () => {
           throw new Error('disque plein');
         },
-        removeSource: () => ({ added: [], changed: [], removed: [] }),
-        sources: () => [],
+        sources: () => [{ plugin: 'src-local', instance: at('Films') }],
         keysOf: () => [],
         get: () => undefined,
       },
       onCatalogError: (err) => errors.push(err),
-      scan: asShares,
-      sources: withFake(),
     });
-    const { items } = await library.scan();
-    assert.equal(items.length, 2);
+    const { status } = await library.scan();
+    assert.equal(status.films.ok, true);
     assert.deepEqual(
       errors.map((e) => e.message),
       ['disque plein'],
     );
-  });
-});
-
-describe('sources de la bibliothèque : `library.scan` inchangé', () => {
-  it('mêmes `LibraryItem` et même état avec ou sans catalogue', async () => {
-    const sources = [
-      src('films', 'video', at('Films')),
-      src('photos', 'image', at('Films')),
-      src('series', 'video', at('Séries')),
-      src('musique', 'audio', at('Musique')),
-      src('images', 'image', at('Images')),
-      src('absent', 'video', at('Absent')),
-      src('web', 'video', `${server.base}/films/`),
-    ];
-    const cfg = { library: { sources }, bookmarks: [{ id: 'b', url: 'https://site/x', title: 'X', type: 'movie' }] } as unknown as Config;
-    const access = { allowFile: () => {}, isAllowed: () => true };
-    const without = await createLibraryService({ config: { get: () => cfg }, access, scan: asShares, sources: withFake() }).scan();
-    const { catalog } = setup([]);
-    const withCatalog = await createLibraryService({ config: { get: () => cfg }, access, catalog, scan: asShares, sources: withFake() }).scan();
-    assert.deepEqual(withCatalog, without);
-    const { items, status } = await asShares({ sources, bookmarks: cfg.bookmarks });
-    assert.deepEqual(withCatalog, { items, status });
-    assert.ok(catalog.size() > 0);
   });
 });
 
@@ -234,39 +202,7 @@ describe('sources de la bibliothèque : serveur web et liste M3U lus par des plu
   });
 });
 
-describe('sources de la bibliothèque : `ElementSource`', () => {
-  const target = (location: string, platform: NodeJS.Platform) => ({ location, resolved: resolveLocation(location, { platform, uid: 1000 }) });
-  const sourceFor = (location: string, platform: NodeJS.Platform) => {
-    const loc = { target: target(location, platform), kinds: new Set(['video'] as const) };
-    const s = librarySources(platform).find((x) => x.handles(loc));
-    return s && { id: s.id, tags: s.tags, instance: s.instance(loc) };
-  };
-
-  it('chaque emplacement a sa source, et un identifiant d’emplacement stable', () => {
-    // Dossier de cet ordinateur, partage réseau : lus par les plugins `mire.source.local` et `mire.source.network`.
-    assert.equal(sourceFor('D:\\Films\\', 'win32'), undefined);
-    assert.equal(sourceFor('\\\\NAS\\Films', 'win32'), undefined);
-    assert.equal(sourceFor('smb://nas/Films', 'win32'), undefined);
-    assert.equal(sourceFor('smb://nas/Films', 'linux'), undefined);
-    assert.equal(sourceFor('/home/moi/Films/', 'linux'), undefined);
-    // Serveur web, liste M3U : lus par les plugins à installer `mire.source.http` et `mire.source.m3u` (P5-12).
-    assert.equal(sourceFor('HTTPS://Nas.local/films/', 'linux'), undefined);
-    assert.equal(sourceFor('https://box/liste.m3u#x', 'linux'), undefined);
-    assert.deepEqual(librarySources(), []);
-  });
-
-  it('`scan` d’un emplacement seul rend les mêmes éléments que l’analyse de la bibliothèque', async () => {
-    for (const location of [at('Films'), at('Images')]) {
-      const kinds = new Set(['video', 'image'] as const);
-      const loc = { target: target(location, PLATFORM), kinds };
-      const source = withFake().find((s) => s.handles(loc));
-      assert.ok(source, location);
-      const scanned: ScannedLocation[] = [];
-      await asShares({ sources: [src('v', 'video', location), src('i', 'image', location)], onScanned: (s) => scanned.push(s) });
-      assert.deepEqual(await source.scan(loc), source.elementsOf(scanned[0]), location);
-    }
-  });
-
+describe('catalogue de la bibliothèque : fichiers du catalogue', () => {
   it('nom du fichier d’un emplacement : lisible', () => {
     assert.match(sourceFileName({ plugin: 'src-local', instance: '/home/moi/Films' }), /^src-local--home-moi-films-[0-9a-f]{10}\.json$/);
   });
