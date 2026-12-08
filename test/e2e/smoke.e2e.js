@@ -5248,6 +5248,21 @@ describe('Test de fumée de Mire', () => {
     });
   });
 
+  // Torrents (P5-18) : sans le plugin mire.torrents, un lien magnet ne crée ni fiche ni erreur ; il propose de
+  // l'installer (missingProvider). Un chemin de fichier venu de l'interface n'est jamais pris comme un lien.
+  describe('torrents sans plugin (P5-18)', () => {
+    it('un lien magnet propose d’installer le plugin, sans fiche ; un chemin de fichier est refusé', async () => {
+      const count = async () => (await page.evaluate(() => window.api.downloadsList())).items.length;
+      const before = await count();
+      const r = await page.evaluate(() => window.api.downloadsAddUrl('magnet:?xt=urn:btih:08ada5a7a6183aae1e09d831df6748d566095a10&dn=Sintel'));
+      assert.deepEqual([r.ok, r.missingProvider], [false, true]);
+      assert.match(r.error, /Torrents/);
+      const file = await page.evaluate(() => window.api.downloadsAddUrl('/etc/passwd.torrent'));
+      assert.deepEqual([file.ok, file.missingProvider], [false, undefined]);
+      assert.equal(await count(), before);
+    });
+  });
+
   // Comparaison des captures (P4-24b) : en dernier, pour que toutes aient été prises.
   describe('captures (P4-24b)', () => {
     after(() => shots.writeReport('smoke'));
