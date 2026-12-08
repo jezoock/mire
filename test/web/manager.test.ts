@@ -97,7 +97,7 @@ function setup(extra: Any = {}) {
   const downloads = {
     log: [] as Any[],
     handleWebDownload: (item: Any, ctx: Any) => downloads.log.push(['web', item, ctx]),
-    addTorrent: async (url: string, ctx: Any) => (downloads.log.push(['torrent', url, ctx]), { ok: true }),
+    add: async (url: string, ctx: Any) => (downloads.log.push(['torrent', url, ctx]), { ok: true }),
   };
   const browser: string[] = [];
   const web = createWebManager({

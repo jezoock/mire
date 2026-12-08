@@ -82,6 +82,8 @@ export interface LocalContribution {
   pluginId: string;
   id: string;
   instance: object;
+  /** Entrée du manifeste (copie) : ce qu'un fournisseur de téléchargements déclare prendre (`schemes`, `fileTypes`). */
+  entry: Readonly<Record<string, unknown>>;
 }
 
 /** Ce qui fait tourner le code des plugins ; les pannes remontent par `events`. */
@@ -650,7 +652,7 @@ export function createPluginService(opts: PluginServiceOptions) {
         if (kind === 'webExtensions' && !grantedPermissions(p.manifest).webViews) return [];
         return (p.manifest.contributes[kind] ?? []).flatMap((c) => {
           const instance = runner.local!.get(`${kind}/${c.id}`);
-          return instance ? [{ pluginId: p.id, id: c.id, instance }] : [];
+          return instance ? [{ pluginId: p.id, id: c.id, instance, entry: structuredClone({ ...c }) }] : [];
         });
       });
     },

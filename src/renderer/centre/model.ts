@@ -54,7 +54,7 @@ export function downloadMeta(d: Item, w: Writer): string {
     );
   else if (d.received) parts.push(formatBytes(d.received, w));
   if (state === 'downloading' && d.speed) parts.push(t('centre.downloads.meta.speed', { speed: formatBytes(d.speed, w) }));
-  if (d.kind === 'torrent' && ACTIVE_STATES.has(state)) parts.push(t('centre.downloads.meta.peers', { count: Number(d.peers) || 0 }));
+  if (downloadKind(d) === 'torrent' && ACTIVE_STATES.has(state)) parts.push(t('centre.downloads.meta.peers', { count: Number(d.peers) || 0 }));
   if (state === 'downloading' && d.eta) parts.push(t('centre.downloads.meta.eta', { eta: formatEta(d.eta, w) }));
   if (d.consoleName) parts.push(t('centre.downloads.meta.toConsole', { console: String(d.consoleName) }));
   else if (d.dir) parts.push(t('centre.downloads.meta.toDownloads'));
@@ -62,6 +62,16 @@ export function downloadMeta(d: Item, w: Writer): string {
   if (d.companions) parts.push(t('centre.downloads.meta.companions', { count: Number(d.companions) }));
   if (d.extracted) parts.push(t('centre.downloads.meta.extracted'));
   return parts.filter(Boolean).join(' · ');
+}
+
+/**
+ * Nature affichée d'un téléchargement : HTTP (cœur), torrent (lien magnet ou fichier .torrent, confié au plugin des
+ * torrents ou au logiciel du système), ou plugin (autre lien pris par le fournisseur d'un plugin, P5-18).
+ */
+export function downloadKind(d: Item): 'http' | 'torrent' | 'plugin' {
+  if (d.kind === 'http' || d.kind == null) return 'http';
+  if (d.kind === 'torrent') return 'torrent';
+  return /^magnet:\?/i.test(String(d.source ?? '')) || /\.torrent$/i.test(String(d.source ?? '')) ? 'torrent' : 'plugin';
 }
 
 /** Avancement d'un téléchargement en pour cent ; `null` s'il n'a pas de barre. */
@@ -81,7 +91,7 @@ export function downloadRow(d: Item, w: Writer): DownloadRow {
   return {
     id: String(d.id),
     name: String(d.name || w.t('centre.downloads.untitled')),
-    kind: w.t(`centre.downloads.kind.${d.kind === 'torrent' ? 'torrent' : 'http'}`),
+    kind: w.t(`centre.downloads.kind.${downloadKind(d)}`),
     state,
     meta: downloadMeta(d, w),
     percent: downloadPercent(d),

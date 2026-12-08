@@ -9,7 +9,8 @@
     "downloaders": [
       {
         "id": "sensible",
-        "main": "sensible.mjs"
+        "main": "sensible.mjs",
+        "schemes": ["ipfs"]
       }
     ]
   },

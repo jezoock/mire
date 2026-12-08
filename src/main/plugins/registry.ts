@@ -22,10 +22,11 @@ export interface ContributionEntry {
 }
 
 /**
- * Natures dont l'activation à chaud n'est pas possible : elles se branchent au démarrage (moteurs de téléchargement).
- * Les extensions des vues web suivent les plugins actifs depuis P5-17 (src/main/web/plugin-extensions.ts).
+ * Natures dont l'activation à chaud n'est pas possible : elles se brancheraient au démarrage seulement. Aucune
+ * aujourd'hui : les extensions des vues web (P5-17, src/main/web/plugin-extensions.ts) et les fournisseurs de
+ * téléchargements (P5-18, src/main/downloads/providers.ts) suivent les plugins actifs.
  */
-export const RESTART_KINDS: readonly ContributionKind[] = ['downloaders'];
+export const RESTART_KINDS: readonly ContributionKind[] = [];
 
 const isCode = (k: ContributionKind) => (CODE_CONTRIBUTIONS as readonly string[]).includes(k);
 

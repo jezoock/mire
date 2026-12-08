@@ -44,8 +44,9 @@ export const DEFAULT_CONFIG: Readonly<Config> = {
   gamesOpts: { autoOnline: false },
   // Sites pour télécharger des jeux PC (aucun d'office). name, url, search avec {q}.
   pcSites: [],
-  // Téléchargements : dossier (vide = Téléchargements/Mire), client torrent (mire = intégré, system = logiciel installé), partage après téléchargement.
-  downloads: { dir: '', torrentClient: 'mire', seed: false },
+  // Téléchargements : dossier (vide = Téléchargements/Mire), liens torrent (mire = plugin des torrents, system = logiciel
+  // installé). Le partage après téléchargement est un réglage du plugin des torrents (P5-18).
+  downloads: { dir: '', torrentClient: 'mire' },
   store: { romsRoot: '' },
   // Pages de streaming mises en marque-page : elles apparaissent dans les Vidéos et rouvrent le site.
   bookmarks: [],

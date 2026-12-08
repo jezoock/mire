@@ -140,7 +140,7 @@ describe('Centre : lignes et listes des téléchargements', () => {
 
   it('aide selon le client torrent ; arguments des actions par identifiant', () => {
     assert.match(downloadsHint('system', fr.t), /confiés à votre logiciel de torrent/);
-    assert.match(downloadsHint('mire', en.t), /built-in client/);
+    assert.match(downloadsHint('mire', en.t), /Torrents plugin/);
     assert.equal(idArgs('dl-1'), '[{"id":"dl-1"}]');
     assert.equal(installerArgs('dl-1', '/a/setup.exe'), '[{"id":"dl-1","file":"/a/setup.exe"}]');
     assert.equal(centreTab('apps'), 'apps');

@@ -405,57 +405,96 @@ export interface WebExtension {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Moteurs de téléchargement (`downloaders`, niveau `privileged`)
+// Fournisseurs de téléchargements (`downloaders`, niveau `privileged`, P5-18)
 
-/** Fiche d'un téléchargement, telle que Téléchargements l'affiche (sous-ensemble commun à tous les moteurs). */
-export interface DownloadItem {
-  id: string;
-  name: string;
-  source: string;
-  /** `pending`, `waiting`, `downloading`, `extracting`, `paused`, `interrupted`, `done`, `cancelled`, `error`… */
-  state: string;
-  received: number;
-  total: number;
-  speed: number;
-  error: string;
-}
-
-/** Résultat d'un ajout. */
+/** Résultat d'un ajout de téléchargement (`external` : confié à un logiciel du système ; `duplicate` : déjà en cours). */
 export type DownloadAddResult = { ok: true; id?: string; external?: boolean; duplicate?: boolean } | { ok: false; error: string };
 
 /**
- * Ce que le gestionnaire de téléchargements donne au moteur d'un plugin (`attach`) : les fiches, de quoi les créer et
- * les mettre à jour, la destination d'une demande, et le post-traitement d'un téléchargement terminé.
+ * Téléchargement confié par Mire à un fournisseur (`start`). Mire garde la fiche (file des téléchargements, affichage,
+ * reprise après redémarrage) ; le fournisseur ne fait que le transfert.
  */
-export interface DownloaderHost<Item extends DownloadItem = DownloadItem, Request = unknown> {
-  /** Nature à donner aux fiches de ce moteur (champ `kind`), pour qu'elles lui reviennent après un redémarrage. */
-  readonly kind: string;
-  readonly items: Map<string, Item>;
-  /** Modifie une fiche (ou l'ajoute), l'enregistre et prévient l'interface. */
-  update(item: Item, patch?: Partial<Item>): void;
-  /** Dossier de destination d'une demande (dossier de la console, sinon celui des téléchargements). */
-  destFor(request?: Request): { dir: string; console: string | null; consoleName: string };
-  /** Téléchargement terminé : décompression, programme d'installation, fichiers compagnons. */
-  finish(item: Item, files: string[]): Promise<void>;
+export interface DownloadJob {
+  /** Identifiant de la fiche : le même à chaque relance (pause, redémarrage de Mire). */
+  id: string;
+  /**
+   * Ce qui est demandé : un lien d'un schéma déclaré par la contribution (`magnet:?…`), ou le nom d'un fichier d'un
+   * type déclaré (`exemple.torrent`) dont `file` porte le contenu.
+   */
+  source: string;
+  /** Contenu du fichier demandé (type déclaré), lu par Mire : le fournisseur ne reçoit jamais son chemin. */
+  file?: Uint8Array;
+  /**
+   * Dossier où écrire, désigné par Mire (dossier des téléchargements, ou celui d'une console) : le seul où le
+   * fournisseur écrit. Les fichiers annoncés à la fin (`done`) doivent s'y trouver.
+   */
+  dir: string;
+  /** Données de reprise gardées par Mire (`saveResume`), à la relance d'une fiche qui en a. */
+  resume?: Uint8Array;
+}
+
+/** Avancement d'un téléchargement : chaque champ est facultatif ; Mire ignore une valeur mal formée. */
+export interface DownloadProgress {
+  /** Nom affiché, et nom du fichier ou du dossier écrit dans `dir` (un nom, jamais un chemin). */
+  name?: string;
+  /** Octets reçus et taille totale (0 : inconnue). */
+  received?: number;
+  total?: number;
+  /** Octets par seconde. */
+  speed?: number;
+  /** Nombre de pairs (torrents). */
+  peers?: number;
+  /** Temps restant estimé, en millisecondes. */
+  eta?: number;
+  /** Nombre de fichiers. */
+  files?: number;
 }
 
 /**
- * Moteur de téléchargement (contribution `downloaders`). `Item` est la fiche d'un téléchargement, `Request` le
- * contexte d'une demande (destination, nom imposé…).
+ * Ce que Mire donne à un fournisseur (`attach`) : de quoi faire avancer ses fiches, et rien d'autre (ni les fiches des
+ * autres, ni la configuration, ni fenêtre ou session d'Electron). Un appel pour une fiche qui n'est pas confiée à ce
+ * fournisseur est ignoré.
  */
-export interface Downloader<Item extends DownloadItem = DownloadItem, Request = unknown> {
+export interface DownloadProviderHost {
+  /** Avancement (la fiche passe « en cours »). */
+  progress(id: string, progress: DownloadProgress): void;
+  /**
+   * Transfert terminé : `files`, chemins relatifs au dossier `dir` de la demande. Mire vérifie qu'ils y sont (sans
+   * lien symbolique), puis fait la fin d'un téléchargement (décompression pour une console, programme d'installation,
+   * annonce). Rendu une fois la fin faite.
+   */
+  done(id: string, files: string[]): Promise<void>;
+  /** Échec : `message`, montré à l'utilisateur. */
+  failed(id: string, message: string): void;
+  /** Données de reprise (un `.torrent` obtenu d'un lien magnet, par exemple ; 16 Mio au plus), gardées avec la fiche. */
+  saveResume(id: string, data: Uint8Array): void;
+}
+
+/**
+ * Fournisseur de téléchargements (contribution `downloaders`) : prend les liens des schémas (`schemes`) et les fichiers
+ * des types (`fileTypes`) que sa contribution déclare dans le manifeste, jamais `http:` ni `https:` (téléchargements
+ * du cœur). Code sensible : seulement d'un plugin `privileged` inclus avec Mire ou venu du dépôt officiel. Branché dès
+ * que le plugin est actif, débranché quand il est désactivé (ses fiches attendent son retour).
+ */
+export interface DownloadProvider {
   readonly id: string;
-  canHandle(source: string): boolean;
-  /** Nouveau téléchargement, ou relance de la fiche `item`. */
-  add(source: string, request?: Request, item?: Item | null): DownloadAddResult | Promise<DownloadAddResult>;
-  /** La fiche a-t-elle un transfert en cours dans ce moteur ? */
+  /** Branchement, avant toute demande. */
+  attach(host: DownloadProviderHost): void;
+  /**
+   * Clé du contenu demandé (empreinte d'un torrent…), `null` si inconnue : Mire n'ouvre pas une seconde fiche pour un
+   * contenu déjà dans la liste. Facultatif.
+   */
+  identify?(job: Omit<DownloadJob, 'id' | 'dir'>): string | null | Promise<string | null>;
+  /** Démarre ou reprend le transfert (une erreur levée met la fiche en échec). */
+  start(job: DownloadJob): void | Promise<void>;
+  /** Pause : le transfert s'arrête, les fichiers restent. */
+  pause(id: string): void | Promise<void>;
+  /** Annulation ; `removeFiles` : supprimer ce qui a été écrit pour cette fiche (dans son `dir`). */
+  cancel(id: string, removeFiles: boolean): void | Promise<void>;
+  /** La fiche a-t-elle un transfert (ou un partage) en cours ? */
   isLive(id: string): boolean;
-  pause(item: Item): void;
-  resume(item: Item): void | Promise<void>;
-  cancel(item: Item, removeFiles: boolean): Promise<void>;
-  stop(): Promise<void>;
-  /** Moteur d'un plugin : reçoit le gestionnaire au démarrage, avant toute demande (les moteurs du cœur l'ont déjà). */
-  attach?(host: DownloaderHost<Item, Request>): void;
+  /** Arrêt de Mire ou du plugin : tout s'arrête, sans rien supprimer. */
+  stop(): void | Promise<void>;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -469,7 +508,7 @@ export interface CodeContributionTypes {
   search: SearchProvider;
   subtitles: SubtitleProvider;
   webExtensions: WebExtension;
-  downloaders: Downloader;
+  downloaders: DownloadProvider;
 }
 
 /**

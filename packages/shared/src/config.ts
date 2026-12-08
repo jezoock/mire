@@ -177,10 +177,8 @@ export interface Emulator {
 export interface DownloadSettings {
   /** Dossier des téléchargements (vide = Téléchargements/Mire). */
   dir: string;
-  /** Client torrent : intégré (mire) ou logiciel installé (system). */
+  /** Liens torrent : au plugin des torrents (mire) ou au logiciel installé (system). */
   torrentClient: 'mire' | 'system';
-  /** Partage après téléchargement. */
-  seed: boolean;
 }
 
 /** Page de streaming mise en marque-page : elle apparaît dans les Vidéos et rouvre le site. */

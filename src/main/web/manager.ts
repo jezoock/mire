@@ -208,12 +208,16 @@ export function createWebManager(deps: WebManagerDeps) {
     return wc ? [...views.values()].find((x) => !x.view.webContents.isDestroyed() && x.view.webContents === wc) || null : null;
   }
 
-  // Lien magnet ouvert par une page : il part dans le gestionnaire de téléchargements au lieu du système.
+  // Lien magnet ouvert par une page : il part dans le gestionnaire de téléchargements au lieu du système (qui le
+  // confie au plugin des torrents, ou au logiciel de torrent installé si l'utilisateur l'a choisi).
   function takeMagnet(url: string, wc: unknown): boolean {
     const downloads = deps.downloads();
     if (!downloads || !/^magnet:\?/i.test(url)) return false;
-    downloads.addTorrent(url, downloadContextOf(viewOfContents(wc)?.entry)).then((r) => {
-      toUi('download-added', r?.ok ? { ok: true, external: !!r.external } : { ok: false, error: r?.error });
+    downloads.add(url, downloadContextOf(viewOfContents(wc)?.entry)).then((r) => {
+      toUi(
+        'download-added',
+        r?.ok ? { ok: true, external: !!r.external } : { ok: false, error: r?.error, ...(r?.missingProvider ? { missingProvider: true } : {}) },
+      );
     });
     return true;
   }

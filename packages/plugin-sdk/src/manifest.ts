@@ -75,7 +75,7 @@ export const CONTRIBUTION_FIELDS: Readonly<Record<ContributionKind, readonly str
   search: ['id', 'main'],
   subtitles: ['id', 'main'],
   webExtensions: ['id', 'main'],
-  downloaders: ['id', 'main'],
+  downloaders: ['id', 'main', 'schemes', 'fileTypes'],
   webApps: ['id', 'file'],
   apps: ['id', 'file'],
   systems: ['id', 'file'],
@@ -114,6 +114,32 @@ export interface TaggerContribution extends CodeContribution {
   infos?: Record<string, InfoDeclaration>;
 }
 
+/**
+ * Entrée d'une contribution `downloaders` (P5-18) : ce que le fournisseur prend. `schemes` : schémas de liens, en
+ * minuscules, sans « : » (`magnet`) ; jamais ceux que Mire garde (`DOWNLOAD_RESERVED_SCHEMES`). `fileTypes` :
+ * extensions de fichiers, en minuscules, avec le point (`.torrent`). Au moins un des deux.
+ */
+export interface DownloaderContribution extends CodeContribution {
+  schemes?: string[];
+  fileTypes?: string[];
+}
+
+/** Schémas qu'un fournisseur de téléchargements ne peut pas prendre : ceux du cœur (HTTP) et des pages. */
+export const DOWNLOAD_RESERVED_SCHEMES = [
+  'http',
+  'https',
+  'file',
+  'data',
+  'blob',
+  'javascript',
+  'about',
+  'media',
+  'mire',
+  'mire-theme',
+  'chrome',
+  'devtools',
+] as const;
+
 /** Entrée d'une contribution de données. */
 export interface DataContribution {
   id: string;
@@ -138,7 +164,7 @@ export interface PluginContributions {
   search?: CodeContribution[];
   subtitles?: CodeContribution[];
   webExtensions?: CodeContribution[];
-  downloaders?: CodeContribution[];
+  downloaders?: DownloaderContribution[];
   webApps?: DataContribution[];
   apps?: DataContribution[];
   systems?: DataContribution[];

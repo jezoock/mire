@@ -41,7 +41,7 @@ import { createRegistry } from './catalog/tags/registry.ts';
 import { createTargetFinder } from './catalog/targets.ts';
 import { syncFeeds } from './catalog/sync.ts';
 import { createConfigService } from './config/index.ts';
-import { createDownloads, type PluginDownloader } from './downloads/index.ts';
+import { createDownloads } from './downloads/index.ts';
 import { onDownloadFinished } from './games/download-finished.ts';
 import { createGames } from './games/index.ts';
 import { gameLocations } from './games/pc/locations.ts';
@@ -446,6 +446,8 @@ function start(pending: PendingFiles): Running {
     if (kinds.includes('apps')) toUi('player:externalChanged');
     // Extensions des vues web (P5-17) : un plugin installé, activé ou désactivé agit aussitôt, sans redémarrer.
     if (kinds.includes('webExtensions')) webLayer.syncPluginExtensions(plugins.local('webExtensions'));
+    // Fournisseurs de téléchargements (P5-18) : de même ; les fiches qui les attendaient reprennent.
+    if (kinds.includes('downloaders')) void downloads.setProviders(plugins.local('downloaders'));
   });
   catalogPages.setBuiltin(plugins.pageDefinitions());
   // Services de streaming des plugins (P5-05) : ajoutés, mis à jour ou masqués dans `config.web` ; sans changement,
@@ -536,6 +538,8 @@ function start(pending: PendingFiles): Running {
     onChange: (item) => toUi('download', item),
     // Marque-pages de jeux et annonce « jeu ajouté » (src/main/games/download-finished.ts).
     onFinished: onDownloadFinished({ onBookmarkDownloaded: games.onBookmarkDownloaded, list: () => downloads.list(), toUi }),
+    // Ajout sans personne pour en lire le résultat (fichier .torrent reçu, marque-page) : annoncé comme un lien ajouté.
+    onAddFailed: (r) => toUi('download-added', r),
   });
   downloads.start().catch((err) => console.error('Téléchargements :', err.message));
   // Menu de macOS dans la langue de Mire, reconstruit quand elle change.
@@ -583,13 +587,13 @@ function start(pending: PendingFiles): Running {
   registerIpc(ipcMain, mainContext({ ...services, electron: { app, dialog, shell }, players, tv, drm, games, searchStreaming, rescue, assistant }));
   window.open();
   // Après la fenêtre : la découverte et le démarrage des plugins ne retardent pas l'affichage.
-  // Code sensible des plugins inclus ou officiels (P3-05, P5-17) : extensions des vues web (suivies ensuite à chaque
-  // changement des plugins) et moteurs de téléchargement (branchés une fois : en changer demande de redémarrer Mire).
+  // Code sensible des plugins inclus ou officiels (P3-05, P5-17, P5-18) : extensions des vues web et fournisseurs de
+  // téléchargements, suivis ensuite à chaque changement des plugins.
   plugins
     .start()
     .then(() => {
       webLayer.syncPluginExtensions(plugins.local('webExtensions'));
-      downloads.addEngines(plugins.local('downloaders').map((c) => ({ pluginId: c.pluginId, engine: c.instance as PluginDownloader })));
+      void downloads.setProviders(plugins.local('downloaders'));
       // Sans attendre : les installations en attente dépendent du réseau.
       void continuity.start().finally(() => languageInstall.start());
     })

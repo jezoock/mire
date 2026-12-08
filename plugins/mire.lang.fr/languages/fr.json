@@ -354,14 +354,11 @@
         "title": "Téléchargements",
         "torrentClient": {
           "label": "Client torrent",
-          "help": "Avec un logiciel installé, Mire lui confie le lien ou le fichier : le téléchargement se suit alors dans ce logiciel.",
+          "help": "Avec le plugin Torrents, le téléchargement se suit ici (installez-le depuis le Centre). Avec un logiciel installé, Mire lui confie le lien ou le fichier : vous suivez alors le téléchargement dans ce logiciel.",
           "options": {
-            "mire": "Intégré à Mire (progression suivie ici)",
+            "mire": "Le plugin Torrents (avancement affiché ici)",
             "system": "Logiciel installé sur l’ordinateur (qBittorrent, Transmission…)"
           }
-        },
-        "seed": {
-          "label": "Continuer à partager un torrent une fois téléchargé (tant que Mire est ouvert)"
         },
         "dir": {
           "label": "Dossier des téléchargements",
@@ -412,11 +409,7 @@
     "downloads": {
       "torrentName": "Torrent",
       "errors": {
-        "torrentFileNotFound": "Fichier .torrent introuvable.",
-        "noTorrentApp": "Aucun logiciel de torrent ne s'est ouvert ({reason}). Installez-en un (qBittorrent, Transmission…) ou choisissez le client intégré dans les réglages du Centre.",
-        "torrentClientFailed": "Le client torrent intégré n'a pas pu démarrer ({reason}).",
-        "torrentUnreadable": "Torrent illisible ({reason}).",
-        "torrentError": "Erreur du torrent : {reason}",
+        "noTorrentApp": "Aucun logiciel de torrent ne s’est ouvert ({reason}). Installez-en un (qBittorrent, Transmission…) ou choisissez le plugin Torrents dans les réglages du Centre.",
         "extractFailed": "Téléchargement terminé, mais l'archive n'a pas pu être décompressée ({reason}).",
         "invalidUrl": "Adresse invalide : elle doit commencer par http:// ou https://.",
         "interrupted": "Le téléchargement a été interrompu (connexion perdue ou fichier indisponible).",
@@ -424,7 +417,12 @@
         "indexTooBig": "fichier trop gros pour un index",
         "cancelled": "Téléchargement annulé.",
         "installerNotFound": "Programme d’installation introuvable.",
-        "notStarted": "Le téléchargement n’a pas démarré : le site ne répond pas. Réessayez plus tard."
+        "notStarted": "Le téléchargement n’a pas démarré : le site ne répond pas. Réessayez plus tard.",
+        "torrentPluginMissing": "Pour télécharger des torrents dans Mire, installez le plugin « Torrents » depuis le Centre. Vous pouvez aussi les confier à votre logiciel de torrent (réglages du Centre).",
+        "noProvider": "Aucun plugin installé ne télécharge ce genre de lien.",
+        "providerFiles": "Le téléchargement s’est terminé avec des fichiers hors de son dossier : ils n’ont pas été gardés.",
+        "providerError": "Erreur de téléchargement : {reason}",
+        "providerFileUnreadable": "Impossible de lire ce fichier."
       }
     },
     "games": {
@@ -1025,7 +1023,7 @@
         "add": "Ajouter un lien",
         "torrent": "Ouvrir un fichier .torrent",
         "hint": {
-          "mire": "Les liens magnet et fichiers .torrent sont téléchargés par le client intégré de Mire (réglable avec le rouage). Les téléchargements des sites ouverts dans Mire arrivent ici aussi ; depuis « Ajouter des jeux », ils vont dans le dossier de la console.",
+          "mire": "Les liens magnet et les fichiers .torrent sont téléchargés par le plugin Torrents (à changer avec l’engrenage). Les téléchargements des sites ouverts dans Mire arrivent aussi ici ; depuis « Ajouter des jeux », ils vont dans le dossier de la console.",
           "system": "Les liens magnet et fichiers .torrent sont confiés à votre logiciel de torrent (réglable avec le rouage). Les téléchargements des sites ouverts dans Mire arrivent ici aussi ; depuis « Ajouter des jeux », ils vont dans le dossier de la console."
         },
         "running": "En cours",
@@ -1035,7 +1033,8 @@
         "clear": "Vider la liste",
         "kind": {
           "torrent": "Torrent",
-          "http": "HTTP"
+          "http": "HTTP",
+          "plugin": "Plugin"
         },
         "untitled": "Téléchargement",
         "state": {
@@ -1107,7 +1106,8 @@
           "installerTitle": "Téléchargement terminé",
           "installerHelp": "« {name} » contient un programme d’installation : {file}. Voulez-vous le lancer maintenant ?",
           "installerRun": "Lancer l’installation",
-          "installerNotNow": "Plus tard"
+          "installerNotNow": "Plus tard",
+          "openPlugins": "Voir les plugins"
         }
       },
       "size": {

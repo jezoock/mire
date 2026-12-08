@@ -9,6 +9,7 @@ import {
   CONTRIBUTION_FIELDS,
   CONTRIBUTION_KINDS,
   CONTRIBUTION_LEVEL,
+  DOWNLOAD_RESERVED_SCHEMES,
   INFO_FIELDS,
   INFO_TYPES,
   MANIFEST_FIELDS,
@@ -165,6 +166,7 @@ function checkEntry(c: Checker, kind: ContributionKind, e: unknown, path: string
   if (e.infos !== undefined) checkInfos(c, e.infos, `${path}.infos`);
   if (kind === 'themes' && e.entry !== undefined) checkThemeEntry(c, e.entry, `${path}.entry`, level);
   if (kind === 'languages') checkLanguageEntry(c, e, path, level);
+  if (kind === 'downloaders') checkDownloaderEntry(c, e, path);
   if (!code || !level) return;
   if (level === 'data') c.add('code-in-data', path, `Un plugin de niveau « data » ne contient pas de code (contribution « ${kind} »).`);
   else if (LEVEL_RANK[level] < LEVEL_RANK[CONTRIBUTION_LEVEL[kind]]) {
@@ -187,6 +189,27 @@ function checkLanguageEntry(c: Checker, e: Obj, path: string, level: PluginLevel
   if (typeof e.file === 'string' && !/\.json$/i.test(e.file))
     c.add('invalid-path', `${path}.file`, 'Un pack de langue est un catalogue JSON (languages/de.json).');
   if (level && level !== 'data') c.add('language-not-data', path, 'Un pack de langue est un plugin de niveau « data ».');
+}
+
+const SCHEME_RE = /^[a-z][a-z0-9+.-]{1,31}$/;
+const FILE_TYPE_RE = /^\.[a-z0-9]{1,16}$/;
+
+/**
+ * Fournisseur de téléchargements (P5-18) : ce qu'il prend, déclaré ici pour que Mire le sache sans l'exécuter. Au
+ * moins un schéma ou un type de fichier ; jamais un schéma que Mire garde (HTTP, pages).
+ */
+function checkDownloaderEntry(c: Checker, e: Obj, path: string): void {
+  if (e.schemes !== undefined) {
+    c.stringList(e.schemes, `${path}.schemes`, SCHEME_RE, 'schemes');
+    for (const s of Array.isArray(e.schemes) ? e.schemes : []) {
+      if (has(DOWNLOAD_RESERVED_SCHEMES, s)) c.add('reserved-scheme', `${path}.schemes`, `Le schéma « ${String(s)} » reste à Mire.`);
+    }
+  }
+  if (e.fileTypes !== undefined) c.stringList(e.fileTypes, `${path}.fileTypes`, FILE_TYPE_RE, 'fileTypes');
+  const count = (v: unknown) => (Array.isArray(v) ? v.length : 0);
+  if (count(e.schemes) + count(e.fileTypes) === 0) {
+    c.add('invalid-value', path, 'Un fournisseur de téléchargements déclare au moins un schéma (« schemes ») ou un type de fichier (« fileTypes »).');
+  }
 }
 
 /** Champs obligatoires d'une entrée de `contributes`. */
