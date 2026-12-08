@@ -15,7 +15,8 @@ dans une conversation indépendante. L'analyse qui justifie ce plan est dans `do
 | 5 — Extraction en plugins | Tout ce que l'inventaire classe « inclus » ou « à installer » quitte le cœur (D-14). | `phase-5.md` |
 | 6 — Nouveaux plugins | Services, radios et podcasts, jeux dans le cloud, serveurs multimédias, infos en ligne, émulateurs, thèmes. | `phase-6.md` |
 
-L'architecture visée est décrite dans `docs/architecture-cible.md`, et le tri de tous les éléments de Mire dans
+L'architecture issue de ce plan est décrite dans `docs/architecture.md` (proposée au point G2c dans
+`docs/architecture-cible.md`, gardé pour l'historique), et le tri de tous les éléments de Mire dans
 `inventaire-plugins.md`. Les phases 2 et 3 d'origine (« Frontend avec dot-stash » et « Addons ») ont été remplacées
 au point G2c ; leurs fiches restent dans l'historique git, et la correspondance est donnée plus bas.
 

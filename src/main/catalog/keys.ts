@@ -97,10 +97,6 @@ export const localFileKey = (file: string, platform: NodeJS.Platform = process.p
 /** Fichier d'un serveur web : `remote:https://nas.local/films/a.mkv`. */
 export const remoteFileKey = (url: string): ElementKey => joinKey('remote', normalizeUrl(url));
 
-/** Fichier de la bibliothèque, local ou sur un serveur web, d'après son chemin. */
-export const fileKey = (target: string, platform: NodeJS.Platform = process.platform): ElementKey =>
-  isHttpUrl(target) ? remoteFileKey(target) : localFileKey(target, platform);
-
 /**
  * Entrée d'une liste M3U : la liste (adresse ou fichier) et l'adresse du flux. Deux entrées de la même liste qui
  * pointent vers le même flux sont le même élément.

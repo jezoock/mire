@@ -1,20 +1,7 @@
 // Utilitaires de texte de @mire/shared (cas repris des tests de caractérisation P0-02 et P0-03).
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  fold,
-  slug,
-  safeFileName,
-  cleanTitle,
-  GENERIC_DIR,
-  titleKey,
-  bigramDice,
-  rankByTitle,
-  stripTags,
-  cleanRomName,
-  parseEpisode,
-  similarity,
-} from '@mire/shared';
+import { fold, slug, safeFileName, cleanTitle, GENERIC_DIR, stripTags, cleanRomName, parseEpisode } from '@mire/shared';
 
 describe('fold', () => {
   it('minuscules sans accents, espaces conservés', () => {
@@ -81,58 +68,6 @@ it('GENERIC_DIR : dossiers sans intérêt pour nommer une série', () => {
   for (const d of ['Le Bureau des légendes', 'Discovery', 'Partiel', 'CD1']) assert.equal(GENERIC_DIR.test(d), false, d);
 });
 
-it('titleKey : accents, « & » et ponctuation', () => {
-  assert.equal(titleKey('Tom & Jerry !'), 'tom and jerry');
-  assert.equal(titleKey('  Pokémon: Rouge  '), 'pokemon rouge');
-  assert.equal(titleKey(undefined), '');
-});
-
-describe('bigramDice', () => {
-  it('identiques, sans paire commune, trop courts', () => {
-    assert.equal(bigramDice('tetris', 'tetris'), 1);
-    assert.equal(bigramDice('abc', 'xyz'), 0);
-    assert.equal(bigramDice('a', 'ab'), 0);
-    assert.equal(bigramDice('', ''), 1);
-  });
-
-  it('ressemblance partielle, paires répétées comptées une fois chacune', () => {
-    assert.equal(bigramDice('night', 'nacht'), 0.25);
-    assert.equal(bigramDice('aaaa', 'aa'), 0.5);
-  });
-});
-
-describe('rankByTitle', () => {
-  it('« Replaced » donne REPLACED avant « The Farmer Was Replaced »', () => {
-    const list = [{ t: 'The Farmer Was Replaced' }, { t: 'REPLACED' }, { t: 'Replaced Deluxe' }, { t: 'Autre' }];
-    const ranked = rankByTitle(list, 'Replaced', (x) => x.t).map((x) => x.t);
-    assert.deepEqual(ranked, ['REPLACED', 'Replaced Deluxe', 'The Farmer Was Replaced', 'Autre']);
-  });
-
-  it('l’année départage les homonymes, l’ordre d’origine sinon', () => {
-    const list = [
-      { t: 'Dune', y: '1984-12-14' },
-      { t: 'Dune', y: '2021-09-15' },
-    ];
-    const getTitle = (x: { t: string }) => x.t;
-    const getYear = (x: { y: string }) => x.y;
-    assert.deepEqual(
-      rankByTitle(list, 'Dune', getTitle, getYear, 2021).map((x) => x.y),
-      ['2021-09-15', '1984-12-14'],
-    );
-    assert.deepEqual(
-      rankByTitle(list, 'Dune', getTitle).map((x) => x.y),
-      ['1984-12-14', '2021-09-15'],
-    );
-  });
-
-  it('liste vide', () => {
-    assert.deepEqual(
-      rankByTitle([], 'Replaced', (x) => x),
-      [],
-    );
-  });
-});
-
 it('stripTags : retire les mentions entre parenthèses ou crochets', () => {
   assert.equal(stripTags('Super Mario World (Europe) (En,Fr) [!]'), 'Super Mario World');
   assert.equal(stripTags('Tetris [b1] (USA)'), 'Tetris');
@@ -163,13 +98,4 @@ describe('parseEpisode', () => {
     assert.deepEqual(parseEpisode('Film 1080p'), { season: null, episode: null, index: -1 });
     assert.deepEqual(parseEpisode('Film 1920x1080'), { season: null, episode: null, index: -1 });
   });
-});
-
-it('similarity', () => {
-  assert.equal(similarity('The Witcher 3', 'the-witcher-3'), 1);
-  assert.equal(similarity('Witcher3.exe', 'The Witcher 3'), 0);
-  assert.equal(similarity('witcher3', 'The Witcher3 GOTY'), 0.8);
-  assert.equal(similarity('Hadès', 'hades'), 1);
-  assert.equal(similarity('', 'x'), 0);
-  assert.equal(similarity('Doom', 'Quake'), 0);
 });

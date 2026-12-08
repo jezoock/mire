@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 // Analyse des noms de fichiers du moteur de récupération (anciennement scraper.js). Rapprochement des jaquettes
 // (`romKey`, `bestMatch`) : plugin mire.libretro depuis P5-16, testé dans mire-addons.
 const { parseVideo, guessSystem } = require('../../src/main/scrape/index.ts');
-const { cleanTitle, rankByTitle } = require('@mire/shared');
+const { cleanTitle } = require('@mire/shared');
 
 test('parseVideo : film avec année entre parenthèses', () => {
   assert.deepEqual(parseVideo({ name: 'Amélie (2001)' }), { type: 'movie', title: 'Amélie', year: '2001' });
@@ -130,34 +130,4 @@ test('guessSystem : d’après les extensions (sans tenir compte de la casse)', 
 test('guessSystem : rien de reconnaissable → chaîne vide', () => {
   assert.equal(guessSystem({ name: 'Ma console', path: '/emu', extensions: ['.xyz'] }), '');
   assert.equal(guessSystem({ name: 'Ma console', path: '/emu' }), '');
-});
-
-test('rankByTitle : « Replaced » donne REPLACED avant « The Farmer Was Replaced »', () => {
-  const list = [{ t: 'The Farmer Was Replaced' }, { t: 'REPLACED' }, { t: 'Replaced Deluxe' }, { t: 'Autre' }];
-  const ranked = rankByTitle(list, 'Replaced', (x) => x.t).map((x) => x.t);
-  assert.deepEqual(ranked, ['REPLACED', 'Replaced Deluxe', 'The Farmer Was Replaced', 'Autre']);
-});
-
-test('rankByTitle : l’année départage les homonymes, l’ordre d’origine sinon', () => {
-  const list = [
-    { t: 'Dune', y: '1984-12-14' },
-    { t: 'Dune', y: '2021-09-15' },
-  ];
-  const getTitle = (x) => x.t;
-  const getYear = (x) => x.y;
-  assert.deepEqual(
-    rankByTitle(list, 'Dune', getTitle, getYear, 2021).map((x) => x.y),
-    ['2021-09-15', '1984-12-14'],
-  );
-  assert.deepEqual(
-    rankByTitle(list, 'Dune', getTitle).map((x) => x.y),
-    ['1984-12-14', '2021-09-15'],
-  );
-});
-
-test('rankByTitle : liste vide', () => {
-  assert.deepEqual(
-    rankByTitle([], 'Replaced', (x) => x),
-    [],
-  );
 });

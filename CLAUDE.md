@@ -9,9 +9,9 @@ Le projet est en cours de refonte. La phase 1 (refacto modulaire) est terminée.
 re-planifiées depuis le point G2c (D-22) : éléments, tags et pages ; socle des plugins ; interface avec la librairie
 de composants dot-stash (`jezoock/dot-stash`), explorateur et thèmes ; extraction en plugins ; nouveaux plugins.
 
-- Architecture (modules, flux, contrat IPC, sécurité) : `docs/architecture.md`
-- Architecture visée après le point G2c (plugins, tags et pages, explorateur, thèmes) : `docs/architecture-cible.md` ;
-  tri de tous les éléments de Mire : `docs/plan/inventaire-plugins.md`
+- Architecture (cœur et plugins, modules, flux, contrat IPC, sécurité) : `docs/architecture.md` ; tri de tous les
+  éléments de Mire : `docs/plan/inventaire-plugins.md`
+- Architecture proposée au point G2c, gardée pour l'historique : `docs/architecture-cible.md`
 - Analyse du code existant : `docs/analyse/ANALYSE.md`
 - Mode d'emploi du plan (phases, points d'étape, lancer une tâche) : `docs/plan/README.md`
 - Tableau de suivi de toutes les tâches : `docs/plan/BACKLOG.md`
@@ -53,6 +53,9 @@ ne se commence pas : signale-le.
   Après un changement d'interface voulu : `MIRE_UPDATE_SCREENSHOTS=1` réécrit les références ; ne versionner que celles
   que le changement modifie vraiment (`git checkout` des autres). Vérifie aussi l'arbre d'accessibilité des parcours principaux.
 - `npm run perf` : mesures sur un catalogue factice de 20 000 éléments (hors CI ; `MIRE_PERF_COUNT` pour un autre nombre).
+- `node test/perf/startup.perf.js [--runs=7] [dossier…]` (après `npm run build`, sous `xvfb-run` sans écran) : temps de
+  démarrage et mémoire, médianes ; avec plusieurs dossiers (un `git worktree` d'un autre commit, construit), lancements
+  alternés pour comparer (hors CI).
 - La CI (`.github/workflows/ci.yml`) lance lint, formatage, types, catalogues, actions, tests (sous Node 22 et 24) et le test
   de fumée à chaque push et à chaque PR ; l'écart de chaque capture est résumé en annotation du job.
 - `MIRE_USER_DATA=<dossier>` : dossier de données à utiliser à la place de celui de Mire (essais, test de fumée).

@@ -3,7 +3,8 @@
 Tout ce qui ajoute quelque chose à Mire, relevé dans le code à la fin de la phase 1 et complété par les ajouts
 demandés (explorateur, thèmes, streaming, infos en ligne, émulateurs). Chaque élément a été trié le 16/11/2026.
 Les fichiers qu'on lance (jeu, vidéo, musique, flux) ne sont pas des plugins et ne figurent pas ici.
-L'architecture qui découle de ce tri est décrite dans `docs/architecture-cible.md`.
+L'architecture qui découle de ce tri est décrite dans `docs/architecture.md` (proposée au point G2c dans
+`docs/architecture-cible.md`, gardé pour l'historique).
 
 Décisions :
 
@@ -19,7 +20,9 @@ vue web, supprimer des fichiers, dessiner l'interface) : un plugin qui le demand
 est installé après l'accord explicite de l'utilisateur. Colonne « Code actuel » : où se trouve l'élément
 aujourd'hui (« à créer » pour un ajout).
 
-Bilan : 68 éléments au cœur, 29 plugins inclus, 114 plugins à installer, 5 décisions particulières.
+Bilan (P5-21, fin de la phase 5) : 216 éléments. 71 au cœur ; 25 plugins inclus (22 extraits, 2 à créer en phase 6,
+1 sans rien à extraire : `tagauto-genres`) ; 115 plugins à installer (45 publiés, 70 à créer en phase 6) ;
+5 décisions particulières (2 hors dépôt officiel, 1 retiré, 1 mis de côté, 1 avec chaque émulateur).
 
 ## Sources de la bibliothèque
 
@@ -27,18 +30,18 @@ Ce qui remplit Vidéos, Musique et Images.
 
 | ID | Élément | Décision | Nature | Accès | Code actuel | Note du tri |
 | --- | --- | --- | --- | --- | --- | --- |
-| `src-local` | Dossier sur cet ordinateur | Plugin inclus | Source | Fichiers | plugin `mire.source.local` (mire-addons ; copie incluse dans `plugins/`) ; cœur : emplacements (`library.sources`), pont des sources (src/main/plugins/bridges.ts), fichiers de l'interface historique tirés du catalogue (src/main/library/from-element.ts) |  |
+| `src-local` | Dossier sur cet ordinateur | Plugin inclus | Source | Fichiers | plugin `mire.source.local` (mire-addons ; copie incluse dans `plugins/`) ; cœur : emplacements (`library.sources`, src/main/library/locations.ts), pont des sources (src/main/plugins/bridges.ts), fichiers d'un emplacement tirés du catalogue pour la lecture et la récupération d'infos (src/main/library/from-element.ts) |  |
 | `src-smb` | Partage réseau (NAS) | Plugin inclus | Source | Fichiers | plugin `mire.source.network` (mire-addons ; copie incluse dans `plugins/`) : un partage est lu comme un dossier monté par le système, sans « Réseau local » ; cœur : chemin d'un partage (`smb://…`, src/main/library/location.ts), état d'un partage absent (src/main/library/scan.ts) |  |
 | `src-http` | Serveur web (page d'index) | À installer | Source | Internet | plugin `mire.source.http` (mire-addons, à installer) ; cœur : adresse accordée au plugin qui la lit (src/main/plugins/permissions.ts `urlGranted`, src/main/plugins/context.ts), clés `remote:` gardées (src/main/plugins/bridges.ts), sous-titres en ligne téléchargés par le cœur (src/main/library/service.ts) ; le parcours des pages d'index a quitté le cœur (P5-14b) |  |
-| `src-m3u` | Liste M3U | À installer | Source | Fichiers, Internet | plugin `mire.source.m3u` (mire-addons, à installer) : liste en ligne (adresse accordée) ou de cet ordinateur (son dossier accordé) ; cœur : clés `m3u:<liste>\|<flux>` gardées (src/main/plugins/bridges.ts), flux de l'interface historique tirés du catalogue (src/main/library/from-element.ts) |  |
-| `src-subs` | Sous-titres | Plugin inclus | Fonction | Fichiers, Internet | plugin `mire.subtitles` (mire-addons, P5-11b ; copie incluse dans `plugins/`) ; cœur : pont `subtitles` (src/main/plugins/bridges.ts), lecture et sous-titres des serveurs web (src/main/library/subtitles.ts) | Les sous-titres d'un serveur web restent au cœur jusqu'à P5-12 |
+| `src-m3u` | Liste M3U | À installer | Source | Fichiers, Internet | plugin `mire.source.m3u` (mire-addons, à installer) : liste en ligne (adresse accordée) ou de cet ordinateur (son dossier accordé) ; cœur : clés `m3u:<liste>\|<flux>` gardées (src/main/plugins/bridges.ts), flux tirés du catalogue pour la lecture (src/main/library/from-element.ts) |  |
+| `src-subs` | Sous-titres | Plugin inclus | Fonction | Fichiers, Internet | plugin `mire.subtitles` (mire-addons, P5-11b ; copie incluse dans `plugins/`) ; cœur : pont `subtitles` (src/main/plugins/bridges.ts), lecture des sous-titres et sous-titres des serveurs web, trouvés par `mire.source.http` (src/main/library/subtitles.ts) | Les sous-titres d'un serveur web restent au cœur jusqu'à P5-12 |
 | `src-open` | Ouvrir un fichier | Cœur | Socle | Fichiers | src/main/library/item-from-path.ts, app/lifecycle.ts |  |
-| `src-formats` | Formats reconnus | Cœur | Socle | Données seules | packages/shared (KIND, NATIVE, MIME, EXT) |  |
-| `src-meta` | Infos modifiées à la main | Cœur | Socle | Fichiers | src/main/meta/user-meta.ts |  |
-| `src-jellyfin` | Serveur Jellyfin ou Emby | À installer | Source | Internet, Réseau local ⚠ | à créer |  |
-| `src-plex` | Serveur Plex | À installer | Source | Internet, Réseau local ⚠ | à créer |  |
-| `src-dlna` | Partages DLNA de la maison | À installer | Source | Réseau local ⚠ | à créer |  |
-| `src-webdav` | Stockage WebDAV (Nextcloud…) | À installer | Source | Internet | à créer |  |
+| `src-formats` | Formats reconnus | Cœur | Socle | Données seules | packages/shared/src/media-formats.ts (KIND, NATIVE, MIME, EXT) |  |
+| `src-meta` | Infos modifiées à la main | Cœur | Socle | Fichiers | src/main/catalog/overrides.ts (`catalog/overrides.json`), reprise de l'ancien `meta/meta.json` (src/main/catalog/legacy-meta.ts) |  |
+| `src-jellyfin` | Serveur Jellyfin ou Emby | À installer | Source | Internet, Réseau local ⚠ | à créer (P6-09) |  |
+| `src-plex` | Serveur Plex | À installer | Source | Internet, Réseau local ⚠ | à créer (P6-10) |  |
+| `src-dlna` | Partages DLNA de la maison | À installer | Source | Réseau local ⚠ | à créer (P6-11) |  |
+| `src-webdav` | Stockage WebDAV (Nextcloud…) | À installer | Source | Internet | à créer (P6-12) |  |
 
 ## Sources de jeux
 
@@ -54,10 +57,10 @@ Ce qui remplit la section Jeux.
 | `jeux-marque` | Marque-pages de jeux à télécharger | Cœur | Fonction | Internet, Fichiers | src/main/games/bookmarks.ts, src/main/games/element-sources.ts | Décision de l'utilisateur (08/12/2026, P5-14c) : liés au gestionnaire de téléchargements, à la recherche d'infos du cœur et à `config.gameBookmarks` ; les isoler demanderait trois extensions du SDK (téléchargements, fin d'un téléchargement, action de l'interface vers un plugin) pour cette seule fonction |
 | `jeux-libres` | Jeux libres | À installer | Pack de données | Données seules, Internet | plugin `mire.free-games` (le cœur lit les packs `freeGames`, P5-07) |  |
 | `jeux-suppr` | Nettoyage et suppression de jeux | Cœur | Socle | Supprime des fichiers ⚠ | src/main/games/cleanup.ts, games/delete.ts |  |
-| `jeux-systemes` | Référentiel des systèmes de jeu | Cœur | Socle | Données seules | packages/shared (guessSystem) |  |
-| `jeux-consoles` | Consoles créées à la main | Cœur | Fonction | Fichiers, Lance des programmes ⚠ | src/main/config (consoles) |  |
-| `jeux-choix-emu` | Émulateur choisi pour une console | Cœur | Fonction | Données seules | src/main/config (consoles), à étendre |  |
-| `jeux-systemes-plugins` | Consoles ajoutées par les plugins | Cœur | Socle | Données seules | packages/shared (SYSTEMS), à ouvrir |  |
+| `jeux-systemes` | Référentiel des systèmes de jeu | Cœur | Socle | Données seules | packages/shared/src/systems.ts (`guessSystem`) |  |
+| `jeux-consoles` | Consoles créées à la main | Cœur | Fonction | Fichiers, Lance des programmes ⚠ | src/main/store/consoles.ts, `config.emulators` (src/main/config/) |  |
+| `jeux-choix-emu` | Émulateur choisi pour une console | Cœur | Fonction | Données seules | src/main/games/consoles.ts (`emulatorChoices`, `launcherOf`) |  |
+| `jeux-systemes-plugins` | Consoles ajoutées par les plugins | Cœur | Socle | Données seules | packages/shared/src/systems.ts (`SYSTEMS`) ; contribution `systems` déclarée par le SDK mais pas encore lue par le cœur (référentiel à ouvrir : P6-25 à P6-29 ajoutent des consoles) |  |
 
 ## Télévision
 
@@ -95,30 +98,30 @@ Les sites proposés dans Streaming : adresse, couleur, recherche, alias pour « 
 | `svc-deezer` | Deezer | À installer | App (site) | Données seules, Vue web ⚠, Widevine | plugin `mire.web.deezer` (P5-05) |  |
 | `svc-juststream` | JustStream | Hors dépôt officiel | App (site) | Données seules, Vue web ⚠ | aucun : retiré du catalogue (P5-05) ; gardé comme site ajouté à la main | à écarter du repo officiel mais prévoir un backup sur un autre repo — Ni dans le dépôt officiel, ni dans le catalogue intégré. |
 | `svc-voiranime` | Voir-Anime | Hors dépôt officiel | App (site) | Données seules, Vue web ⚠ | aucun : retiré du catalogue (P5-05) ; gardé comme site ajouté à la main | à écarter du repo officiel mais prévoir un backup sur un autre repo — Ni dans le dépôt officiel, ni dans le catalogue intégré. |
-| `svc-arte` | ARTE | À installer | App (site) | Données seules, Vue web ⚠ | à créer |  |
-| `svc-tf1` | TF1+ | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer |  |
-| `svc-m6` | M6+ | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer |  |
-| `svc-adn` | ADN (Anime Digital Network) | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer |  |
-| `svc-rakuten` | Rakuten TV | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer |  |
-| `svc-mubi` | MUBI | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer |  |
-| `svc-pluto` | Pluto TV | À installer | App (site) | Données seules, Vue web ⚠ | à créer |  |
-| `svc-tv5` | TV5MONDEplus | À installer | App (site) | Données seules, Vue web ⚠ | à créer |  |
-| `svc-auvio` | Auvio (RTBF) | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer |  |
-| `svc-rts` | Play RTS | À installer | App (site) | Données seules, Vue web ⚠ | à créer |  |
-| `svc-toutv` | ICI TOU.TV | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer |  |
-| `svc-twitch` | Twitch | À installer | App (site) | Données seules, Vue web ⚠ | à créer |  |
-| `svc-dailymotion` | Dailymotion | À installer | App (site) | Données seules, Vue web ⚠ | à créer |  |
-| `svc-ytmusic` | YouTube Music | À installer | App (site) | Données seules, Vue web ⚠ | à créer |  |
-| `svc-applemusic` | Apple Music | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer |  |
-| `svc-tidal` | Tidal | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer |  |
-| `svc-qobuz` | Qobuz | À installer | App (site) | Données seules, Vue web ⚠ | à créer |  |
-| `svc-soundcloud` | SoundCloud | À installer | App (site) | Données seules, Vue web ⚠ | à créer |  |
-| `svc-radiofrance` | Radio France | À installer | App (site) | Données seules, Vue web ⚠ | à créer |  |
-| `svc-radios` | Radios du monde | À installer | Source | Internet | à créer |  |
-| `svc-podcasts` | Podcasts | À installer | Source | Internet, Fichiers | à créer |  |
-| `svc-xcloud` | Xbox Cloud Gaming | À installer | App (site) | Données seules, Vue web ⚠ | à créer |  |
-| `svc-gfn` | GeForce NOW | À installer | App (site) | Données seules, Vue web ⚠ | à créer |  |
-| `svc-boosteroid` | Boosteroid | À installer | App (site) | Données seules, Vue web ⚠ | à créer |  |
+| `svc-arte` | ARTE | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-03) |  |
+| `svc-tf1` | TF1+ | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer (P6-03) |  |
+| `svc-m6` | M6+ | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer (P6-03) |  |
+| `svc-adn` | ADN (Anime Digital Network) | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer (P6-04) |  |
+| `svc-rakuten` | Rakuten TV | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer (P6-04) |  |
+| `svc-mubi` | MUBI | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer (P6-04) |  |
+| `svc-pluto` | Pluto TV | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-04) |  |
+| `svc-tv5` | TV5MONDEplus | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-03) |  |
+| `svc-auvio` | Auvio (RTBF) | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer (P6-03) |  |
+| `svc-rts` | Play RTS | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-03) |  |
+| `svc-toutv` | ICI TOU.TV | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer (P6-03) |  |
+| `svc-twitch` | Twitch | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-04) |  |
+| `svc-dailymotion` | Dailymotion | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-04) |  |
+| `svc-ytmusic` | YouTube Music | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-05) |  |
+| `svc-applemusic` | Apple Music | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer (P6-05) |  |
+| `svc-tidal` | Tidal | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer (P6-05) |  |
+| `svc-qobuz` | Qobuz | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-05) |  |
+| `svc-soundcloud` | SoundCloud | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-05) |  |
+| `svc-radiofrance` | Radio France | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-05) |  |
+| `svc-radios` | Radios du monde | À installer | Source | Internet | à créer (P6-07) |  |
+| `svc-podcasts` | Podcasts | À installer | Source | Internet, Fichiers | à créer (P6-08) |  |
+| `svc-xcloud` | Xbox Cloud Gaming | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-06) |  |
+| `svc-gfn` | GeForce NOW | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-06) |  |
+| `svc-boosteroid` | Boosteroid | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-06) |  |
 | `web-perso` | Sites ajoutés par l'utilisateur | Cœur | Fonction | Vue web ⚠ | src/main/web/entries.ts |  |
 | `web-learn` | Mémoriser la recherche d'un site | Cœur | Fonction | Vue web ⚠ | src/main/web/learn-search.ts |  |
 | `web-bm` | Marque-pages de sites | Cœur | Fonction | Vue web ⚠ | src/main/web/entries.ts (bm:) |  |
@@ -135,28 +138,28 @@ Affiches, résumés, jaquettes, et « sur quel service regarder ».
 | `info-steam` | Steam | À installer | Infos en ligne | Internet | plugin `mire.steam` (mire-addons, P5-16) | Réglage « Langue des fiches » propre au plugin |
 | `info-ouregarder` | Où regarder | À installer | Infos en ligne | Internet | plugin `mire.tmdb` (mire-addons, P5-15) ; cœur : `src/main/search/watch.ts` (rapprochement des sites) | Même plugin que TMDB (même clé, même hôte) |
 | `info-moteur` | Moteur de récupération | Cœur | Socle | Fichiers | src/main/scrape/engine.ts |  |
-| `info-tvmaze` | TVmaze | À installer | Infos en ligne | Internet | à créer |  |
-| `info-tvdb` | TheTVDB | À installer | Infos en ligne | Internet | à créer |  |
-| `info-fanart` | fanart.tv | À installer | Infos en ligne | Internet | à créer |  |
-| `info-omdb` | OMDb | À installer | Infos en ligne | Internet | à créer |  |
-| `info-anilist` | AniList | À installer | Infos en ligne | Internet | à créer |  |
-| `info-wikidata` | Wikipédia et Wikidata | À installer | Infos en ligne | Internet | à créer |  |
-| `info-trakt` | Trakt | À installer | Infos en ligne | Internet | à créer |  |
-| `info-opensubs` | OpenSubtitles | À installer | Infos en ligne | Internet, Fichiers | à créer |  |
-| `info-tags-audio` | Infos des fichiers audio | Plugin inclus | Tags automatiques | Fichiers | à créer |  |
-| `info-lastfm` | Last.fm | À installer | Infos en ligne | Internet | à créer |  |
-| `info-discogs` | Discogs | À installer | Infos en ligne | Internet | à créer |  |
-| `info-deezerapi` | Pochettes Deezer | À installer | Infos en ligne | Internet | à créer |  |
-| `info-paroles` | Paroles (LRCLIB) | À installer | Infos en ligne | Internet | à créer |  |
-| `info-screenscraper` | ScreenScraper | À installer | Infos en ligne | Internet | à créer |  |
-| `info-igdb` | IGDB | À installer | Infos en ligne | Internet | à créer |  |
-| `info-tgdb` | TheGamesDB | À installer | Infos en ligne | Internet | à créer |  |
-| `info-sgdb` | SteamGridDB | À installer | Infos en ligne | Internet | à créer |  |
-| `info-launchbox` | LaunchBox Games DB | À installer | Infos en ligne | Internet | à créer |  |
-| `info-ra` | RetroAchievements | À installer | Infos en ligne | Internet | à créer |  |
-| `info-exif` | Infos des photos | Plugin inclus | Tags automatiques | Fichiers | à créer |  |
-| `info-lieux` | Lieux des photos | À installer | Infos en ligne | Internet | à créer |  |
-| `info-epg` | Programme TV | À installer | Infos en ligne | Internet | à créer |  |
+| `info-tvmaze` | TVmaze | À installer | Infos en ligne | Internet | à créer (P6-13) |  |
+| `info-tvdb` | TheTVDB | À installer | Infos en ligne | Internet | à créer (P6-13) |  |
+| `info-fanart` | fanart.tv | À installer | Infos en ligne | Internet | à créer (P6-14) |  |
+| `info-omdb` | OMDb | À installer | Infos en ligne | Internet | à créer (P6-14) |  |
+| `info-anilist` | AniList | À installer | Infos en ligne | Internet | à créer (P6-13) |  |
+| `info-wikidata` | Wikipédia et Wikidata | À installer | Infos en ligne | Internet | à créer (P6-14) |  |
+| `info-trakt` | Trakt | À installer | Infos en ligne | Internet | à créer (P6-15) |  |
+| `info-opensubs` | OpenSubtitles | À installer | Infos en ligne | Internet, Fichiers | à créer (P6-16) |  |
+| `info-tags-audio` | Infos des fichiers audio | Plugin inclus | Tags automatiques | Fichiers | à créer (P6-01) |  |
+| `info-lastfm` | Last.fm | À installer | Infos en ligne | Internet | à créer (P6-17) |  |
+| `info-discogs` | Discogs | À installer | Infos en ligne | Internet | à créer (P6-17) |  |
+| `info-deezerapi` | Pochettes Deezer | À installer | Infos en ligne | Internet | à créer (P6-17) |  |
+| `info-paroles` | Paroles (LRCLIB) | À installer | Infos en ligne | Internet | à créer (P6-18) |  |
+| `info-screenscraper` | ScreenScraper | À installer | Infos en ligne | Internet | à créer (P6-19) |  |
+| `info-igdb` | IGDB | À installer | Infos en ligne | Internet | à créer (P6-20) |  |
+| `info-tgdb` | TheGamesDB | À installer | Infos en ligne | Internet | à créer (P6-20) |  |
+| `info-sgdb` | SteamGridDB | À installer | Infos en ligne | Internet | à créer (P6-20) |  |
+| `info-launchbox` | LaunchBox Games DB | À installer | Infos en ligne | Internet | à créer (P6-21) |  |
+| `info-ra` | RetroAchievements | À installer | Infos en ligne | Internet | à créer (P6-22) |  |
+| `info-exif` | Infos des photos | Plugin inclus | Tags automatiques | Fichiers | à créer (P6-02) |  |
+| `info-lieux` | Lieux des photos | À installer | Infos en ligne | Internet | à créer (P6-23) |  |
+| `info-epg` | Programme TV | À installer | Infos en ligne | Internet | à créer (P6-24) |  |
 
 ## Vues web et extensions des sites
 
@@ -200,24 +203,24 @@ La boutique d'aujourd'hui. Chaque émulateur deviendrait une app installable dep
 | `emu-melonds` | melonDS | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | plugin `mire.emulator.melonds` (P5-19b) |  |
 | `emu-azahar` | Azahar | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | plugin `mire.emulator.azahar` (P5-19b) |  |
 | `emu-cemu` | Cemu | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | plugin `mire.emulator.cemu` (P5-19b) |  |
-| `emu-mesen` | Mesen | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer |  |
-| `emu-snes9x` | Snes9x | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer |  |
-| `emu-mgba` | mGBA | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer |  |
-| `emu-rmg` | Rosalie's Mupen GUI | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer |  |
-| `emu-ares` | ares | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer |  |
-| `emu-blastem` | BlastEm | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer |  |
-| `emu-mednafen` | Mednafen | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer |  |
-| `emu-flycast` | Flycast | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer |  |
-| `emu-mame` | MAME | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer |  |
-| `emu-stella` | Stella | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer |  |
-| `emu-dosbox` | DOSBox Staging | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer |  |
-| `emu-scummvm` | ScummVM | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer |  |
-| `emu-rpcs3` | RPCS3 | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer |  |
-| `emu-shadps4` | shadPS4 | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer |  |
-| `emu-vita3k` | Vita3K | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer |  |
-| `emu-xemu` | xemu | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer |  |
-| `emu-xenia` | Xenia | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer |  |
-| `emu-switch` | Émulateur Switch | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer | pas grave, on propose les plus populaires. Ca reste à l'utilisateur de choisir de se mettre hors la loi en mettant les clefs et le firmware. Nous on ne fournit que l'émulateur |
+| `emu-mesen` | Mesen | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-25) |  |
+| `emu-snes9x` | Snes9x | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-25) |  |
+| `emu-mgba` | mGBA | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-25) |  |
+| `emu-rmg` | Rosalie's Mupen GUI | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-25) |  |
+| `emu-ares` | ares | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-26) |  |
+| `emu-blastem` | BlastEm | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-26) |  |
+| `emu-mednafen` | Mednafen | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-26) |  |
+| `emu-flycast` | Flycast | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-26) |  |
+| `emu-mame` | MAME | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-27) |  |
+| `emu-stella` | Stella | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-27) |  |
+| `emu-dosbox` | DOSBox Staging | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-27) |  |
+| `emu-scummvm` | ScummVM | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-27) |  |
+| `emu-rpcs3` | RPCS3 | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-28) |  |
+| `emu-shadps4` | shadPS4 | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-28) |  |
+| `emu-vita3k` | Vita3K | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-28) |  |
+| `emu-xemu` | xemu | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-29) |  |
+| `emu-xenia` | Xenia | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-29) |  |
+| `emu-switch` | Émulateur Switch | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-29) | pas grave, on propose les plus populaires. Ca reste à l'utilisateur de choisir de se mettre hors la loi en mettant les clefs et le firmware. Nous on ne fournit que l'émulateur |
 | `emu-consoles-ra` | Consoles de RetroArch | À installer | Pack de données | Données seules | plugin `mire.emulator.retroarch` (P5-19a : consoles et cœurs dans ses données) |  |
 | `emu-bios` | Rappels des BIOS | Avec chaque émulateur | Pack de données | Données seules, Fichiers | dossier et rappel dans les données de chaque émulateur (plugins `mire.emulator.*`, P5-19a et P5-19b) ; lecture des dossiers : src/main/store/bios.ts (cœur) | oui avec chaque émulateur — Les rappels de BIOS font partie du plugin de chaque émulateur. |
 
@@ -230,7 +233,7 @@ Ce qui lit les fichiers finaux ou les confie à un autre programme.
 | `lec-video` | Lecteur vidéo intégré | Cœur | Lecteur | Fichiers | src/renderer/players/video.ts |  |
 | `lec-audio` | Lecteur de musique | Cœur | Lecteur | Fichiers | src/renderer/players/audio.ts |  |
 | `lec-images` | Visionneuse d'images | Cœur | Lecteur | Fichiers | src/renderer/players/images.ts |  |
-| `lec-reprise` | Reprendre et volume | Cœur | Socle | Fichiers | src/main/usage/, renderer/players/volume.ts |  |
+| `lec-reprise` | Reprendre et volume | Cœur | Socle | Fichiers | src/main/usage/, src/renderer/players/volume.ts |  |
 | `lec-externes` | Lecteurs externes mpv et VLC | Plugin inclus | App (programme) | Lance des programmes ⚠ | plugin `mire.players.external` (mire-addons ; copie incluse dans `plugins/`) ; lancement par le cœur (src/main/platform/players.ts, lecteur src/main/plugins/apps.ts) |  |
 | `lec-perso` | Lecteur externe choisi à la main | Cœur | Fonction | Lance des programmes ⚠ | src/main/platform/players.ts |  |
 | `lec-navigateur` | Navigateur du système | Cœur | Socle | Lance des programmes ⚠ | src/main/platform/players.ts |  |
@@ -242,14 +245,14 @@ Remplace les sections fixes (Vidéos, Musique, Jeux…) : chaque élément porte
 
 | ID | Élément | Décision | Nature | Accès | Code actuel | Note du tri |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tag-moteur` | Moteur de tags | Cœur | Socle | Fichiers | à créer (processus principal) |  |
-| `tag-fichier` | Tags selon le type de fichier | Cœur | Socle | Données seules | packages/shared (KIND, EXT) |  |
-| `tag-source` | Tags selon la source | Cœur | Socle | Données seules | à créer |  |
-| `tag-manuel` | Tags ajoutés à la main | Cœur | Fonction | Fichiers | à créer |  |
-| `tag-admin` | Administration des tags | Cœur | Fonction | Données seules | à créer (Réglages) |  |
-| `pages-moteur` | Pages | Cœur | Socle | Données seules | à créer (remplace les sections de src/renderer/app.js) |  |
-| `grp-auto` | Regroupements automatiques | Cœur | Fonction | Données seules | à créer |  |
-| `grp-manuel` | Regroupements à la main | Cœur | Fonction | Fichiers | à créer |  |
+| `tag-moteur` | Moteur de tags | Cœur | Socle | Fichiers | src/main/catalog/tags/ (engine.ts, registry.ts, tag-index.ts) |  |
+| `tag-fichier` | Tags selon le type de fichier | Cœur | Socle | Données seules | src/main/catalog/tags/file-rules.ts, packages/shared/src/media-formats.ts (KIND, EXT) |  |
+| `tag-source` | Tags selon la source | Cœur | Socle | Données seules | tags déclarés par chaque source : src/main/catalog/sync.ts (sources tirées de la configuration), src/main/plugins/bridges.ts (sources des plugins) |  |
+| `tag-manuel` | Tags ajoutés à la main | Cœur | Fonction | Fichiers | src/main/catalog/overrides.ts |  |
+| `tag-admin` | Administration des tags | Cœur | Fonction | Données seules | src/renderer/settings/tags.ts, tag-editor.ts ; src/main/catalog/tags/registry.ts |  |
+| `pages-moteur` | Pages | Cœur | Socle | Données seules | src/main/catalog/pages/ (processus principal), src/renderer/pages/ (vue de page) |  |
+| `grp-auto` | Regroupements automatiques | Cœur | Fonction | Données seules | src/main/catalog/pages/compute.ts, src/main/catalog/groups.ts |  |
+| `grp-manuel` | Regroupements à la main | Cœur | Fonction | Fichiers | src/main/catalog/lists/ |  |
 | `tagauto-series` | Tags auto : séries | Plugin inclus | Tags automatiques | Données seules | plugin `mire.tags.series` (mire-addons ; copie incluse dans `plugins/`) |  |
 | `tagauto-films` | Tags auto : films | Plugin inclus | Tags automatiques | Données seules | plugin `mire.tags.movies` (mire-addons ; copie incluse dans `plugins/`) |  |
 | `tagauto-musique` | Tags auto : musique | Plugin inclus | Tags automatiques | Fichiers | plugin `mire.tags.music` (mire-addons ; copie incluse dans `plugins/`) |  |
@@ -263,11 +266,11 @@ Remplace les sections fixes (Vidéos, Musique, Jeux…) : chaque élément porte
 | `page-streaming` | Page Streaming | Plugin inclus | Page prête à l'emploi | Données seules | plugin `mire.page.streaming` (mire-addons ; copie incluse dans `plugins/`) |  |
 | `page-tv` | Page Télévision | Plugin inclus | Page prête à l'emploi | Données seules | plugin `mire.page.tv` (mire-addons ; copie incluse dans `plugins/`) |  |
 | `page-jeux` | Page Jeux | Plugin inclus | Page prête à l'emploi | Données seules | plugin `mire.page.games` (mire-addons ; copie incluse dans `plugins/`) |  |
-| `ecran-accueil` | Accueil | Cœur | Écran | Données seules | src/renderer/app.js |  |
-| `ecran-recherche` | Recherche globale | Cœur | Écran | Internet | src/renderer/app.js, renderer/domain/search.ts |  |
-| `ecran-centre` | Centre (téléchargements, dépôts, plugins) | Cœur | Écran | Internet | src/renderer/app.js |  |
-| `ecran-reglages` | Réglages | Cœur | Écran | Fichiers | src/renderer/app.js, packages/shared/settings |  |
-| `ecran-menu` | Menu et coquille | Cœur | Socle | Données seules | src/renderer/app.js |  |
+| `ecran-accueil` | Accueil | Cœur | Écran | Données seules | src/renderer/home/ |  |
+| `ecran-recherche` | Recherche globale | Cœur | Écran | Internet | src/renderer/search/, src/main/catalog/search/ |  |
+| `ecran-centre` | Centre (téléchargements, dépôts, plugins) | Cœur | Écran | Internet | src/renderer/centre/ |  |
+| `ecran-reglages` | Réglages | Cœur | Écran | Fichiers | src/renderer/settings/, packages/shared/src/settings/ |  |
+| `ecran-menu` | Menu et coquille | Cœur | Socle | Données seules | src/renderer/shell/, packages/ui (`mire-app`) |  |
 
 ## Explorateur et thèmes
 
@@ -275,19 +278,19 @@ L'explorateur montre tout, en colonnes, sans habillage : il marche toujours. Les
 
 | ID | Élément | Décision | Nature | Accès | Code actuel | Note du tri |
 | --- | --- | --- | --- | --- | --- | --- |
-| `explo-ecran` | Explorateur | Cœur | Écran | Données seules | à créer |  |
-| `explo-apercu` | Panneau d'aperçu | Cœur | Fonction | Données seules | à créer |  |
-| `explo-gestion` | Gérer ses fichiers | Cœur | Fonction | Fichiers, Supprime des fichiers ⚠ | à créer (politique d'accès) |  |
-| `explo-lot` | Actions sur une sélection | Cœur | Fonction | Fichiers | à créer |  |
-| `explo-secours` | Mode secours | Cœur | Socle | Données seules | à créer |  |
-| `explo-sobre` | Affichage fixe de l'explorateur | Cœur | Socle | Données seules | à créer | on peut ajuster les couleurs uniquement, pas de trucs visuels spéciaux |
-| `theme-moteur` | Moteur de thèmes | Cœur | Socle | Données seules | à créer |  |
-| `theme-donnees` | Thèmes sans code | Cœur | Fonction | Données seules | à créer (format de thème) |  |
-| `theme-code` | Thèmes avec leur propre code | Cœur | Fonction | Dessine l'interface ⚠ | à créer (cadre isolé) | tu peux m'expliquer plus en détail — Tranchée : oui, avec une API large (D-23). |
+| `explo-ecran` | Explorateur | Cœur | Écran | Données seules | src/renderer/explorer/ |  |
+| `explo-apercu` | Panneau d'aperçu | Cœur | Fonction | Données seules | src/renderer/explorer/ (aperçu, model.ts) |  |
+| `explo-gestion` | Gérer ses fichiers | Cœur | Fonction | Fichiers, Supprime des fichiers ⚠ | src/main/files/ (politique d'accès), src/renderer/explorer/files.ts |  |
+| `explo-lot` | Actions sur une sélection | Cœur | Fonction | Fichiers | src/renderer/explorer/ (sélection et barre d'actions) |  |
+| `explo-secours` | Mode secours | Cœur | Socle | Données seules | src/renderer/rescue/, src/main/app/rescue.ts |  |
+| `explo-sobre` | Affichage fixe de l'explorateur | Cœur | Socle | Données seules | src/renderer/explorer/ (habillage du cœur, palettes seulement) | on peut ajuster les couleurs uniquement, pas de trucs visuels spéciaux |
+| `theme-moteur` | Moteur de thèmes | Cœur | Socle | Données seules | src/renderer/themes/engine.ts, src/main/plugins/themes.ts |  |
+| `theme-donnees` | Thèmes sans code | Cœur | Fonction | Données seules | packages/shared/src/theme.ts (format, validation) ; thème intégré Papier (src/renderer/themes/papier/) |  |
+| `theme-code` | Thèmes avec leur propre code | Cœur | Fonction | Dessine l'interface ⚠ | src/renderer/themes/code/, src/main/plugins/code-themes.ts, theme-protocol.ts (`mire-theme://`) ; API : packages/plugin-sdk/src/theme-api.ts, theme-client.ts | tu peux m'expliquer plus en détail — Tranchée : oui, avec une API large (D-23). |
 | `theme-mire` | Thème Mire | Plugin inclus | Thème | Données seules | plugin `mire.theme.mire` (mire-addons ; copie incluse dans `plugins/`) |  |
-| `theme-affiches` | Thème Mur d'affiches | À installer | Thème | Données seules | à créer |  |
-| `theme-salon` | Thème Salon | À installer | Thème | Données seules | à créer |  |
-| `theme-compact` | Thème Liste compacte | À installer | Thème | Données seules | à créer |  |
+| `theme-affiches` | Thème Mur d'affiches | À installer | Thème | Données seules | à créer (P6-30) |  |
+| `theme-salon` | Thème Salon | À installer | Thème | Données seules | à créer (P6-30) |  |
+| `theme-compact` | Thème Liste compacte | À installer | Thème | Données seules | à créer (P6-30) |  |
 
 ## Couleurs, langues et manettes
 
@@ -295,14 +298,14 @@ Des données seules, sans code. Les anciens thèmes deviennent des palettes de c
 
 | ID | Élément | Décision | Nature | Accès | Code actuel | Note du tri |
 | --- | --- | --- | --- | --- | --- | --- |
-| `th-ecran` | Palette Écran éteint | Cœur | Palette de couleurs | Données seules | src/renderer/styles.css |  |
+| `th-ecran` | Palette Écran éteint | Cœur | Palette de couleurs | Données seules | src/renderer/palettes/ecran/ |  |
 | `th-jour` | Palette Plein jour | À installer | Palette de couleurs | Données seules | plugin `mire.palette.jour` (mire-addons) |  |
 | `th-minuit` | Palette Minuit | À installer | Palette de couleurs | Données seules | plugin `mire.palette.minuit` (mire-addons) |  |
 | `th-velours` | Palette Velours | À installer | Palette de couleurs | Données seules | plugin `mire.palette.velours` (mire-addons) |  |
-| `th-contraste` | Palette Contraste élevé | Cœur | Palette de couleurs | Données seules | src/renderer/styles.css |  |
-| `lang-fr` | Français | À installer | Langue | Données seules | packages/shared/src/i18n/locales/fr.json |  |
+| `th-contraste` | Palette Contraste élevé | Cœur | Palette de couleurs | Données seules | src/renderer/palettes/contraste/ |  |
+| `lang-fr` | Français | À installer | Langue | Données seules | plugin `mire.lang.fr` (P5-08), produit de packages/shared/src/i18n/locales/fr.json par `npm run lang:pack` (plugins/mire.lang.fr/) ; installé au premier lancement (src/main/plugins/language-install.ts) |  |
 | `lang-en` | Anglais | Cœur | Langue | Données seules | packages/shared/src/i18n/locales/en.json |  |
-| `lang-packs` | Autres langues | À installer | Langue | Données seules | à créer (P3-29) |  |
+| `lang-packs` | Autres langues | À installer | Langue | Données seules | à créer ; contribution `languages` et outils `mire-plugin i18n` (P5-08) |  |
 | `pad-xbox` | Manettes Xbox | Plugin inclus | Manette | Données seules | plugin `mire.gamepad.xbox` (mire-addons ; copie incluse dans `plugins/`) |  |
 | `pad-ps` | Manettes PlayStation | Plugin inclus | Manette | Données seules | plugin `mire.gamepad.playstation` (mire-addons ; copie incluse dans `plugins/`) |  |
 | `pad-nintendo` | Manettes Nintendo | Plugin inclus | Manette | Données seules | plugin `mire.gamepad.nintendo` (mire-addons ; copie incluse dans `plugins/`) |  |
@@ -323,7 +326,7 @@ Ce que je propose de garder hors plugins : sécurité, données, et la mécaniqu
 | `s-i18n` | Moteur de traduction | Cœur | Socle | Données seules | src/main/i18n/, packages/shared/src/i18n/ |  |
 | `s-nav` | Navigation clavier, télécommande et manette | Cœur | Socle | Données seules | src/renderer/nav/ |  |
 | `s-cycle` | Cycle de vie | Cœur | Socle | Données seules | src/main/app/lifecycle.ts |  |
-| `s-hote` | Hôte de plugins (à créer) | Cœur | Socle | Lance des programmes ⚠ | à créer (P3-03) |  |
-| `s-depots` | Gestion des dépôts (à créer) | Cœur | Socle | Internet | à créer (P3-06, P3-08) |  |
-| `s-signature` | Signatures et confiance (à créer) | Cœur | Socle | Données seules | à créer (D-08) |  |
-| `s-dependances` | Dépendances entre plugins | Cœur | Socle | Données seules | à créer |  |
+| `s-hote` | Hôte de plugins | Cœur | Socle | Lance des programmes ⚠ | src/main/plugins/ (service.ts, host/, host-pool.ts, in-process.ts, permissions.ts) |  |
+| `s-depots` | Gestion des dépôts | Cœur | Socle | Internet | src/main/repos/ (client.ts, installer.ts, repositories.ts) |  |
+| `s-signature` | Signatures et confiance | Cœur | Socle | Données seules | src/main/repos/index-file.ts (signature ed25519), official.ts (clé officielle), trust.ts |  |
+| `s-dependances` | Dépendances entre plugins | Cœur | Socle | Données seules | src/main/plugins/dependencies.ts |  |

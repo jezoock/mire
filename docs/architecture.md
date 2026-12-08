@@ -1,8 +1,10 @@
 # Architecture de Mire
 
-Ce document décrit Mire à la fin de la phase 1 de la refonte (point d'étape G2). Il est tenu à jour à chaque
-changement d'architecture. L'architecture visée (plugins, éléments et tags, pages, explorateur, thèmes) est décrite
-dans `docs/architecture-cible.md`. Pour installer et lancer le projet, voir la section « Développer Mire » du README.
+Ce document décrit Mire tel qu'il est à la fin de la phase 5 de la refonte (point d'étape G7) : un cœur et des
+plugins. Il est tenu à jour à chaque changement d'architecture. L'architecture proposée au point G2c
+(`docs/architecture-cible.md`, gardé pour l'historique) est devenue celle-ci ; ce qui n'en est pas encore fait est dit
+dans « Ce qui n'est pas encore fait ». Pour installer et lancer le projet, voir la section « Développer Mire » du
+README.
 
 ## Vue d'ensemble
 
@@ -38,6 +40,132 @@ Le code partagé (types, fonctions pures, contrat IPC, textes) est dans le paque
 └────────────────────────────────────────────────────────────────────┘
 ```
 
+## Le cœur et les plugins
+
+Proposé au point G2c (`docs/architecture-cible.md`, décisions D-14 à D-23), réalisé par les phases 2 à 5 ; bilan au
+point G7 (P5-21).
+
+- **Un cœur, des plugins.** Le cœur garde la sécurité, les données, les écrans système, les lecteurs, la vue web et
+  la mécanique des plugins. Le reste est un plugin, inclus (livré avec Mire) ou à installer depuis un dépôt :
+  sources, infos en ligne, services, émulateurs, packs, pages prêtes à l'emploi, thème Mire, palettes, manettes,
+  lecteurs externes, et les langues sauf l'anglais. La décision prise pour chaque élément, et où il se trouve :
+  `docs/plan/inventaire-plugins.md`.
+- **Plus de sections.** Chaque élément du catalogue porte des **tags** et des **infos** ; une **page** affiche les
+  éléments qui portent ses tags et les regroupe d'après leurs infos ; une **liste** est un regroupement fait à la
+  main (voir « Catalogue d'éléments »).
+- **L'explorateur** montre tout en colonnes, avec l'habillage du cœur et les seules palettes de couleurs ; il reste
+  toujours accessible : c'est le mode secours.
+- **Les thèmes** dessinent l'accueil et les pages : sans code (format du cœur, `docs/themes.md`), ou avec leur propre
+  code, dans un cadre isolé (D-23, voir « Thèmes avec leur propre code »).
+- **Le Centre** réunit téléchargements, apps (émulateurs), plugins et dépôts. Le dépôt officiel est signé ;
+  l'utilisateur peut ajouter des dépôts tiers.
+- **L'assistant du premier lancement** installe ce dont l'utilisateur a besoin ; tout se change ensuite dans le
+  Centre et les Réglages.
+- **Trois niveaux de sécurité** : données seules, code limité (hôte isolé), code sensible (processus principal,
+  dépôt officiel ou accord explicite de l'utilisateur). Rien n'affaiblit l'isolation de la fenêtre principale.
+
+### Vocabulaire
+
+| Terme | Sens |
+| --- | --- |
+| Élément | Ce que l'utilisateur ouvre : un fichier (vidéo, morceau, image), un jeu, un site, une chaîne. |
+| Tag | Une étiquette simple portée par un élément : `video`, `series`, `stream`, `favori`. Sert à choisir ce qu'une page affiche. |
+| Info | Une propriété d'un élément, avec sa valeur : `series` = « Friends », `season` = 1, `artist`, `system`, `year`. Sert à regrouper, trier et afficher. |
+| Page | Une vue enregistrée : tags requis et exclus, tri, regroupements, affichage, place dans le menu. |
+| Regroupement | Un niveau de classement dans une page, d'après une info (« par série », puis « par saison »). |
+| Liste | Un regroupement fait à la main et ordonné, comme une playlist. |
+| Source | Ce qui fournit des éléments : un dossier, un serveur, un service, le service de télévision choisi, les dossiers de jeux d'une console. |
+| Plugin | Un paquet installable qui apporte une ou plusieurs contributions : source, infos, tags automatiques, site, émulateur, pages, thème, palette, langue… |
+| Dépôt | Une liste signée de plugins, publiée en ligne. Le dépôt officiel est `jezoock/mire-addons` (D-09). |
+| Centre | L'écran qui installe et met à jour les plugins et suit les téléchargements. |
+| Thème | Une façon d'afficher l'accueil, les pages, les regroupements et les éléments. |
+| Palette | Un jeu de couleurs (Écran éteint, Contraste élevé…), repris par les thèmes et par l'explorateur. |
+
+### Ce qui est au cœur
+
+Les 71 éléments « Cœur » de l'inventaire, en résumé :
+
+- **socle** : fenêtre principale et ses protections, politique d'accès et `media://` ; configuration, dossier de
+  données, contrat IPC, client HTTP ; moteur de traduction, navigation au clavier, à la télécommande et à la manette,
+  cycle de vie ; hôte de plugins, dépôts, signatures, dépendances entre plugins ;
+- **modèle** : catalogue d'éléments, moteur de tags et d'infos, formats reconnus ; tags selon le type de fichier et
+  selon la source ; tags et infos ajoutés à la main, administration des tags ; pages, regroupements, listes ; ouvrir
+  un fichier ; moteur de récupération des infos (sans fournisseur propre) ;
+- **écrans** : coquille et menu, accueil, recherche, Centre, réglages ; explorateur et mode secours ; moteur de
+  thèmes, format des thèmes sans code, cadre des thèmes avec code, thème d'essai Papier ;
+- **lecture** : lecteurs vidéo, musique et images, reprise et volume ; lecteur externe choisi à la main, navigateur du
+  système, lanceur de programmes ;
+- **web** : vues web, Widevine, identité « Chrome », raccourcis, fenêtres surgissantes ; sites ajoutés par
+  l'utilisateur, recherche mémorisée d'un site, marque-pages ;
+- **téléchargements** : centre, HTTP, décompression, fin d'un téléchargement ;
+- **jeux** : référentiel des consoles, consoles créées à la main, émulateur choisi par console, installateurs
+  génériques de la boutique, nettoyage et suppression ; jeux PC ajoutés à la main (P5-13b), marque-pages de jeux
+  (P5-14c) et jeux sur disque (P5-14), reclassés au cœur pendant la phase 5 ;
+- **apparence** : palettes Écran éteint et Contraste élevé, police Archivo, langue anglaise (langue de repli).
+
+### Les plugins
+
+- **Inclus** (22, livrés avec Mire, copies dans `plugins/`, voir « Hôte de plugins ») : sources `mire.source.local`
+  et `mire.source.network`, sous-titres `mire.subtitles`, jeux `mire.games.pc` et `mire.games.roms` ; tags
+  automatiques `mire.tags.series`, `mire.tags.movies`, `mire.tags.music`, `mire.tags.consoles`, `mire.tags.photos` ;
+  pages `mire.page.movies`, `mire.page.series`, `mire.page.music`, `mire.page.images`, `mire.page.streaming`,
+  `mire.page.tv`, `mire.page.games` ; thème `mire.theme.mire` ; lecteurs externes `mire.players.external` ; manettes
+  `mire.gamepad.xbox`, `mire.gamepad.playstation`, `mire.gamepad.nintendo`. S'y ajoute `mire.exemple.inclus`, un pack
+  vide qui sert aux tests.
+- **À installer** (43, publiés dans `jezoock/mire-addons`) : sources `mire.source.http` et `mire.source.m3u` ;
+  télévision `mire.tv.m3u`, `mire.tv.web` et les packs de box `mire.tv.freebox`, `mire.tv.orange`, `mire.tv.sfr`,
+  `mire.tv.btv`, `mire.tv.molotov` ; 13 services de streaming `mire.web.*` ; infos en ligne `mire.tmdb` (avec « Où
+  regarder »), `mire.musicbrainz`, `mire.libretro`, `mire.steam` ; extensions des vues web `mire.adblock` et
+  `mire.google-signin` ; `mire.torrents` ; 8 émulateurs `mire.emulator.*` ; packs `mire.game-sites` et
+  `mire.free-games` ; palettes `mire.palette.jour`, `mire.palette.minuit`, `mire.palette.velours` ; langue
+  `mire.lang.fr`, produite depuis `packages/shared/src/i18n/locales/fr.json` (`npm run lang:pack`).
+- **Continuité** : une installation d'avant la phase 5 retrouve ses fonctions (P5-01 : plugins inclus activés,
+  plugins à installer installés dès que la connexion le permet, réglages repris, récapitulatif ; voir « Dépôts de
+  plugins »).
+
+### Contributions et ce que le cœur en fait
+
+Liste fermée (`packages/plugin-sdk/src/manifest.ts`). Les conditions propres à chaque contribution (origine du
+plugin, permissions, bornes) sont décrites dans « Hôte de plugins ».
+
+| Contribution | Niveau | Lue par | Plugins |
+| --- | --- | --- | --- |
+| `sources` | `code` | pont des sources (`plugins/bridges.ts`) : emplacements de la bibliothèque, dossiers de jeux, dossiers et adresses des consoles, service de télévision choisi ; clés et fichiers vérifiés | `mire.source.*`, `mire.games.*`, `mire.tv.m3u`, `mire.tv.web` |
+| `metadata` | `code` | moteur de récupération (`scrape/engine.ts`), par les ponts | `mire.tmdb`, `mire.musicbrainz`, `mire.libretro`, `mire.steam` |
+| `taggers` | `code` | moteur de tags (`plugins/taggers.ts`) | `mire.tags.*` |
+| `search` | `code` | « Où regarder » (`search/watch.ts`) | `mire.tmdb` |
+| `subtitles` | `code` | sous-titres d'une vidéo locale (`library/subtitles.ts`), par les ponts | `mire.subtitles` |
+| `webExtensions` | `privileged` | relais des vues web (`web/plugin-extensions.ts`) | `mire.adblock`, `mire.google-signin` |
+| `downloaders` | `privileged` | relais des téléchargements (`downloads/providers.ts`) | `mire.torrents` |
+| `webApps` | `data` | sites de streaming (`plugins/web-apps.ts`) | `mire.web.*` |
+| `apps` | `data` | émulateurs (`plugins/emulators.ts`, `store/catalog/read.ts`) et lecteurs externes (`plugins/apps.ts`) ; c'est le cœur qui installe et lance | `mire.emulator.*`, `mire.players.external` |
+| `packs` | `data` | sites de jeux et jeux libres (`plugins/packs.ts`), services de télévision (`plugins/tv-services.ts`) | `mire.game-sites`, `mire.free-games`, packs de box |
+| `pages` | `data` | pages prêtes à l'emploi (`plugins/pages.ts`) | `mire.page.*` |
+| `themes` | `data` ; `code` pour un thème avec code (champ `entry`) | thèmes sans code (`plugins/themes.ts`), thèmes avec code (`plugins/code-themes.ts`) | `mire.theme.mire` |
+| `palettes` | `data` | `plugins/palettes.ts` | `mire.palette.*` |
+| `languages` | `data` | service de langue (`plugins/languages.ts`), installation au premier lancement (`plugins/language-install.ts`) | `mire.lang.fr` |
+| `gamepads` | `data` | profils de manettes (`plugins/gamepads.ts`) | `mire.gamepad.*` |
+| `systems` | `data` | pas encore lue (voir plus bas) | — |
+
+### Ce qui n'est pas encore fait
+
+Écarts entre l'architecture proposée au point G2c et le Mire d'aujourd'hui :
+
+- **Consoles ajoutées par les plugins** : la contribution `systems` est déclarée par le SDK, mais le cœur ne la lit
+  pas encore ; le référentiel des consoles (`packages/shared/src/systems.ts`) reste fermé. Les tâches P6-25 à P6-29
+  ajoutent des consoles.
+- **Fichiers d'un thème sans code venu d'un plugin** (polices, images, sons) : pas encore servis à l'interface
+  (champs retirés, P5-10).
+- **Fin d'un téléchargement** : des actions fixes (décompression, programme d'installation, fichiers d'un jeu sur
+  disque), pas encore des règles paramétrables.
+- **Plugins encore à créer** (phase 6) : les deux plugins inclus des infos des fichiers audio et des photos (P6-01,
+  P6-02), et 70 éléments à installer (services, radios, podcasts, jeux dans le cloud, serveurs multimédias, infos
+  en ligne, émulateurs, thèmes ; voir `docs/plan/phase-6.md`), ainsi que les packs des autres langues.
+- **Mécanisme des anciennes sources de la bibliothèque** : le cœur ne lit plus aucun emplacement (P5-12), mais garde
+  le mécanisme de ses anciens fournisseurs (`SourceProvider`, `DEFAULT_PROVIDERS` vide, `librarySource`,
+  `fileElement`), qui ne sert plus qu'aux tests ; son retrait est proposé par le bilan du cœur (P5-21).
+- 🧑 **Sandbox de l'hôte isolé** : à éprouver sur une vraie machine (point G4).
+
 ## Processus principal : les modules
 
 Chaque dossier de `src/main/` est un domaine. Un service reçoit ses dépendances en paramètre (configuration,
@@ -50,21 +178,20 @@ Electron. Les tests passent donc de fausses dépendances. Tout le processus prin
 | `app/` | Cycle de vie (`lifecycle.ts`) : instance unique, fichiers passés en argument, menu de macOS, écritures attendues avant de quitter. |
 | `window/` | Fenêtre principale (`main-window.ts` : réglages de sécurité, F11, F12, liens externes, `toUi`, réduction pendant un jeu) et boîtes de dialogue système (`dialogs.ts`). |
 | `ipc/` | Contexte des handlers (`context.ts`, `main-context.ts`), enregistrement générique (`register.ts`), un fichier de handlers par domaine (`handlers/`). |
-| `config/` | Configuration (`config.json`) : défauts, catalogues, migrations, normalisation, fusion, service. Voir « Configuration ». |
+| `config/` | Configuration (`config.json`) : défauts, migrations (dont la continuité, P5-01), normalisation, fusion, service. Voir « Configuration ». |
 | `usage/` | Données d'usage (`usage.json`) : « Reprendre », positions de reprise, volume, recherches récentes. Voir « Données d'usage ». |
 | `storage/` | Arborescence du dossier de données (`paths.ts`) et stockage JSON atomique (`json-store.ts`). Voir « Stockage JSON ». |
 | `security/` | Politique d'accès aux fichiers locaux (`access-policy.ts`) et ce que la configuration autorise (`allowed.ts`). |
 | `media-protocol/` | Protocole `media://` : sert les fichiers locaux à l'interface, avec les plages d'octets. |
-| `library/` | Bibliothèque : emplacements (dossier, partage, adresse), fournisseurs de sources (`http-index`, `m3u` ; dossiers et partages : plugins `mire.source.local` et `mire.source.network`), analyse, sous-titres, élément d'un fichier ouvert ; sources d'éléments qui alimentent le catalogue (`element-sources.ts`). |
+| `library/` | Bibliothèque : emplacements (dossier, partage, adresse), proposés aux sources des plugins (dossiers et partages : `mire.source.local` et `mire.source.network` ; serveurs web et listes M3U : `mire.source.http` et `mire.source.m3u`) ; analyse (état de chaque emplacement, fichiers tirés du catalogue, `from-element.ts`), sous-titres, élément d'un fichier ouvert. Le cœur ne lit lui-même aucun emplacement (P5-12). |
 | `catalog/` | Catalogue d'éléments (P2-01, P2-02, P2-04) : interface `ElementSource` (`types.ts`), clés stables (`keys.ts`), stockage en mémoire et événements (`index.ts`), un fichier par emplacement de source (`persistence.ts`) ; moteur de tags et d'infos (`tags/`), modifications faites à la main (`overrides.ts`, `legacy-meta.ts`) ; pages et regroupements (`pages/`, P2-07) ; listes (`lists/`, P2-08). Voir « Catalogue d'éléments ». |
-| `meta/` | Façade de l'interface historique sur les infos modifiées à la main (rangées dans `catalog/overrides.json` depuis P2-04) ; images choisies (`meta/img/`). |
-| `scrape/` | Récupération d'infos et d'images : moteur (`engine.ts`) et fournisseurs du cœur (MusicBrainz, libretro, Steam) ; TMDB est le plugin `mire.tmdb` (P5-15). |
+| `scrape/` | Récupération d'infos et d'images : moteur (`engine.ts`) ; les fournisseurs sont des plugins (`mire.tmdb`, P5-15 ; `mire.musicbrainz`, `mire.libretro`, `mire.steam`, P5-16). |
 | `search/` | Recherche « où regarder » (`watch.ts`) : réponse d'un plugin `search` (comme `mire.tmdb`) vérifiée et rapprochée des sites configurés. |
 | `net/` | Client HTTP unique (`http.ts` : délais, identité, erreurs). |
 | `web/` | Vues web intégrées : gestionnaire des vues, entrées (`netflix`, `rom:`, `bm:`, `tv:`), session `persist:web`, extensions (relais des extensions des plugins, masquage d'après la page `cosmetics.ts`, repli des éléments annulés `collapse.ts`), identité, raccourcis, Widevine. |
 | `downloads/` | Téléchargements : gestionnaire (`manager.ts`), moteur HTTP (`http.ts`), relais des fournisseurs des plugins (`providers.ts`, P5-18), liens torrent et logiciel de torrent du système (`torrent-links.ts`), fin d'un téléchargement (`finish.ts` : décompression, programme d'installation, fichiers d'un jeu sur disque). |
 | `games/` | Jeux : jeux PC (dossiers, ajout manuel, lancement), jeux de console (liste, lancement, copie locale), jeux sur disque, marque-pages de jeux, nettoyage, suppression, sites « Ajouter des jeux », fin d'un téléchargement vue des jeux. |
-| `store/` | Boutique : catalogue (données seules, `catalog/`), installateurs (GitHub, page de téléchargement, RetroArch), consoles créées, BIOS. |
+| `store/` | Boutique : émulateurs décrits par les plugins (`catalog/`, P5-19), installateurs (GitHub, page de téléchargement, RetroArch), consoles créées, BIOS. |
 | `tv/` | Télévision : service choisi, proposé aux sources des plugins comme emplacement de type `tv` (`locations.ts`, P5-06 : la liste M3U est lue par le plugin `mire.tv.m3u`, les services viennent des packs de box, `plugins/tv-services.ts`) ; chaînes relues dans le catalogue (`tvChannels`) et `tvWatch(clé)` : l'interface ne donne que la clé de la chaîne, le flux vient du catalogue (P4-16) ; un portail web est lu de la même façon par le plugin `mire.tv.web` (P5-06b) ; `element-sources.ts` retire du catalogue les éléments des anciennes sources du cœur. |
 | `platform/` | Ce qui dépend du système : lancement de programmes (`launcher.ts`), lecteurs externes (décrits par les plugins, P5-20) et navigateur (`players.ts`), détection (`detect.ts`). |
 | `archive/` | Décompression `.zip` et `.7z` avec le 7za de `7zip-bin` (boutique, téléchargements). |
@@ -179,7 +306,7 @@ principal, aux preloads, à l'interface et aux scripts. esbuild l'intègre aux b
 | `@mire/shared` (`targets.ts`) | Cibles (P2-12), réexportées de `@mire/plugin-sdk` (P3-01) : ce qu'une rangée de l'accueil, puis un plugin ou un thème, peut ouvrir, écrit en un texte : une page par son identifiant (`movies` ; un identifiant de page n'a jamais de `:`, `PAGE_ID_RE`), une liste par `list:<id>` (`LIST_PAGE_PREFIX`, comme `catalogPage`), un écran du cœur par `screen:<nom>` (`CORE_SCREENS`, liste fermée : `home`, `search`, `center`, `settings`, `explorer` ; ni la coquille ni les lecteurs). `parseTarget` lit (`null` si invalide), `isTarget` reconnaît, `formatTarget` écrit (lève `RangeError` pour une cible invalide). La normalisation de la configuration retire des rangées de l'accueil une cible invalide. |
 | `@mire/shared/ipc` | Contrat IPC : tables des méthodes et des événements, leurs types, `createApi`. |
 | `@mire/shared/settings/schema` | Schéma des réglages (voir `docs/settings-schema.md`). |
-| `@mire/shared/i18n` | Moteur de traduction, formats, choix de la langue, catalogues intégrés `fr` et `en`, vérification des catalogues (voir `docs/i18n.md`). |
+| `@mire/shared/i18n` | Moteur de traduction, formats, choix de la langue, catalogue intégré `en` (le français est le pack `mire.lang.fr`, P5-08), vérification des catalogues (voir `docs/i18n.md`). |
 
 ## `@mire/ui`
 
@@ -232,9 +359,8 @@ ni dossier, ni fichier, ni hôte.
   est notée dans l'état (`bundled`), son journal le dit ; il est actif, sauf si l'utilisateur l'avait désactivé. Il
   se désactive comme les autres mais ne se désinstalle pas ; une version plus haute installée dans
   `userData/plugins/` (mise à jour par le dépôt, P3-07) passe devant, et sa désinstallation lui rend la place.
-  Aujourd'hui : `mire.exemple.inclus`, un plugin de données neutre (un pack vide : ni chaîne, ni site, ni jeu), et les
-  profils de manettes `mire.gamepad.xbox`, `mire.gamepad.playstation`, `mire.gamepad.nintendo` (P5-04), les
-  lecteurs externes mpv et VLC `mire.players.external` (P5-20) et le thème Mire `mire.theme.mire` (P5-10).
+  Aujourd'hui : les 22 plugins inclus de « Le cœur et les plugins », et `mire.exemple.inclus`, un plugin de données
+  neutre (un pack vide : ni chaîne, ni site, ni jeu).
 - **Ajouter un plugin inclus** (phase 5, mécanisme posé par P5-04) : la source de vérité est `jezoock/mire-addons`
   (`plugins/<id>/`, publié comme les autres) ; Mire en versionne une copie dans `plugins/<id>/`, faite par
   `node scripts/bundle-plugin.mjs <clone de mire-addons> <id…>` : identifiant du dépôt officiel (`mire.`) seulement,
@@ -250,7 +376,7 @@ ni dossier, ni fichier, ni hôte.
   voulu actif et revient avec elle (`plugins.waiting`). `resolveInstall` choisit les versions à installer avec un
   plugin (la version installée si elle convient, sinon la plus haute qui convient à toutes les demandes ; conflit,
   dépendance introuvable, cycle) dans l'ordre d'installation : le client des dépôts (P3-07) s'en servira.
-- **Désinstallation** (`service.uninstall(id, { keepData })`, sans écran ni IPC : le Centre viendra avec P4-18) :
+- **Désinstallation** (`service.uninstall(id, { keepData })`, demandée par le Centre, `pluginsUninstall`) :
   refusée si un plugin présent en a besoin (`plugins.uninstall.needed`, en le nommant) ou si le plugin est livré avec
   Mire (`plugins.uninstall.bundled`). Sinon : arrêt, `userData/plugins/<id>/` effacé, `userData/plugin-data/<id>/`
   gardé ou effacé (stockage écrit puis fermé d'abord), état oublié (sauf si la version incluse reprend la place).
@@ -391,9 +517,11 @@ ni dossier, ni fichier, ni hôte.
 `src/main/repos/` (P3-07). Format de l'index et chaîne de publication : `docs/index-format.md` de `jezoock/mire-addons`,
 dont `index-file.ts` et `tar.ts` reproduisent la vérification de référence (mêmes vecteurs dans `test/repos/`).
 
-- **Dépôts configurés** : pour l'instant le seul dépôt officiel (`official.ts`), dont la clé publique ed25519 est
-  intégrée à Mire à cet endroit seulement (empreinte vérifiée par `test/repos/index-file.test.ts`). Les dépôts tiers
-  viendront avec P3-08, par le même code.
+- **Dépôts configurés** : le dépôt officiel (`official.ts`), dont la clé publique ed25519 est intégrée à Mire à cet
+  endroit seulement (empreinte vérifiée par `test/repos/index-file.test.ts`), et les dépôts tiers ajoutés par
+  l'utilisateur (P3-08, `client.ts`) : adresse `https:`, clé ed25519 donnée à l'ajout, empreinte confirmée ; un
+  identifiant appartient au dépôt qui l'a installé, seul ce dépôt le met à jour ; un plugin tiers de code sensible
+  n'est installé qu'avec l'accord de l'utilisateur pour cette version (`userData/repos/trust.json`).
 - **Index** (`repositories.ts`) : téléchargé à la demande (`reposRefresh` ; rien au démarrage, sauf installation de
   la continuité en attente, voir plus bas), `https:` seulement,
   redirections comprises, 8 Mo et 30 s au plus ; signature vérifiée avec la clé du dépôt, puis la structure (préfixe
@@ -420,7 +548,7 @@ dont `index-file.ts` et `tar.ts` reproduisent la vérification de référence (m
   en attente), ou après `reposRefresh`. Hors ligne : en attente sans compter d'essai. Raison définitive (introuvable,
   aucune version compatible, dépendance, refusé, manifeste) ou `MAX_ATTEMPTS` échecs passagers : impossible, avec la
   raison. API `pluginsContinuity` (récapitulatif et message de ce qui a changé), `pluginsContinuitySeen`, événement
-  `plugins:continuity-changed` ; l'interface historique montre le message dans un toast.
+  `plugins:continuity-changed` ; l'interface montre le message dans un toast.
 
 ## Contrat IPC
 
@@ -581,28 +709,28 @@ réglage de chaque plugin (`language`, `auto` : celle de l'interface).
 
 ## Interfaces d'extension
 
-Ces interfaces existent déjà dans le code. Depuis P3-01, leurs types publics sont dans `@mire/plugin-sdk` (contributions
-des plugins) et les fichiers ci-dessous les reprennent ; aujourd'hui seuls les fournisseurs intégrés à Mire les
-implémentent.
+Leurs types publics sont dans `@mire/plugin-sdk` (contributions des plugins, P3-01) et les fichiers ci-dessous les
+reprennent. Depuis la phase 5, ce sont surtout les plugins qui les implémentent ; le cœur les branche par ses ponts
+(`plugins/bridges.ts`).
 
 | Interface | Fichier | Ce qu'elle décrit | Implémentations |
 | --- | --- | --- | --- |
-| `MetadataProvider` | `src/main/scrape/types.ts` | Une source d'infos : natures décrites (`kinds`), famille (`group`), concurrence, `requires`, `key`, `collect`, `scrape`, `candidates`, `byId`. | `musicBrainzProvider`, `libretroProvider`, `steamProvider` (`defaultProviders`) ; plugins par `bridges.ts` |
+| `MetadataProvider` | `src/main/scrape/types.ts` | Une source d'infos : natures décrites (`kinds`), famille (`group`), concurrence, `requires`, `key`, `collect`, `scrape`, `candidates`, `byId`. | plugins `mire.tmdb`, `mire.musicbrainz`, `mire.libretro`, `mire.steam`, par `bridges.ts` (le cœur n'en a plus, P5-16) |
 | `SearchProvider` | `@mire/plugin-sdk` (contribution `search`) | Un catalogue interrogé par la recherche : `id`, `search(query, ctx)`. | `mire.tmdb` (« où regarder », lu par `src/main/search/watch.ts`) |
 | `WebExtension` | `src/main/web/extensions.ts` | Ce qui s'ajoute aux vues web : `attach`/`detach`, filtres réseau (`onBeforeRequest`, `onBeforeSendHeaders`, `onHeadersReceived`), `beforePageScript`, `guardNavigation`, `cosmetics` (masquage d'après la page), compteurs et `toggleSite` du bouclier. Celle d'un plugin passe par `plugin-extensions.ts` (session réduite `ExtensionSession`). | plugins `mire.adblock`, `mire.google-signin` |
-| `ElementSource` | `src/main/catalog/types.ts` | Une source d'éléments du catalogue : `id` (celui du plugin prévu), `tags` de source, `handles(emplacement)`, `instance(emplacement)`, `scan(emplacement)` → éléments. | `src-local`, `src-smb`, `src-http`, `src-m3u` (`src/main/library/element-sources.ts`) ; `jeux-roms`, `jeux-pc`, `jeux-pc-manuel`, `jeux-marque` (`src/main/games/element-sources.ts`) ; chaînes et portails de télévision : plugins `mire.tv.m3u` et `mire.tv.web` (P5-06) ; `svc-<id>`, `web-perso`, `web-bm` (`src/main/web/element-sources.ts`) |
+| `ElementSource` | `src/main/catalog/types.ts` | Une source d'éléments du catalogue : `id` (celui du plugin prévu), `tags` de source, `handles(emplacement)`, `instance(emplacement)`, `scan(emplacement)` → éléments. | sources des plugins, par `bridges.ts` (dossiers, partages, serveurs web, listes M3U, jeux PC et de console, télévision) ; au cœur : `jeux-pc-manuel`, `jeux-marque` (`src/main/games/element-sources.ts`), `svc-<id>`, `web-perso`, `web-bm` (`src/main/web/element-sources.ts`) |
 | Catalogue de langue (`Catalog`) | `packages/shared/src/i18n/types.ts` | Un fichier JSON par langue : `meta` (`code`, `name`, `app`) et `messages`. Contrat détaillé dans `docs/i18n.md`. | `locales/en.json` (cœur), `locales/fr.json` (source du pack `mire.lang.fr`) |
 
 Autres points d'extension du même genre, plus internes :
 
 - `EntryResolver` (`src/main/web/types.ts`) : traduit un préfixe d'identifiant de vue web (`rom:`, `bm:`, `tv:`) en
   entrée à afficher ; le registre refuse un préfixe déjà pris ;
-- `SourceProvider` (`src/main/library/types.ts`) : un genre d'emplacement de la bibliothèque (`http-index`, `m3u`) ;
-- `GameSourceProvider` (`src/main/games/types.ts`) : un genre d'emplacement de jeux PC ;
+- `SourceProvider` (`src/main/library/types.ts`) : un genre d'emplacement de la bibliothèque lu par le cœur ; il n'en
+  reste aucun (`DEFAULT_PROVIDERS` vide, P5-12), les tests en passent un faux ;
 - `Downloader` (`src/main/downloads/types.ts`) : un moteur de téléchargement (HTTP, relais d'un fournisseur de
   plugin, `DownloadProvider` du SDK) ;
-- les catalogues de `src/main/config/catalogs/` (sites, services TV) et de `src/main/store/catalog/` (émulateurs,
-  consoles, jeux libres) : des données seules, futur contenu d'addons.
+- les contributions de données des plugins (`webApps`, `apps`, `packs`, `pages`, `palettes`, `gamepads`…), lues et
+  validées par `src/main/plugins/` : voir « Contributions et ce que le cœur en fait ».
 
 ## Sécurité
 
@@ -1304,3 +1432,57 @@ plus), dans `usage.json` (décision D-06). Les règles sont des fonctions pures 
 Ordre de grandeur (mesuré sous Linux, SSD) : un `scrape/db.json` de 5 000 fiches pèse 3,6 Mo ; `JSON.stringify`
 prend environ 13 ms (toujours sur le processus principal), l'écriture sur le disque environ 11 ms (hors du
 processus principal grâce à l'écriture différée asynchrone).
+
+## Mesures du cœur (P5-21)
+
+Fin de la phase 4 (`3e00e94`, fusion de la PR #136) comparée à la fin de la phase 5 (branche de P5-21), sur la même
+machine, dans la même session : conteneur Linux 6.18 x64, Intel Xeon 2,10 GHz, 4 cœurs, 16 Go, xvfb (rendu
+logiciel) ; Electron 44.9.3 (Chrome 152) aux deux commits. Mêmes plugins inclus aux deux commits (22, plus le pack
+d'exemple).
+
+**Démarrage et mémoire** : `node test/perf/startup.perf.js --runs=11 <arbre de 3e00e94> <arbre de la branche>`
+(chaque arbre construit par `npm run build`). Dossier de données minimal (aucune source, assistant passé, anglais),
+premier lancement non compté (installation des plugins inclus), puis 11 lancements alternés d'un commit à l'autre ;
+médiane, et extrêmes entre parenthèses. Mémoire relevée 5 s après l'hydratation, déchets ramassés dans le rendu ; la
+PSS répartit les pages partagées entre les processus qui les partagent.
+
+| Mesure | Fin de la phase 4 | Fin de la phase 5 |
+| --- | --- | --- |
+| Fenêtre affichée (ms) | 510 (475–1 585) | 486 (447–582) |
+| Composants hydratés (ms) | 691 (613–1 614) | 652 (519–887) |
+| Processus principal, mémoire résidente (Mo) | 199 (194–201) | 195 (194–197) |
+| Processus principal, tas JS (Mo) | 16 | 14 |
+| Processus principal, PSS (Mo) | 117 | 114 |
+| Rendu de la fenêtre, mémoire résidente (Mo) | 153 (152–156) | 154 (151–155) |
+| Rendu de la fenêtre, PSS (Mo) | 74 | 74 |
+| Autres processus (GPU, réseau, hôte des plugins), mémoire résidente (Mo) | 381 | 380 |
+| Total, mémoire résidente / PSS (Mo) | 732 / 384 | 729 / 382 |
+
+Aucun écart au-delà de 20 % : le démarrage gagne quelques pour cent, dans la dispersion des mesures, et la mémoire
+ne bouge pas. Le script du processus principal (`dist/main/index.js`) passe de 875 à 790 Ko : le
+bloqueur et les torrents sont partis dans des plugins depuis (P5-17b, P5-18).
+
+**Catalogue de 20 000 éléments** (`npm run perf`, P4-24b) : deux passages par commit, dans l'ordre fin de la phase 4,
+branche, branche, fin de la phase 4.
+
+| Mesure (20 000 éléments) | Fin de la phase 4 | Fin de la phase 5 |
+| --- | --- | --- |
+| Analyse de la source | 3,5 / 4,7 s | 4,4 / 4,5 s |
+| Lancement → accueil affiché | 815 / 806 ms | 683 / 678 ms |
+| Ouverture de la page Films | 482 / 709 ms | 576 / 658 ms |
+| Ouverture du regroupement (200 éléments montrés) | 391 / 446 ms | 413 / 222 ms |
+| Flèche bas dans la grille (médiane / max) | 11 / 21 ms ; 11 / 23 ms | 12 / 49 ms ; 11 / 26 ms |
+| « Afficher plus » (médiane / max) | 44 / 74 ms ; 44 / 74 ms | 44 / 72 ms ; 45 / 74 ms |
+| Recherche par le processus principal | 25 / 28 ms | 25 / 42 ms |
+| Recherche à l'écran | 229 / 229 ms | 236 / 232 ms |
+| Tas JS du rendu : accueil / page / après défilement | 5 / 10 / 12 Mo | 5 / 10 / 12 Mo |
+| Processus principal, tas / mémoire résidente (page ouverte) | 187 / 428 ; 195 / 435 Mo | 190 / 432 ; 199 / 430 Mo |
+| Rendu, mémoire résidente (page ouverte) | 472 / 474 Mo | 473 / 465 Mo |
+
+Écarts de plus de 20 % sur un passage (regroupement, recherche par le processus principal) : ce sont des mesures
+uniques de quelques dizaines à quelques centaines de millisecondes, qui varient autant d'un passage à l'autre au même
+commit (page Films : 482 puis 709 ms à la fin de la phase 4) ; le code du catalogue, des pages et de la recherche n'a
+pas changé pendant la phase 5. L'analyse, faite par le plugin `mire.source.local` aux deux commits, suit le disque
+(la création des fichiers factices a pris de 0,4 à 2,4 s selon le passage). L'accueil s'affiche plus tôt à la fin de
+la phase 5 (−16 %), sans doute en partie parce que le script de `npm run perf` demande le français, qui n'est plus au
+cœur (P5-08c) : sans le pack, l'interface est en anglais.

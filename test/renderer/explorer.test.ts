@@ -33,14 +33,15 @@ function translator(messages: Messages) {
     return (v as string).replace(/\{(\w+)\}/g, (_, n: string) => String(vars[n]));
   };
 }
-const tFr = translator(fr.messages as Messages);
+// Textes du plugin du dossier local, comme Mire les ajoute aux catalogues (`pluginTexts.<id>`).
+const tFr = translator({ ...fr.messages, pluginTexts: { mire_source_local: { source: { name: 'Dossier' } } } } as Messages);
 const tEn = translator(en.messages as Messages);
 
 const el = (key: string, name: string, extra: Partial<Element> = {}): Element =>
   ({
     key,
     name,
-    source: { plugin: 'src-local', instance: '/bib' },
+    source: { plugin: 'mire.source.local', instance: '/bib' },
     open: { kind: 'file', path: key.slice(6) },
     tags: ['video'],
     infos: {},
@@ -100,7 +101,7 @@ function level(pageId: string, path: PagePath, cursor: string | null): Promise<P
 
 const SOURCES: CatalogSources = {
   sources: [
-    { id: 's1', plugin: 'src-local', place: '/bib', count: 3 },
+    { id: 's1', plugin: 'mire.source.local', place: '/bib', count: 3 },
     { id: 's2', plugin: 'web-perso', place: 'config', count: 2 },
     { id: 's3', plugin: 'mon-plugin', place: 'compte', count: 1 },
     { id: 's4', plugin: 'web-bm', place: 'config', count: 0 },
@@ -255,14 +256,15 @@ describe('Explorateur : colonnes', () => {
   });
 
   it('nom des sources, en français et en anglais ; nœuds de dossier', () => {
-    assert.equal(sourceLabel('src-smb', '//nas/films', tFr), 'Partage réseau · films');
-    assert.equal(sourceLabel('jeux-roms', 'snes|/roms', tEn), 'Console games · roms');
+    assert.equal(sourceLabel('jeux-marque', 'config', tFr), 'Jeux à télécharger');
     assert.equal(sourceLabel('web-bm', 'config', tEn), 'Bookmarks');
-    assert.equal(sourceLabel('src-http', 'https://nas.local/', tFr), 'Serveur web · nas.local');
+    assert.equal(sourceLabel('jeux-pc-manuel', 'config', tEn), 'PC games added by hand');
     // Source d'un plugin : le nom que ses catalogues donnent à sa sorte (`source.name`), sinon son identifiant.
     const withPlugin = translator({ ...fr.messages, pluginTexts: { mire_source_local: { source: { name: 'Dossier' } } } } as Messages);
     assert.equal(sourceLabel('mire.source.local', '/bib/Images', withPlugin), 'Dossier · Images');
     assert.equal(sourceLabel('org.exemple.source', '/bib/Images', tFr), 'org.exemple.source · Images');
+    // Emplacement d'une console (`rom:<console>|<chemin>`) : seul le chemin se montre.
+    assert.equal(sourceLabel('mire.games.roms', 'rom:snes|/roms', tFr), 'mire.games.roms · roms');
     assert.deepEqual(['/bib/Films/', 'C:\\Jeux', 'https://nas/films/', '/'].map(placeName), ['Films', 'Jeux', 'films', '/']);
     assert.deepEqual(parseFolderNode(folderNode('s1', 'a/b')), { source: 's1', path: 'a/b' });
     assert.equal(parseFolderNode('folder:[1]'), null);

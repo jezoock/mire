@@ -77,20 +77,7 @@ export function parseFolderNode(node: string): { source: string; path: string } 
 }
 
 /** Sources du cœur qui ont un nom dans les catalogues (`explorer.sourceKinds`) ; celles des plugins, voir `pluginSourceKind`. */
-export const SOURCE_KINDS = [
-  'src-local',
-  'src-smb',
-  'src-http',
-  'src-m3u',
-  'tv-m3u',
-  'tv-web',
-  'jeux-roms',
-  'jeux-pc',
-  'jeux-pc-manuel',
-  'jeux-marque',
-  'web-perso',
-  'web-bm',
-] as const;
+export const SOURCE_KINDS = ['jeux-pc-manuel', 'jeux-marque', 'web-perso', 'web-bm'] as const;
 
 /**
  * Nom court d'un emplacement : son dernier dossier (`/bib/Films` → `Films`, `https://nas/films/` → `films`), ou l'hôte

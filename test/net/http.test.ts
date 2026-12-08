@@ -230,36 +230,3 @@ describe('downloadToFile', () => {
     assert.equal(fs.readFileSync(dest, 'utf8'), 'ancien');
   });
 });
-
-describe('rateLimited', () => {
-  it('espace les tâches lancées en même temps', async () => {
-    const limit = http.rateLimited('essai-espacement', 100);
-    const t0 = Date.now();
-    const starts = await Promise.all([1, 2, 3].map(() => limit(async () => Date.now() - t0)));
-    assert.ok(starts[0] < 50, String(starts));
-    assert.ok(starts[1] >= 95, String(starts));
-    assert.ok(starts[2] >= 195, String(starts));
-  });
-
-  it('partage le débit entre les limiteurs de même clé', async () => {
-    const a = http.rateLimited('essai-partage', 100);
-    const b = http.rateLimited('essai-partage', 100);
-    const t0 = Date.now();
-    await a(async () => null);
-    await b(async () => null);
-    assert.ok(Date.now() - t0 >= 95);
-  });
-
-  it('les clés différentes sont indépendantes', async () => {
-    const a = http.rateLimited('essai-cle-a', 1000);
-    const b = http.rateLimited('essai-cle-b', 1000);
-    const t0 = Date.now();
-    await a(async () => null);
-    await b(async () => null);
-    assert.ok(Date.now() - t0 < 500);
-  });
-
-  it('rend le résultat de la tâche', async () => {
-    assert.equal(await http.rateLimited('essai-resultat', 10)(async () => 42), 42);
-  });
-});

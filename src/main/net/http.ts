@@ -195,20 +195,3 @@ export async function downloadToFile(url: string, dest: string, opts: DownloadOp
   onProgress?.(received, total || received);
   return dest;
 }
-
-const nextSlot = new Map<string, number>();
-
-/**
- * Limiteur de débit partagé par clé : les tâches passées à la fonction rendue démarrent au plus une fois
- * toutes les `intervalMs` millisecondes (MusicBrainz : une requête par seconde), même lancées en même temps.
- */
-export function rateLimited(key: string, intervalMs: number): <T>(task: () => Promise<T>) => Promise<T> {
-  return async (task) => {
-    const now = Date.now();
-    // Le créneau est réservé avant d'attendre : deux appels simultanés ne prennent pas le même.
-    const at = Math.max(now, nextSlot.get(key) ?? 0);
-    nextSlot.set(key, at + intervalMs);
-    if (at > now) await new Promise((resolve) => setTimeout(resolve, at - now));
-    return task();
-  };
-}
