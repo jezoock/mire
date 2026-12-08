@@ -212,7 +212,7 @@ Fiches dans `phase-5.md`. Chaque tâche publie un ou plusieurs plugins dans `jez
 | P5-19a | Émulateurs : socle, RetroArch, DuckStation | M | P5-01, P4-17 | 🧑 | faite | [#118](https://github.com/jezoock/mire/pull/118) |
 | P5-19b | Émulateurs : PCSX2, PPSSPP, Dolphin, melonDS, Azahar, Cemu | M | P5-19a | 🧑 | faite | [#122](https://github.com/jezoock/mire/pull/122) |
 | P5-20 | Lecteurs externes mpv et VLC | S | P5-01 |  | faite | |
-| P5-21 | Bilan du cœur | S | P5-02…P5-20 |  | à faire | |
+| P5-21 | Bilan du cœur | S | P5-02…P5-20 |  | en cours | |
 | **G7** | **Point d'étape : fin de la phase 5, bilan du cœur** | | P5-01…P5-21 | | | |
 
 ## Phase 6 — Nouveaux plugins
