@@ -197,7 +197,7 @@ Règles communes à chaque extraction :
 | P5-13b | Jeux PC : jeu ajouté à la main (voir plus bas) | `jeux-pc-manuel` | cœur | P5-13a | M | 🧑 |
 | P5-14a | Jeux de console : dossiers d'une console (voir plus bas) | `jeux-roms` | inclus | P5-01, P5-11a | M | |
 | P5-14b | Jeux de console : sources en ligne (voir plus bas) | `jeux-roms` | inclus | P5-14a, P5-12 | S | |
-| P5-14c | Marque-pages de jeux (voir plus bas) | `jeux-marque` | inclus | P5-14a, P5-18 | M | |
+| P5-14c | Marque-pages de jeux (voir plus bas) | `jeux-marque` | cœur | P5-14a, P5-18 | S | |
 | P5-15 | Infos en ligne TMDB et « Où regarder » | `info-tmdb`, `info-ouregarder` | à installer | P5-01, P2-06 | M | |
 | P5-16 | Infos en ligne MusicBrainz, libretro, Steam | `info-mb`, `info-libretro`, `info-steam` | à installer | P5-01, P2-06 | M | |
 | P5-17 | Bloqueur de publicités, connexion Google (voir plus bas) | `web-adblock`, `web-google` | à installer | P5-01 | M | 🧑 |
@@ -258,13 +258,13 @@ Règles communes à chaque extraction :
     <message du plugin> » pour une source injoignable. Continuité : la règle `P5-14a` (plugin inclus) suffit, les clés
     ne changent pas. `romDownload` n'accepte plus qu'une adresse sous une source en ligne de la console (`urlGranted`),
     et pour un jeu sur disque, que les fichiers cités sous la même source.
-  - **P5-14c — Marque-pages de jeux** : reportée jusqu'à une extension du SDK pour les téléchargements
-    (`ctx.downloads`, fin d'un téléchargement, action de l'interface vers un plugin), à décider avec P5-18. Ce que
-    P5-18 pose pour elle : les fiches restent au cœur, avec un contexte (`DownloadContext` : console, nom, marque-page)
-    et une fin commune (`finish.ts`, puis `onFinished`), quel que soit le moteur (HTTP ou fournisseur d'un plugin) ;
-    `ctx.downloads.add(lien, { console })` pourra donc ajouter une fiche par `downloads.add` (le cœur choisit le
-    moteur et le dossier), et la fin d'un téléchargement être transmise aux plugins comme événement
-    (`ctx.events`, fiche sans chemin hors du dossier). L'action de l'interface vers un plugin reste à concevoir.
+  - **P5-14c — Marque-pages de jeux** (faite, décision de l'utilisateur, 08/12/2026) : les marque-pages de jeux
+    **restent dans le cœur** (`jeux-marque` reclassé « Cœur »), comme les jeux ajoutés à la main (P5-13b). Raison : ils
+    tiennent au gestionnaire de téléchargements (fiche en attente, fin commune `onFinished`), à la recherche d'infos du
+    cœur (fiche reportée sur le jeu téléchargé) et à `config.gameBookmarks` édité par l'interface ; les isoler
+    demanderait trois extensions du SDK (`ctx.downloads`, fin d'un téléchargement transmise aux plugins, action de
+    l'interface vers un plugin) pour cette seule fonction. Ni plugin, ni changement du SDK, ni règle de continuité ;
+    aucune fonctionnalité perdue.
   - **Jeux sur disque** (`jeux-disque`) : reclassés « Cœur » (formats lus par les téléchargements, la copie locale et
     le cache des jeux en ligne du cœur) ; le plugin des consoles garde sa copie de la lecture des listes `.m3u` et
     `.cue` pour cacher les disques cités.
