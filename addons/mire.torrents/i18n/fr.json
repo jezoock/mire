@@ -1,0 +1,18 @@
+{
+  "meta": {
+    "code": "fr",
+    "name": "Français",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Torrents",
+      "description": "Télécharge les liens magnet et les fichiers .torrent dans Mire, avec l’avancement affiché dans le Centre."
+    },
+    "settings": {
+      "seed": {
+        "label": "Continuer à partager un torrent une fois téléchargé (tant que Mire est ouvert)"
+      }
+    }
+  }
+}

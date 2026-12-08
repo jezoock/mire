@@ -1,0 +1,18 @@
+{
+  "meta": {
+    "code": "en",
+    "name": "English",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Torrents",
+      "description": "Downloads magnet links and .torrent files in Mire, with progress shown in the Centre."
+    },
+    "settings": {
+      "seed": {
+        "label": "Keep sharing a torrent once downloaded (while Mire is open)"
+      }
+    }
+  }
+}

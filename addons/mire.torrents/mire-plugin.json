@@ -1,0 +1,27 @@
+{
+  "$schema": "../../sdk/schema/mire-plugin.schema.json",
+  "id": "mire.torrents",
+  "version": "1.0.0",
+  "engines": {
+    "mire": "^1.0.0"
+  },
+  "level": "privileged",
+  "contributes": {
+    "downloaders": [
+      {
+        "id": "torrents",
+        "main": "dist/torrents.mjs",
+        "schemes": ["magnet"],
+        "fileTypes": [".torrent"]
+      }
+    ]
+  },
+  "settings": [
+    {
+      "key": "seed",
+      "type": "toggle",
+      "default": false
+    }
+  ],
+  "i18n": "i18n/"
+}

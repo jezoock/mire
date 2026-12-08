@@ -1,0 +1,22 @@
+{
+  "name": "mire.torrents",
+  "private": true,
+  "description": "Téléchargement des liens magnet et des fichiers .torrent dans Mire (WebTorrent)",
+  "files": [
+    "mire-plugin.json",
+    "i18n/",
+    "dist/"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "validate": "mire-plugin validate . --official"
+  },
+  "dependencies": {
+    "parse-torrent": "11.0.24",
+    "webtorrent": "3.0.21"
+  },
+  "devDependencies": {
+    "@mire/plugin-sdk": "0.1.0",
+    "esbuild": "0.28.2"
+  }
+}
