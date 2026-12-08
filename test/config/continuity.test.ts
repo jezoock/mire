@@ -38,7 +38,7 @@ const INSTALL: ContinuityRule = {
 const RULES = [BUNDLED, INSTALL];
 
 test.describe('migration v10 (P5-01)', () => {
-  test('configuration v9 réelle : passe en v10, la clé TMDB change de place (P5-15), la langue des fiches part dans les plugins (P5-15, P5-16)', () => {
+  test('configuration v9 réelle : passe en v10, la clé TMDB change de place (P5-15), la langue des fiches part dans les plugins (P5-15, P5-16), le partage des torrents aussi (P5-18)', () => {
     const v9 = readFixture('config-v9.json');
     const { config, from, changed } = migrate(structuredClone(v9));
     assert.equal(from, 9);
@@ -48,11 +48,14 @@ test.describe('migration v10 (P5-01)', () => {
       ...v9.plugins,
       'mire.tmdb': { token: { $secret: 'jeton-tmdb', encrypted: false }, region: 'be', language: 'en-US' },
       'mire.steam': { language: 'en-US' },
+      'mire.torrents': { seed: true },
     };
+    const { seed: _seed, ...downloads } = v9.downloads;
     const catalog = { ...v9.catalog, metadataProviders: ['mire.tmdb/tmdb'] };
     assert.deepEqual(config, {
       ...v9,
       search,
+      downloads,
       plugins,
       catalog,
       continuity: readFixture('config-v9.migrated.json').raw.continuity,
