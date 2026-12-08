@@ -9,9 +9,9 @@ Le projet est en cours de refonte. La phase 1 (refacto modulaire) est terminée.
 re-planifiées depuis le point G2c (D-22) : éléments, tags et pages ; socle des plugins ; interface avec la librairie
 de composants dot-stash (`jezoock/dot-stash`), explorateur et thèmes ; extraction en plugins ; nouveaux plugins.
 
-- Architecture (modules, flux, contrat IPC, sécurité) : `docs/architecture.md`
-- Architecture visée après le point G2c (plugins, tags et pages, explorateur, thèmes) : `docs/architecture-cible.md` ;
-  tri de tous les éléments de Mire : `docs/plan/inventaire-plugins.md`
+- Architecture (cœur et plugins, modules, flux, contrat IPC, sécurité) : `docs/architecture.md` ; tri de tous les
+  éléments de Mire : `docs/plan/inventaire-plugins.md`
+- Architecture proposée au point G2c, gardée pour l'historique : `docs/architecture-cible.md`
 - Analyse du code existant : `docs/analyse/ANALYSE.md`
 - Mode d'emploi du plan (phases, points d'étape, lancer une tâche) : `docs/plan/README.md`
 - Tableau de suivi de toutes les tâches : `docs/plan/BACKLOG.md`

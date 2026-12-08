@@ -1,5 +1,9 @@
 # Architecture cible : plugins, éléments, pages, explorateur et thèmes
 
+> **Document historique** (P5-21, point d'étape G7). Cette architecture, proposée au point G2c, est devenue celle de
+> Mire : elle est décrite, telle qu'elle est aujourd'hui, dans [`docs/architecture.md`](architecture.md), qui dit
+> aussi ce qui n'en est pas encore fait. Ce document n'est plus tenu à jour ; il est gardé tel qu'il a été validé.
+
 Statut : proposée au point d'étape **G2c** (16/11/2026), après le tri de tous les éléments de Mire
 (`docs/plan/inventaire-plugins.md`). Ce document remplace l'ADR des addons prévue en P3-01 et les principes du § 9
 de `docs/analyse/ANALYSE.md`. Décisions correspondantes : D-14 à D-23 (`ANALYSE.md` § 10).

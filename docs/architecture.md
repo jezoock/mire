@@ -1459,8 +1459,8 @@ PSS répartit les pages partagées entre les processus qui les partagent.
 | Total, mémoire résidente / PSS (Mo) | 732 / 384 | 729 / 382 |
 
 Aucun écart au-delà de 20 % : le démarrage gagne quelques pour cent, dans la dispersion des mesures, et la mémoire
-ne bouge pas. Le script du processus principal (`dist/main/index.js`) passe de 875 à 790 Ko (fournisseurs d'infos,
-bloqueur et torrents partis dans des plugins).
+ne bouge pas. Le script du processus principal (`dist/main/index.js`) passe de 875 à 790 Ko : le
+bloqueur et les torrents sont partis dans des plugins depuis (P5-17b, P5-18).
 
 **Catalogue de 20 000 éléments** (`npm run perf`, P4-24b) : deux passages par commit, dans l'ordre fin de la phase 4,
 branche, branche, fin de la phase 4.
