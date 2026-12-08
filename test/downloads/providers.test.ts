@@ -232,6 +232,40 @@ test('logiciel de torrent du système : choisi, il reçoit le lien ou le fichier
   await downloads.stop();
 });
 
+test('logiciel du système : seulement un lien magnet ou un .torrent de l’ordinateur, jamais une adresse d’un autre schéma', async () => {
+  const { downloads, opened } = setup({ torrentClient: 'system' });
+  await downloads.start();
+  for (const link of ['foo:x.torrent', 'file:///etc/x.torrent', 'smb://nas/x.torrent', 'javascript:x.torrent']) {
+    assert.equal((await downloads.addLink(link)).ok, false, link);
+    assert.equal((await downloads.add(link)).ok, false, link);
+  }
+  assert.deepEqual(opened, []);
+  assert.deepEqual(downloads.list(), []);
+  // Un vrai fichier .torrent choisi dans le processus principal (chemin absolu) part bien au logiciel.
+  const file = path.join(freshDir(), 'Libre.torrent');
+  fs.writeFileSync(file, 'x');
+  assert.ok((await downloads.add(file)).ok);
+  assert.deepEqual(opened, [file]);
+  await downloads.stop();
+});
+
+test('liens torrent : un .torrent est un chemin absolu, pas une adresse', async () => {
+  const { isTorrentFile, isTorrentLink, openWithSystem } = await import('../../src/main/downloads/torrent-links.ts');
+  assert.deepEqual(['/a/b.torrent', 'C:\\a\\b.TORRENT', 'foo:x.torrent', 'b.torrent', 'https://x/b.torrent'].map(isTorrentFile), [
+    true,
+    true,
+    false,
+    false,
+    false,
+  ]);
+  assert.equal(isTorrentLink(magnet), true);
+  const calls: string[] = [];
+  const shell = { openExternal: async (u: string) => void calls.push(u), openPath: async (f: string) => (calls.push(f), '') };
+  assert.ok(await openWithSystem(shell, 'foo:x.torrent'));
+  assert.equal(await openWithSystem(shell, magnet), null);
+  assert.deepEqual(calls, [magnet]);
+});
+
 test('branchement à chaud : plugin désactivé, ses fiches attendent ; réactivé, elles reprennent', async () => {
   const { downloads } = setup();
   await downloads.start();
