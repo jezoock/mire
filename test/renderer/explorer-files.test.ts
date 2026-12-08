@@ -46,7 +46,8 @@ function plurals(messages: Messages, lang: string) {
     return (forms[new Intl.PluralRules(lang).select(count)] ?? forms.other).replaceAll('{count}', String(count));
   };
 }
-const tFr = translator(fr.messages as Messages);
+// Textes du plugin du dossier local, comme Mire les ajoute aux catalogues (`pluginTexts.<id>`).
+const tFr = translator({ ...fr.messages, pluginTexts: { mire_source_local: { source: { name: 'Dossier' } } } } as Messages);
 const tEn = translator(en.messages as Messages);
 const pFr = plurals(fr.messages as Messages, 'fr');
 const pEn = plurals(en.messages as Messages, 'en');
@@ -180,7 +181,16 @@ describe('Dossiers d’arrivée et tags proposés', () => {
 
 describe('Explorateur : sélection et actions permises', () => {
   const el = (path: string, name: string, open: Record<string, unknown> = { kind: 'file', path }): Element =>
-    ({ key: `local:${path}`, name, source: { plugin: 'src-local', instance: '/bib' }, open, tags: ['image'], infos: {}, images: {}, added: 0 }) as Element;
+    ({
+      key: `local:${path}`,
+      name,
+      source: { plugin: 'mire.source.local', instance: '/bib' },
+      open,
+      tags: ['image'],
+      infos: {},
+      images: {},
+      added: 0,
+    }) as Element;
   const ELEMENTS = [
     el('/bib/a.jpg', 'A'),
     el('/bib/b.jpg', 'B'),
