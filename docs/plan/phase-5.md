@@ -134,6 +134,18 @@ Règles communes à chaque extraction :
   installé, sinon le Centre propose de l'installer.
 - **Critères d'acceptation** : 🧑 téléchargement réel d'un torrent légal ; l'application se construit sans
   `vendor/`.
+- **Fait** (PR #143) : plugin à installer `mire.torrents` (`privileged`, sans permission : sockets TCP et UDP, DHT ;
+  WebTorrent 3.0.21 et parse-torrent 11.0.24 intégrés par esbuild ; les remplacements de `vendor/` deviennent des
+  alias de construction vers `src/shims/` du plugin, et la construction échoue si un paquet remplacé entre dans la
+  sortie ; signalement `npm audit` de `ip` (GHSA-2p57-rm9w-gvfp) attendu dans mire-addons, sans effet sur le code
+  livré). Socle générique : contribution `downloaders` revue (manifeste : `schemes`, `fileTypes` ; SDK :
+  `DownloadProvider`, `DownloadProviderHost`, `DownloadJob`), relais `src/main/downloads/providers.ts` (chemins
+  désignés par le cœur, `.torrent` donné par son contenu, fichiers de fin vérifiés dans le dossier, données de reprise
+  gardées par le cœur), branchement à chaud. Le cœur garde la file, l'affichage, HTTP et le logiciel de torrent du
+  système ; sans plugin, un lien magnet ou un `.torrent` propose de l'installer depuis le Centre. `webtorrent`,
+  `vendor/` et `overrides` (avec les entrées `@ghostery/*` et `tldts-experimental` restées après P5-17b) quittent
+  l'application. Le partage après téléchargement devient le réglage `seed` du plugin. Continuité `P5-18-torrents`
+  (client intégré choisi, ou partage activé ; les fiches torrent d'avant sont reprises par le plugin).
 
 ---
 
@@ -247,7 +259,12 @@ Règles communes à chaque extraction :
     ne changent pas. `romDownload` n'accepte plus qu'une adresse sous une source en ligne de la console (`urlGranted`),
     et pour un jeu sur disque, que les fichiers cités sous la même source.
   - **P5-14c — Marque-pages de jeux** : reportée jusqu'à une extension du SDK pour les téléchargements
-    (`ctx.downloads`, fin d'un téléchargement, action de l'interface vers un plugin), à décider avec P5-18.
+    (`ctx.downloads`, fin d'un téléchargement, action de l'interface vers un plugin), à décider avec P5-18. Ce que
+    P5-18 pose pour elle : les fiches restent au cœur, avec un contexte (`DownloadContext` : console, nom, marque-page)
+    et une fin commune (`finish.ts`, puis `onFinished`), quel que soit le moteur (HTTP ou fournisseur d'un plugin) ;
+    `ctx.downloads.add(lien, { console })` pourra donc ajouter une fiche par `downloads.add` (le cœur choisit le
+    moteur et le dossier), et la fin d'un téléchargement être transmise aux plugins comme événement
+    (`ctx.events`, fiche sans chemin hors du dossier). L'action de l'interface vers un plugin reste à concevoir.
   - **Jeux sur disque** (`jeux-disque`) : reclassés « Cœur » (formats lus par les téléchargements, la copie locale et
     le cache des jeux en ligne du cœur) ; le plugin des consoles garde sa copie de la lecture des listes `.m3u` et
     `.cue` pour cacher les disques cités.

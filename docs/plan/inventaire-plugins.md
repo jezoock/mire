@@ -180,7 +180,7 @@ Le centre de téléchargements deviendrait aussi le centre d'installation des pl
 | --- | --- | --- | --- | --- | --- | --- |
 | `dl-centre` | Centre de téléchargements | Cœur | Socle | Fichiers, Internet | src/main/downloads/manager.ts |  |
 | `dl-http` | Téléchargement HTTP | Cœur | Téléchargement | Internet, Fichiers | src/main/downloads/http.ts |  |
-| `dl-torrent` | Torrents et liens magnet | À installer | Téléchargement | Internet, Fichiers | src/main/downloads/torrent.ts |  |
+| `dl-torrent` | Torrents et liens magnet | À installer | Téléchargement | Internet, Fichiers | plugin `mire.torrents` (mire-addons, à installer, P5-18 ; niveau `privileged`, sans permission ; WebTorrent et parse-torrent intégrés par esbuild, modules natifs remplacés à la construction, réglage `seed`) ; cœur : relais des fournisseurs de téléchargements (src/main/downloads/providers.ts), liens torrent et logiciel du système (src/main/downloads/torrent-links.ts) | Décision du 02/12/2026 : plugin officiel à installer, de niveau `privileged` |
 | `dl-archive` | Décompression .zip et .7z | Cœur | Socle | Lance des programmes ⚠, Fichiers | src/main/archive/ |  |
 | `dl-fin` | Fin d'un téléchargement | Cœur | Socle | Fichiers | src/main/downloads/finish.ts | action à effectuer paramétrables |
 | `dl-video` | Télécharger des vidéos de sites | Mis de côté | Téléchargement | Internet, Fichiers, Lance des programmes ⚠ | à créer | ok on met de côté — Pas planifié (conditions de YouTube). |

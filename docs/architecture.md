@@ -62,7 +62,7 @@ Electron. Les tests passent donc de fausses dépendances. Tout le processus prin
 | `search/` | Recherche « où regarder » (`watch.ts`) : réponse d'un plugin `search` (comme `mire.tmdb`) vérifiée et rapprochée des sites configurés. |
 | `net/` | Client HTTP unique (`http.ts` : délais, identité, erreurs). |
 | `web/` | Vues web intégrées : gestionnaire des vues, entrées (`netflix`, `rom:`, `bm:`, `tv:`), session `persist:web`, extensions (relais des extensions des plugins, masquage d'après la page `cosmetics.ts`, repli des éléments annulés `collapse.ts`), identité, raccourcis, Widevine. |
-| `downloads/` | Téléchargements : gestionnaire (`manager.ts`), moteurs HTTP et torrent, fin d'un téléchargement (`finish.ts` : décompression, programme d'installation, fichiers d'un jeu sur disque). |
+| `downloads/` | Téléchargements : gestionnaire (`manager.ts`), moteur HTTP (`http.ts`), relais des fournisseurs des plugins (`providers.ts`, P5-18), liens torrent et logiciel de torrent du système (`torrent-links.ts`), fin d'un téléchargement (`finish.ts` : décompression, programme d'installation, fichiers d'un jeu sur disque). |
 | `games/` | Jeux : jeux PC (dossiers, ajout manuel, lancement), jeux de console (liste, lancement, copie locale), jeux sur disque, marque-pages de jeux, nettoyage, suppression, sites « Ajouter des jeux », fin d'un téléchargement vue des jeux. |
 | `store/` | Boutique : catalogue (données seules, `catalog/`), installateurs (GitHub, page de téléchargement, RetroArch), consoles créées, BIOS. |
 | `tv/` | Télévision : service choisi, proposé aux sources des plugins comme emplacement de type `tv` (`locations.ts`, P5-06 : la liste M3U est lue par le plugin `mire.tv.m3u`, les services viennent des packs de box, `plugins/tv-services.ts`) ; chaînes relues dans le catalogue (`tvChannels`) et `tvWatch(clé)` : l'interface ne donne que la clé de la chaîne, le flux vient du catalogue (P4-16) ; un portail web est lu de la même façon par le plugin `mire.tv.web` (P5-06b) ; `element-sources.ts` retire du catalogue les éléments des anciennes sources du cœur. |
@@ -286,8 +286,8 @@ ni dossier, ni fichier, ni hôte.
   délai, un chien de garde sans réponse (ping toutes les 250 ms, délai 1 s) ou un hôte planté (le plugin qui avait une
   requête en cours ; les autres plugins de l'hôte redémarrent) : le plugin est désactivé, son Worker arrêté, l'erreur
   gardée dans son état avec un message des catalogues (`plugins.faults.<code>`), et écrite dans son journal.
-- **Activation** (`setEnabled`, IPC `pluginsSetEnabled`) : à chaud pour toutes les natures, sauf `downloaders`
-  (branchés au démarrage : `restartRequired`) ; les `webExtensions` suivent les plugins actifs depuis P5-17. L'état est mémorisé dans `userData/plugins/state.json`
+- **Activation** (`setEnabled`, IPC `pluginsSetEnabled`) : à chaud pour toutes les natures (`RESTART_KINDS` est vide) ;
+  les `webExtensions` (P5-17) et les `downloaders` (P5-18) suivent les plugins actifs. L'état est mémorisé dans `userData/plugins/state.json`
   (un plugin absent de l'état est actif). Désactiver un plugin `privileged` coupe ses ports, son code reste chargé
   jusqu'au redémarrage.
 - **Branchements** (`registry.ts`) : tags et infos déclarés (`tags`, `infos` des contributions) au registre du
@@ -321,11 +321,17 @@ ni dossier, ni fichier, ni hôte.
   est vérifié (redirection `http:`, `https:` ou `data:`, en-têtes faits de textes, script d'avant-page de 1 Mio au
   plus, CSS de masquage de 256 Kio au plus) ; désactivé, il n'est plus appelé. Un plugin change ses propres réglages
   déclarés par `ctx.settings.set` (valeur vérifiée d'après le type déclaré, P5-17b).
-  Les moteurs sont branchés une fois, après `plugins.start()`, au gestionnaire de téléchargements
-  (`downloads.addEngines` : chacun reçoit le gestionnaire par `attach(host)` du SDK, ses fiches portent la nature
-  `plugin:<plugin>/<moteur>` ; il prend les marque-pages et `downloads.add` des liens qu'il sait prendre, avant HTTP ;
-  une fiche dont le moteur n'est plus là ne fait rien, `plugins.engineMissing`) ; les changer demande de redémarrer
-  Mire (`restartRequired`). Les contributions de données (pages, thèmes, palettes, langues, manettes, apps, consoles,
+  Les fournisseurs de téléchargements (P5-18) passent par un relais (`downloads/providers.ts`), remis à jour à chaque
+  changement des plugins actifs (`downloads.setProviders`) : le manifeste déclare ce que la contribution prend
+  (`schemes` comme `magnet`, `fileTypes` comme `.torrent` ; jamais `http`, `https`, `file`…), ses fiches portent la
+  nature `plugin:<plugin>/<contribution>` et restent au cœur (file, affichage, reprise, fin d'un téléchargement). Le
+  fournisseur reçoit une demande (`DownloadJob` : dossier désigné par le cœur, lien ou contenu du fichier lu par le
+  cœur, jamais son chemin, données de reprise gardées par le cœur dans `torrents/`) et un hôte qui n'agit que sur ses
+  fiches (`progress`, `done`, `failed`, `saveResume`) ; ce qu'il rend est vérifié (nombres, nom sans chemin, fichiers
+  de fin dans le dossier désigné sur le chemin réel, liens symboliques refusés). Désactivé, il est arrêté et ses fiches
+  attendent son retour ; branché, ses fiches en attente et celles d'avant P5-18 (`torrent`) dont il prend le lien
+  reprennent. Sans fournisseur, un lien magnet ou un `.torrent` rend `missingProvider` (l'interface propose
+  d'installer un plugin) ; le logiciel de torrent du système reste au cœur (`downloads.torrentClient`). Les contributions de données (pages, thèmes, palettes, langues, manettes, apps, consoles,
   packs, sites) sont exposées au registre par nature avec le contenu de leur fichier JSON : leur lecteur viendra avec
   leur tâche.
 - **Manettes** (P5-04, `gamepads.ts`) : lecteur des contributions `gamepads` (format en tête du fichier). Motifs de
@@ -512,7 +518,8 @@ réglage de chaque plugin (`language`, `auto` : celle de l'interface).
 1. Un téléchargement part d'une vue web (session `persist:web`, événement `will-download`), d'un lien magnet, de la
    page Téléchargements, de la boutique ou d'un marque-page de jeu. Le contexte du téléchargement dit la console de
    destination (`downloadContextOf` pour une vue « Ajouter des jeux »).
-2. Le gestionnaire (`downloads/manager.ts`) crée une fiche, choisit le moteur (HTTP par Chromium, ou torrent), range
+2. Le gestionnaire (`downloads/manager.ts`) crée une fiche, choisit le moteur (HTTP par Chromium, ou le fournisseur
+   d'un plugin pour un lien magnet ou un `.torrent`, P5-18), range
    le fichier dans le dossier principal de la console, et enregistre la liste dans `telechargements.json`. Chaque
    changement part à l'interface (événement `download`).
 3. À la fin, `downloads/finish.ts` décompresse une archive que l'émulateur ne sait pas lire, signale un programme
@@ -592,7 +599,8 @@ Autres points d'extension du même genre, plus internes :
   entrée à afficher ; le registre refuse un préfixe déjà pris ;
 - `SourceProvider` (`src/main/library/types.ts`) : un genre d'emplacement de la bibliothèque (`http-index`, `m3u`) ;
 - `GameSourceProvider` (`src/main/games/types.ts`) : un genre d'emplacement de jeux PC ;
-- `Downloader` (`src/main/downloads/types.ts`) : un moteur de téléchargement (HTTP, torrent) ;
+- `Downloader` (`src/main/downloads/types.ts`) : un moteur de téléchargement (HTTP, relais d'un fournisseur de
+  plugin, `DownloadProvider` du SDK) ;
 - les catalogues de `src/main/config/catalogs/` (sites, services TV) et de `src/main/store/catalog/` (émulateurs,
   consoles, jeux libres) : des données seules, futur contenu d'addons.
 
@@ -793,6 +801,9 @@ port est attribué. Aucune vérification n'est laissée à l'hôte.
   liste de retrait, plugins `privileged` réservés aux plugins inclus ou du dépôt officiel (ou d'un dépôt tiers avec
   l'accord de l'utilisateur) ; `webExtensions` et `downloaders` rendus par référence seulement pour un plugin
   `privileged` inclus ou du dépôt officiel (`service.local`) ;
+- les fournisseurs de téléchargements des plugins (P5-18) : chemins désignés par le cœur (dossier de destination ;
+  fichier `.torrent` donné par son contenu) ; fichiers de fin vérifiés dans ce dossier sur le chemin réel ; un lien
+  collé dans l'interface n'est jamais un chemin (`addLink`), et le contexte venu de l'interface se réduit à la console ;
 - les extensions des vues web des plugins (P5-17) : permission `webViews` exigée ; branchées seulement sur la session
   des vues web, jamais sur la fenêtre de Mire ; elles ne reçoivent ni la session d'Electron ni de page, ne posent aucun
   préchargement (seul `web-preload.js` du cœur, qui leur demande le script d'avant-page), ne voient l'adresse que d'une
@@ -851,7 +862,7 @@ reçoivent le dossier de données (`dataDir`) et en tirent leurs chemins par cet
 | `scrape/img/` | Affiches et images de fond téléchargées | moteur de récupération (`scrape/`) |
 | `scrape/cache/` | Index des jaquettes et listes de jeux par console, gardés quelques jours (cache) | moteur de récupération (`scrape/`) |
 | `telechargements.json` | Liste des téléchargements (en cours, terminés, en attente) | téléchargements (`src/main/downloads/`), stockage JSON |
-| `torrents/` | Fichiers `.torrent` gardés pour reprendre un torrent | moteur torrent (`src/main/downloads/torrent.ts`) |
+| `torrents/` | Fichiers demandés (`.torrent`) et données de reprise gardés par le cœur pour relancer le téléchargement d'un plugin ; `.torrent` gardés par le moteur intégré d'avant P5-18, repris tels quels ; `recus/` : `.torrent` reçus d'une page | téléchargements (`src/main/downloads/providers.ts`, `manager.ts`) |
 | `emulators/` | Émulateurs installés par la boutique, un dossier chacun | boutique (`src/main/store/`) |
 | `emulators/installed.json` | Version et programme de chaque émulateur installé | boutique (`src/main/store/`), stockage JSON |
 | `cache/roms/` | Jeux en ligne téléchargés pour être lancés | jeux (`src/main/games/`) |
