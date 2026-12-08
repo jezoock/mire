@@ -53,6 +53,9 @@ ne se commence pas : signale-le.
   Après un changement d'interface voulu : `MIRE_UPDATE_SCREENSHOTS=1` réécrit les références ; ne versionner que celles
   que le changement modifie vraiment (`git checkout` des autres). Vérifie aussi l'arbre d'accessibilité des parcours principaux.
 - `npm run perf` : mesures sur un catalogue factice de 20 000 éléments (hors CI ; `MIRE_PERF_COUNT` pour un autre nombre).
+- `node test/perf/startup.perf.js [--runs=7] [dossier…]` (après `npm run build`, sous `xvfb-run` sans écran) : temps de
+  démarrage et mémoire, médianes ; avec plusieurs dossiers (un `git worktree` d'un autre commit, construit), lancements
+  alternés pour comparer (hors CI).
 - La CI (`.github/workflows/ci.yml`) lance lint, formatage, types, catalogues, actions, tests (sous Node 22 et 24) et le test
   de fumée à chaque push et à chaque PR ; l'écart de chaque capture est résumé en annotation du job.
 - `MIRE_USER_DATA=<dossier>` : dossier de données à utiliser à la place de celui de Mire (essais, test de fumée).
