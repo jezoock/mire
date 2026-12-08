@@ -11,19 +11,6 @@ const TRACK_PREFIX = /^(?:\d{1,2}[-.])?(\d{1,3})\s*[-._)]\s*|^(\d{2})\s+(?=\S)/;
 /** Titre d'un morceau sans son numéro de piste : « 01 - One More Time » → « One More Time ». */
 export const cleanTrack = (name: string): string => name.replace(TRACK_PREFIX, '') || name;
 
-/** Numéro de piste en tête du nom (« 01 - One More Time » → 1), `null` s'il n'y en a pas. */
-export function trackNumber(name: string): number | null {
-  const m = TRACK_PREFIX.exec(name);
-  if (!m || !name.slice(m[0].length)) return null;
-  return Number(m[1] ?? m[2]);
-}
-
-/** Dossier d'album nommé « Artiste - Album » : l'artiste et l'album, sinon `null`. */
-export function splitAlbumFolder(folder: unknown): { artist: string; album: string } | null {
-  const m = /^(.+?)\s+-\s+(.+)$/.exec(String(folder ?? ''));
-  return m ? { artist: m[1], album: m[2] } : null;
-}
-
 /** Ce dont les groupes de dossier ont besoin d'un élément : nom de son dossier et chemin de ce dossier. */
 export interface FolderHint {
   folder?: string;

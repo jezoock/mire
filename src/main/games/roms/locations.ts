@@ -53,14 +53,6 @@ export function romAddress(location: unknown): string | null {
   return resolved.type === 'url' ? resolved.url : null;
 }
 
-/** Instance d'un emplacement d'une console (dossier ou adresse), ou `null` s'il n'est ni l'un ni l'autre. */
-export function romPlaceKey(consoleId: string, location: unknown, platform: NodeJS.Platform = process.platform): string | null {
-  const url = romAddress(location);
-  if (url) return romLocationKey(consoleId, url, platform);
-  const folder = romFolder(location, platform);
-  return folder ? romLocationKey(consoleId, folder.path, platform) : null;
-}
-
 export function romLocations(emulators: readonly Emulator[], platform: NodeJS.Platform = process.platform): KeyedLocation[] {
   const out = new Map<string, KeyedLocation>();
   for (const emu of emulators) {

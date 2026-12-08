@@ -1,7 +1,7 @@
 // Titres de morceaux et groupes de dossier, déplacés de src/renderer/domain/items.ts vers @mire/shared (P2-05).
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanTrack, folderLabel, folderText, splitAlbumFolder, trackNumber } from '@mire/shared';
+import { cleanTrack, folderLabel, folderText } from '@mire/shared';
 
 describe('cleanTrack', () => {
   it('retire le numéro de piste', () => {
@@ -38,23 +38,5 @@ describe('folderLabel et folderText', () => {
     assert.deepEqual(folderLabel({ folder: 'Season 2', dir: '/Season 2' }), { title: 'Season 2', sub: '' });
     assert.deepEqual(folderLabel({ folder: 'Disc 1' }), { title: 'Disc 1', sub: '' });
     assert.deepEqual(folderLabel({}), { title: undefined, sub: '' });
-  });
-});
-
-describe('trackNumber et splitAlbumFolder', () => {
-  it('numéro de piste en tête du nom', () => {
-    assert.equal(trackNumber('01 - One More Time'), 1);
-    assert.equal(trackNumber('3. Titre'), 3);
-    assert.equal(trackNumber('1-05 - Face B'), 5);
-    assert.equal(trackNumber('07_Morceau'), 7);
-    assert.equal(trackNumber('12 Chanson'), 12);
-    assert.equal(trackNumber('Around the World'), null);
-    assert.equal(trackNumber('1999'), null);
-  });
-
-  it('dossier « Artiste - Album »', () => {
-    assert.deepEqual(splitAlbumFolder('Daft Punk - Discovery'), { artist: 'Daft Punk', album: 'Discovery' });
-    assert.equal(splitAlbumFolder('Discovery'), null);
-    assert.equal(splitAlbumFolder(undefined), null);
   });
 });

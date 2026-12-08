@@ -4,7 +4,6 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   bookmarkKey,
-  fileKey,
   gameBookmarkKey,
   joinKey,
   keyGenre,
@@ -53,11 +52,6 @@ describe('clés : adresses', () => {
     assert.equal(remoteFileKey('https://nas.local/Films/A%20b.mkv'), key);
     assert.equal(remoteFileKey('HTTPS://NAS.local:443/Films/A b.mkv#t=10'), key);
     assert.equal(normalizeUrl('http://nas/a/../b.mkv'), 'http://nas/b.mkv');
-  });
-
-  it('fileKey choisit la règle d’après le chemin', () => {
-    assert.equal(fileKey('https://nas/a.mkv', 'linux'), 'remote:https://nas/a.mkv');
-    assert.equal(fileKey('/films/a.mkv', 'linux'), 'local:/films/a.mkv');
   });
 });
 
@@ -110,7 +104,8 @@ describe('clés : genres d’éléments', () => {
 
 describe('clés : stabilité', () => {
   // Ce que donne une analyse : les mêmes fichiers, dans un autre ordre, avec d'autres noms affichés.
-  const scan = (files: { path: string; name: string }[]) => new Map(files.map((f) => [fileKey(f.path, 'win32'), f.name]));
+  const scan = (files: { path: string; name: string }[]) =>
+    new Map(files.map((f) => [f.path.startsWith('https:') ? remoteFileKey(f.path) : localFileKey(f.path, 'win32'), f.name]));
 
   it('mêmes clés après une nouvelle analyse, quel que soit l’ordre et le nom affiché', () => {
     const first = scan([
