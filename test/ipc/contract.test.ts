@@ -225,6 +225,8 @@ const ADDED_METHODS: Record<string, string> = {
   palettesList: 'palettes:list',
   // P4-27b : images des éléments servies aux thèmes avec code
   themesImages: 'themes:images',
+  // P5-17b : bouclier de la barre du site, pour les extensions des vues web des plugins
+  webToggleSite: 'web:toggleSite',
 };
 
 // Méthodes retirées en P4-24a2 (retrait de l'interface historique) : plus aucun appelant dans l'interface.
@@ -247,6 +249,12 @@ const REMOVED_METHODS: Record<string, string> = {
   listsMove: 'lists:move',
   // P5-06 : détection de la box retirée (le choix de la box se fait par son pack).
   tvDetect: 'tv:detect',
+  // P5-17b : le bloqueur devient le plugin `mire.adblock` (réglages du plugin ; bouclier : webToggleSite).
+  adblockStatus: 'adblock:status',
+  adblockSetEnabled: 'adblock:setEnabled',
+  adblockToggleSite: 'adblock:toggleSite',
+  adblockSetLists: 'adblock:setLists',
+  adblockUpdate: 'adblock:update',
 };
 
 // Événements retirés : P5-06, détection de la box.
@@ -282,8 +290,8 @@ describe('contrat IPC : la table', () => {
     assert.deepEqual({ ...IPC_METHODS }, EXPECTED_METHODS);
   });
 
-  it('les méthodes retirées (P4-24a2, P5-06) ne sont plus dans la table, ni leurs canaux', () => {
-    assert.equal(Object.keys(REMOVED_METHODS).length, 17);
+  it('les méthodes retirées (P4-24a2, P5-06, P5-17b) ne sont plus dans la table, ni leurs canaux', () => {
+    assert.equal(Object.keys(REMOVED_METHODS).length, 22);
     for (const [name, channel] of Object.entries(REMOVED_METHODS)) {
       assert.equal(name in IPC_METHODS, false, name);
       assert.equal(Object.values<string>(IPC_METHODS).includes(channel), false, channel);

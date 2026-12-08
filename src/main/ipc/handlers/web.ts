@@ -1,4 +1,4 @@
-/** Vues web intégrées, DRM, bloqueur de publicités et recherche dans les services de streaming. */
+/** Vues web intégrées (bouclier des extensions compris), DRM et recherche dans les services de streaming. */
 import type { MainContext } from '../context.ts';
 import type { IpcImplementations } from '../register.ts';
 
@@ -17,24 +17,6 @@ export function webHandlers(ctx: MainContext) {
     drmStatus: (...args) => ctx.drmStatus(...args),
     searchStreaming: (...args) => ctx.searchStreaming(...args),
 
-    adblockStatus: () => (ctx.adblock ? ctx.adblock.status() : null),
-    adblockSetEnabled: async (on) => {
-      const st = await ctx.adblock.setEnabled(on);
-      ctx.web.reloadAll();
-      return st;
-    },
-    adblockToggleSite: () => {
-      const { adblock } = ctx;
-      const wc = ctx.web.activeContents();
-      if (!wc) return null;
-      const st = adblock.toggleSite(wc.getURL());
-      wc.reload();
-      return { ...st, adOn: adblock.status().enabled && !adblock.pageAllowed(wc.getURL()) };
-    },
-    adblockSetLists: (lists) => ctx.adblock.setLists(lists || {}),
-    adblockUpdate: async () => {
-      await ctx.adblock.refresh();
-      return ctx.adblock.status();
-    },
+    webToggleSite: () => ctx.web.toggleSite(),
   } satisfies Partial<IpcImplementations>;
 }

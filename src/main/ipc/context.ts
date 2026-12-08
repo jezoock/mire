@@ -94,7 +94,6 @@ export interface MainContext {
   readonly scraper: any;
   readonly store: any;
   readonly downloads: any;
-  readonly adblock: any;
 
   // Configuration.
   configPath: () => string;

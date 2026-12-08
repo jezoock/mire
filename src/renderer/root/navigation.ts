@@ -12,7 +12,7 @@ import { DEMO_SECTION, demoTitle, isDemoHash, loadDemoTexts, viewDemo } from '..
 import { CENTRE_VIEW, EXPLORER_VIEW, HOME_VIEW, PAGE_VIEW, SEARCH_VIEW, SETTINGS_VIEW, legacySectionOf } from '../shell/index.ts';
 import { codeTheme, explorer, home, pages, rescue, search, shell } from './screens.ts';
 import { ASSISTANT_VIEW, assistant, centre, settings, web } from './tools.ts';
-import { fillDrmStatus, refreshAdblock } from './config.ts';
+import { fillDrmStatus } from './config.ts';
 import { loadChannels } from './tv.ts';
 import { openWebHome, renderRailSessions, syncWeb, webHome } from './sites.ts';
 import { updateScrapeButton } from './library.ts';
@@ -126,10 +126,7 @@ export function render({ resetScroll = false }: { resetScroll?: boolean } = {}):
     else focusFirst();
   }
   if (sec === HOME_VIEW) tick();
-  if (sec === SETTINGS_VIEW) {
-    void fillDrmStatus();
-    void refreshAdblock();
-  }
+  if (sec === SETTINGS_VIEW) void fillDrmStatus();
   if (sec === 'web') {
     web.set(S.webActive, S.webStates[S.webActive as string] ?? null);
     requestAnimationFrame(() => {

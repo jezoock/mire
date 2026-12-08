@@ -73,7 +73,7 @@ describe('SETTINGS_SCHEMA', () => {
 
   it('couvre les réglages repérés en double dans le rendu actuel', () => {
     const paths = settingsPaths();
-    for (const p of ['adblock.enabled', 'ui.start', 'ui.home.clock', 'externalPlayer.path', 'ui.language']) {
+    for (const p of ['ui.start', 'ui.home.clock', 'externalPlayer.path', 'ui.language']) {
       assert.equal(paths.filter((x) => x === p).length, 1, p);
     }
   });

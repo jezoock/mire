@@ -10,7 +10,7 @@ const t = (key: string, vars?: Record<string, string | number>) => (vars ? `${ke
 
 describe('barre d’un site', () => {
   test('nom, couleur et genre viennent de l’état publié', () => {
-    const bar = webBarView({ id: 'tv:sfr', kind: 'tv', name: 'SFR', color: '#E23B3B', title: 'Direct', canGoBack: true, loading: true }, { t, adblock: false });
+    const bar = webBarView({ id: 'tv:sfr', kind: 'tv', name: 'SFR', color: '#E23B3B', title: 'Direct', canGoBack: true, loading: true }, { t });
     assert.deepEqual(bar, {
       id: 'tv:sfr',
       kind: 'tv',
@@ -29,30 +29,31 @@ describe('barre d’un site', () => {
   test('sites de jeux : liste des sites et site choisi, sans titre de page', () => {
     const bar = webBarView(
       { id: 'rom:snes', kind: 'rom', name: 'Jeux : Super Nintendo', title: 'Page', rom: { site: 1, sites: [{ name: 'A' }, { name: 'B' }] } },
-      { t, adblock: false },
+      { t },
     );
     assert.equal(bar?.title, '');
     assert.deepEqual(bar?.rom, { sites: ['A', 'B'], site: 1 });
   });
 
-  test('bloqueur : actif avec le nombre bloqué, ou désactivé sur ce site', () => {
-    const on = webBarView({ id: 'netflix', adOn: true, blocked: 3 }, { t, adblock: true });
+  test('bloqueur : actif avec le nombre bloqué, ou désactivé sur ce site ; sans extension qui le sait, pas de bouclier', () => {
+    assert.equal(webBarView({ id: 'netflix', adOn: true, blocked: 3 }, { t })?.adblock, null);
+    const on = webBarView({ id: 'netflix', adOn: true, blocked: 3, shield: true }, { t });
     assert.deepEqual(on?.adblock, {
       on: true,
       blocked: 3,
       label: 'webView.bar.adBlocked{"count":3}',
       title: 'webView.bar.adHint{"state":"webView.bar.adBlocked{\\"count\\":3}"}',
     });
-    const off = webBarView({ id: 'netflix', adOn: false, blocked: 3 }, { t, adblock: true });
+    const off = webBarView({ id: 'netflix', adOn: false, blocked: 3, shield: true }, { t });
     assert.equal(off?.adblock?.on, false);
     assert.equal(off?.adblock?.label, 'webView.bar.adOff');
     assert.equal(adLabel(t, true, 0), 'webView.bar.adBlocked{"count":0}');
   });
 
   test('un état sans identifiant ne donne pas de barre ; des champs mal formés sont ignorés', () => {
-    assert.equal(webBarView(null, { t, adblock: true }), null);
-    assert.equal(webBarView({ name: 'x' }, { t, adblock: true }), null);
-    const bar = webBarView({ id: 'bm:1', name: 42, color: null, blocked: 'beaucoup', rom: { sites: [] } }, { t, adblock: true });
+    assert.equal(webBarView(null, { t }), null);
+    assert.equal(webBarView({ name: 'x' }, { t }), null);
+    const bar = webBarView({ id: 'bm:1', name: 42, color: null, blocked: 'beaucoup', rom: { sites: [] }, shield: true }, { t });
     assert.equal(bar?.kind, 'bookmark');
     assert.equal(bar?.name, '');
     assert.equal(bar?.color, '');

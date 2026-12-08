@@ -33,7 +33,6 @@
     "lang:pack": "node scripts/lang-pack.mjs"
   },
   "dependencies": {
-    "@ghostery/adblocker-electron": "2.20.1",
     "7zip-bin": "5.2.0",
     "webtorrent": "3.0.21"
   },

@@ -104,6 +104,7 @@ export function createWebManager(deps: WebManagerDeps) {
             }
           : null,
       adOn: !!ext && ext.activeOn(wc.getURL()),
+      shield: !!ext && ext.togglesSite(),
     };
   }
 
@@ -438,11 +439,19 @@ export function createWebManager(deps: WebManagerDeps) {
     onDownload,
     takeMagnet,
     onBlockedCount,
-    /** Page de la vue affichée (bloqueur : « autoriser ce site »). */
-    activeContents: () => active()?.view.webContents || null,
-    /** Recharge toutes les vues (bloqueur activé ou désactivé). */
-    reloadAll() {
-      for (const w of views.values()) w.view.webContents.reload();
+    /**
+     * Bouclier de la barre du site affiché : les extensions qui le savent s'activent ou se désactivent sur ce site, puis
+     * la page est rechargée. `null` : aucun site affiché.
+     */
+    async toggleSite(): Promise<{ adOn: boolean } | null> {
+      const w = active();
+      const ext = deps.extensions();
+      if (!w || !ext) return null;
+      const wc = w.view.webContents;
+      await ext.toggleSite(wc.getURL());
+      if (wc.isDestroyed()) return null;
+      wc.reload();
+      return { adOn: ext.activeOn(wc.getURL()) };
     },
     /** Configuration enregistrée : les sites enregistrés ouverts reprennent leur entrée à jour. */
     refreshEntries(config: { web: WebEntry[] }) {

@@ -15,7 +15,7 @@ import { callAction } from '../controllers/registry.ts';
 import { CENTRE_VIEW, HOME_VIEW, SETTINGS_VIEW } from '../shell/index.ts';
 import { homeOptions } from '../home/index.ts';
 import { createWeb } from '../web/index.ts';
-import { adblockStatusText, createSettings } from '../settings/index.ts';
+import { createSettings } from '../settings/index.ts';
 import { consoleCards } from '../games/model.ts';
 import { STEP_FOCUS, createAssistant } from '../assistant/index.ts';
 import { createCentre } from '../centre/index.ts';
@@ -96,7 +96,6 @@ export const settings = createSettings({
         label: t(`home.settings.${kind}`),
         items: homeOptions(config.ui.home, kind, { t, pages: shell.pages(), lists: home.lists(), sites: config.web, color: safeColor }),
       })),
-      adblockStatus: S.adblock ? adblockStatusText(S.adblock, t, (d) => i18n.engine?.formatDate(d) ?? d.toLocaleDateString()) : '',
       drmStatus: drmText(),
       configPath: S.configPath,
       sourceStatus: S.sourceStatus as Data,
@@ -138,7 +137,6 @@ export const web = createWeb({
     globe: ICON.globe,
     close: ICON.close,
   },
-  adblock: () => !!S.adblock?.enabled,
   menu() {
     if (!document.body.classList.contains('menu-auto') || !document.body.classList.contains('menu-open')) return null;
     const r = $('#rail')?.getBoundingClientRect();

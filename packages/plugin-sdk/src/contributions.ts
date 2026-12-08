@@ -346,6 +346,28 @@ export interface ExtensionSession {
 }
 
 /**
+ * Ce qu'une page montre à une extension pour le masquage (`cosmetics`), relevé par le préchargement des vues web de
+ * Mire. `url` est l'adresse du cadre qui demande, lue par Mire (pas par la page). Le premier relevé d'une page
+ * (`first`), avant son contenu, n'a ni classe, ni identifiant, ni lien ; les suivants ne portent que ce qui est apparu
+ * depuis le précédent. Listes bornées par Mire (1 000 textes au plus chacune).
+ */
+export interface CosmeticPage {
+  url: string;
+  first: boolean;
+  /** Classes des éléments (`class`). */
+  classes: string[];
+  /** Identifiants des éléments (`id`). */
+  ids: string[];
+  /** Liens des éléments (`href`), tels qu'écrits dans la page. */
+  hrefs: string[];
+}
+
+/** Masquage rendu par une extension : du CSS, que Mire insère dans le cadre qui a envoyé le relevé (256 Kio au plus). */
+export interface CosmeticResult {
+  css?: string;
+}
+
+/**
  * Extension des vues web (contribution `webExtensions`, niveau `privileged`, permission `webViews`) : agit sur les
  * requêtes réseau des sites ouverts dans Mire, fournit un script exécuté avant le code des pages, annule une
  * navigation et compte ce qu'elle bloque. Mire vérifie ce qu'elle rend (une réponse mal formée est ignorée) et ne
@@ -370,6 +392,16 @@ export interface WebExtension {
   resetPage?(webContentsId: number): void;
   /** L'extension agit-elle sur cette page (bouclier de la barre du site) ? */
   activeOn?(url: string): boolean;
+  /**
+   * Bouclier de la barre du site : l'utilisateur active ou désactive l'extension sur le site de cette page (la page
+   * est ensuite rechargée). Rend le nouvel état (true : elle agit). Sans ce crochet, le bouclier n'est pas montré.
+   */
+  toggleSite?(url: string): boolean | Promise<boolean>;
+  /**
+   * Masquage d'après la page : CSS à insérer dans le cadre qui a envoyé le relevé (ses éléments à cacher). Sans
+   * extension qui déclare ce crochet, les pages ne relèvent ni n'envoient rien. Aucun script n'est injecté pour lui.
+   */
+  cosmetics?(page: CosmeticPage): CosmeticResult | void | Promise<CosmeticResult | void>;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

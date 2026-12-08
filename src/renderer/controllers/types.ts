@@ -146,7 +146,6 @@ export interface RootUi {
   /** Redessine le Centre ; `focus` : sélecteur de l'élément à focaliser après le rendu. */
   refreshCentre(focus?: string): void;
   afterStoreChange(result: unknown, message: string): Promise<void>;
-  afterAdblockChange(state: unknown): Promise<void>;
   setCfg(path: string, value: unknown): Promise<void>;
   saveUi(mutate: (ui: Data) => void): Promise<void>;
   /** Mode secours (P4-10) : thèmes proposés, bandeau redessiné. */

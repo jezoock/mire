@@ -39,13 +39,11 @@ export class WebController extends Controller {
     this.ctx.ui.learnSearch();
   }
 
-  /** Active ou désactive le bloqueur de publicités sur le site affiché (la page se recharge). */
+  /** Active ou désactive le bloqueur de publicités (extension des vues web) sur le site affiché (la page se recharge). */
   async toggleAdblock(): Promise<void> {
     const { S, api, ui, toast } = this.ctx;
-    const r = (await api.adblockToggleSite()) as Data | null;
+    const r = (await api.webToggleSite()) as Data | null;
     if (!r) return;
-    S.config = ((await api.getConfig()) as Data).config;
-    S.adblock = r;
     const id = S.webActive as string;
     if (S.webStates[id]) S.webStates[id] = { ...(S.webStates[id] as Data), adOn: r.adOn, blocked: 0 };
     ui.refreshWebBar();

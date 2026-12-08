@@ -12,7 +12,6 @@ import type { PanelSources } from './model.ts';
 export {
   METADATA_PROVIDERS,
   PALETTES,
-  adblockStatusText,
   advancedJson,
   drmStatusText,
   fieldView,
@@ -25,7 +24,7 @@ export {
   settingsLabels,
   settingsPanels,
 } from './model.ts';
-export type { AdblockState, PanelSources, SourceStatus } from './model.ts';
+export type { PanelSources, SourceStatus } from './model.ts';
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
 

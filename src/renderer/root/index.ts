@@ -55,7 +55,6 @@ async function start(): Promise<void> {
   api.onPagesChange(() => void reloadPages());
   void reloadPages();
   S.scrape = ((await api.scrapeData()) as Data | null) || {};
-  S.adblock = (await api.adblockStatus()) as Data | null;
   void loadDownloads();
 
   await loadUsage();

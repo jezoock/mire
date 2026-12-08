@@ -105,6 +105,12 @@ export type SettingValue = string | number | boolean | string[];
 export interface PluginSettings {
   /** Valeur d'un réglage ; celle par défaut du manifeste s'il n'a pas été changé. */
   get<T extends SettingValue = SettingValue>(key: string): T | undefined;
+  /**
+   * Change un réglage déclaré par le manifeste du plugin (`null` : valeur par défaut). Mire vérifie la valeur d'après
+   * le type déclaré (erreur sinon) et l'enregistre sous `plugins.<id>` ; `get` la rend une fois la promesse tenue, et
+   * `onChange` est appelé comme pour un changement fait dans les Réglages.
+   */
+  set(key: string, value: SettingValue | null): Promise<void>;
   /** Prévient quand un réglage change ; rend de quoi arrêter d'écouter. */
   onChange(listener: (key: string) => void): () => void;
 }

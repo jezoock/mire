@@ -46,11 +46,6 @@
   "scrape": {
     "auto": false
   },
-  "adblock": {
-    "enabled": false,
-    "allowlist": [],
-    "customLists": []
-  },
   "web": [
     {
       "id": "arte",

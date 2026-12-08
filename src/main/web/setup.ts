@@ -1,11 +1,11 @@
 /**
  * Assemblage des vues web intégrées pour la racine de composition : Widevine, gestionnaire des vues, puis, au
- * démarrage, le bloqueur de publicités et les extensions des plugins (dans l'ordre où elles voient passer les
- * requêtes) branchés sur la session `persist:web`. Le premier site ouvert attend Widevine, puis le bloqueur.
+ * démarrage, les extensions des plugins (bloqueur de publicités, connexion Google…) branchées sur la session
+ * `persist:web`. Le premier site ouvert attend Widevine, puis le démarrage des plugins (pour ne pas laisser passer de
+ * publicités avant que le bloqueur soit branché).
  */
-import type { Config } from '@mire/shared';
 import type { ConfigService } from '../config/service.ts';
-import { createAdblock, type Adblock } from './adblock.ts';
+import { createCollapse, type CollapsePage } from './collapse.ts';
 import { createDrm, type Components } from './drm.ts';
 import { createWebExtensions, type WebExtension, type WebExtensions } from './extensions.ts';
 import { createWebManager } from './manager.ts';
@@ -20,17 +20,15 @@ export interface WebLayerDeps extends Pick<
   config: Pick<ConfigService, 'get' | 'update' | 'replace'>;
   /** API `components` de castLabs Electron (absente d'Electron standard). */
   components?: Components | null;
-  /** Dossier de données (moteur du bloqueur). */
-  dataDir: string;
   /** Session des vues web (`session.fromPartition(WEB_PARTITION)`). */
   session: () => WebSessionDeps['session'];
   ipcMain: WebSessionDeps['ipcMain'];
   preloadPath: string;
   /** Extensions des plugins : identité d'origine du moteur, et webContents d'après son identifiant (`webContents.fromId`). */
   pluginExtensions: { nativeUserAgent: string; contentsFromId: (id: number) => Sender | null | undefined };
-  /** Délais d'attente de Widevine et du bloqueur avant le premier site (tests). */
+  /** Délais d'attente de Widevine et du démarrage des plugins avant le premier site (tests). */
   drmTimeoutMs?: number;
-  adblockTimeoutMs?: number;
+  extensionsTimeoutMs?: number;
 }
 
 export function createWebLayer(deps: WebLayerDeps) {
@@ -40,8 +38,11 @@ export function createWebLayer(deps: WebLayerDeps) {
     onError: (err) => console.error('Widevine :', (err as Error)?.message || err),
   });
   let extensions: WebExtensions | null = null;
-  let adblock: Adblock | null = null;
-  let adblockReady: Promise<unknown> = Promise.resolve(false);
+  let pluginsStarted: () => void = () => {};
+  const pluginsReady = new Promise<void>((resolve) => {
+    pluginsStarted = resolve;
+  });
+  let extensionsReady: Promise<unknown> = Promise.resolve();
 
   const { window, createView, config, defaultRomSites, guessSystem, downloads, openInBrowser, toUi } = deps;
   const web = createWebManager({
@@ -49,44 +50,17 @@ export function createWebLayer(deps: WebLayerDeps) {
     extensions: () => extensions,
     whenReady: async () => {
       await drm.whenReady();
-      await adblockReady;
+      await extensionsReady;
     },
   });
 
-  /** Branche les extensions sur la session, lance Widevine et le bloqueur. */
-  function start() {
-    const blocker = createAdblock({
-      dataDir: deps.dataDir,
-      getConfig: deps.config.get,
-      saveConfig: (c: Config) => deps.config.replace(c),
-      onCount: web.onBlockedCount,
-    });
-    adblock = blocker;
-    extensions = createWebExtensions([blocker, ...pending]);
-    setupWebSession({
-      session: deps.session(),
-      ipcMain: deps.ipcMain,
-      preloadPath: deps.preloadPath,
-      onDownload: web.onDownload,
-      takeMagnet: web.takeMagnet,
-      extensions,
-    });
-    drm.start();
-    // Le premier site ouvert attend le bloqueur (dix secondes au plus) pour ne pas laisser passer de pubs.
-    // Désactivé, le bloqueur ne charge rien et ne télécharge aucune liste.
-    adblockReady = Promise.race([
-      blocker.start().catch((err) => {
-        console.error('Bloqueur :', err.message);
-        return false;
-      }),
-      new Promise((resolve) => {
-        setTimeout(() => resolve(false), deps.adblockTimeoutMs ?? 10000);
-      }),
-    ]);
-    return blocker;
-  }
+  // Repli des éléments annulés : seulement dans une vue web de Mire.
+  const collapse = createCollapse((id) => {
+    const wc = deps.pluginExtensions.contentsFromId(id) as (Sender & CollapsePage) | null | undefined;
+    return isWebView(wc, deps.session()) ? wc : null;
+  });
 
-  // Extensions des plugins arrivées avant `start()` : branchées avec celles du cœur.
+  // Extensions des plugins arrivées avant `start()`.
   const pending: WebExtension[] = [];
   // Une extension d'un plugin ne voit que l'adresse des vues web de Mire (jamais la fenêtre de Mire).
   const fromPlugins = createPluginExtensions({
@@ -97,12 +71,40 @@ export function createWebLayer(deps: WebLayerDeps) {
     },
   });
 
+  /** Branche les extensions sur la session, lance Widevine. */
+  function start() {
+    // Une requête annulée ou redirigée par une extension : le compteur de la page est remis à jour, l'élément annulé
+    // replié.
+    extensions = createWebExtensions(pending, {
+      onBlocked: (details, response) => {
+        if (typeof details.webContentsId === 'number') web.onBlockedCount(details.webContentsId);
+        collapse(details, response);
+      },
+    });
+    setupWebSession({
+      session: deps.session(),
+      ipcMain: deps.ipcMain,
+      preloadPath: deps.preloadPath,
+      onDownload: web.onDownload,
+      takeMagnet: web.takeMagnet,
+      extensions,
+    });
+    drm.start();
+    // Le premier site ouvert attend que les plugins aient démarré et branché leurs extensions (dix secondes au plus).
+    extensionsReady = Promise.race([
+      pluginsReady,
+      new Promise((resolve) => {
+        setTimeout(resolve, deps.extensionsTimeoutMs ?? 10000).unref?.();
+      }),
+    ]);
+  }
+
   return {
     web,
     drm,
     /**
-     * Extensions des vues web des plugins actifs (`plugins.local('webExtensions')`), après le bloqueur : à rappeler à
-     * chaque changement des plugins (P5-17). Rend le nombre d'extensions nouvelles.
+     * Extensions des vues web des plugins actifs (`plugins.local('webExtensions')`) : à rappeler à chaque changement
+     * des plugins (P5-17). Rend le nombre d'extensions nouvelles.
      */
     syncPluginExtensions(list: readonly PluginExtensionEntry[]): number {
       const added = fromPlugins.sync(list);
@@ -110,8 +112,8 @@ export function createWebLayer(deps: WebLayerDeps) {
       pending.push(...added);
       return added.length;
     },
-    /** Le bloqueur, une fois `start()` appelé. */
-    adblock: () => adblock,
+    /** Plugins démarrés (avec ou sans erreur) : le premier site n'attend plus leurs extensions. */
+    pluginsStarted: () => pluginsStarted(),
     start,
   };
 }

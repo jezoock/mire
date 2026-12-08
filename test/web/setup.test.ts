@@ -1,16 +1,14 @@
-// Assemblage des vues web (reprise de setupWebSession / adblockReady de l'ancien index.js) : extensions branchées
-// sur la session dans l'ordre (bloqueur, puis celles des plugins), Widevine lancé, premier site en attente du bloqueur.
+// Assemblage des vues web (reprise de setupWebSession de l'ancien index.js) : extensions des plugins branchées sur la
+// session, Widevine lancé, premier site en attente du démarrage des plugins ; compteur et repli des requêtes annulées
+// (P5-17b), seulement dans une vue web de Mire.
 import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import { createRequire } from 'node:module';
 import type { createWebLayer as CreateWebLayer } from '../../src/main/web/setup.ts';
 
 let createWebLayer: typeof CreateWebLayer;
 before(async () => {
-  // Hors d'Electron, le paquet « electron » ne sert qu'à trouver le moteur : on le remplace (comme adblock.test.js).
+  // Hors d'Electron, le paquet « electron » ne sert qu'à trouver le moteur : on le remplace.
   const require = createRequire(import.meta.url);
   require.cache[require.resolve('electron')] = { id: 'electron', filename: 'electron', loaded: true, exports: {} } as never;
   ({ createWebLayer } = await import('../../src/main/web/setup.ts'));
@@ -35,12 +33,11 @@ function fakeSession() {
   return session;
 }
 
-type Contents = { getURL(): string; isDestroyed(): boolean; session?: unknown };
+type Contents = { getURL(): string; isDestroyed(): boolean; session?: unknown; insertCSS?: (css: string, o: unknown) => Promise<unknown> };
 
 function setup({ widevine = Promise.resolve(), contents = {} }: { widevine?: Promise<unknown>; contents?: Record<number, Contents> } = {}) {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-web-'));
   const session = fakeSession();
-  const config = { adblock: { enabled: false, allowlist: [], customLists: [] } };
+  const config = { web: [] };
   let started = 0;
   const layer = createWebLayer({
     window: () => null,
@@ -61,33 +58,29 @@ function setup({ widevine = Promise.resolve(), contents = {} }: { widevine?: Pro
       status: () => ({}),
       WIDEVINE_CDM_ID: 'widevine',
     } as never,
-    dataDir,
     session: () => session as never,
     ipcMain: { on: () => {} },
     preloadPath: '/dist/preload/web-preload.js',
     pluginExtensions: { nativeUserAgent: 'Electron', contentsFromId: (id) => contents[id] ?? null },
     drmTimeoutMs: 5,
-    adblockTimeoutMs: 5,
+    extensionsTimeoutMs: 5,
   });
   return { layer, session, started: () => started };
 }
 
 describe('createWebLayer', () => {
-  it('avant le démarrage : ni bloqueur ni Widevine', () => {
-    const { layer, session, started } = setup();
-    assert.equal(layer.adblock(), null);
+  it('avant le démarrage : ni session préparée ni Widevine', () => {
+    const { session, started } = setup();
     assert.deepEqual(session.calls, []);
     assert.equal(started(), 0);
   });
 
-  it('démarrage : session préparée, extensions branchées, Widevine lancé ; bloqueur désactivé : rien à attendre', async () => {
+  it('démarrage : session préparée, préchargement du cœur seul, Widevine lancé ; sans extension, aucun écouteur réseau', async () => {
     const { layer, session, started } = setup();
-    const adblock = layer.start();
-    assert.equal(layer.adblock(), adblock);
+    layer.start();
     assert.equal(started(), 1);
     assert.deepEqual(session.calls, ['on:will-download', 'permissions', 'preload:/dist/preload/web-preload.js']);
-    assert.equal(adblock.status().enabled, false);
-    assert.equal(adblock.status().ready, false);
+    assert.deepEqual(Object.keys(session.listeners), []);
   });
 
   it('extensions des plugins : branchées avant ou après le démarrage, sur la seule session des vues web (P5-17)', async () => {
@@ -119,5 +112,32 @@ describe('createWebLayer', () => {
       seen.map((x) => (x as string[])[0]),
       ['a', 'a', 'b'],
     );
+  });
+
+  it('requête annulée par une extension : élément replié dans la vue web, jamais dans la fenêtre de Mire', async () => {
+    const css: Record<number, string[]> = { 1: [], 2: [] };
+    const contents = (n: number, ses: unknown): Contents => ({
+      getURL: () => 'https://site/',
+      isDestroyed: () => false,
+      session: ses,
+      insertCSS: async (c) => void css[n].push(c),
+    });
+    const view = contents(1, null);
+    const { layer, session } = setup({ contents: { 1: view, 2: contents(2, { storagePath: '/donnees' }) } });
+    view.session = session;
+    const cancel = { onBeforeRequest: (d: { url: string }) => (d.url.includes('pub') ? { cancel: true } : undefined) };
+    layer.syncPluginExtensions([{ pluginId: 'mire.a', id: 'x', instance: { id: 'x', attach() {}, detach() {}, webRequest: cancel } }]);
+    layer.start();
+    const send = (details: object) =>
+      new Promise((resolve) => (session.listeners.onBeforeRequest as (d: object, cb: (r: unknown) => void) => void)(details, resolve));
+    assert.deepEqual(await send({ url: 'https://pub/a.png', resourceType: 'image', webContentsId: 1 }), { cancel: true });
+    assert.deepEqual(await send({ url: 'https://pub/b.js', resourceType: 'script', webContentsId: 1 }), { cancel: true });
+    assert.deepEqual(await send({ url: 'https://pub/c.png', resourceType: 'image', webContentsId: 2 }), { cancel: true });
+    assert.deepEqual(await send({ url: 'https://site/d.png', resourceType: 'image', webContentsId: 1 }), {});
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    assert.deepEqual(css[1], [
+      'iframe[src="https://pub/a.png"],img[src="https://pub/a.png"],embed[src="https://pub/a.png"],object[data="https://pub/a.png"],video[src="https://pub/a.png"]{display:none!important}',
+    ]);
+    assert.deepEqual(css[2], []);
   });
 });

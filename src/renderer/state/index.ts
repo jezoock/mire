@@ -81,7 +81,6 @@ export interface State {
   gameList: Data[];
   genre: string;
   pad: { id: string; family: string } | null;
-  adblock: Data | null;
   // Boutique
   catalog: Data | null;
   /** Avancement des installations de la boutique (P4-18), par émulateur ou jeu libre (`game:<id>`). */
@@ -151,7 +150,6 @@ export const S: State = {
   gameList: [],
   genre: '',
   pad: null,
-  adblock: null,
   catalog: null,
   storeProgress: {},
   raPick: new Set(),

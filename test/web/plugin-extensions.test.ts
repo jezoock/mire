@@ -3,6 +3,7 @@
 // qui n'est plus appelé, plugin réactivé rebranché sans redémarrage.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { BEFORE_PAGE_MAX } from '../../src/main/web/plugin-extensions.ts';
 import { createPluginExtensions, createWebExtensions, pluginRequestDetails, pluginResponse } from '../../src/main/web/index.ts';
 
 type Any = any;
@@ -142,5 +143,61 @@ describe('extensions des vues web des plugins', () => {
     const host = createWebExtensions(plugins.sync([{ pluginId: 'mire.p', id: 'e', instance }]));
     host.attach(fakeSession());
     assert.equal(host.guardNavigation('https://pub/', 'https://site/'), false);
+  });
+
+  test('masquage et bouclier (P5-17b) : seulement si le plugin actif les déclare ; réponses vérifiées', async () => {
+    const logs: string[] = [];
+    const seen: Any[] = [];
+    const plugins = createPluginExtensions({ nativeUserAgent: 'UA', pageUrl: () => '', log: (m) => logs.push(m) });
+    let on = true;
+    const instance = {
+      id: 'e',
+      attach() {},
+      detach() {},
+      cosmetics: (p: Any) => (seen.push(p), { css: '.pub{display:none!important}', autre: 'ignoré' }),
+      toggleSite: async () => (on = !on),
+    };
+    const host = createWebExtensions(plugins.sync([{ pluginId: 'mire.p', id: 'e', instance }]));
+    host.attach(fakeSession());
+    assert.equal(host.wantsCosmetics(), true);
+    assert.equal(host.togglesSite(), true);
+    const page = { url: 'https://site/', first: true, classes: [], ids: [], hrefs: [] };
+    assert.equal(await host.cosmetics(page), '.pub{display:none!important}');
+    assert.deepEqual(seen, [page]);
+    assert.equal(await host.toggleSite('https://site/'), false);
+    assert.equal(await host.toggleSite('https://site/'), true);
+    // Réponses mal formées ou en erreur : rien.
+    instance.cosmetics = () => ({ css: 'x'.repeat(256 * 1024 + 1), autre: '' });
+    assert.equal(await host.cosmetics(page), '');
+    instance.cosmetics = () => {
+      throw new Error('panne');
+    };
+    assert.equal(await host.cosmetics(page), '');
+    instance.toggleSite = async () => 'oui' as never;
+    assert.equal(await host.toggleSite('https://site/'), false);
+    assert.ok(logs.some((l) => /mire\.p\/e \(cosmetics\) : panne/.test(l)));
+    // Plugin désactivé : plus de relevé demandé aux pages, plus de bouclier.
+    plugins.sync([]);
+    assert.equal(host.wantsCosmetics(), false);
+    assert.equal(host.togglesSite(), false);
+    assert.equal(await host.cosmetics(page), '');
+    // Un plugin sans ces crochets n'en a pas non plus.
+    plugins.sync([{ pluginId: 'mire.p', id: 'e', instance: { id: 'e', attach() {}, detach() {} } }]);
+    assert.equal(host.wantsCosmetics(), false);
+    assert.equal(host.togglesSite(), false);
+  });
+
+  test('script d’avant-page borné : au-delà, rien n’est exécuté', () => {
+    const logs: string[] = [];
+    const plugins = createPluginExtensions({ nativeUserAgent: 'UA', pageUrl: () => '', log: (m) => logs.push(m) });
+    let code = 'x();';
+    const host = createWebExtensions(
+      plugins.sync([{ pluginId: 'mire.p', id: 'e', instance: { id: 'e', attach() {}, detach() {}, beforePageScript: () => code } }]),
+    );
+    host.attach(fakeSession());
+    assert.equal(host.beforePageScript('https://site/'), 'try {\nx();\n} catch (e) {}');
+    code = 'x'.repeat(BEFORE_PAGE_MAX + 1);
+    assert.equal(host.beforePageScript('https://site/'), '');
+    assert.ok(logs.some((l) => /beforePageScript/.test(l)));
   });
 });

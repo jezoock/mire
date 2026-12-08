@@ -74,6 +74,13 @@ qu'`ExtensionSession` : `pageUrl(webContentsId)` (adresse d'une vue web de Mire,
 requête ne contiennent que les champs de `RequestDetails`, et Mire ignore une réponse mal formée (redirection
 seulement vers `http:`, `https:` ou `data:`). Désactivé, le plugin n'est plus appelé ; activé, il l'est aussitôt.
 
+Masquage d'après la page (`cosmetics`) : quand une extension déclare ce crochet, le préchargement des vues web de Mire
+relève dans chaque page les classes, identifiants et liens (`href`) de ses éléments, au début de la page puis à chaque
+changement, et Mire appelle `cosmetics({ url, first, classes, ids, hrefs })` (`url` : adresse du cadre, lue par Mire ;
+listes de 1 000 textes au plus, relevés limités en nombre par page). L'extension rend `{ css }` : Mire l'insère dans le
+cadre qui a envoyé le relevé (256 Kio au plus, au-delà rien n'est inséré). Aucun script de plugin n'est injecté pour
+cela ; sans extension qui déclare le crochet, les pages ne relèvent ni n'envoient rien.
+
 ## Pack de langue
 
 Un pack de langue est un plugin de niveau `data` dont la contribution `languages` désigne le catalogue d'une langue,

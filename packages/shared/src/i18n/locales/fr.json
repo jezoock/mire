@@ -326,21 +326,6 @@
           "help": "Pour une même info, le premier de la liste l’emporte. Les fournisseurs viennent des plugins d’infos en ligne, à installer depuis le Centre."
         }
       },
-      "adblock": {
-        "title": "Bloqueur de publicités",
-        "help": "Bloque les publicités, le pistage, les fenêtres surgissantes et les redirections vers des pages de pub dans les sites ouverts dans Mire.",
-        "enabled": {
-          "label": "Bloquer les publicités dans les sites"
-        },
-        "allowlist": {
-          "label": "Sites où le bloqueur est désactivé",
-          "placeholder": "Nom du site (exemple.com)"
-        },
-        "customLists": {
-          "label": "Listes de filtres supplémentaires",
-          "placeholder": "Adresse d’une liste au format Adblock Plus ou uBlock (https://…)"
-        }
-      },
       "streaming": {
         "title": "Sites de streaming",
         "sites": {
@@ -617,8 +602,7 @@
         "crashed": "{site} s’est arrêté. Rechargez la page.",
         "noSiteOpen": "Aucun site ouvert.",
         "unreadableUrl": "Adresse de page illisible.",
-        "searchMireFirst": "Cherchez d’abord le mot « mire » avec le moteur de recherche du site, puis appuyez de nouveau sur ce bouton.",
-        "adblockListsFailed": "Aucune liste de filtres n’a pu être téléchargée. Vérifiez la connexion Internet."
+        "searchMireFirst": "Cherchez d’abord le mot « mire » avec le moteur de recherche du site, puis appuyez de nouveau sur ce bouton."
       }
     },
     "tv": {
@@ -1551,22 +1535,6 @@
         "sign": "Si Netflix ou Prime Video refusent la lecture, signez Mire une fois avec npm run drm:signer (voir le README).",
         "pending": "Widevine s’installe au premier lancement (connexion Internet nécessaire). Redémarrez Mire si la lecture échoue."
       },
-      "adblock": {
-        "updating": "Mise à jour des listes en cours…",
-        "loaded": {
-          "one": "{count} liste chargée.",
-          "other": "{count} listes chargées."
-        },
-        "loadedOn": {
-          "one": "{count} liste chargée, mise à jour le {date}.",
-          "other": "{count} listes chargées, mises à jour le {date}."
-        },
-        "notLoaded": "Les listes se téléchargent quand le bloqueur est activé.",
-        "failed": "Indisponible pour l’instant : {lists}.",
-        "on": "Bloqueur activé. Les sites ouverts se rechargent.",
-        "off": "Bloqueur désactivé.",
-        "badList": "Indiquez l’adresse complète de la liste (https://…)."
-      },
       "advanced": {
         "title": "Sites, jeux et consoles",
         "help": "Liste au format JSON. Pour un site, « search » est son adresse de recherche ({q} est remplacé par les mots cherchés) et « background »: true laisse la lecture continuer quand on quitte le site. Pour un jeu, « image » peut pointer vers une jaquette. Pour une console, {rom} est remplacé par le chemin du jeu. Le fichier README donne des exemples.",
@@ -1592,7 +1560,6 @@
         "rescan": "Analyser à nouveau",
         "scrapeAll": "Tout récupérer à nouveau",
         "scrapeClear": "Effacer les infos récupérées",
-        "adblockUpdate": "Mettre à jour les listes",
         "export": "Exporter la configuration",
         "importReplace": "Importer (remplacer)",
         "importMerge": "Importer (compléter)",

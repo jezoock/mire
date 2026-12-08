@@ -147,7 +147,6 @@ describe('hôte des extensions', () => {
         guardNavigation: (url) => url.includes('pub'),
         blockedCount: (id) => counts.get(id) || 0,
         resetPage: (id) => void counts.delete(id),
-        status: () => ({ on: true }),
       }),
       ext('b', { blockedCount: () => 2, activeOn: (url) => url.startsWith('https:') }),
     ]);
@@ -158,7 +157,71 @@ describe('hôte des extensions', () => {
     assert.equal(host.blockedCount(7), 2);
     assert.equal(host.activeOn('https://site/'), true);
     assert.equal(host.activeOn('http://site/'), false);
-    assert.deepEqual(host.statuses(), { a: { on: true } });
+    assert.equal(host.togglesSite(), false);
+    assert.equal(host.wantsCosmetics(), false);
+  });
+
+  test('bouclier : chaque extension qui le sait change d’état ; une en erreur est ignorée', async () => {
+    const seen: string[] = [];
+    const host = createWebExtensions([
+      ext('a', { toggleSite: async (url) => (seen.push(`a:${url}`), false) }),
+      ext('panne', {
+        toggleSite: () => {
+          throw new Error('panne');
+        },
+      }),
+      ext('b', { toggleSite: (url) => (seen.push(`b:${url}`), true) }),
+      ext('relais éteint', { toggleSite: () => assert.fail('plugin désactivé'), togglesSite: () => false }),
+    ]);
+    assert.equal(host.togglesSite(), true);
+    assert.equal(await host.toggleSite('https://site/'), true);
+    assert.deepEqual(seen, ['a:https://site/', 'b:https://site/']);
+    assert.equal(createWebExtensions([ext('x', { toggleSite: () => true, togglesSite: () => false })]).togglesSite(), false);
+  });
+
+  test('masquage : CSS des extensions réuni, relevé copié, réponses hors bornes ou en erreur ignorées', async () => {
+    const page = { url: 'https://site/', first: false, classes: ['pub'], ids: ['x'], hrefs: [] };
+    const host = createWebExtensions([
+      ext('a', {
+        cosmetics: (p) => {
+          p.classes.push('changé');
+          return { css: '.pub{display:none!important}' };
+        },
+      }),
+      ext('panne', {
+        cosmetics: async () => {
+          throw new Error('panne');
+        },
+      }),
+      ext('trop', { cosmetics: () => ({ css: 'x'.repeat(256 * 1024 + 1) }) }),
+      ext('rien', { cosmetics: () => undefined }),
+      ext('pas un texte', { cosmetics: () => ({ css: 42 }) as Any }),
+      ext('b', { cosmetics: async () => ({ css: '#x{display:none!important}' }) }),
+      ext('relais éteint', { cosmetics: () => assert.fail('plugin désactivé'), wantsCosmetics: () => false }),
+    ]);
+    assert.equal(host.wantsCosmetics(), true);
+    assert.equal(await host.cosmetics(page), '.pub{display:none!important}\n#x{display:none!important}');
+    assert.deepEqual(page.classes, ['pub']);
+  });
+
+  test('requête annulée ou redirigée : signalée après la réponse (compteur, repli) ; une panne du signal est sans effet', async () => {
+    const blocked: Any[] = [];
+    const listener = composeWebRequest(
+      [
+        ext('a', {
+          webRequest: { onBeforeRequest: (d) => (d.url.includes('pub') ? { cancel: true } : d.url.includes('neutre') ? { redirectURL: 'data:,' } : undefined) },
+        }),
+      ],
+      'onBeforeRequest',
+      (d) => {
+        blocked.push(d.url);
+        throw new Error('panne');
+      },
+    );
+    assert.deepEqual(await call(listener, { url: 'https://pub/' }), { cancel: true });
+    assert.deepEqual(await call(listener, { url: 'https://neutre/' }), { redirectURL: 'data:,' });
+    assert.deepEqual(await call(listener, { url: 'https://site/' }), {});
+    assert.deepEqual(blocked, ['https://pub/', 'https://neutre/']);
   });
 });
 

@@ -522,12 +522,6 @@ export class MireSettingsView {
             {a.label}
           </ds-trigger>
         );
-      case 'updateFilterLists':
-        return (
-          <ds-trigger type="button" mods={mods} target="mire-settings" action="updateFilterLists">
-            {a.label}
-          </ds-trigger>
-        );
       case 'exportConfig':
         return (
           <ds-trigger type="button" mods={mods} target="mire-settings" action="exportConfig">

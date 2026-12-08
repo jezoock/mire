@@ -28,7 +28,7 @@ export type ModuleLoader = (url: string) => Promise<{ default?: unknown }>;
 
 /**
  * Contexte du plugin. `log` et `events` restent ici ; `settings.get` lit les valeurs reçues au chargement, tenues à
- * jour par l'événement `settings` ; `http`, `files` et `storage` sont relayés au processus principal (cible `ctx`),
+ * jour par l'événement `settings` (`settings.set` est relayé au processus principal, qui renvoie cet événement) ; `http`, `files` et `storage` sont relayés au processus principal (cible `ctx`),
  * où s'appliquent les permissions (P3-04). Le relais ne porte que la méthode et ses arguments : le processus principal
  * sait de quel plugin il s'agit par le port.
  */
@@ -68,6 +68,10 @@ function createContext(
     storage: Object.freeze({ get: relay('storage.get'), set: relay('storage.set'), delete: relay('storage.delete'), keys: relay('storage.keys') }),
     settings: Object.freeze({
       get: (key: string) => (Object.hasOwn(plugin.settings, key) ? structuredClone(plugin.settings[key]) : undefined),
+      // Vérifié par le processus principal (réglage déclaré, valeur du type déclaré) ; la valeur revient par `settings`.
+      set: async (key: string, value: unknown) => {
+        await channel.request('ctx', 'settings.set', [key, value === undefined ? null : value], { timeout: 0 });
+      },
       onChange(listener: (key: string) => void) {
         if (typeof listener !== 'function') return () => {};
         settingListeners.add(listener);

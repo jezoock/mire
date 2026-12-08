@@ -210,7 +210,6 @@ function start(pending: PendingFiles): Running {
     openInBrowser: players.openInBrowser,
     toUi,
     components,
-    dataDir: userData,
     session: () => session.fromPartition(WEB_PARTITION),
     ipcMain,
     preloadPath: dist('preload', 'web-preload.js'),
@@ -544,8 +543,8 @@ function start(pending: PendingFiles): Running {
   applyMenu();
   if (PLATFORM === 'darwin') i18n.onChange(applyMenu);
   registerMediaProtocol(protocol, { isAllowed: access.isAllowed, mimeType: (file) => MIME[path.extname(file).toLowerCase()] || 'application/octet-stream' });
-  // Bloqueur et extensions des plugins branchés sur la session des vues web, Widevine.
-  const adblock = webLayer.start();
+  // Extensions des plugins branchées sur la session des vues web, Widevine.
+  webLayer.start();
 
   // Les handlers IPC (src/main/ipc/handlers/) reçoivent les services par leur contexte.
   const services = {
@@ -573,7 +572,6 @@ function start(pending: PendingFiles): Running {
     scraper,
     store,
     downloads,
-    adblock,
   };
   // « Où regarder » : recherche d'un plugin (P5-15), rapprochée des sites configurés.
   const searchStreaming = createWatchSearch({
@@ -600,6 +598,8 @@ function start(pending: PendingFiles): Running {
     .finally(() => {
       pluginsStarted = true;
       pluginsReady();
+      // Le premier site ouvert n'attend plus les extensions des plugins (bloqueur de publicités).
+      webLayer.pluginsStarted();
       syncWebApps();
       syncTvServices();
       palettesChanged();
