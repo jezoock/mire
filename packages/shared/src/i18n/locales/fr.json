@@ -1166,6 +1166,7 @@
           "title": "BIOS",
           "files": "Présents : {files}",
           "none": "Aucun fichier pour l’instant.",
+          "expected": "Fichiers attendus : {files}",
           "dir": "Dossier : {dir}",
           "add": "Charger un BIOS…",
           "open": "Ouvrir le dossier"
