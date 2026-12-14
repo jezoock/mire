@@ -138,8 +138,6 @@ function start(pending: PendingFiles): Running {
     box: safeStorageBox(safeStorage),
     locations: () => libraryLocationsOf(config.get()),
   });
-  credentials.load();
-  credentials.prune();
   config.onChange((next, prev) => {
     if (JSON.stringify(libraryLocationsOf(next)) !== JSON.stringify(libraryLocationsOf(prev))) credentials.prune(libraryLocationsOf(prev));
   });
@@ -270,6 +268,9 @@ function start(pending: PendingFiles): Running {
 
   // Lecture des données, puis services qui en dépendent.
   config.load();
+  // Après la configuration : ceux d'un emplacement qui n'y est plus partent.
+  credentials.load();
+  credentials.prune();
   usage.load();
   catalog.load();
   // Après le catalogue : les fiches de l'ancien meta.json se rangent sous la clé de leur élément.

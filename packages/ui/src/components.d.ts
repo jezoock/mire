@@ -341,7 +341,7 @@ export namespace Components {
     }
     /**
      * Formulaire dans une fenêtre de dialogue (P4-06), équivalent d'`openForm` de l'interface historique : champs texte
-     * (avec propositions et bouton « Parcourir »), liste, zone de texte, image, interrupteur, liste de sources, panneau à
+     * (avec propositions et bouton « Parcourir »), mot de passe (masqué), liste, zone de texte, image, interrupteur, liste de sources, panneau à
      * onglets (`ds-panel-group`) et boutons d'action. Elle n'agit pas elle-même : chaque bouton appelle l'action `act` du
      * contrôleur `mire-dialogs` avec la clé de la boîte, et chaque saisie est signalée (`mireDialogInput`) au service des
      * boîtes, qui tient les valeurs. Elle s'ouvre une fois rendue (`modalOpen` de `ds-modal`) ; fermée par Échap, B ou un
@@ -1487,7 +1487,7 @@ declare global {
     }
     /**
      * Formulaire dans une fenêtre de dialogue (P4-06), équivalent d'`openForm` de l'interface historique : champs texte
-     * (avec propositions et bouton « Parcourir »), liste, zone de texte, image, interrupteur, liste de sources, panneau à
+     * (avec propositions et bouton « Parcourir »), mot de passe (masqué), liste, zone de texte, image, interrupteur, liste de sources, panneau à
      * onglets (`ds-panel-group`) et boutons d'action. Elle n'agit pas elle-même : chaque bouton appelle l'action `act` du
      * contrôleur `mire-dialogs` avec la clé de la boîte, et chaque saisie est signalée (`mireDialogInput`) au service des
      * boîtes, qui tient les valeurs. Elle s'ouvre une fois rendue (`modalOpen` de `ds-modal`) ; fermée par Échap, B ou un
@@ -2273,7 +2273,7 @@ declare namespace LocalJSX {
     }
     /**
      * Formulaire dans une fenêtre de dialogue (P4-06), équivalent d'`openForm` de l'interface historique : champs texte
-     * (avec propositions et bouton « Parcourir »), liste, zone de texte, image, interrupteur, liste de sources, panneau à
+     * (avec propositions et bouton « Parcourir »), mot de passe (masqué), liste, zone de texte, image, interrupteur, liste de sources, panneau à
      * onglets (`ds-panel-group`) et boutons d'action. Elle n'agit pas elle-même : chaque bouton appelle l'action `act` du
      * contrôleur `mire-dialogs` avec la clé de la boîte, et chaque saisie est signalée (`mireDialogInput`) au service des
      * boîtes, qui tient les valeurs. Elle s'ouvre une fois rendue (`modalOpen` de `ds-modal`) ; fermée par Échap, B ou un
@@ -3572,7 +3572,7 @@ declare module "@stencil/core" {
             "mire-focus-info": LocalJSX.IntrinsicElements["mire-focus-info"] & JSXBase.HTMLAttributes<HTMLMireFocusInfoElement>;
             /**
              * Formulaire dans une fenêtre de dialogue (P4-06), équivalent d'`openForm` de l'interface historique : champs texte
-             * (avec propositions et bouton « Parcourir »), liste, zone de texte, image, interrupteur, liste de sources, panneau à
+             * (avec propositions et bouton « Parcourir »), mot de passe (masqué), liste, zone de texte, image, interrupteur, liste de sources, panneau à
              * onglets (`ds-panel-group`) et boutons d'action. Elle n'agit pas elle-même : chaque bouton appelle l'action `act` du
              * contrôleur `mire-dialogs` avec la clé de la boîte, et chaque saisie est signalée (`mireDialogInput`) au service des
              * boîtes, qui tient les valeurs. Elle s'ouvre une fois rendue (`modalOpen` de `ds-modal`) ; fermée par Échap, B ou un
