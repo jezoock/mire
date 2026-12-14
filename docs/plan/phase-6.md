@@ -39,7 +39,7 @@ Règles communes :
 | P6-05 | YouTube Music, Apple Music, Tidal, Qobuz, SoundCloud, Radio France | `svc-ytmusic`, `svc-applemusic`, `svc-tidal`, `svc-qobuz`, `svc-soundcloud`, `svc-radiofrance` | P5-05 | S | 🧑 |
 | P6-06 | Xbox Cloud Gaming, GeForce NOW, Boosteroid | `svc-xcloud`, `svc-gfn`, `svc-boosteroid` | P5-05 | M | 🧑 |
 | P6-07 | Radios du monde (annuaire Radio Browser) | `svc-radios` | P5-11 | M | |
-| P6-08 | Podcasts (abonnement par flux, épisodes hors ligne) | `svc-podcasts` | P5-11 | M | |
+| P6-08 | Podcasts (abonnement par flux, épisodes hors ligne) | `svc-podcasts` | P5-11, P6-09a | M | |
 
 - **P6-06** : change le cœur : un réglage par site pour **transmettre la manette au site** au lieu de la garder pour
   Mire (aujourd'hui les raccourcis des vues web captent ses boutons), F9 restant le retour à Mire.
@@ -48,8 +48,9 @@ Règles communes :
 
 | Tâche | Plugin(s) | Éléments | Dépend de | Taille | 🧑 |
 | --- | --- | --- | --- | --- | --- |
-| P6-09 | Serveur Jellyfin ou Emby | `src-jellyfin` | P5-12 | M | 🧑 |
-| P6-10 | Serveur Plex | `src-plex` | P5-12 | M | 🧑 |
+| P6-09a | Genres d'emplacements (Jellyfin/Emby, Plex, flux de podcast) et jeton de serveur | cœur | P5-12, P6-12a | M | 🧑 |
+| P6-09 | Serveur Jellyfin ou Emby | `src-jellyfin` | P5-12, P6-09a | M | 🧑 |
+| P6-10 | Serveur Plex | `src-plex` | P5-12, P6-09a | M | 🧑 |
 | P6-11 | Partages DLNA de la maison (code sensible : réseau local) | `src-dlna` | P5-12 | M | 🧑 |
 | P6-12a | Accès WebDAV : requêtes PROPFIND et identifiants d'un emplacement | cœur | P5-12 | M | 🧑 |
 | P6-12 | Stockage WebDAV (Nextcloud…) | `src-webdav` | P5-12, P6-12a | S | |
