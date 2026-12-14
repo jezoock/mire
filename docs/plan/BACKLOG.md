@@ -225,17 +225,17 @@ sont faites.
 | --- | --- | --- | --- | --- | --- | --- |
 | P6-01 | Infos des fichiers audio | M | P5-09 |  | à faire | |
 | P6-02 | Infos des photos | S | P5-09 |  | à faire | |
-| P6-03 | ARTE, TF1+, M6+, TV5MONDEplus, Auvio, Play RTS, ICI TOU.TV | S | P5-05 | 🧑 | à faire | |
-| P6-04 | ADN, Rakuten TV, MUBI, Pluto TV, Twitch, Dailymotion | S | P5-05 | 🧑 | à faire | |
+| P6-03 | ARTE, TF1+, M6+, TV5MONDEplus, Auvio, Play RTS, ICI TOU.TV | S | P5-05 | 🧑 | faite | [mire-addons#48](https://github.com/jezoock/mire-addons/pull/48) |
+| P6-04 | ADN, Rakuten TV, MUBI, Pluto TV, Twitch, Dailymotion | S | P5-05 | 🧑 | faite | [mire-addons#49](https://github.com/jezoock/mire-addons/pull/49) |
 | P6-05 | YouTube Music, Apple Music, Tidal, Qobuz, SoundCloud, Radio France | S | P5-05 | 🧑 | à faire | |
 | P6-06 | Xbox Cloud Gaming, GeForce NOW, Boosteroid | M | P5-05 | 🧑 | à faire | |
-| P6-07 | Radios du monde | M | P5-11 |  | à faire | |
+| P6-07 | Radios du monde | M | P5-11 |  | faite | [mire-addons#51](https://github.com/jezoock/mire-addons/pull/51) |
 | P6-08 | Podcasts | M | P5-11 |  | à faire | |
 | P6-09 | Serveur Jellyfin ou Emby | M | P5-12 | 🧑 | à faire | |
 | P6-10 | Serveur Plex | M | P5-12 | 🧑 | à faire | |
 | P6-11 | Partages DLNA | M | P5-12 | 🧑 | à faire | |
 | P6-12 | Stockage WebDAV | S | P5-12 |  | à faire | |
-| P6-13 | TVmaze, TheTVDB, AniList | M | P5-15 |  | à faire | |
+| P6-13 | TVmaze, TheTVDB, AniList | M | P5-15 |  | faite | [mire-addons#50](https://github.com/jezoock/mire-addons/pull/50) |
 | P6-14 | fanart.tv, OMDb, Wikipédia et Wikidata | M | P5-15 |  | à faire | |
 | P6-15 | Trakt | M | P5-15 |  | à faire | |
 | P6-16 | OpenSubtitles | M | P5-11 |  | à faire | |
