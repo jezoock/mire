@@ -1,7 +1,7 @@
 import { Component, Element, Event, Host, Method, Prop, State, h } from '@stencil/core';
 import type { EventEmitter } from '@stencil/core';
 import { readJson } from '../../utils/elements.ts';
-import type { ActionSpec, Field, FormLabels, FormValues, Tab } from '../../utils/forms.ts';
+import { fieldShown, type ActionSpec, type Field, type FormLabels, type FormValues, type Tab } from '../../utils/forms.ts';
 import { mediaUrl } from '../../utils/media.ts';
 
 /** Détail des événements d'une boîte : sa clé, et pour une saisie le champ et sa valeur (ou le brouillon d'une liste). */
@@ -246,7 +246,8 @@ export class MireForm {
   }
 
   private renderFields(fields: Field[], values: FormValues, labels: FormLabels) {
-    return <div class="mire-form__fields">{fields.map((f) => this.renderField(f, values, labels))}</div>;
+    // Champs selon un choix (P6-09a) : seuls ceux dont la condition est remplie sont rendus.
+    return <div class="mire-form__fields">{fields.filter((f) => fieldShown(f, values)).map((f) => this.renderField(f, values, labels))}</div>;
   }
 
   render() {

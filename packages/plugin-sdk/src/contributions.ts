@@ -62,13 +62,15 @@ export interface SourceLocation {
   /** Adresse, pour un serveur web ou une liste de lecture. */
   url?: string;
   /**
-   * Genre de l'adresse choisi par l'utilisateur (P6-12a) : `webdav` pour un stockage WebDAV (Nextcloud…). Une source
-   * de pages d'index (`src-http`) laisse un tel emplacement à la source WebDAV ; absent, l'adresse est un serveur web ou
-   * une liste de lecture, comme avant. Si l'utilisateur a saisi un identifiant et un mot de passe, la source ne les
-   * reçoit jamais : le cœur les ajoute lui-même aux requêtes `ctx.http` sous cette adresse (`GET`, `HEAD`, `PROPFIND`)
-   * et aux lectures du lecteur.
+   * Genre de l'adresse choisi par l'utilisateur (P6-12a, P6-09a) : `webdav` (stockage WebDAV, Nextcloud…), `jellyfin`
+   * (serveur Jellyfin ou Emby), `plex` (serveur Plex), `podcast` (flux de podcast). Une source de pages d'index
+   * (`src-http`) laisse un emplacement qui a un genre à la source de ce genre ; absent, l'adresse est un serveur web ou
+   * une liste de lecture, comme avant. Ce que l'utilisateur a saisi pour y accéder, la source ne le reçoit jamais : le
+   * cœur l'ajoute lui-même aux requêtes `ctx.http` sous cette adresse et aux lectures du lecteur — identifiant et mot
+   * de passe en `Authorization: Basic` (`GET`, `HEAD`, `PROPFIND`), jeton de `jellyfin` en `X-Emby-Token` et de `plex`
+   * en `X-Plex-Token` (`GET`, `HEAD`).
    */
-  protocol?: 'webdav';
+  protocol?: 'webdav' | 'jellyfin' | 'plex' | 'podcast';
   /** Vrai pour un partage réseau (`\\NAS\\Films`, `smb://…`), lu comme un dossier monté par le système. */
   network: boolean;
   /** Types de fichiers demandés à cet emplacement. */

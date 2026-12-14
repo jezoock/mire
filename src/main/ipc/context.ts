@@ -96,7 +96,7 @@ export interface MainContext {
   readonly store: any;
   readonly downloads: any;
   /** Identifiants des emplacements de la bibliothèque (P6-12a) : rangés, présents ou non ; jamais rendus. */
-  readonly credentials: Pick<LocationCredentials, 'set' | 'has' | 'authorization'>;
+  readonly credentials: Pick<LocationCredentials, 'set' | 'setToken' | 'has' | 'header'>;
 
   // Configuration.
   configPath: () => string;
