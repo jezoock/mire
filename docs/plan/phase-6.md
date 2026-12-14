@@ -54,6 +54,20 @@ Règles communes :
 | P6-12a | Accès WebDAV : requêtes PROPFIND et identifiants d'un emplacement | cœur | P5-12 | M | 🧑 |
 | P6-12 | Stockage WebDAV (Nextcloud…) | `src-webdav` | P5-12, P6-12a | S | |
 
+- **P6-12a** (faite, décision du 14/12/2026 ; change le cœur et le SDK) : `ctx.http` accepte `PROPFIND` (mêmes règles
+  d'hôtes). Le formulaire « Ajouter une adresse » propose le genre « Stockage WebDAV (Nextcloud…) »
+  (`LibrarySource.protocol`, `SourceLocation.protocol: 'webdav'` : `src-webdav` le prend, `src-http` doit le laisser ;
+  sans ce champ, rien ne change, aucune migration) et un identifiant et un mot de passe, que le **cœur** garde
+  (`library-credentials.json`, chiffrés par `safeStorage`), ne rend jamais (l'interface sait seulement qu'il y en a)
+  et ajoute lui-même en `Authorization` : aux requêtes `GET`, `HEAD` et `PROPFIND` du plugin qui lit l'emplacement, au
+  lecteur (session de la fenêtre), aux sous-titres en ligne et à la vérification de l'adresse ; seulement sous
+  l'adresse de l'emplacement, jamais après une redirection ailleurs, en `https:` ou vers le réseau local. L'emplacement
+  retiré, ils partent. Détails : `docs/architecture.md`, « Identifiants des emplacements ». 🧑 : un vrai Nextcloud.
+- **P6-12** : `src-webdav` liste par `PROPFIND` (profondeur 1) les emplacements `protocol: 'webdav'` ; ses fichiers
+  s'ouvrent par leur adresse (`open: { kind: 'file', path }`, clé `remote:<adresse>`), sans identifiants ; un `401`
+  est rendu comme une erreur de `scan` affichable. `src-http` (même PR dans mire-addons) refuse un emplacement
+  `protocol: 'webdav'`.
+
 ## Infos en ligne
 
 | Tâche | Plugin(s) | Éléments | Dépend de | Taille | 🧑 |
