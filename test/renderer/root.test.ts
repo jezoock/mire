@@ -128,6 +128,11 @@ describe('bibliothèque et sources', () => {
     assert.deepEqual(withSource(cfg, 'game', '/autres')!.gameSources.at(-1), { location: '/autres' });
   });
 
+  test('stockage WebDAV (P6-12a) : son genre est gardé avec l’adresse', () => {
+    const dav = 'https://cloud.exemple.org/remote.php/dav/files/moi/Films';
+    assert.deepEqual(withSource(config(), 'video', dav, 'webdav')!.library.sources.at(-1), { kind: 'video', location: dav, protocol: 'webdav' });
+  });
+
   test('retrait d’une source par son identifiant', () => {
     const cfg = config();
     assert.equal(withoutSource(cfg, 'video', 's1').library.sources.length, 0);

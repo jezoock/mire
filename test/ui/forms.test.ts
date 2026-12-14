@@ -90,6 +90,12 @@ describe('valeurs et validation', () => {
     assert.notEqual(out.src, values.src);
   });
 
+  it('mot de passe (P6-12a) : type reconnu, rendu tel que saisi (espaces compris)', () => {
+    const f = [normalizeField({ id: 'password', type: 'password' })];
+    assert.equal(f[0].type, 'password');
+    assert.deepEqual(formValues(f, { password: ' a b ' }), { password: ' a b ' });
+  });
+
   it('champ obligatoire vide ou blanc : signalé ; rempli : rien', () => {
     assert.equal(missingRequired(fields, { title: '   ' }), 'title');
     assert.equal(missingRequired(fields, { title: 'x' }), null);

@@ -154,11 +154,16 @@ export function createLocationCredentials({ file, box, locations, log = (m) => c
       return null;
     },
 
-    /** Retire les identifiants des adresses qui ne sont plus dans la bibliothèque ; rend leur nombre. */
-    prune(): number {
+    /**
+     * Retire les identifiants des adresses qui ne sont plus dans la bibliothèque ; rend leur nombre. `previous` : ne
+     * retire que celles qui y étaient (changement de configuration) ; des identifiants rangés juste avant l'ajout de
+     * leur emplacement restent. Sans `previous` (démarrage) : toutes celles qui n'y sont pas.
+     */
+    prune(previous?: readonly string[]): number {
       const now = new Set(locations());
+      const before = previous ? new Set(previous) : null;
       const stored = store.get().locations;
-      const gone = Object.keys(stored).filter((l) => !now.has(l));
+      const gone = Object.keys(stored).filter((l) => !now.has(l) && (!before || before.has(l)));
       if (!gone.length) return 0;
       const next = { ...stored };
       for (const l of gone) {

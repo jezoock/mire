@@ -169,6 +169,19 @@ describe('identifiants d’un emplacement : adresses qui les reçoivent', () => 
     assert.equal(c.authorization(`${DAV}/a.mkv`), null);
   });
 
+  it('changement de configuration : seuls les emplacements retirés perdent leurs identifiants', () => {
+    const { c, locations } = setup([NAS]);
+    // Rangés juste avant l'ajout de leur emplacement (formulaire) : gardés par un changement qui ne les concerne pas.
+    c.set(DAV, 'moi', 'x');
+    c.set(NAS, 'moi', 'y');
+    assert.equal(c.prune([NAS]), 0);
+    locations.list = [NAS, DAV];
+    assert.equal(c.authorization(`${DAV}/a.mkv`), basicAuthorization('moi', 'x'));
+    locations.list = [DAV];
+    assert.equal(c.prune([NAS, DAV]), 1);
+    assert.deepEqual([c.has(DAV), c.has(NAS)], [true, false]);
+  });
+
   it('isOwn reconnaît les en-têtes du cœur seulement', () => {
     const { c } = setup();
     c.set(DAV, 'moi', 'x');

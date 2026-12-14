@@ -32,12 +32,14 @@ export function libraryLocations(sources: readonly LibrarySource[], platform: No
       const key = resolved.type === 'url' ? normalizeUrl(resolved.url) : normalizePath(resolved.path, platform);
       const location: SourceLocation =
         resolved.type === 'url'
-          ? { location: String(src.location), url: resolved.url, network: false, kinds: [] }
+          ? { location: String(src.location), url: resolved.url, network: false, kinds: [], ...(src.protocol ? { protocol: src.protocol } : {}) }
           : { location: String(src.location), path: resolved.path, network: resolved.network, kinds: [] };
       g = { key, location };
       groups.set(group, g);
     }
     if (!g.location.kinds.includes(src.kind as SourceMediaKind)) g.location.kinds.push(src.kind as SourceMediaKind);
+    // Une même adresse déclarée WebDAV pour l'un de ses types l'est pour tous (P6-12a).
+    if (src.protocol && g.location.url && !g.location.protocol) g.location.protocol = src.protocol;
   }
   return [...groups.values()];
 }

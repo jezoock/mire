@@ -4,7 +4,7 @@
  * enregistré, liste à lire, état de la télévision, titre d'un marque-page. Les modules de la racine lui passent les
  * données de `S` ; elle se teste sans Electron.
  */
-import { fold } from '@mire/shared';
+import { fold, type LocationProtocol } from '@mire/shared';
 import type { LegacyUsage, MediaItem, MireConfig, RecentEntry } from '@mire/shared/ipc';
 import { collator } from '../domain/index.ts';
 import type { Data } from '../controllers/types.ts';
@@ -57,13 +57,16 @@ export function splitLibrary(items: MediaItem[]): { videos: MediaItem[]; tracks:
   return { videos: of('video'), tracks: of('audio'), images: of('image') };
 }
 
-/** Configuration avec une source de plus ; `null` si elle y est déjà. */
-export function withSource(config: MireConfig, kind: Kind, location: string): MireConfig | null {
+/**
+ * Configuration avec une source de plus ; `null` si elle y est déjà. `protocol` : genre d'une adresse web de la
+ * bibliothèque (`webdav`, P6-12a).
+ */
+export function withSource(config: MireConfig, kind: Kind, location: string, protocol?: LocationProtocol): MireConfig | null {
   const next = structuredClone(config);
   const list: { location: string }[] = kind === 'game' ? next.gameSources : next.library.sources.filter((x) => x.kind === kind);
   if (list.some((x) => x.location === location)) return null;
   if (kind === 'game') next.gameSources.push({ location } as MireConfig['gameSources'][number]);
-  else next.library.sources.push({ kind, location } as MireConfig['library']['sources'][number]);
+  else next.library.sources.push({ kind, location, ...(protocol ? { protocol } : {}) } as MireConfig['library']['sources'][number]);
   return next;
 }
 

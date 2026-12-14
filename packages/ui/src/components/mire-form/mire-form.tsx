@@ -20,7 +20,7 @@ const act = (args: Record<string, string>) => JSON.stringify([args]);
 
 /**
  * Formulaire dans une fenêtre de dialogue (P4-06), équivalent d'`openForm` de l'interface historique : champs texte
- * (avec propositions et bouton « Parcourir »), liste, zone de texte, image, interrupteur, liste de sources, panneau à
+ * (avec propositions et bouton « Parcourir »), mot de passe (masqué), liste, zone de texte, image, interrupteur, liste de sources, panneau à
  * onglets (`ds-panel-group`) et boutons d'action. Elle n'agit pas elle-même : chaque bouton appelle l'action `act` du
  * contrôleur `mire-dialogs` avec la clé de la boîte, et chaque saisie est signalée (`mireDialogInput`) au service des
  * boîtes, qui tient les valeurs. Elle s'ouvre une fois rendue (`modalOpen` de `ds-modal`) ; fermée par Échap, B ou un
@@ -170,11 +170,13 @@ export class MireForm {
           <div class={{ ...cls, 'mire-form__row': !!f.browse }}>
             <ds-field label={f.label} labels={fieldLabels} messages={messages}>
               <input
-                type="text"
+                type={f.type === 'password' ? 'password' : 'text'}
                 name={f.id}
                 value={String(v)}
                 placeholder={f.placeholder}
                 required={f.required}
+                autocomplete={f.type === 'password' ? 'off' : undefined}
+                spellcheck={f.type === 'password' ? false : undefined}
                 list={f.options.length ? `${this.dialog}-${f.id}-options` : undefined}
                 onInput={onInput}
               />

@@ -254,6 +254,15 @@ describe('blocs propres aux pages (P4-20, partie 2)', () => {
     assert.equal(english[0]!.entries[0]!.sub, 'Folder · 1 video');
   });
 
+  it('sources : stockage WebDAV et adresse avec mot de passe (P6-12a), sans rien des identifiants', () => {
+    const c = config();
+    c.library.sources.push({ id: 's4', kind: 'image', location: 'https://cloud.exemple.org/dav/Photos', protocol: 'webdav', credentials: true });
+    c.library.sources[2]!.credentials = true;
+    const groups = groupsOf(schemaPanels(sources({ config: c })), 'sources.sources');
+    assert.equal(groups[1]!.entries[0]!.sub, 'Web · avec mot de passe');
+    assert.deepEqual(groups[2]!.entries, [{ id: 's4', label: 'https://cloud.exemple.org/dav/Photos', sub: 'WebDAV · avec mot de passe' }]);
+  });
+
   it('télévision : un choix parmi les services (sauf ceux dont le pack est absent) ; l’adresse de la playlist active', () => {
     const panels = schemaPanels(sources({ config: config() }));
     const [group] = groupsOf(panels, 'tv.service');

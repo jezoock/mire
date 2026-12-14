@@ -61,6 +61,14 @@ export interface SourceLocation {
   path?: string;
   /** Adresse, pour un serveur web ou une liste de lecture. */
   url?: string;
+  /**
+   * Genre de l'adresse choisi par l'utilisateur (P6-12a) : `webdav` pour un stockage WebDAV (Nextcloud…). Une source
+   * de pages d'index (`src-http`) laisse un tel emplacement à la source WebDAV ; absent, l'adresse est un serveur web ou
+   * une liste de lecture, comme avant. Si l'utilisateur a saisi un identifiant et un mot de passe, la source ne les
+   * reçoit jamais : le cœur les ajoute lui-même aux requêtes `ctx.http` sous cette adresse (`GET`, `HEAD`, `PROPFIND`)
+   * et aux lectures du lecteur.
+   */
+  protocol?: 'webdav';
   /** Vrai pour un partage réseau (`\\NAS\\Films`, `smb://…`), lu comme un dossier monté par le système. */
   network: boolean;
   /** Types de fichiers demandés à cet emplacement. */

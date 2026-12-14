@@ -3,6 +3,7 @@
  * principal), ajout et retrait d'une source, récupération des infos en ligne et son avancement.
  */
 import type { MediaItem, MireConfig } from '@mire/shared/ipc';
+import type { LocationProtocol } from '@mire/shared';
 import { S } from '../state/index.ts';
 import { api } from '../api/index.ts';
 import { t } from '../i18n/index.ts';
@@ -45,10 +46,18 @@ export async function scan(): Promise<void> {
   if (S.config!.scrape?.auto !== false) void startScrape(['videos', 'music', 'games'], { quiet: true });
 }
 
-async function addSource(kind: string, location: string): Promise<void> {
+/**
+ * Ajoute une source. Les identifiants d'une adresse protégée (P6-12a) vont au processus principal avant l'ajout : la
+ * première analyse les a déjà, et un refus (adresse en http:// sur Internet…) n'ajoute rien. Ils ne reviennent jamais.
+ */
+async function addSource(kind: string, location: string, access: { protocol?: LocationProtocol; user?: string; password?: string } = {}): Promise<void> {
   if (!location) return;
-  const next = withSource(S.config!, kind, location);
+  const next = withSource(S.config!, kind, location, access.protocol);
   if (!next) return toast(t('app.sources.already'));
+  if (access.user || access.password) {
+    const r = (await api.librarySetCredentials(location, access.user ?? '', access.password ?? '')) as Data | null;
+    if (!r?.ok) return toast(r?.error || t('app.errors.actionFailed'), { duration: 9000 });
+  }
   S.config = (await api.saveConfig(next)) as MireConfig;
   const check = (await api.checkLocation(location)) as Data | null;
   const why = check?.error ? check.error.charAt(0).toLowerCase() + check.error.slice(1) : t('app.sources.unreachable');
@@ -61,15 +70,32 @@ async function addSource(kind: string, location: string): Promise<void> {
 export async function askSourceAddress(kind: string): Promise<void> {
   const res = await dialogs.openForm({
     title: t('app.sources.address.title'),
-    help: t('app.sources.address.help'),
-    fields: [{ id: 'location', label: t('app.sources.address.label'), value: '', placeholder: '\\\\NAS\\Films' }],
+    help: `${t('app.sources.address.help')} ${t('app.sources.address.credentialsHelp')}`,
+    fields: [
+      { id: 'location', label: t('app.sources.address.label'), value: '', placeholder: '\\\\NAS\\Films', full: true },
+      {
+        id: 'protocol',
+        type: 'select',
+        label: t('app.sources.address.kind'),
+        value: '',
+        options: [
+          ['', t('app.sources.address.kinds.auto')],
+          ['webdav', t('app.sources.address.kinds.webdav')],
+        ],
+        full: true,
+      },
+      { id: 'user', label: t('app.sources.address.user'), value: '' },
+      { id: 'password', type: 'password', label: t('app.sources.address.password'), value: '' },
+    ],
     actions: [
       { id: 'ok', label: t('app.sources.address.add'), kind: 'primary' },
       { id: 'cancel', label: t('common.cancel'), kind: 'ghost' },
     ],
   });
-  const location = res?.action === 'ok' ? String(res.values.location ?? '').trim() : '';
-  if (location) await addSource(kind, location);
+  if (res?.action !== 'ok') return;
+  const location = String(res.values.location ?? '').trim();
+  const protocol = res.values.protocol === 'webdav' ? 'webdav' : undefined;
+  if (location) await addSource(kind, location, { protocol, user: String(res.values.user ?? ''), password: String(res.values.password ?? '') });
 }
 
 export async function addSourceFolder(kind: string): Promise<void> {

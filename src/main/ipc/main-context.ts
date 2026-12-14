@@ -54,6 +54,7 @@ export interface MainServices {
   scraper: MainContext['scraper'];
   store: MainContext['store'];
   downloads: MainContext['downloads'];
+  credentials: MainContext['credentials'];
   players: { playExternal: Fn; list: () => ExternalPlayerInfo[] };
   tv: { channels: Fn; watch: Fn };
   drm: Pick<Drm, 'status'>;
@@ -94,6 +95,7 @@ export function mainContext(s: MainServices): MainContext {
     scraper: s.scraper,
     store: s.store,
     downloads: s.downloads,
+    credentials: s.credentials,
     configPath: () => s.files.config,
     themeBackground: s.window.themeBackground,
     // Sans argument venu de l'interface : l'analyse complète, sources des plugins comprises.
