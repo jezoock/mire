@@ -41,6 +41,9 @@ Règles communes :
 | P6-07 | Radios du monde (annuaire Radio Browser) | `svc-radios` | P5-11 | M | |
 | P6-08 | Podcasts (abonnement par flux, épisodes hors ligne) | `svc-podcasts` | P5-11, P6-09a | M | |
 
+- **P6-08** : un flux de podcast ajouté comme emplacement de la bibliothèque porte `protocol: 'podcast'` (P6-09a) et
+  peut avoir un identifiant et un mot de passe (flux privé), ajoutés par le cœur en `Authorization: Basic`. `src-http`
+  laisse les genres `jellyfin`, `plex` et `podcast`.
 - **P6-06** : change le cœur : un réglage par site pour **transmettre la manette au site** au lieu de la garder pour
   Mire (aujourd'hui les raccourcis des vues web captent ses boutons), F9 restant le retour à Mire.
 
@@ -55,6 +58,22 @@ Règles communes :
 | P6-12a | Accès WebDAV : requêtes PROPFIND et identifiants d'un emplacement | cœur | P5-12 | M | 🧑 |
 | P6-12 | Stockage WebDAV (Nextcloud…) | `src-webdav` | P5-12, P6-12a | S | |
 
+- **P6-09a** (faite, change le cœur et le SDK) : genres d'emplacements `jellyfin` (« Serveur Jellyfin ou Emby »),
+  `plex` (« Serveur Plex ») et `podcast` (« Flux de podcast ») dans le formulaire « Ajouter une adresse »
+  (`LibrarySource.protocol`, `SourceLocation.protocol`), comme `webdav` ; sans genre, rien ne change. Pour `jellyfin`
+  et `plex`, l'utilisateur saisit la clé d'API du serveur à la place d'un identifiant et d'un mot de passe : le cœur la
+  garde comme les identifiants de P6-12a et l'ajoute lui-même dans l'en-tête du genre (`X-Emby-Token`, `X-Plex-Token`),
+  en `GET` et `HEAD` seulement, aux requêtes du plugin qui lit l'emplacement, au lecteur et aux sous-titres, avec les
+  mêmes règles (sous l'adresse, jamais après une redirection ailleurs, `https:` ou réseau local, retirée avec
+  l'emplacement). Une table genre → en-tête (`CREDENTIAL_SCHEMES`) sert à tous ces chemins. Détails :
+  `docs/architecture.md`, « Identifiants des emplacements ». 🧑 : de vrais serveurs Jellyfin et Plex.
+- **P6-09** : `src-jellyfin` prend les emplacements `protocol: 'jellyfin'` (Jellyfin et Emby) ; il liste et lit en
+  `GET` (`/Items`, `/Items/{id}/PlaybackInfo`), sans jamais voir la clé ; ses éléments s'ouvrent par leur adresse nue
+  (`/Videos/{id}/stream?static=true`), jamais avec `api_key=`. `src-http` (mire-addons) laisse les genres `jellyfin`,
+  `plex` et `podcast`.
+- **P6-10** : `src-plex` prend les emplacements `protocol: 'plex'`, en `GET` (`/library/sections/{id}/all`,
+  `/library/parts/…`), sans jamais voir le jeton ni le mettre dans une adresse (`X-Plex-Token=`). `src-http` laisse les
+  genres `jellyfin`, `plex` et `podcast`.
 - **P6-12a** (faite, décision du 14/12/2026 ; change le cœur et le SDK) : `ctx.http` accepte `PROPFIND` (mêmes règles
   d'hôtes). Le formulaire « Ajouter une adresse » propose le genre « Stockage WebDAV (Nextcloud…) »
   (`LibrarySource.protocol`, `SourceLocation.protocol: 'webdav'` : `src-webdav` le prend, `src-http` doit le laisser ;

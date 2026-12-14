@@ -3455,6 +3455,16 @@ describe('Test de fumée de Mire', () => {
       const before = (await config()).library.sources.filter((x) => x.kind === 'image').length;
       await group('sources:image').locator('ds-trigger[action^="addSourceAddress"]').click();
       // Boîte « Ajouter une adresse » (sur les composants depuis P4-24a1).
+      // Genre d'adresse (P6-09a) : identifiant et mot de passe, ou la clé d'API d'un serveur Jellyfin ou Plex.
+      const form = page.locator('mire-dialogs mire-form');
+      await form.locator('input[name="password"]').waitFor();
+      assert.equal(await form.locator('input[name="token"]').count(), 0);
+      await form.locator('ds-select select').selectOption('jellyfin');
+      await form.locator('input[name="token"]').waitFor();
+      assert.equal(await form.locator('input[name="user"], input[name="password"]').count(), 0);
+      await form.locator('ds-select select').selectOption('');
+      await form.locator('input[name="password"]').waitFor();
+      assert.equal(await form.locator('input[name="token"]').count(), 0);
       await page.locator('mire-dialogs mire-form input[name="location"]').fill(location);
       await page.locator('mire-dialogs mire-form .mire-form__actions ds-trigger', { hasText: 'Ajouter' }).click();
       await waitConfig((c, a) => c.library.sources.some((x) => x.kind === 'image' && x.location === a), location);

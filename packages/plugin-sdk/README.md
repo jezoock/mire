@@ -41,6 +41,15 @@ npm install --save-dev https://github.com/jezoock/mire/releases/download/<versio
   lecteur ; un `Authorization` posé par le plugin sous cette adresse est ignoré. Les éléments s'ouvrent par leur
   adresse, sans identifiants dedans. Un `401` veut dire « identifiants absents ou refusés » : le dire dans l'erreur de
   `scan`.
+- **Serveur Jellyfin ou Emby, serveur Plex, flux de podcast** (P6-09a) : `SourceLocation.protocol` vaut `jellyfin`,
+  `plex` ou `podcast` quand l'utilisateur a choisi ce genre ; la source de ce genre le prend, `src-http` laisse tout
+  emplacement qui a un genre. Le jeton du serveur (clé d'API) ne lui est jamais remis : le cœur l'ajoute lui-même à ses
+  requêtes `GET` et `HEAD` sous l'adresse de l'emplacement, dans `X-Emby-Token` (Jellyfin, Emby) ou `X-Plex-Token`
+  (Plex), et aux lectures du lecteur ; jamais à `POST`, `PUT` ou `DELETE`, jamais après une redirection ailleurs. Ces
+  en-têtes (et `Authorization`) posés par le plugin sous cette adresse sont ignorés. Ne jamais mettre de jeton dans une
+  adresse (`api_key=`, `X-Plex-Token=`) : les éléments s'ouvrent par leur adresse nue, qui finit dans le catalogue et
+  « Reprendre ». Lister et lire se fait en `GET` (Jellyfin `/Items`, `/Items/{id}/PlaybackInfo`, `/Videos/{id}/stream` ;
+  Plex `/library/sections/{id}/all`, `/library/parts/…`). Un `401` veut dire « clé absente ou refusée ».
 
 ## Thème avec son propre code
 

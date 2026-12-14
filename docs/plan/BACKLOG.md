@@ -231,7 +231,7 @@ sont faites.
 | P6-06 | Xbox Cloud Gaming, GeForce NOW, Boosteroid | M | P5-05 | 🧑 | à faire | |
 | P6-07 | Radios du monde | M | P5-11 |  | à faire | |
 | P6-08 | Podcasts | M | P5-11, P6-09a |  | à faire | |
-| P6-09a | Genres d'emplacements (Jellyfin/Emby, Plex, flux de podcast) et jeton de serveur (cœur) | M | P5-12, P6-12a | 🧑 | en cours | |
+| P6-09a | Genres d'emplacements (Jellyfin/Emby, Plex, flux de podcast) et jeton de serveur (cœur) | M | P5-12, P6-12a | 🧑 | faite | [#149](https://github.com/jezoock/mire/pull/149) |
 | P6-09 | Serveur Jellyfin ou Emby | M | P5-12, P6-09a | 🧑 | à faire | |
 | P6-10 | Serveur Plex | M | P5-12, P6-09a | 🧑 | à faire | |
 | P6-11 | Partages DLNA | M | P5-12 | 🧑 | à faire | |
