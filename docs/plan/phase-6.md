@@ -51,7 +51,8 @@ Règles communes :
 | P6-09 | Serveur Jellyfin ou Emby | `src-jellyfin` | P5-12 | M | 🧑 |
 | P6-10 | Serveur Plex | `src-plex` | P5-12 | M | 🧑 |
 | P6-11 | Partages DLNA de la maison (code sensible : réseau local) | `src-dlna` | P5-12 | M | 🧑 |
-| P6-12 | Stockage WebDAV (Nextcloud…) | `src-webdav` | P5-12 | S | |
+| P6-12a | Accès WebDAV : requêtes PROPFIND et identifiants d'un emplacement | cœur | P5-12 | M | 🧑 |
+| P6-12 | Stockage WebDAV (Nextcloud…) | `src-webdav` | P5-12, P6-12a | S | |
 
 ## Infos en ligne
 
