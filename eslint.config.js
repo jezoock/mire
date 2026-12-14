@@ -32,6 +32,11 @@ module.exports = [
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: globals.node },
   },
   {
+    // Site de présentation (site/, publié sur GitHub Pages) : script classique chargé par la page.
+    files: ['site/**/*.js'],
+    languageOptions: { sourceType: 'script', globals: globals.browser },
+  },
+  {
     // Prototypes (spikes/, hors de dist/) : processus principal d'Electron, page cachée, Worker et utilityProcess.
     files: ['spikes/**/*.js', 'spikes/**/*.mjs'],
     languageOptions: { ecmaVersion: 'latest', globals: { ...globals.node, ...globals.browser, ...globals.worker } },
