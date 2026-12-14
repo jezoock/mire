@@ -4,7 +4,8 @@
  * - Vidéo locale : les sous-titres viennent des plugins (nature `subtitles`, P5-11b ; `mire.subtitles` cherche les
  *   `.srt` et `.vtt` posés à côté). Le cœur ne leur passe qu'une vidéo que sa politique d'accès autorise, et vérifie
  *   ce qu'ils rendent (`plugins/bridges.ts`).
- * - Vidéo en ligne : sous-titres trouvés par l'analyse d'une page d'index (serveur web de la bibliothèque).
+ * - Vidéo en ligne : sous-titres trouvés par l'analyse d'une page d'index (serveur web de la bibliothèque), lus avec
+ *   les identifiants de l'emplacement s'il en a (P6-12a).
  */
 import path from 'node:path';
 import { isHttpUrl } from '@mire/shared';
@@ -26,6 +27,8 @@ export interface SubtitleOptions {
   isAllowed: (file: string) => boolean;
   /** Sous-titres trouvés par les plugins pour une vidéo locale autorisée (libellé vide : « Sous-titres »). */
   plugins?: (videoPath: string) => Promise<Subtitle[]>;
+  /** En-tête `Authorization` des identifiants de l'emplacement d'une adresse (P6-12a), ou `null`. */
+  authorization?: (url: string) => string | null;
 }
 
 /** Longueur maximale d'un chemin ou d'une adresse reçus de l'interface. */
@@ -37,11 +40,14 @@ function describe(rest: string, vtt: string): Subtitle {
   return { label: rest || t('library.subtitles'), lang: /^[a-z]{2,3}$/.test(lang) ? lang : '', vtt };
 }
 
-async function remoteSubtitles(videoUrl: string, remote: RemoteSubtitles): Promise<Subtitle[]> {
+async function remoteSubtitles(videoUrl: string, remote: RemoteSubtitles, authorization: SubtitleOptions['authorization']): Promise<Subtitle[]> {
   const out: Subtitle[] = [];
   for (const sub of remote.get(videoUrl) || []) {
     try {
-      let text = decodeText(await http.getBuffer(sub.url, { timeout: 15000 }));
+      // Emplacement protégé (P6-12a) : identifiants ajoutés, et aucune redirection suivie (ils n'iraient nulle part ailleurs).
+      const auth = authorization?.(sub.url) ?? null;
+      const opts = auth ? { timeout: 15000, headers: { authorization: auth }, redirect: 'manual' as const } : { timeout: 15000 };
+      let text = decodeText(await http.getBuffer(sub.url, opts));
       if (sub.name.toLowerCase().endsWith('.srt')) text = srtToVtt(text);
       const rest = path
         .basename(sub.name, path.extname(sub.name))
@@ -67,7 +73,7 @@ async function pluginSubtitles(videoPath: string, opts: SubtitleOptions): Promis
 
 export async function findSubtitles(videoPath: unknown, opts: SubtitleOptions): Promise<Subtitle[]> {
   if (typeof videoPath !== 'string' || !videoPath || videoPath.length > MAX_PATH) return [];
-  if (isHttpUrl(videoPath)) return remoteSubtitles(videoPath, opts.remote);
+  if (isHttpUrl(videoPath)) return remoteSubtitles(videoPath, opts.remote, opts.authorization);
   if (!path.isAbsolute(videoPath) || !opts.isAllowed(videoPath)) return [];
   return pluginSubtitles(path.resolve(videoPath), opts);
 }

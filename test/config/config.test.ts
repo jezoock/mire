@@ -106,6 +106,27 @@ test.describe('normalizeConfig', () => {
     assert.deepEqual(c.ui.home.services, ['yt']);
   });
 
+  test('stockage WebDAV (P6-12a) : genre gardé pour une adresse web ; « credentials » de l’interface jamais enregistré', () => {
+    const dav = 'https://cloud.exemple.org/remote.php/dav/files/moi/Films';
+    const c = normalizeConfig({
+      library: {
+        sources: [
+          { id: 'a', kind: 'video', location: ` ${dav} `, protocol: 'webdav', credentials: true },
+          { id: 'b', kind: 'video', location: '/films', protocol: 'webdav' },
+          { id: 'c', kind: 'audio', location: 'https://nas/musique/', protocol: 'ftp' },
+        ],
+      },
+    });
+    assert.deepEqual(c.library.sources, [
+      { id: 'a', kind: 'video', location: dav, protocol: 'webdav' },
+      { id: 'b', kind: 'video', location: '/films' },
+      { id: 'c', kind: 'audio', location: 'https://nas/musique/' },
+    ]);
+    // Configuration d'avant P6-12a : inchangée, aucune migration.
+    const old = { library: { sources: [{ id: 's1', kind: 'video', location: 'http://192.168.1.10/films/' }] } };
+    assert.deepEqual(normalizeConfig(old).library.sources, old.library.sources);
+  });
+
   test('sources sans emplacement ou de type inconnu retirées, identifiant ajouté', () => {
     const c = normalizeConfig({
       library: {

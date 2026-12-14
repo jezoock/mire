@@ -28,7 +28,20 @@ export interface LibrarySource {
   id: string;
   kind: MediaKind;
   location: string;
+  /**
+   * Genre d'une adresse web (P6-12a) : `webdav` pour un stockage WebDAV (Nextcloud…), lu par la source WebDAV et pas
+   * par celle des pages d'index d'un serveur web. Absent : comme avant (serveur web ou liste de lecture).
+   */
+  protocol?: LocationProtocol;
+  /**
+   * Rendu à l'interface seulement, jamais enregistré : l'emplacement a un identifiant et un mot de passe, gardés par le
+   * processus principal (P6-12a), qui ne les rend jamais.
+   */
+  credentials?: boolean;
 }
+
+/** Genres d'adresse web d'un emplacement de la bibliothèque (P6-12a). */
+export type LocationProtocol = 'webdav';
 
 /** Dossier contenant des jeux PC (exécutables ou raccourcis). */
 export interface GameSource {

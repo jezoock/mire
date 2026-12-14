@@ -515,6 +515,12 @@ export interface IpcMethods {
   fromPaths(paths: string[]): MediaItem[];
   takePendingFiles(): MediaItem[];
   checkLocation(location: string): { ok: boolean; error?: string | null };
+  /**
+   * Identifiants d'une adresse de la bibliothèque (P6-12a), rangés par le processus principal avant l'ajout de
+   * l'emplacement (identifiant et mot de passe vides : retirés). Ils ne reviennent jamais : la configuration rendue dit
+   * seulement qu'un emplacement en a (`LibrarySource.credentials`). `error` : message affichable d'un refus.
+   */
+  librarySetCredentials(location: string, user: string, password: string): { ok: boolean; error?: string };
   pickFolder(): string | null;
   pickFile(kind?: string): string | null;
 
@@ -914,6 +920,7 @@ export const IPC_METHODS = {
   pluginsUninstall: 'plugins:uninstall',
   pluginsContinuity: 'plugins:continuity',
   pluginsContinuitySeen: 'plugins:continuitySeen',
+  librarySetCredentials: 'library:setCredentials',
 } as const satisfies Record<IpcMethodName, string>;
 
 export type IpcChannel = (typeof IPC_METHODS)[IpcMethodName];

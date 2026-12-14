@@ -5,8 +5,11 @@
  * (`test/ui/forms.test.ts`).
  */
 
-/** Types de champs : ceux d'`openForm` (texte, liste, image, zone de texte, liste de sources) et l'interrupteur. */
-export const FIELD_TYPES = ['text', 'select', 'textarea', 'image', 'list', 'toggle'] as const;
+/**
+ * Types de champs : ceux d'`openForm` (texte, liste, image, zone de texte, liste de sources), l'interrupteur et le mot de
+ * passe (texte masqué, rendu tel que saisi, P6-12a).
+ */
+export const FIELD_TYPES = ['text', 'select', 'textarea', 'image', 'list', 'toggle', 'password'] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
 
 /** Option d'une liste : une valeur, ou `[valeur, libellé]`. */
@@ -141,8 +144,9 @@ export function initialValues(fields: Field[]): FormValues {
 }
 
 /**
- * Valeurs rendues par la boîte, comme `openForm` : texte sans les espaces du début et de la fin, copie des listes,
- * interrupteurs en booléens ; les images n'y sont pas (l'appelant les reçoit par ses actions `pick:` et `clear:`).
+ * Valeurs rendues par la boîte, comme `openForm` : texte sans les espaces du début et de la fin (un mot de passe tel
+ * que saisi), copie des listes, interrupteurs en booléens ; les images n'y sont pas (l'appelant les reçoit par ses
+ * actions `pick:` et `clear:`).
  */
 export function formValues(fields: Field[], values: FormValues): FormValues {
   const out: FormValues = {};
@@ -151,6 +155,7 @@ export function formValues(fields: Field[], values: FormValues): FormValues {
     const v = values[f.id];
     if (f.type === 'list') out[f.id] = Array.isArray(v) ? [...v] : [];
     else if (f.type === 'toggle') out[f.id] = v === true;
+    else if (f.type === 'password') out[f.id] = asText(Array.isArray(v) ? '' : v);
     else out[f.id] = asText(Array.isArray(v) ? '' : v).trim();
   }
   return out;

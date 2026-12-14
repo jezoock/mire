@@ -59,6 +59,8 @@ export interface DataPaths {
   repoCache: string;
   /** Dépôts tiers ajoutés par l'utilisateur et accords pour leurs plugins de code sensible (P3-08). */
   repoTrust: string;
+  /** Identifiants des emplacements de la bibliothèque (P6-12a), chiffrés, hors de la configuration. */
+  libraryCredentials: string;
 }
 
 export function dataPaths(root: string): DataPaths {
@@ -96,5 +98,6 @@ export function dataPaths(root: string): DataPaths {
     pluginData: at('plugin-data'),
     repoCache: at('repos'),
     repoTrust: at('repos', 'trust.json'),
+    libraryCredentials: at('library-credentials.json'),
   };
 }

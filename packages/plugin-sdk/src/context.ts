@@ -4,9 +4,12 @@
  * Types seulement : l'implémentation et l'application des permissions viennent avec l'hôte de plugins (P3-03, P3-04).
  */
 
-/** Options d'une requête HTTP. */
+/**
+ * Options d'une requête HTTP. `PROPFIND` (P6-12a) liste un dossier WebDAV : corps XML en texte, profondeur par l'en-tête
+ * `Depth` (`0` ou `1`) ; la réponse attendue est `207` (Multi-Status), rendue comme toute réponse 2xx.
+ */
 export interface HttpRequestOptions {
-  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'PROPFIND';
   headers?: Record<string, string>;
   /** Corps de la requête : texte, ou objet envoyé en JSON. */
   body?: string | Record<string, unknown> | unknown[];

@@ -52,6 +52,8 @@ import { t } from './i18n/current.ts';
 import { registerIpc } from './ipc/handlers/index.ts';
 import { mainContext } from './ipc/main-context.ts';
 import { createLibraryService } from './library/service.ts';
+import { createLocationCredentials } from './library/credentials.ts';
+import { attachPlayerCredentials } from './library/player-credentials.ts';
 import { libraryLocations } from './library/locations.ts';
 import type { PluginBridges } from './plugins/bridges.ts';
 import { catalogFollow } from './files/follow.ts';
@@ -128,6 +130,17 @@ function start(pending: PendingFiles): Running {
   const fresh = !fs.existsSync(files.config);
   const config = createConfigService({ file: files.config });
   const usage = createUsageService({ file: files.usage });
+  // Identifiants des emplacements de la bibliothèque (P6-12a) : gardés par le cœur, chiffrés, hors de la configuration ;
+  // ceux d'un emplacement retiré partent avec lui.
+  const libraryLocationsOf = (c: Config) => c.library.sources.map((s) => s.location);
+  const credentials = createLocationCredentials({
+    file: files.libraryCredentials,
+    box: safeStorageBox(safeStorage),
+    locations: () => libraryLocationsOf(config.get()),
+  });
+  config.onChange((next, prev) => {
+    if (JSON.stringify(libraryLocationsOf(next)) !== JSON.stringify(libraryLocationsOf(prev))) credentials.prune(libraryLocationsOf(prev));
+  });
   // Catalogue d'éléments : alimenté par les analyses de la bibliothèque ; l'interface historique ne s'en sert pas.
   const catalog = createCatalog({ dir: files.catalogSources });
   // Modifications faites à la main (tags, infos, images), qui reprennent l'ancien meta/meta.json.
@@ -154,6 +167,14 @@ function start(pending: PendingFiles): Running {
   const rescue = createRescue({ argv: process.argv });
   const window = createMainWindow({ BrowserWindow, shell, nativeTheme, config, files: pages, web: () => web, onClosed, rescue });
   const { toUi } = window;
+  // Lecteur (P6-12a) : identifiants d'un emplacement protégé ajoutés aux requêtes de la page de l'interface.
+  attachPlayerCredentials(session.defaultSession, {
+    credentials,
+    windowId: () => {
+      const w = window.get();
+      return w && !w.isDestroyed() ? w.webContents.id : null;
+    },
+  });
 
   // Chaque analyse de la bibliothèque alimente aussi le catalogue d'éléments ; un emplacement lu par un plugin
   // (P5-11a, sources des plugins plus bas) est laissé à ce plugin.
@@ -169,6 +190,8 @@ function start(pending: PendingFiles): Running {
     claimed: (k) => pluginBridges?.claimed(k) ?? false,
     pluginScans: () => pluginsStart.then(() => pluginBridges?.rescan()),
     pluginSubtitles: async (p) => (pluginBridges ? pluginBridges.subtitles(p) : []),
+    // Sous-titres d'un emplacement protégé (P6-12a) : lus avec ses identifiants.
+    authorization: (url) => credentials.authorization(url),
     // Emplacement injoignable pour le plugin qui le lit (serveur éteint, disque débranché) : l'état de la source le dit.
     pluginFailure: (k) => pluginBridges?.failure(k) ?? null,
   });
@@ -245,6 +268,9 @@ function start(pending: PendingFiles): Running {
 
   // Lecture des données, puis services qui en dépendent.
   config.load();
+  // Après la configuration : ceux d'un emplacement qui n'y est plus partent.
+  credentials.load();
+  credentials.prune();
   usage.load();
   catalog.load();
   // Après le catalogue : les fiches de l'ancien meta.json se rangent sous la clé de leur élément.
@@ -356,6 +382,8 @@ function start(pending: PendingFiles): Running {
       },
       // Adresses de la bibliothèque qu'il lit (serveur web, liste en ligne, P5-12), tant qu'elles y restent.
       origins: { list: (id) => pluginBridges?.assignedUrls(id) ?? [] },
+      // Identifiants de ces emplacements (P6-12a) : ajoutés par le cœur, jamais remis au plugin.
+      credentials: { authorization: (url, within) => credentials.authorization(url, within), covers: (url) => credentials.covers(url) },
       storage: storages.of,
     }),
     settings: pluginSettings,
@@ -576,6 +604,7 @@ function start(pending: PendingFiles): Running {
     scraper,
     store,
     downloads,
+    credentials,
   };
   // « Où regarder » : recherche d'un plugin (P5-15), rapprochée des sites configurés.
   const searchStreaming = createWatchSearch({
