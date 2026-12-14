@@ -7,7 +7,9 @@
  *   redirection comme à la première adresse ; le réseau local et les adresses IP demandent `localNetwork`. Sauf
  *   les adresses accordées par la configuration (`origins`, P5-12) : un serveur web ou une liste en ligne de la
  *   bibliothèque pris par ce plugin, sa seule origine et sous son chemin (`urlGranted`), réseau local compris ; une
- *   redirection n'est suivie que vers une adresse accordée ou permise par le manifeste.
+ *   redirection n'est suivie que vers une adresse accordée ou permise par le manifeste. `PROPFIND` (WebDAV, P6-12a)
+ *   suit les mêmes règles. Identifiants d'un emplacement (P6-12a) : le cœur ajoute lui-même `Authorization` pour une
+ *   adresse de l'emplacement que ce plugin lit (`GET`, `HEAD`, `PROPFIND`), à chaque saut ; celui du plugin y est ignoré.
  * - `files.*` : dossiers accordés par l'utilisateur à ce plugin seulement (`requestFolder`), vérifiés par la
  *   politique d'accès (`security/access-policy.ts`, une instance par plugin : celle de l'interface n'est jamais
  *   élargie), puis une seconde fois sur le chemin réel (liens symboliques). `walk` parcourt ici, sans suivre les liens.
@@ -56,8 +58,11 @@ export const LIMITS = Object.freeze({
   purpose: 200,
 });
 
-const METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD']);
+// PROPFIND (P6-12a) : lister un dossier WebDAV ; mêmes règles d'hôtes que les autres verbes.
+const METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'PROPFIND']);
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
+/** Verbes qui reçoivent les identifiants d'un emplacement (P6-12a) : lire seulement, rien n'est modifié chez l'utilisateur. */
+const CREDENTIAL_METHODS = new Set(['GET', 'HEAD', 'PROPFIND']);
 
 export interface ContextDeps {
   /** fetch utilisé par le client HTTP (tests) ; par défaut le fetch global. */
@@ -73,6 +78,12 @@ export interface ContextDeps {
    * qu'il lit, tant qu'ils y restent. Rien n'est mémorisé.
    */
   origins?: { list(pluginId: string): string[] };
+  /**
+   * Identifiants des emplacements de la bibliothèque (P6-12a), gardés par le cœur : l'en-tête `Authorization` à ajouter
+   * pour une adresse sous l'un des emplacements donnés (`null` sinon), et si une adresse est sous un emplacement qui en
+   * a (l'`Authorization` du plugin y est alors ignoré). Le plugin ne les reçoit jamais.
+   */
+  credentials?: { authorization(url: URL, within: readonly string[]): string | null; covers(url: URL): boolean };
   storage(pluginId: string): PluginStorage;
   platform?: NodeJS.Platform;
 }
@@ -221,6 +232,19 @@ export function createContextHandler(deps: ContextDeps) {
         throw refused(`${host} leads to the local network: the "localNetwork" permission is needed (privileged plugins only).`);
     }
 
+    /**
+     * En-têtes d'un saut (P6-12a) : sous un emplacement qui a des identifiants, l'`Authorization` du plugin est ignoré ;
+     * celui du cœur est ajouté pour une adresse d'un emplacement que ce plugin lit, en lecture seulement. Recalculé à
+     * chaque redirection : jamais envoyé à une autre origine ni au-dessus du chemin de l'emplacement.
+     */
+    function withCredentials(given: Record<string, string>, target: URL, assigned: readonly string[], method: string): Record<string, string> {
+      const c = deps.credentials;
+      if (!c?.covers(target)) return given;
+      const { authorization: _ignored, ...headers } = given;
+      const value = CREDENTIAL_METHODS.has(method) && assigned.length ? c.authorization(target, assigned) : null;
+      return value ? { ...headers, authorization: value } : headers;
+    }
+
     async function fetchChecked(url: string, raw: unknown, signal: AbortSignal): Promise<{ res: Response; url: string }> {
       let target: URL;
       try {
@@ -232,16 +256,17 @@ export function createContextHandler(deps: ContextDeps) {
       let { method, body } = o;
       for (let hop = 0; ; hop++) {
         // Adresse saisie par l'utilisateur et prise par ce plugin : ni hôte du manifeste, ni `localNetwork` demandés.
-        if (!urlGranted(target, deps.origins?.list(id) ?? [])) {
+        const assigned = deps.origins?.list(id) ?? [];
+        const own = urlGranted(target, assigned);
+        if (!own) {
           const why = urlRefusal(granted, target);
           if (why) throw refused(why);
           if (!granted.localNetwork) await checkResolved(target.hostname);
         }
-        const res = await request(target.href, { method, headers: o.headers, body, timeout: o.timeout, signal, redirect: 'manual', fetch: deps.fetch }).catch(
-          (err) => {
-            throw httpFailure(err);
-          },
-        );
+        const headers = withCredentials(o.headers, target, own ? assigned : [], method);
+        const res = await request(target.href, { method, headers, body, timeout: o.timeout, signal, redirect: 'manual', fetch: deps.fetch }).catch((err) => {
+          throw httpFailure(err);
+        });
         const location = res.headers.get('location');
         if (!REDIRECTS.has(res.status) || !location) return { res, url: target.href };
         await res.body?.cancel().catch(() => {});
