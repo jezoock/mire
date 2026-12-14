@@ -95,11 +95,12 @@ Règles communes :
 
 | Tâche | Plugin(s) | Éléments | Consoles ajoutées au référentiel | Dépend de | Taille | 🧑 |
 | --- | --- | --- | --- | --- | --- | --- |
-| P6-25 | Mesen, Snes9x, mGBA, Rosalie's Mupen GUI | `emu-mesen`, `emu-snes9x`, `emu-mgba`, `emu-rmg` | WonderSwan | P5-19 | M | 🧑 |
-| P6-26 | ares, BlastEm, Mednafen, Flycast | `emu-ares`, `emu-blastem`, `emu-mednafen`, `emu-flycast` | Mega-CD, 32X, Lynx, Virtual Boy, NAOMI, Atomiswave | P5-19 | M | 🧑 |
-| P6-27 | MAME, Stella, DOSBox Staging, ScummVM | `emu-mame`, `emu-stella`, `emu-dosbox`, `emu-scummvm` | arcade, DOS, ScummVM | P5-19 | M | 🧑 |
-| P6-28 | RPCS3, shadPS4, Vita3K | `emu-rpcs3`, `emu-shadps4`, `emu-vita3k` | PS3, PS4, PS Vita | P5-19 | M | 🧑 |
-| P6-29 | xemu, Xenia, émulateur Switch | `emu-xemu`, `emu-xenia`, `emu-switch` | Xbox, Xbox 360, Switch | P5-19 | M | 🧑 |
+| P6-25a | Consoles ajoutées par les plugins : le cœur lit la contribution `systems` (cœur, voir plus bas) | `jeux-systemes-plugins` | — | P5-19 | M | |
+| P6-25 | Mesen, Snes9x, mGBA, Rosalie's Mupen GUI | `emu-mesen`, `emu-snes9x`, `emu-mgba`, `emu-rmg` | WonderSwan | P5-19, P6-25a | M | 🧑 |
+| P6-26 | ares, BlastEm, Mednafen, Flycast | `emu-ares`, `emu-blastem`, `emu-mednafen`, `emu-flycast` | Mega-CD, 32X, Lynx, Virtual Boy, NAOMI, Atomiswave | P5-19, P6-25a | M | 🧑 |
+| P6-27 | MAME, Stella, DOSBox Staging, ScummVM | `emu-mame`, `emu-stella`, `emu-dosbox`, `emu-scummvm` | arcade, DOS, ScummVM | P5-19, P6-25a | M | 🧑 |
+| P6-28 | RPCS3, shadPS4, Vita3K | `emu-rpcs3`, `emu-shadps4`, `emu-vita3k` | PS3, PS4, PS Vita | P5-19, P6-25a | M | 🧑 |
+| P6-29 | xemu, Xenia, émulateur Switch | `emu-xemu`, `emu-xenia`, `emu-switch` | Xbox, Xbox 360, Switch | P5-19, P6-25a | M | 🧑 |
 
 - **P6-28 et P6-29** : chaque plugin dit d'où vient ce que l'utilisateur doit fournir (logiciel système téléchargeable
   chez Sony, fichiers tirés de sa propre console) ; l'émulateur Switch retenu est choisi au moment de la tâche parmi
