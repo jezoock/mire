@@ -22,9 +22,17 @@
         "removed": "Source removed",
         "address": {
           "title": "Add an address",
-          "help": "Network share: \\\\NAS\\Movies or smb://nas/movies. Web server: the address of a page that lists the files (http://192.168.1.10/movies/) or of an M3U playlist.",
+          "help": "Network share: \\\\NAS\\Movies or smb://nas/movies. Web server: the address of a page that lists the files (http://192.168.1.10/movies/) or of an M3U playlist. WebDAV storage (Nextcloud…): the WebDAV address of the folder.",
           "label": "Address",
-          "add": "Add"
+          "add": "Add",
+          "kind": "Kind of address",
+          "kinds": {
+            "auto": "Network share, web server or playlist",
+            "webdav": "WebDAV storage (Nextcloud…)"
+          },
+          "user": "User name (if the server asks for one)",
+          "password": "Password",
+          "credentialsHelp": "The user name and password stay in Mire, encrypted when the computer allows it. They’re only sent to this address, over https:// (or http:// on your home network)."
         }
       },
       "scrape": {
@@ -377,11 +385,20 @@
         "sourceFailed": "Location unavailable: {details}",
         "sourceFailedPlain": "Location unavailable.",
         "serverStatus": "The server responded with code {status}.",
-        "addressUnreachable": "Can't reach this address."
+        "addressUnreachable": "Can't reach this address.",
+        "credentialsNeeded": "This server asks for a user name and password.",
+        "credentialsRefused": "The server rejects the user name or password."
       },
       "subtitles": "Subtitles",
       "streamingFolder": "Streaming",
-      "noReader": "Nothing to show: no enabled plugin reads this location. Add one from the Centre."
+      "noReader": "Nothing to show: no enabled plugin reads this location. Add one from the Centre.",
+      "credentials": {
+        "errors": {
+          "notWeb": "A user name and password only work with a web address (http:// or https://).",
+          "insecure": "To send a password over the Internet, the address must start with https://. http:// is only allowed on your home network.",
+          "invalid": "This user name or password can’t be used (the user name must not contain “:”)."
+        }
+      }
     },
     "net": {
       "errors": {
@@ -1585,7 +1602,8 @@
         "type": {
           "folder": "Folder",
           "network": "Network",
-          "web": "Web"
+          "web": "Web",
+          "webdav": "WebDAV"
         },
         "count": {
           "video": {
@@ -1608,7 +1626,8 @@
         "scanning": "Scanning…",
         "none": "No source.",
         "addFolder": "Add a folder",
-        "addAddress": "Add a network or web address"
+        "addAddress": "Add a network or web address",
+        "locked": "with password"
       },
       "tv": {
         "web": "Web portal",

@@ -23,6 +23,7 @@ import type { PluginService } from '../plugins/service.ts';
 import type { RepoClient } from '../repos/client.ts';
 import type { Continuity } from '../plugins/continuity.ts';
 import type { ThemeImages } from '../plugins/theme-images.ts';
+import type { LocationCredentials } from '../library/credentials.ts';
 
 // Fonction d'un service, passée telle quelle (types encore larges).
 type Fn = (...args: any[]) => any;
@@ -94,6 +95,8 @@ export interface MainContext {
   readonly scraper: any;
   readonly store: any;
   readonly downloads: any;
+  /** Identifiants des emplacements de la bibliothèque (P6-12a) : rangés, présents ou non ; jamais rendus. */
+  readonly credentials: Pick<LocationCredentials, 'set' | 'has' | 'authorization'>;
 
   // Configuration.
   configPath: () => string;

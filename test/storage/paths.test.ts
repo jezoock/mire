@@ -41,5 +41,6 @@ it('dataPaths : chemins historiques du dossier de données', () => {
     pluginData: at('plugin-data'),
     repoCache: at('repos'),
     repoTrust: at('repos', 'trust.json'),
+    libraryCredentials: at('library-credentials.json'),
   });
 });

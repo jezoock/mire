@@ -1,5 +1,5 @@
 /** Bibliothèque (sources de médias) et dossiers de jeux PC. */
-import { MEDIA_KINDS, newId } from '@mire/shared';
+import { MEDIA_KINDS, isHttpUrl, newId } from '@mire/shared';
 import type { Config, GameSource, LibrarySource } from '@mire/shared';
 import { isObjectLike, listOf, type Loose } from './common.ts';
 
@@ -10,7 +10,12 @@ export function normalizeLibrary(library: Loose): Config['library'] {
     ...library,
     sources: listOf(library.sources)
       .filter((x) => validLocation(x) && MEDIA_KINDS.includes(x.kind))
-      .map((x): LibrarySource => ({ id: String(x.id || newId()), kind: x.kind, location: x.location.trim() })),
+      .map((x): LibrarySource => {
+        const location = x.location.trim();
+        // Genre d'une adresse web (P6-12a) ; `credentials`, rendu à l'interface, n'est jamais enregistré.
+        const protocol = x.protocol === 'webdav' && isHttpUrl(location) ? { protocol: x.protocol } : {};
+        return { id: String(x.id || newId()), kind: x.kind, location, ...protocol };
+      }),
   };
   // Ancien format (avant la v4) : dossiers sans type de média.
   delete out.folders;

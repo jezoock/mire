@@ -31,6 +31,16 @@ npm install --save-dev https://github.com/jezoock/mire/releases/download/<versio
   nom, `portal`). Une source ne prend que les types qu'elle sait lire. Pour un emplacement `tv`, une chaîne garde la clé
   `tv:<service>|<numéro>` (info `channel`) et peut être un flux `rtsp:`, `rtp:` ou `udp:` sur l'hôte de l'adresse
   accordée, sans identifiants (lu par le lecteur externe).
+- **WebDAV** (P6-12a) : `ctx.http` accepte `PROPFIND` (corps XML en texte, en-tête `Depth`), avec les mêmes règles
+  d'hôtes que les autres verbes ; la réponse `207` est rendue comme toute réponse 2xx. Un emplacement que l'utilisateur
+  a déclaré WebDAV porte `SourceLocation.protocol: 'webdav'` : la source WebDAV le prend, celle des pages d'index
+  (`src-http`) le laisse.
+- **Emplacement protégé par un mot de passe** (P6-12a) : la source ne reçoit jamais l'identifiant ni le mot de passe.
+  Le cœur ajoute lui-même `Authorization` à ses requêtes `GET`, `HEAD` et `PROPFIND` sous l'adresse de l'emplacement
+  qu'elle lit (même origine, chemin égal ou en dessous, jamais après une redirection ailleurs), et aux lectures du
+  lecteur ; un `Authorization` posé par le plugin sous cette adresse est ignoré. Les éléments s'ouvrent par leur
+  adresse, sans identifiants dedans. Un `401` veut dire « identifiants absents ou refusés » : le dire dans l'erreur de
+  `scan`.
 
 ## Thème avec son propre code
 

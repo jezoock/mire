@@ -6,6 +6,7 @@ import type { IpcImplementations } from '../register.ts';
 import { LANGUAGE_AUTO, normalizeLanguageSetting } from '@mire/shared/i18n';
 import { t } from '../../i18n/current.ts';
 import { keepSecrets, mergePluginSettings, normalizePluginSettings, withoutSecrets } from '../../plugins/settings.ts';
+import type { Config } from '@mire/shared';
 
 // Export : la configuration, et les données d'usage sous la clé `usage`, là où l'utilisateur veut. Les réglages
 // secrets des plugins n'y sont jamais (P3-04).
@@ -55,7 +56,7 @@ export async function importConfig(ctx: MainContext, mode?: string) {
   const kept = keepSecrets(base, current.plugins);
   // Sans réglage de plugin, la configuration écrite reste celle d'avant (pas de section vide).
   const plugins = kept && (Object.keys(kept).length || current.plugins) ? kept : undefined;
-  const config = withoutSecrets(ctx.config.replace({ ...(next as object), plugins } as typeof current));
+  const config = configForUi(ctx.config.replace({ ...(next as object), plugins } as typeof current), ctx.credentials);
   if (usage !== undefined) {
     if (mode === 'merge') ctx.usage.merge(usage);
     else ctx.usage.replace(usage);
@@ -73,9 +74,20 @@ export function checkedLanguage(next: unknown, current: string, available: reado
   return available.includes(value) ? value : current;
 }
 
+/**
+ * Configuration rendue à l'interface : sans les réglages secrets des plugins ; un emplacement de la bibliothèque qui a
+ * des identifiants le dit (`credentials: true`, P6-12a), sans rien d'eux. Jamais enregistré (la normalisation le retire).
+ */
+export function configForUi(config: Config, credentials: Pick<MainContext['credentials'], 'has'> | undefined): Config {
+  const out = withoutSecrets(config);
+  if (!out.library.sources.some((s) => credentials?.has(s.location))) return out;
+  const sources = out.library.sources.map((s) => (credentials?.has(s.location) ? { ...s, credentials: true } : s));
+  return { ...out, library: { ...out.library, sources } };
+}
+
 export function configHandlers(ctx: MainContext) {
   return {
-    getConfig: () => ({ config: withoutSecrets(ctx.config.get()), configPath: ctx.configPath(), platform: process.platform }),
+    getConfig: () => ({ config: configForUi(ctx.config.get(), ctx.credentials), configPath: ctx.configPath(), platform: process.platform }),
     saveConfig: (next) => {
       if (!next || typeof next !== 'object') throw new Error(t('config.errors.invalid'));
       const { ui: currentUi, plugins } = ctx.config.get();
@@ -86,7 +98,7 @@ export function configHandlers(ctx: MainContext) {
           ? { ...next.ui, language: checkedLanguage(next.ui.language, currentUi.language, available) }
           : next.ui;
       // Les réglages des plugins ne passent pas par l'interface (ils ont leurs secrets) : ceux en place restent.
-      const saved = withoutSecrets(ctx.config.replace({ ...next, ui, plugins }));
+      const saved = configForUi(ctx.config.replace({ ...next, ui, plugins }), ctx.credentials);
       const { mainWindow } = ctx;
       if (mainWindow && saved.ui.fullscreen !== wasFullscreen) mainWindow.setFullScreen(!!saved.ui.fullscreen);
       // Les sites ouverts reprennent leur entrée à jour par l'abonnement à la configuration (src/main/index.ts).

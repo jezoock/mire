@@ -227,6 +227,8 @@ const ADDED_METHODS: Record<string, string> = {
   themesImages: 'themes:images',
   // P5-17b : bouclier de la barre du site, pour les extensions des vues web des plugins
   webToggleSite: 'web:toggleSite',
+  // P6-12a : identifiants d'un emplacement de la bibliothèque, gardés par le processus principal
+  librarySetCredentials: 'library:setCredentials',
 };
 
 // Méthodes retirées en P4-24a2 (retrait de l'interface historique) : plus aucun appelant dans l'interface.
