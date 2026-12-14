@@ -1,6 +1,10 @@
 // Référentiel des systèmes de jeu (consoles). L'identifiant est le nom libretro du système : c'est lui qui sert à
 // trouver les jaquettes et les genres, et c'est sous lui que sont rangées les correspondances propres à chaque
 // usage (cœurs RetroArch dans la boutique, sites de jeux dans romsites).
+//
+// Référentiel ouvert (P6-25a) : aux consoles du cœur (`SYSTEMS`) s'ajoutent celles des plugins actifs (contribution
+// `systems`), lues et vérifiées par le processus principal (`src/main/plugins/systems.ts`), qui les pose ici
+// (`setPluginSystems`). Elles viennent toujours après celles du cœur et ne les remplacent jamais.
 
 /** Expression qui reconnaît le système dans le nom d'une console ou de son programme. */
 export interface SystemAlias {
@@ -21,6 +25,11 @@ export interface GameSystem {
   /** Extensions propres au système, en minuscules : elles suffisent à le reconnaître. */
   extensions: readonly string[];
   aliases: readonly SystemAlias[];
+  /** Console d'un plugin : identifiant du plugin et de sa contribution `systems`. */
+  plugin?: string;
+  contribution?: string;
+  /** Console d'un plugin : noms des fichiers de BIOS que l'utilisateur doit fournir (rappel, D-21). */
+  bios?: readonly string[];
 }
 
 const alias = (pattern: RegExp, priority: number): SystemAlias => ({ pattern, priority });
@@ -95,12 +104,62 @@ export const SYSTEMS: readonly GameSystem[] = [
   { id: 'SNK - Neo Geo Pocket Color', name: 'Neo Geo Pocket Color', extensions: [], aliases: [] },
 ];
 
-const BY_ID = new Map(SYSTEMS.map((s) => [s.id, s]));
+const CORE_IDS = new Set(SYSTEMS.map((s) => s.id.toLowerCase()));
+const CORE_RULES = SYSTEMS.flatMap((s) => s.aliases.map((a) => ({ ...a, id: s.id }))).sort((a, b) => a.priority - b.priority);
 
-/** Système d'après son identifiant libretro. */
-export const systemById = (id: unknown): GameSystem | undefined => BY_ID.get(String(id));
+/** Priorité des mots d'une console de plugin : toujours après les expressions du cœur. */
+export const PLUGIN_ALIAS_PRIORITY = 1000;
 
-const NAME_RULES = SYSTEMS.flatMap((s) => s.aliases.map((a) => ({ ...a, id: s.id }))).sort((a, b) => a.priority - b.priority);
+let pluginList: readonly GameSystem[] = [];
+let all: readonly GameSystem[] = SYSTEMS;
+let byId = new Map(all.map((s) => [s.id, s]));
+let nameRules = CORE_RULES;
+
+/** La console fait-elle partie du cœur (identifiant comparé sans casse) ? */
+export const isCoreSystem = (id: string): boolean => CORE_IDS.has(id.toLowerCase());
+
+/**
+ * Expression d'un mot d'une console de plugin : le mot entier, sans distinction de casse, espaces souples. Le mot est
+ * échappé : un plugin ne fournit jamais d'expression régulière.
+ */
+export function aliasPattern(word: string): RegExp {
+  const body = word
+    .trim()
+    .split(/\s+/)
+    .map((w) => w.replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&'))
+    .join('\\s*');
+  return new RegExp(`(?<![a-z0-9])${body}(?![a-z0-9])`, 'i');
+}
+
+/**
+ * Pose les consoles des plugins actifs (processus principal), déjà vérifiées : une console du cœur, un identifiant ou
+ * une extension déjà pris sont écartés ici aussi, par sûreté.
+ */
+export function setPluginSystems(list: readonly GameSystem[]): void {
+  const ids = new Set(CORE_IDS);
+  const exts = new Set(SYSTEMS.flatMap((s) => s.extensions));
+  const kept: GameSystem[] = [];
+  for (const s of list) {
+    if (ids.has(s.id.toLowerCase())) continue;
+    ids.add(s.id.toLowerCase());
+    const extensions = s.extensions.filter((e) => !exts.has(e));
+    for (const e of extensions) exts.add(e);
+    kept.push({ ...s, extensions, aliases: s.aliases.map((a) => ({ ...a, priority: Math.max(a.priority, PLUGIN_ALIAS_PRIORITY) })) });
+  }
+  pluginList = kept;
+  all = [...SYSTEMS, ...kept];
+  byId = new Map(all.map((s) => [s.id, s]));
+  nameRules = [...CORE_RULES, ...kept.flatMap((s) => s.aliases.map((a) => ({ ...a, id: s.id }))).sort((a, b) => a.priority - b.priority)];
+}
+
+/** Consoles des plugins actifs (vide dans l'interface, et sans plugin qui en ajoute). */
+export const pluginSystems = (): readonly GameSystem[] => pluginList;
+
+/** Référentiel ouvert : consoles du cœur, puis celles des plugins actifs. */
+export const allSystems = (): readonly GameSystem[] => all;
+
+/** Système d'après son identifiant libretro (cœur ou plugin actif). */
+export const systemById = (id: unknown): GameSystem | undefined => byId.get(String(id));
 
 /** Ce dont `guessSystem` a besoin d'une console. */
 export interface SystemHint {
@@ -112,15 +171,16 @@ export interface SystemHint {
 
 /**
  * Devine le système libretro d'une console : celui choisi par l'utilisateur, sinon d'après son nom ou son
- * programme, sinon d'après ses extensions. Chaîne vide si rien n'est reconnaissable.
+ * programme, sinon d'après ses extensions. Chaîne vide si rien n'est reconnaissable. Les expressions et les
+ * extensions du cœur passent avant celles des consoles des plugins.
  */
 export function guessSystem(emu: SystemHint): string {
   if (emu.system) return emu.system;
   const label = `${emu.name} ${emu.path}`;
-  for (const rule of NAME_RULES) if (rule.pattern.test(label)) return rule.id;
+  for (const rule of nameRules) if (rule.pattern.test(label)) return rule.id;
   for (const ext of emu.extensions || []) {
     const lower = String(ext).toLowerCase();
-    const found = SYSTEMS.find((s) => s.extensions.some((e) => lower.endsWith(e)));
+    const found = all.find((s) => s.extensions.some((e) => lower.endsWith(e)));
     if (found) return found.id;
   }
   return '';

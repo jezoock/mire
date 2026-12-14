@@ -166,6 +166,8 @@ function checkEntry(c: Checker, kind: ContributionKind, e: unknown, path: string
   if (e.infos !== undefined) checkInfos(c, e.infos, `${path}.infos`);
   if (kind === 'themes' && e.entry !== undefined) checkThemeEntry(c, e.entry, `${path}.entry`, level);
   if (kind === 'languages') checkLanguageEntry(c, e, path, level);
+  if (kind === 'systems' && typeof e.file === 'string' && !/\.json$/i.test(e.file))
+    c.add('invalid-path', `${path}.file`, 'Une console est un fichier JSON (systems/wonderswan.json).');
   if (kind === 'downloaders') checkDownloaderEntry(c, e, path);
   if (!code || !level) return;
   if (level === 'data') c.add('code-in-data', path, `Un plugin de niveau « data » ne contient pas de code (contribution « ${kind} »).`);

@@ -60,7 +60,7 @@ Ce qui remplit la section Jeux.
 | `jeux-systemes` | Référentiel des systèmes de jeu | Cœur | Socle | Données seules | packages/shared/src/systems.ts (`guessSystem`) |  |
 | `jeux-consoles` | Consoles créées à la main | Cœur | Fonction | Fichiers, Lance des programmes ⚠ | src/main/store/consoles.ts, `config.emulators` (src/main/config/) |  |
 | `jeux-choix-emu` | Émulateur choisi pour une console | Cœur | Fonction | Données seules | src/main/games/consoles.ts (`emulatorChoices`, `launcherOf`) |  |
-| `jeux-systemes-plugins` | Consoles ajoutées par les plugins | Cœur | Socle | Données seules | packages/shared/src/systems.ts (`SYSTEMS`) ; contribution `systems` déclarée par le SDK mais pas encore lue par le cœur (référentiel à ouvrir : P6-25 à P6-29 ajoutent des consoles) |  |
+| `jeux-systemes-plugins` | Consoles ajoutées par les plugins | Cœur | Socle | Données seules | packages/shared/src/systems.ts (`SYSTEMS`, référentiel ouvert) ; contribution `systems` lue par le cœur (`src/main/plugins/systems.ts`, P6-25a) : P6-25 à P6-29 ajoutent des consoles |  |
 
 ## Télévision
 
