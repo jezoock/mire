@@ -19,6 +19,14 @@ describe('@mire/shared et @mire/plugin-sdk', () => {
     assert.equal(shared.LIST_PAGE_PREFIX, sdk.LIST_PAGE_PREFIX);
   });
 
+  it('partagent les paroles (P6-18a)', () => {
+    assert.equal(shared.cleanLyrics, sdk.cleanLyrics);
+    assert.equal(shared.parseLyrics, sdk.parseLyrics);
+    assert.equal(shared.lyricLineAt, sdk.lyricLineAt);
+    assert.equal(shared.LYRICS_LIMITS, sdk.LYRICS_LIMITS);
+    assert.ok(same<shared.Lyrics, sdk.Lyrics>(true));
+  });
+
   it('partagent les types de l’élément', () => {
     assert.ok(same<shared.Element, sdk.Element>(true));
     assert.ok(same<shared.OpenSpec, sdk.OpenSpec>(true));
