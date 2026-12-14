@@ -235,7 +235,7 @@ sont faites.
 | P6-10 | Serveur Plex | M | P5-12 | 🧑 | à faire | |
 | P6-11 | Partages DLNA | M | P5-12 | 🧑 | à faire | |
 | P6-12a | Accès WebDAV : requêtes PROPFIND et identifiants d'un emplacement (cœur) | M | P5-12 | 🧑 | faite | [#147](https://github.com/jezoock/mire/pull/147) |
-| P6-12 | Stockage WebDAV | S | P5-12, P6-12a |  | à faire | |
+| P6-12 | Stockage WebDAV | S | P5-12, P6-12a |  | faite | [mire-addons#53](https://github.com/jezoock/mire-addons/pull/53) |
 | P6-13 | TVmaze, TheTVDB, AniList | M | P5-15 |  | faite | [mire-addons#50](https://github.com/jezoock/mire-addons/pull/50) |
 | P6-14 | fanart.tv, OMDb, Wikipédia et Wikidata | M | P5-15 |  | à faire | |
 | P6-15 | Trakt | M | P5-15 |  | à faire | |
