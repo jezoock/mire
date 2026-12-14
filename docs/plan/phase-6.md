@@ -102,6 +102,14 @@ Règles communes :
 | P6-28 | RPCS3, shadPS4, Vita3K | `emu-rpcs3`, `emu-shadps4`, `emu-vita3k` | PS3, PS4, PS Vita | P5-19, P6-25a | M | 🧑 |
 | P6-29 | xemu, Xenia, émulateur Switch | `emu-xemu`, `emu-xenia`, `emu-switch` | Xbox, Xbox 360, Switch | P5-19, P6-25a | M | 🧑 |
 
+- **P6-25a** (faite, cœur) : le cœur lit la contribution `systems` des plugins actifs et l'ajoute au référentiel des
+  consoles (`src/main/plugins/systems.ts`, format et validation stricte : `readSystemData` du SDK). Une console par
+  contribution : `libretro`, `name`, `extensions`, `aliases` (mots, jamais d'expression régulière), `bios` (noms de
+  fichiers attendus seulement, D-21) et le texte `systems.<contribution>.bios` du plugin. Une console du cœur ne se
+  remplace jamais ; doublon entre plugins : inclus ou officiel d'abord, puis par identifiant de plugin. Référentiel
+  ouvert pour les émulateurs, `guessSystem`, `gameSystems`, les rappels de BIOS du Centre et le tag automatique
+  « Consoles » (`mire.tags.consoles` 1.1.0, événement `systems`). Plugin retiré : sa console disparaît, les jeux
+  restent. Les plugins de P6-25 à P6-29 déclarent leurs consoles ainsi (SDK à recopier dans `mire-addons`).
 - **P6-28 et P6-29** : chaque plugin dit d'où vient ce que l'utilisateur doit fournir (logiciel système téléchargeable
   chez Sony, fichiers tirés de sa propre console) ; l'émulateur Switch retenu est choisi au moment de la tâche parmi
   les plus suivis (D-21).

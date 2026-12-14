@@ -248,7 +248,7 @@ sont faites.
 | P6-22 | RetroAchievements | M | P5-16 |  | à faire | |
 | P6-23 | Lieux des photos | S | P6-02 |  | à faire | |
 | P6-24 | Programme TV | M | P5-06 |  | à faire | |
-| P6-25a | Consoles ajoutées par les plugins : le cœur lit la contribution `systems` (cœur) | M | P5-19 |  | en cours | |
+| P6-25a | Consoles ajoutées par les plugins : le cœur lit la contribution `systems` (cœur) | M | P5-19 |  | faite | [#148](https://github.com/jezoock/mire/pull/148) |
 | P6-25 | Mesen, Snes9x, mGBA, Rosalie's Mupen GUI | M | P5-19, P6-25a | 🧑 | à faire | |
 | P6-26 | ares, BlastEm, Mednafen, Flycast | M | P5-19, P6-25a | 🧑 | à faire | |
 | P6-27 | MAME, Stella, DOSBox Staging, ScummVM | M | P5-19, P6-25a | 🧑 | à faire | |
