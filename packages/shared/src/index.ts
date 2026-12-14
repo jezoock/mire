@@ -14,5 +14,6 @@ export * from './pages.ts';
 export * from './lists.ts';
 export * from './tags.ts';
 export * from './targets.ts';
+export * from './lyrics.ts';
 export type * from './search.ts';
 export type * from './browse.ts';
