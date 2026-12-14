@@ -6,6 +6,7 @@ import {
   addToList,
   allFields,
   dialogTrigger,
+  fieldShown,
   formValues,
   initialValues,
   legacyActionId,
@@ -94,6 +95,26 @@ describe('valeurs et validation', () => {
     const f = [normalizeField({ id: 'password', type: 'password' })];
     assert.equal(f[0].type, 'password');
     assert.deepEqual(formValues(f, { password: ' a b ' }), { password: ' a b ' });
+  });
+
+  it('champs selon un choix (P6-09a) : montrés si la liste vaut l’une des valeurs ; cachés, rendus vides et jamais obligatoires', () => {
+    const f = [
+      normalizeField({ id: 'protocol', type: 'select', options: ['', 'jellyfin'] }),
+      normalizeField({ id: 'password', type: 'password', required: true, when: { field: 'protocol', values: [''] } }),
+      normalizeField({ id: 'token', type: 'password', when: { field: 'protocol', values: ['jellyfin'] } }),
+      normalizeField({ id: 'note' }),
+    ];
+    assert.deepEqual(f[2].when, { field: 'protocol', values: ['jellyfin'] });
+    assert.equal('when' in f[3], false);
+    const values = { protocol: 'jellyfin', password: 'saisi avant', token: 'cle', note: 'x' };
+    assert.deepEqual(
+      f.map((x) => fieldShown(x, values)),
+      [true, false, true, true],
+    );
+    assert.deepEqual(formValues(f, values), { protocol: 'jellyfin', password: '', token: 'cle', note: 'x' });
+    assert.equal(missingRequired(f, values), null);
+    assert.equal(missingRequired(f, { ...values, protocol: '', password: '' }), 'password');
+    assert.deepEqual(formValues(f, { ...values, protocol: '' }), { protocol: '', password: 'saisi avant', token: '', note: 'x' });
   });
 
   it('champ obligatoire vide ou blanc : signalé ; rempli : rien', () => {
