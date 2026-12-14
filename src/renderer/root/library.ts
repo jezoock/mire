@@ -4,6 +4,7 @@
  */
 import type { MediaItem, MireConfig } from '@mire/shared/ipc';
 import type { LocationProtocol } from '@mire/shared';
+import type { FieldSpec } from '@mire/ui/utils';
 import { S } from '../state/index.ts';
 import { api } from '../api/index.ts';
 import { t } from '../i18n/index.ts';
@@ -67,35 +68,43 @@ async function addSource(kind: string, location: string, access: { protocol?: Lo
   void scan();
 }
 
+/**
+ * Formulaire « Ajouter une adresse ». Pour la bibliothèque (P6-12a), aussi le genre d'adresse (stockage WebDAV) et un
+ * identifiant et un mot de passe ; un dossier de jeux PC garde le seul champ de l'adresse.
+ */
 export async function askSourceAddress(kind: string): Promise<void> {
+  const library = kind !== 'game';
+  const location = { id: 'location', label: t('app.sources.address.label'), value: '', placeholder: '\\\\NAS\\Films' };
+  const access: FieldSpec[] = [
+    {
+      id: 'protocol',
+      type: 'select',
+      label: t('app.sources.address.kind'),
+      value: '',
+      options: [
+        ['', t('app.sources.address.kinds.auto')],
+        ['webdav', t('app.sources.address.kinds.webdav')],
+      ],
+      full: true,
+    },
+    { id: 'user', label: t('app.sources.address.user'), value: '' },
+    { id: 'password', type: 'password', label: t('app.sources.address.password'), value: '' },
+  ];
   const res = await dialogs.openForm({
     title: t('app.sources.address.title'),
-    help: `${t('app.sources.address.help')} ${t('app.sources.address.credentialsHelp')}`,
-    fields: [
-      { id: 'location', label: t('app.sources.address.label'), value: '', placeholder: '\\\\NAS\\Films', full: true },
-      {
-        id: 'protocol',
-        type: 'select',
-        label: t('app.sources.address.kind'),
-        value: '',
-        options: [
-          ['', t('app.sources.address.kinds.auto')],
-          ['webdav', t('app.sources.address.kinds.webdav')],
-        ],
-        full: true,
-      },
-      { id: 'user', label: t('app.sources.address.user'), value: '' },
-      { id: 'password', type: 'password', label: t('app.sources.address.password'), value: '' },
-    ],
+    help: library ? `${t('app.sources.address.help')} ${t('app.sources.address.credentialsHelp')}` : t('app.sources.address.help'),
+    fields: library ? [{ ...location, full: true }, ...access] : [location],
     actions: [
       { id: 'ok', label: t('app.sources.address.add'), kind: 'primary' },
       { id: 'cancel', label: t('common.cancel'), kind: 'ghost' },
     ],
   });
   if (res?.action !== 'ok') return;
-  const location = String(res.values.location ?? '').trim();
+  const where = String(res.values.location ?? '').trim();
+  if (!where) return;
+  if (!library) return addSource(kind, where);
   const protocol = res.values.protocol === 'webdav' ? 'webdav' : undefined;
-  if (location) await addSource(kind, location, { protocol, user: String(res.values.user ?? ''), password: String(res.values.password ?? '') });
+  await addSource(kind, where, { protocol, user: String(res.values.user ?? ''), password: String(res.values.password ?? '') });
 }
 
 export async function addSourceFolder(kind: string): Promise<void> {
