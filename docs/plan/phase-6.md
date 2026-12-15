@@ -29,6 +29,14 @@ Règles communes :
 
 - **P6-01** : demande une bibliothèque de lecture des tags, à justifier (D-03) ; regroupement par artiste et album
   d'après les tags, plus seulement d'après les dossiers.
+- **P6-02** (faite ; change le cœur et le SDK) : plugin inclus `mire.tags.exif` (`code`, `folders`, aucun hôte), lecteur
+  EXIF écrit à la main sans dépendance (JPEG, TIFF, HEIF ; PNG et WebP non lus), lecture bornée ; tag `photo`, infos
+  `taken`, `year`, `month`, `camera`, et `latitude`, `longitude` seulement avec le réglage `readPosition`, **désactivé
+  par défaut** (donnée personnelle, rien ne s'en sert avant P6-23) ; page « Photos par date ». Socle : une contribution
+  `taggers` peut déclarer `reads` (types de fichiers lus) et rendre une promesse ; le cœur prête à un plugin inclus ou
+  du dépôt officiel qui a `folders` le fichier local de chaque élément de ces types du lot, le temps du lot (lots de 16,
+  délai 60 s) ; `ReadOptions.offset` et `length` lisent une partie d'un fichier ; un réglage changé fait recalculer les
+  tags automatiques du plugin. P6-01 pourra s'en servir. Pas de règle de continuité : rien n'existait avant.
 
 ## Streaming, radios, podcasts et jeux dans le cloud
 

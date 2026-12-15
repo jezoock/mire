@@ -1,0 +1,32 @@
+{
+  "meta": {
+    "code": "en",
+    "name": "English",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Photo details",
+      "description": "Reads the date each photo was taken and the camera used, to sort your photos by year and month. The location is only read if you turn it on, and stays on this computer."
+    },
+    "tags": {
+      "photo": "Photos"
+    },
+    "infos": {
+      "taken": "Taken on",
+      "year": "Year",
+      "month": "Month",
+      "camera": "Camera",
+      "latitude": "Latitude",
+      "longitude": "Longitude"
+    },
+    "pages": {
+      "photosByDate": "Photos by date"
+    },
+    "settings": {
+      "readPosition": {
+        "label": "Read where each photo was taken (it stays on this computer)"
+      }
+    }
+  }
+}
