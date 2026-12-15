@@ -888,9 +888,10 @@ port est attribué. Aucune vérification n'est laissée à l'hôte.
   IP, noms et adresses du réseau local refusés sans `localNetwork`. Les redirections sont suivies à la main (5 au
   plus), chacune vérifiée de même. `set-cookie` n'est pas rendu. Verbes : `GET`, `POST`, `PUT`, `PATCH`, `DELETE`,
   `HEAD` et `PROPFIND` (WebDAV, P6-12a : corps XML en texte, en-tête `Depth`), tous avec les mêmes règles d'hôtes.
-- **Identifiants d'un emplacement** (P6-12a) : voir « Identifiants des emplacements » plus bas ; le plugin ne les
-  reçoit jamais, le cœur ajoute `Authorization` à ses requêtes (`GET`, `HEAD`, `PROPFIND` seulement) sous l'adresse
-  d'un emplacement qu'il lit, à chaque saut d'une redirection, et ignore l'`Authorization` du plugin sous cette adresse.
+- **Identifiants d'un emplacement** (P6-12a, P6-09a) : voir « Identifiants des emplacements » plus bas ; le plugin ne
+  les reçoit jamais, le cœur ajoute leur en-tête à ses requêtes de lecture (`Authorization` pour `GET`, `HEAD`,
+  `PROPFIND` ; `X-Emby-Token` ou `X-Plex-Token` pour `GET`, `HEAD`) sous l'adresse d'un emplacement qu'il lit, à chaque
+  saut d'une redirection, et ignore ces en-têtes posés par le plugin sous cette adresse.
 - **`files`** : demande `folders`. `requestFolder` ouvre la boîte du système, titrée du nom du plugin ; le dossier
   choisi est mémorisé pour ce plugin dans `plugins/state.json`. Chaque chemin est vérifié par une politique d'accès
   propre au plugin (`createAccessPolicy` sur ses seuls dossiers : celle de l'interface n'est jamais élargie), puis une
@@ -922,10 +923,28 @@ port est attribué. Aucune vérification n'est laissée à l'hôte.
   d'adresse entre cette résolution et la connexion (nom à TTL nul) ; le fermer demanderait de fixer l'adresse résolue
   pour la connexion, piste pour P3-08.
 
-### Identifiants des emplacements (P6-12a)
+### Identifiants des emplacements (P6-12a, P6-09a)
 
-Un serveur web ou un stockage WebDAV (Nextcloud…) de la bibliothèque peut demander un identifiant et un mot de passe,
-saisis avec son adresse dans le formulaire « Ajouter une adresse ».
+Un serveur web, un stockage WebDAV (Nextcloud…) ou un flux de podcast de la bibliothèque peut demander un identifiant
+et un mot de passe ; un serveur Jellyfin, Emby ou Plex, un jeton (clé d'API), qu'il attend dans un en-tête à lui et
+pas en `Authorization: Basic`. Ils sont saisis avec l'adresse dans le formulaire « Ajouter une adresse », selon le genre
+choisi. Une clé d'API Jellyfin vaut un administrateur : sans le cœur, elle finirait dans l'adresse (`api_key=`), donc
+dans le catalogue, « Reprendre » et `usage.json` ; elle est gardée exactement comme un mot de passe.
+
+- **Forme de l'en-tête** (`CREDENTIAL_SCHEMES` de `library/credentials.ts`, une seule table pour tous les chemins
+  ci-dessous) :
+
+  | Forme | Genres | En-tête | Verbes |
+  | --- | --- | --- | --- |
+  | `basic` | sans genre, `webdav`, `podcast` | `Authorization: Basic …` | `GET`, `HEAD`, `PROPFIND` |
+  | `jellyfin` | `jellyfin` (Jellyfin ou Emby) | `X-Emby-Token: <jeton>` | `GET`, `HEAD` |
+  | `plex` | `plex` | `X-Plex-Token: <jeton>` | `GET`, `HEAD` |
+
+  Lire seulement : lister et lire un serveur se fait en `GET` (Jellyfin `GET /Items`, `GET /Items/{id}/PlaybackInfo`,
+  `GET /Videos/{id}/stream` ; Plex `GET /library/sections/{id}/all`, `GET /library/parts/…`) ; un jeton n'accompagne
+  jamais `POST` (ni `PUT`, `DELETE`…), qui, avec une clé d'administrateur, pourrait changer le serveur. La forme est
+  rangée avec le secret (`librarySetCredentials` pour un mot de passe, `librarySetToken` pour un jeton) : le genre de
+  l'emplacement ne la change pas après coup.
 
 - **Le cœur les garde** (`library/credentials.ts`) : `library-credentials.json`, à part de la configuration, chiffrés
   par `safeStorage` quand le système le permet (sinon en clair avec `encrypted: false`, comme les réglages `secret` des
@@ -936,21 +955,25 @@ saisis avec son adresse dans le formulaire « Ajouter une adresse ».
 - **Ils ne repartent jamais** : ni vers l'interface (la configuration rendue par `getConfig`, `saveConfig` et l'import
   dit seulement `credentials: true` sur l'emplacement, jamais enregistré), ni dans un export, un journal, une erreur,
   une adresse ou le catalogue (les éléments s'ouvrent par leur adresse, sans identifiants), ni vers un plugin.
-- **Le cœur les envoie seul**, en `Authorization: Basic …`, pour une adresse sous celle de l'emplacement (règle de
+- **Le cœur les envoie seul**, dans l'en-tête de leur forme, pour une adresse sous celle de l'emplacement (règle de
   `urlGranted` : origine exacte, chemin égal ou en dessous, aucun séparateur encodé), le plus précis s'ils sont
   imbriqués ; seulement en `https:`, ou en `http:` vers une adresse du réseau local (`isLocalHost` : beaucoup de NAS ne
   servent que `http:`, et le mot de passe ne quitte pas le réseau de la maison ; sur Internet il passerait en clair,
   donc la saisie est refusée et rien n'est envoyé). Trois chemins :
-  - requêtes `ctx.http` du plugin qui lit l'emplacement (`context.ts`, `GET`, `HEAD`, `PROPFIND` : rien n'est modifié
-    chez l'utilisateur), recalculées à chaque saut d'une redirection, donc jamais vers une autre origine ni au-dessus
-    du chemin ; l'`Authorization` du plugin sous ces adresses est ignoré (il ne peut ni les lire ni les remplacer) ;
+  - requêtes `ctx.http` du plugin qui lit l'emplacement (`context.ts`, verbes de la forme : rien n'est modifié chez
+    l'utilisateur), recalculées à chaque saut d'une redirection, donc jamais vers une autre origine ni au-dessus du
+    chemin ; sous ces adresses, les en-têtes `Authorization`, `X-Emby-Token` et `X-Plex-Token` du plugin sont ignorés
+    (il ne peut ni les lire ni les remplacer) ;
   - requêtes du lecteur (vidéo, musique, images) : `webRequest.onBeforeSendHeaders` de la session de la fenêtre
     principale (`library/player-credentials.ts`, seul écouteur de cette session), seulement pour la page de
-    l'interface (pas le cadre d'un thème avec code, ni une autre page) ; à chaque saut d'une redirection, l'en-tête du
-    cœur est retiré d'une adresse qui n'y a pas droit ;
+    l'interface (pas le cadre d'un thème avec code, ni une autre page), pour les verbes de la forme ; à chaque saut
+    d'une redirection, l'en-tête du cœur est retiré d'une adresse qui n'y a pas droit ;
   - requêtes du cœur lui-même : sous-titres en ligne (`library/subtitles.ts`) et vérification de l'adresse à l'ajout
-    (`checkLocation` : `PROPFIND` de profondeur 0 pour un stockage WebDAV, `401` dit « il en faut » ou « refusés »),
-    sans suivre de redirection.
+    (`checkLocation` : `PROPFIND` de profondeur 0 pour un stockage WebDAV, `GET <adresse>/System/Info` pour Jellyfin
+    ou Emby, `GET <adresse>/library/sections` pour Plex, qui demandent le jeton ; `401` dit « il en faut » ou
+    « refusés »), sans suivre de redirection.
+- **Les éléments s'ouvrent par leur adresse, sans secret dedans** : une source de serveur multimédia donne
+  `<adresse>/Videos/{id}/stream…`, jamais `api_key=` ni `X-Plex-Token=` ; le lecteur reçoit l'en-tête du cœur.
 
 ### Ce qu'il ne faut jamais affaiblir
 
@@ -969,8 +992,8 @@ saisis avec son adresse dans le formulaire « Ajouter une adresse ».
 - les fournisseurs de téléchargements des plugins (P5-18) : chemins désignés par le cœur (dossier de destination ;
   fichier `.torrent` donné par son contenu) ; fichiers de fin vérifiés dans ce dossier sur le chemin réel ; un lien
   collé dans l'interface n'est jamais un chemin (`addLink`), et le contexte venu de l'interface se réduit à la console ;
-- les identifiants des emplacements (P6-12a) : gardés par le cœur, jamais rendus à l'interface ni à un plugin, envoyés
-  seulement sous l'adresse de leur emplacement, en `https:` ou vers le réseau local ;
+- les identifiants et jetons des emplacements (P6-12a, P6-09a) : gardés par le cœur, jamais rendus à l'interface ni à
+  un plugin, envoyés seulement sous l'adresse de leur emplacement, en lecture, en `https:` ou vers le réseau local ;
 - les extensions des vues web des plugins (P5-17) : permission `webViews` exigée ; branchées seulement sur la session
   des vues web, jamais sur la fenêtre de Mire ; elles ne reçoivent ni la session d'Electron ni de page, ne posent aucun
   préchargement (seul `web-preload.js` du cœur, qui leur demande le script d'avant-page), ne voient l'adresse que d'une
@@ -1017,7 +1040,7 @@ reçoivent le dossier de données (`dataDir`) et en tirent leurs chemins par cet
 | `config.json` | Configuration (bibliothèque, consoles, sites, TV, interface…) | service de configuration, stockage JSON |
 | `config.json.illisible-<date>` | Configuration illisible mise de côté au démarrage | service de configuration |
 | `catalog/overrides.json.illisible-<date>`, de même `metadata.json`, `pages.json`, `lists.json` | Fichier du catalogue illisible mis de côté à la lecture, signalé dans le journal (P2-12) : il n'est jamais écrasé ; un `overrides.json` ou `metadata.json` vide le remplace aussitôt, pour que l'ancien `meta.json` ou `db.json` ne soit pas repris | stockage JSON (`setAside`) |
-| `library-credentials.json` | Identifiants des emplacements de la bibliothèque protégés par un mot de passe (P6-12a), par adresse telle que saisie : `{ version, locations: { <adresse>: { $secret, encrypted } } }`, chiffrés par `safeStorage` quand le système le permet ; ceux d'un emplacement retiré de la configuration partent avec lui ; absent tant qu'aucun n'a été saisi | `src/main/library/credentials.ts`, stockage JSON |
+| `library-credentials.json` | Identifiants des emplacements de la bibliothèque protégés par un mot de passe (P6-12a) ou un jeton de serveur (P6-09a), par adresse telle que saisie : `{ version, locations: { <adresse>: { $secret, encrypted } } }` (`$secret` : `{ user, password }` ou `{ scheme, token }`), chiffrés par `safeStorage` quand le système le permet ; ceux d'un emplacement retiré de la configuration partent avec lui ; absent tant qu'aucun n'a été saisi | `src/main/library/credentials.ts`, stockage JSON |
 | `usage.json` | « Reprendre », positions de reprise des vidéos (par clé d'élément depuis P2-11), volume, recherches récentes | service des données d'usage, stockage JSON |
 | `catalog/sources/<plugin>--<emplacement>-<empreinte>.json` | Catalogue d'éléments : résultat de la dernière analyse de chaque emplacement de source (`{ version, source, scanned, elements }`) | catalogue (`src/main/catalog/`), stockage JSON (écriture différée) |
 | `catalog/overrides.json` | Modifications faites à la main : tags ajoutés ou retirés, infos et images, par clé d'élément ; tags créés par l'utilisateur ; fiches de l'ancien `meta.json` sans élément (`{ version, tags, elements, unmatched }`) | `src/main/catalog/overrides.ts`, stockage JSON |
@@ -1113,6 +1136,10 @@ reprennent les clés :
   ainsi aux sources (`SourceLocation.protocol`) : `src-webdav` (P6-12) la prend, `src-http` la laisse. Sans ce champ,
   rien ne change pour les emplacements existants (aucune migration). Une adresse protégée par un mot de passe : voir
   « Identifiants des emplacements » dans « Sécurité ».
+- **Serveur Jellyfin ou Emby, serveur Plex, flux de podcast** (P6-09a) : de même, `protocol: 'jellyfin'`, `'plex'` ou
+  `'podcast'`, pris par `src-jellyfin` (P6-09), `src-plex` (P6-10) et la source des podcasts (P6-08) ; `src-http`
+  laisse tout emplacement qui a un genre. Le jeton d'un serveur (clé d'API) est gardé par le cœur et ajouté par lui
+  dans l'en-tête du genre : voir « Identifiants des emplacements ».
 - **Infos et images posées par la source** : `folder` (dossier), `server` (serveur web), `playlist` (liste M3U),
   `subtitles` (sous-titres `.srt`/`.vtt` trouvés à côté d'une vidéo, chemins ou adresses) ; affiche et fanart
   trouvés à côté du fichier (`poster`, `background`), logo d'une entrée M3U (`logo`) ; `mediaType` (`video`, `audio`,

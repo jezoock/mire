@@ -9,7 +9,7 @@
  * Les canaux synchrones du preload des sites (`mire:scriptlets`, `mire:signin-ua`) ne passent pas par ce contrat.
  */
 
-import type { Bookmark, Config, ConsoleRef, GameBookmark, LinkSite } from './config.ts';
+import type { Bookmark, Config, ConsoleRef, GameBookmark, LinkSite, TokenProtocol } from './config.ts';
 import type { Element, ElementImages, InfoChanges, TagChanges, TagSummary } from './element.ts';
 import type { TagLookChanges, TagOverview } from './tags.ts';
 import type {
@@ -523,6 +523,11 @@ export interface IpcMethods {
    * seulement qu'un emplacement en a (`LibrarySource.credentials`). `error` : message affichable d'un refus.
    */
   librarySetCredentials(location: string, user: string, password: string): { ok: boolean; error?: string };
+  /**
+   * Jeton (clé d'API) d'un serveur Jellyfin, Emby ou Plex de la bibliothèque (P6-09a), rangé comme les identifiants
+   * (jeton vide : retiré) et envoyé par le processus principal dans l'en-tête du genre. Il ne revient jamais.
+   */
+  librarySetToken(location: string, protocol: TokenProtocol, token: string): { ok: boolean; error?: string };
   pickFolder(): string | null;
   pickFile(kind?: string): string | null;
 
@@ -923,6 +928,7 @@ export const IPC_METHODS = {
   pluginsContinuity: 'plugins:continuity',
   pluginsContinuitySeen: 'plugins:continuitySeen',
   librarySetCredentials: 'library:setCredentials',
+  librarySetToken: 'library:setToken',
 } as const satisfies Record<IpcMethodName, string>;
 
 export type IpcChannel = (typeof IPC_METHODS)[IpcMethodName];
