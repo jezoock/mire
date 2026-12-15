@@ -35,7 +35,15 @@ test('ID3v2.3 : textes en Latin-1 et UTF-16 avec marque, piste « 1/14 », genre
     F.apicFrame(cover),
   ]);
   const { infos, cover: got, stats } = await read(file);
-  assert.deepEqual(infos, { title: 'One More Time', artist: 'Daft Punk', album: 'Discovery', track: 1, year: 2001, genres: ['Electronic', 'Electro'], duration: 320 });
+  assert.deepEqual(infos, {
+    title: 'One More Time',
+    artist: 'Daft Punk',
+    album: 'Discovery',
+    track: 1,
+    year: 2001,
+    genres: ['Electronic', 'Electro'],
+    duration: 320,
+  });
   assert.deepEqual(got, cover, 'la pochette de face, pas l’image de dos');
   assert.equal(stats.reads, 1, 'un petit tag tient dans le début du fichier');
 });
@@ -65,7 +73,11 @@ test('ID3v2.4 : UTF-8, UTF-16 gros-boutiste, valeurs multiples, artiste de l’a
 test('ID3v2.4 : cadre désynchronisé et en-tête étendu ; ID3v2.3 désynchronisé en entier', async () => {
   const cover = F.bytes([0xff, 0xd8, 0xff, 0xe0, 0xff, 0x00, 0x12]);
   // Désynchronisation : chaque FF suivi de 00 ou d'un octet ≥ E0 reçoit un 00.
-  const unsynced = F.bytes([0, ...'image/jpeg'].map((c) => (typeof c === 'string' ? c.charCodeAt(0) : c)), [0, 3, 0], [0xff, 0x00, 0xd8, 0xff, 0x00, 0xe0, 0xff, 0x00, 0x00, 0x12]);
+  const unsynced = F.bytes(
+    [0, ...'image/jpeg'].map((c) => (typeof c === 'string' ? c.charCodeAt(0) : c)),
+    [0, 3, 0],
+    [0xff, 0x00, 0xd8, 0xff, 0x00, 0xe0, 0xff, 0x00, 0x00, 0x12],
+  );
   const v24 = F.id3v2(4, [F.textFrame('TIT2', 'Titre'), ['APIC', unsynced]], { frameFlags: 0x0002 });
   const r24 = await read(v24);
   assert.equal(r24.infos.title, 'Titre');
@@ -163,7 +175,13 @@ test('Opus : commentaires sur plusieurs pages, pochette en base64 (METADATA_BLOC
 });
 
 test('Ogg Vorbis : commentaires et durée', async () => {
-  const { infos } = await read(F.oggVorbis([['TITLE', 'Vorbis'], ['ALBUM', 'Album'], ['TRACKNUMBER', '2']]));
+  const { infos } = await read(
+    F.oggVorbis([
+      ['TITLE', 'Vorbis'],
+      ['ALBUM', 'Album'],
+      ['TRACKNUMBER', '2'],
+    ]),
+  );
   assert.deepEqual(infos, { title: 'Vorbis', album: 'Album', track: 2, duration: 60 });
 });
 
@@ -224,7 +242,12 @@ test('pochette plus grosse que la borne : laissée, le reste est lu', async () =
 });
 
 test('FLAC : longueurs de blocs mensongères, boucle de blocs, commentaires au nombre absurde : borné, sans erreur', async () => {
-  const lying = F.flac({ blocks: [[0, F.streamInfo()], [4, F.vorbisComments([['TITLE', 'Ok']])]] });
+  const lying = F.flac({
+    blocks: [
+      [0, F.streamInfo()],
+      [4, F.vorbisComments([['TITLE', 'Ok']])],
+    ],
+  });
   // Le bloc de commentaires annonce 16 Mio.
   lying.set([0x84, 0xff, 0xff, 0xff], 4 + 4 + 34);
   const r = await read(lying);
@@ -239,7 +262,10 @@ test('FLAC : longueurs de blocs mensongères, boucle de blocs, commentaires au n
   const many = await read(F.flac({ blocks: [[4, comments]] }));
   assert.equal(many.infos.title, 'Un');
   // Commentaire qui annonce plus que le bloc.
-  const longer = F.vorbisComments([['TITLE', 'Deux'], ['ALBUM', 'Trois']]);
+  const longer = F.vorbisComments([
+    ['TITLE', 'Deux'],
+    ['ALBUM', 'Trois'],
+  ]);
   longer.set([0xff, 0xff, 0xff, 0x7f], 4 + 9 + 4 + 4 + 10);
   assert.deepEqual((await read(F.flac({ blocks: [[4, longer]] }))).infos, { title: 'Deux' });
   // Image dont la taille annoncée déborde.

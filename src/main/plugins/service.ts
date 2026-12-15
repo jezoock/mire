@@ -185,7 +185,9 @@ const READING_TIMEOUT = 120000;
 
 /** Fichier d'un élément, s'il est sur cet ordinateur ou un partage réseau (pas une adresse) : chemin absolu. */
 const localFileOf = (e: Readonly<Element>): string[] =>
-  e.open?.kind === 'file' && typeof e.open.path === 'string' && !/^[a-z][a-z0-9+.-]*:\/\//i.test(e.open.path) && path.isAbsolute(e.open.path) ? [e.open.path] : [];
+  e.open?.kind === 'file' && typeof e.open.path === 'string' && !/^[a-z][a-z0-9+.-]*:\/\//i.test(e.open.path) && path.isAbsolute(e.open.path)
+    ? [e.open.path]
+    : [];
 // ADR 0002 : ping toutes les 250 ms. Délai porté de 500 ms à 1 s : un lot de 500 éléments ou une pause du
 // ramasse-miettes sur une machine chargée ne doivent pas faire désactiver un plugin sain.
 const DEFAULT_WATCHDOG = { interval: 250, timeout: 1000 };

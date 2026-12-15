@@ -85,7 +85,7 @@ export async function readOgg(reader, out) {
   if (!first) return false;
   const [id, comments] = await firstPackets(reader);
   if (!id || !comments) return false;
-  let rate = 0;
+  let rate;
   let skip = 0;
   if (id[0] === 1 && startsWith(id, 'vorbis', 1) && comments[0] === 3 && startsWith(comments, 'vorbis', 1)) {
     rate = u32le(id, 12);

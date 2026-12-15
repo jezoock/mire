@@ -46,12 +46,12 @@ export function decodeId3(encoding, b) {
 
 // Caractères de contrôle (hors séparateur nul, traité à part) et marque d'ordre des octets.
 // eslint-disable-next-line no-control-regex
-const CONTROL = /[\u0001-\u001f\u007f-\u009f﻿￾]+/g;
+const CONTROL = /[\u0001-\u001f\u007f-\u009f\ufeff\ufffe]+/g;
 
 /** Valeur nettoyée : sans caractères de contrôle ni espaces en trop, bornée ; `''` si rien ne reste. */
 export function clean(s) {
   const t = String(s ?? '')
-    .replace(/\u0000/g, ' ')
+    .replaceAll('\u0000', ' ')
     .replace(CONTROL, ' ')
     .replace(/\s+/g, ' ')
     .trim();

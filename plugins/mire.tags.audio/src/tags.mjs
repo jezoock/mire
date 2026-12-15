@@ -60,6 +60,7 @@ const sameText = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }
  */
 export function toInfos(fields) {
   const first = (k) => fields[k]?.[0];
+  /** @type {Record<string, string | number | string[]>} */
   const infos = {};
   const text = (k, v) => {
     if (typeof v === 'string' && v) infos[k] = v;
@@ -86,14 +87,14 @@ export function toInfos(fields) {
 
 /**
  * Lit les tags de `source` (`{ size, read(offset, length) }`). Rend les infos et la pochette (`cover` : octets, ou
- * `null`), ou `null` si le format n'est pas reconnu. Les erreurs de lecture et les dépassements de bornes sont rendus
- * comme des exceptions : l'appelant décide.
+ * `null`), ou `null` si le format n'est pas reconnu. Bornes atteintes : ce qui a été lu jusque-là ; une erreur de
+ * lecture du fichier (refus, fichier disparu) est rendue comme une exception : l'appelant décide.
  */
 export async function readAudioTags(source) {
   const reader = createReader(source);
   const head = await reader.init();
   const out = createCollector();
-  let known = false;
+  let known;
   try {
     known = await readFormat(reader, head, out);
   } catch (err) {

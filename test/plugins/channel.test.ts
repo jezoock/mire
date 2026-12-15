@@ -144,7 +144,16 @@ export default () => ({ id: 'lent', most: () => most, async compute(e) {
     );
     const most = (await main.request('taggers/lent', 'most')) as number;
     assert.ok(most > 1 && most <= 8, String(most));
-    await assert.rejects(main.request('runtime', 'computeBatch', ['taggers/lent', [{ name: 'x', n: 1 }, { name: 'boom', n: 2 }]]), (e) => code(e) === 'plugin-error');
+    await assert.rejects(
+      main.request('runtime', 'computeBatch', [
+        'taggers/lent',
+        [
+          { name: 'x', n: 1 },
+          { name: 'boom', n: 2 },
+        ],
+      ]),
+      (e) => code(e) === 'plugin-error',
+    );
   });
 
   it('refuse une contribution qui ne porte pas l’identifiant déclaré', async () => {

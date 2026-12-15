@@ -401,7 +401,11 @@ function start(pending: PendingFiles): Running {
     refresh: (keys) => tags.refresh(keys),
     // Tag automatique qui lit les fichiers (P6-01) : les dossiers des fichiers du lot que l'interface peut lire, le
     // temps du lot ; sa pochette est rangée avec les images du catalogue.
-    lendFiles: (id, paths) => pluginBridges?.lendFolders(id, paths.filter((p) => access.isAllowed(p)).map((p) => path.dirname(p))) ?? (() => {}),
+    lendFiles: (id, paths) =>
+      pluginBridges?.lendFolders(
+        id,
+        paths.filter((p) => access.isAllowed(p)).map((p) => path.dirname(p)),
+      ) ?? (() => {}),
     saveTaggerImage: (id, image) => taggerImages.save(id, image),
   });
   // Client des dépôts (P3-07) : index du dépôt officiel (clé intégrée, `repos/official.ts`) et des dépôts tiers

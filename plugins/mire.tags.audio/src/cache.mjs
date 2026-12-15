@@ -7,7 +7,13 @@ export const CACHE_LIMITS = Object.freeze({ entries: 20000, chars: 5 * 1024 * 10
 
 /** Entrée valide : `[taille, date, infos, pochette | null]`. */
 const valid = (e) =>
-  Array.isArray(e) && e.length === 4 && Number.isFinite(e[0]) && Number.isFinite(e[1]) && e[2] && typeof e[2] === 'object' && (e[3] === null || typeof e[3] === 'string');
+  Array.isArray(e) &&
+  e.length === 4 &&
+  Number.isFinite(e[0]) &&
+  Number.isFinite(e[1]) &&
+  e[2] &&
+  typeof e[2] === 'object' &&
+  (e[3] === null || typeof e[3] === 'string');
 
 export function createCache(storage, limits = CACHE_LIMITS) {
   let entries = null;
@@ -17,7 +23,9 @@ export function createCache(storage, limits = CACHE_LIMITS) {
   async function load() {
     loading ??= Promise.resolve()
       .then(() => storage.get(KEY))
-      .then((v) => new Map(v && typeof v === 'object' && v.entries && typeof v.entries === 'object' ? Object.entries(v.entries).filter(([, e]) => valid(e)) : []))
+      .then(
+        (v) => new Map(v && typeof v === 'object' && v.entries && typeof v.entries === 'object' ? Object.entries(v.entries).filter(([, e]) => valid(e)) : []),
+      )
       .catch(() => new Map());
     entries = await loading;
     return entries;

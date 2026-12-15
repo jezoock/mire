@@ -231,7 +231,13 @@ describe('tag automatique qui lit les fichiers (P6-01)', () => {
     engine = createTagEngine({ catalog, overrides, registry, rules: () => fileTagRules(undefined) });
     const infos = { artist: { type: 'text' as const }, album: { type: 'text' as const } };
     // D'après le nom (activé d'abord) : album du dossier ; d'après le fichier : ce que dit le tag, et la pochette.
-    bridge.add({ pluginId: 'org.exemple.noms', id: 'noms', tags: [], infos, computeBatch: async (els) => els.map(() => ({ infos: { artist: 'Dossier', album: 'Dossier' } })) });
+    bridge.add({
+      pluginId: 'org.exemple.noms',
+      id: 'noms',
+      tags: [],
+      infos,
+      computeBatch: async (els) => els.map(() => ({ infos: { artist: 'Dossier', album: 'Dossier' } })),
+    });
     bridge.add({
       pluginId: 'org.exemple.fichiers',
       id: 'fichiers',
@@ -254,7 +260,10 @@ describe('tag automatique qui lit les fichiers (P6-01)', () => {
 
   it('passe avant les tags automatiques qui ne regardent que les noms, par petits lots ; un fichier sans tags garde les noms', async () => {
     const t = setupReading();
-    t.catalog.setSource(MUSIC, Array.from({ length: 40 }, (_, i) => song(`/musique/${i + 1} - Titre.mp3`)));
+    t.catalog.setSource(
+      MUSIC,
+      Array.from({ length: 40 }, (_, i) => song(`/musique/${i + 1} - Titre.mp3`)),
+    );
     for (let i = 0; i < 10; i++) await settle();
     assert.ok(t.sizes.length >= 3 && t.sizes.every((n) => n <= 16), t.sizes.join());
     const tagged = t.engine.element(localFileKey('/musique/1 - Titre.mp3', 'linux'))!;

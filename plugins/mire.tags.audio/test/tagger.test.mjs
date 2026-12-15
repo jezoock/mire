@@ -31,7 +31,16 @@ function fakeCtx(files, storage = new Map()) {
   };
 }
 
-const element = (path, tags = ['audio', 'local']) => ({ key: `local:${path}`, source: { plugin: 'mire.source.local', instance: '/m' }, name: 'x', open: { kind: 'file', path }, tags, infos: {}, images: {}, added: 0 });
+const element = (path, tags = ['audio', 'local']) => ({
+  key: `local:${path}`,
+  source: { plugin: 'mire.source.local', instance: '/m' },
+  name: 'x',
+  open: { kind: 'file', path },
+  tags,
+  infos: {},
+  images: {},
+  added: 0,
+});
 
 test('fichier audio : seulement un fichier local, tagué audio, d’un format lu', () => {
   assert.deepEqual(audioFileOf(element('/m/a.MP3')), { path: '/m/a.MP3', ext: 'mp3' });
@@ -43,7 +52,14 @@ test('fichier audio : seulement un fichier local, tagué audio, d’un format lu
 
 test('infos et pochette ; la pochette n’est donnée qu’une fois par lancement, ensuite par son identifiant', async () => {
   const cover = F.jpeg(2000);
-  const album = (title, n) => F.id3v2(3, [F.textFrame('TIT2', title), F.textFrame('TPE1', 'Daft Punk'), F.textFrame('TALB', 'Discovery'), F.textFrame('TRCK', String(n)), F.apicFrame(cover)]);
+  const album = (title, n) =>
+    F.id3v2(3, [
+      F.textFrame('TIT2', title),
+      F.textFrame('TPE1', 'Daft Punk'),
+      F.textFrame('TALB', 'Discovery'),
+      F.textFrame('TRCK', String(n)),
+      F.apicFrame(cover),
+    ]);
   const files = new Map([
     ['/m/01.mp3', { bytes: album('One More Time', 1) }],
     ['/m/02.mp3', { bytes: album('Aerodynamic', 2) }],

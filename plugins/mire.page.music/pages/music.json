@@ -8,6 +8,9 @@
   "groupBy": ["artist", "album"],
   "sort": [
     {
+      "by": "disc"
+    },
+    {
       "by": "track"
     }
   ],

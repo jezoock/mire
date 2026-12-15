@@ -107,12 +107,11 @@ export function streamInfo(rate = 44100, samples = 44100 * 180) {
   return b;
 }
 
+/**
+ * @param {{ comments?: [string, string | Uint8Array][], pictures?: { data: Uint8Array, type?: number }[], blocks?: [number, Uint8Array][] }} [options]
+ */
 export function flac({ comments = [], pictures = [], blocks } = {}) {
-  const list = blocks ?? [
-    [0, streamInfo()],
-    [4, vorbisComments(comments)],
-    ...pictures.map((p) => [6, pictureBlock(p.data, p.type)]),
-  ];
+  const list = blocks ?? [[0, streamInfo()], [4, vorbisComments(comments)], ...pictures.map((p) => [6, pictureBlock(p.data, p.type)])];
   return bytes('fLaC', ...list.map(([t, d], i) => flacBlock(t, d, i === list.length - 1)), AUDIO);
 }
 

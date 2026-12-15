@@ -83,4 +83,3 @@ export function parseComments(b, out) {
   const front = pictures.find((p) => p.type === 3) ?? pictures[0];
   if (front) out.cover(front.data);
 }
-

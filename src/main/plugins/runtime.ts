@@ -145,7 +145,7 @@ export function startRuntime(port: PortLike, load: ModuleLoader, local?: Map<str
     async function settle(first: number, started: unknown): Promise<unknown[]> {
       let next = first + 1;
       const run = async (index: number, pending: unknown): Promise<void> => {
-        for (let i = index, r = pending; ; ) {
+        for (let i = index, r = pending; ;) {
           out[i] = ((await r) as unknown) ?? null;
           if (signal.aborted) throw cancelled();
           if (next >= elements.length) return;
@@ -219,7 +219,8 @@ export const LOCAL_KINDS: readonly string[] = ['webExtensions', 'downloaders'];
 // Position du contexte dans les méthodes des interfaces du SDK qui en reçoivent un.
 /** Calculs d'un lot attendus en même temps (P6-01) : autant que les requêtes du contexte en cours d'un plugin. */
 const BATCH_CONCURRENCY = 8;
-const isThenable = (v: unknown): v is PromiseLike<unknown> => !!v && (typeof v === 'object' || typeof v === 'function') && typeof (v as { then?: unknown }).then === 'function';
+const isThenable = (v: unknown): v is PromiseLike<unknown> =>
+  !!v && (typeof v === 'object' || typeof v === 'function') && typeof (v as { then?: unknown }).then === 'function';
 
 const CONTEXT_ARG: Readonly<Record<string, number>> = {
   'metadata.requires': 0,
