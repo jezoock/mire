@@ -16,7 +16,7 @@ npm install --save-dev https://github.com/jezoock/mire/releases/download/<versio
 
 | Import | Contenu |
 | --- | --- |
-| `@mire/plugin-sdk` | Types : `Element`, `OpenSpec`, `InfoValue`… ; contributions de code (`ElementSource`, `Tagger`, `InfoDeclaration`, `MetadataProvider`, `SearchProvider`, `SubtitleProvider`, `WebExtension`, `DownloadProvider`) ; contexte d'un plugin (`PluginContext` : `http`, `files`, `storage`, `settings`, `log`, `events`) ; manifeste (`PluginManifest`). Fonctions : cibles (`parseTarget`, `formatTarget`, `CORE_SCREENS`), `validateManifest`, packs de langue (`readLanguageCatalog`, `emptyLanguageCatalog`). |
+| `@mire/plugin-sdk` | Types : `Element`, `OpenSpec`, `InfoValue`… ; contributions de code (`ElementSource`, `Tagger`, `InfoDeclaration`, `MetadataProvider`, `SearchProvider`, `SubtitleProvider`, `WebExtension`, `DownloadProvider`) ; contexte d'un plugin (`PluginContext` : `http`, `files`, `storage`, `settings`, `log`, `events`) ; manifeste (`PluginManifest`). Fonctions : cibles (`parseTarget`, `formatTarget`, `CORE_SCREENS`), `validateManifest`, packs de langue (`readLanguageCatalog`, `emptyLanguageCatalog`), consoles (`readSystemData`). |
 | `@mire/plugin-sdk/validate` | `validatePluginDir(dossier, { official })` (Node). |
 | `@mire/plugin-sdk/mire-plugin.schema.json` | Schéma JSON du manifeste, pour les éditeurs (`"$schema"`). |
 | `@mire/plugin-sdk/theme` | Client de l'API des thèmes avec code (`connect`, sans dépendance), version de l'API (`THEME_API_VERSION`) et types de ce que voit un thème. |
@@ -105,6 +105,42 @@ les données de reprise gardées (`job.resume`). À la fin, `done(id, fichiers)`
 Mire vérifie (dans le dossier, sans lien symbolique) avant de les traiter. Sans fournisseur pour un lien `magnet:` ou un
 fichier `.torrent`, Mire propose d'installer un plugin depuis le Centre. Branché dès que le plugin est actif, sans
 redémarrer Mire ; désactivé, ses fiches attendent son retour.
+
+## Console ajoutée par un plugin
+
+Une contribution `systems` (niveau `data`) ajoute une console au référentiel de Mire, une console par contribution.
+Son fichier JSON :
+
+```json
+{
+  "libretro": "Bandai - WonderSwan",
+  "name": "WonderSwan",
+  "extensions": [".ws"],
+  "aliases": ["wonderswan"],
+  "bios": ["bios.bin"]
+}
+```
+
+- `libretro` : identifiant de la console, le nom libretro du système quand il existe (jaquettes, sites de jeux) ;
+  c'est lui que désignent les consoles d'un émulateur (`consoles[].libretro` d'une contribution `apps`). Lettres,
+  chiffres, espaces simples et `.,'&+()!-`, 64 caractères au plus ;
+- `name` : nom court affiché, 40 caractères au plus ;
+- `extensions` (facultatif) : extensions propres à la console, en minuscules avec le point, 16 au plus ;
+- `aliases` (facultatif) : mots qui reconnaissent la console dans le nom d'une console ou de son programme (mots
+  entiers, sans distinction de casse ; jamais une expression régulière), 8 au plus ;
+- `bios` (facultatif) : noms des fichiers de BIOS ou de firmware que l'utilisateur doit fournir, 16 au plus. Mire ne
+  fournit jamais de BIOS, de firmware ni de clés : une console ne porte que ces rappels et, dans les textes du plugin,
+  `systems.<contribution>.bios` (d'où viennent ces fichiers, par exemple « tirés de votre propre console »). Le
+  Centre les montre avec le dossier des BIOS de l'émulateur qui gère la console.
+
+Validation stricte (`readSystemData`, et `mire-plugin validate`) : un champ inconnu ou invalide refuse la console. Une
+console de Mire ne se remplace pas ; ses expressions et ses extensions passent avant les mots et les extensions des
+plugins, et une extension déjà prise est ignorée. Si deux plugins ajoutent la même console, celle d'un plugin inclus ou
+du dépôt officiel l'emporte, puis celle du plugin au plus petit identifiant. Plugin désactivé ou retiré : sa console
+disparaît ; les jeux restent, sans console reconnue.
+
+Un plugin de code reçoit les consoles des plugins par l'événement `systems` (`ctx.events.on('systems', …)`,
+`{ systems: [{ id, extensions }] }`), à son démarrage quand il y en a, puis à chaque changement.
 
 ## Pack de langue
 

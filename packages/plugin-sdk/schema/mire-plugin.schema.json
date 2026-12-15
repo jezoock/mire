@@ -443,13 +443,14 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["id", "file"],
+      "description": "Console ajoutée au référentiel de Mire, une par contribution.",
       "properties": {
         "id": {
           "$ref": "#/$defs/localId"
         },
         "file": {
-          "$ref": "#/$defs/path",
-          "description": "Fichier de données de la contribution, relatif au dossier du plugin."
+          "allOf": [{ "$ref": "#/$defs/path" }, { "pattern": "\\.[Jj][Ss][Oo][Nn]$" }],
+          "description": "Fichier JSON de la console : libretro, name, extensions, aliases, bios (noms de fichiers attendus seulement) ; champ inconnu refusé."
         }
       }
     },

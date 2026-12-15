@@ -1166,6 +1166,7 @@
           "title": "BIOS",
           "files": "Present: {files}",
           "none": "No files yet.",
+          "expected": "Expected files: {files}",
           "dir": "Folder: {dir}",
           "add": "Load a BIOS…",
           "open": "Open folder"

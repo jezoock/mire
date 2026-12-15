@@ -28,6 +28,8 @@ import { readPluginPalettes } from './palettes.ts';
 import { readCodeThemes } from './code-themes.ts';
 import { themeEntryUrl, type CodeTheme } from './theme-protocol.ts';
 import { readPluginThemes } from './themes.ts';
+import { readPluginSystems, systemsPrint } from './systems.ts';
+import { pluginSystems, setPluginSystems } from '@mire/shared';
 import type { Messages } from '@mire/shared/i18n';
 import type { Contributor } from '../catalog/tags/engine.ts';
 import type { Registry } from '../catalog/tags/registry.ts';
@@ -191,6 +193,7 @@ export function createPluginService(opts: PluginServiceOptions) {
   let themes: PluginTheme[] | null = null;
   registry.onChange((kinds) => {
     if (kinds.includes('themes')) themes = null;
+    if (kinds.includes('systems')) refreshSystems();
   });
   const pluginThemes = (): PluginTheme[] => (themes ??= withEntries(readPluginThemes(registry.list('themes'))));
   // Thèmes avec leur propre code (P4-27) : seuls ceux que la lecture des thèmes a gardés sont servis.
@@ -205,6 +208,21 @@ export function createPluginService(opts: PluginServiceOptions) {
       const c = code.find((x) => x.plugin === t.plugin && x.id === t.theme.id);
       return c ? { ...t, entry: themeEntryUrl(c) } : t;
     });
+  }
+
+  // Consoles des plugins (P6-25a) : relues quand les contributions `systems` changent, posées dans le référentiel
+  // partagé ; les plugins de code en sont prévenus (événement `systems`) et les jeux sont de nouveau tagués.
+  let systemsSeen = systemsPrint(pluginSystems());
+  const systemsEvent = () => ({ name: 'systems', payload: { systems: pluginSystems().map((s) => ({ id: s.id, extensions: [...s.extensions] })) } });
+  function refreshSystems(): void {
+    const isTrusted = (id: string) => ['bundled', 'official'].includes(trustOf(known.get(id) ?? { origin: 'installed', repository: null }));
+    const list = readPluginSystems(registry.list('systems'), { trusted: isTrusted, log: (id, message) => log(id, 'warn', message) });
+    const print = systemsPrint(list);
+    if (print === systemsSeen) return;
+    systemsSeen = print;
+    setPluginSystems(list);
+    for (const a of active.values()) a.runner?.channel.event('event', systemsEvent());
+    taggers.refreshGames();
   }
 
   const taggers = createPluginTaggers({
@@ -395,6 +413,8 @@ export function createPluginService(opts: PluginServiceOptions) {
         a.runner?.stop();
         return;
       }
+      // Consoles des plugins déjà connues (P6-25a), avant tout appel à ses contributions.
+      if (pluginSystems().length) a.runner?.channel.event('event', systemsEvent());
     }
     const entries = contributionEntries(p.manifest, p.dir, p.data, path.join);
     registry.set(id, entries);

@@ -1,5 +1,5 @@
 /** Jeux : sources, lancement, consoles, sites de jeux, suppression, nettoyage et copie locale d'un jeu en ligne. */
-import { SYSTEMS } from '@mire/shared';
+import { allSystems } from '@mire/shared';
 import { findConsole } from '../../config/index.ts';
 import { guessSystem } from '../../scrape/index.ts';
 import { emulatorChoices, removeConsole, saveConsole, setConsoleEmulator, setGameEmulator, type ConsoleResult } from '../../games/consoles.ts';
@@ -74,6 +74,6 @@ export function gamesHandlers(ctx: MainContext) {
       };
     },
     romDownload: (consoleId, url) => games.downloadGame(consoleId, url),
-    gameSystems: () => SYSTEMS.map(({ id, name }) => ({ id, name })),
+    gameSystems: () => allSystems().map(({ id, name, plugin }) => ({ id, name, ...(plugin ? { plugin } : {}) })),
   } satisfies Partial<IpcImplementations>;
 }
