@@ -1,4 +1,5 @@
 import { Controller } from './base.ts';
+import { withSiteGamepad } from '../web/model.ts';
 import type { Data } from './types.ts';
 
 /** `mire-web` : vue web intégrée (sites de streaming, portails de télévision, sites de jeux, marque-pages). */
@@ -48,6 +49,23 @@ export class WebController extends Controller {
     if (S.webStates[id]) S.webStates[id] = { ...(S.webStates[id] as Data), adOn: r.adOn, blocked: 0 };
     ui.refreshWebBar();
     toast(this.ctx.t(r.adOn ? 'webView.adblockOn' : 'webView.adblockOff'));
+  }
+
+  /**
+   * Manette transmise au site affiché, ou gardée par Mire (P6-06a) : le choix est enregistré pour ce site. La barre
+   * suit tout de suite ; le processus principal republie l'état du site avec la configuration enregistrée.
+   */
+  async toggleGamepad(): Promise<void> {
+    const { S, api, ui, toast, t } = this.ctx;
+    const id = S.webActive as string | null;
+    if (!id || !S.config?.web.some((w) => w.id === id)) return;
+    const on = S.webStates[id]?.padToSite !== true;
+    const next = structuredClone(S.config) as Data;
+    next.web = withSiteGamepad(next.web as Data[], id, on);
+    S.config = (await api.saveConfig(next as never)) as typeof S.config;
+    if (S.webStates[id]) S.webStates[id] = { ...(S.webStates[id] as Data), padToSite: on };
+    ui.refreshWebBar();
+    toast(t(on ? 'webView.gamepadOn' : 'webView.gamepadOff'), { duration: 6000 });
   }
 
   /** Montre ou cache la vue web selon l'écran (après un lecteur, un changement de menu…). */

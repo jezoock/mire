@@ -165,6 +165,8 @@ export function initPlayback(C: Controllers): void {
       // Profils de manettes des plugins (P5-04).
       profiles: () => answer(api.gamepadsProfiles()),
       onProfilesChange: (listener) => api.onGamepadsChange(listener),
+      // Manette transmise au site affiché (P6-06a), d'après son dernier état publié.
+      padToSite: () => !!S.webActive && S.webStates[S.webActive]?.padToSite === true,
     },
     C,
   );

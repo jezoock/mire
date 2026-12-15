@@ -75,6 +75,10 @@ export interface WebSite {
   app?: string;
   /** Le plugin du service est désactivé ou absent : le site quitte Streaming et « Où regarder » (réglages gardés). */
   inactive?: boolean;
+  /** Le plugin du service demande la manette (P6-06a, `gamepad: "site"`) : valeur par défaut de `gamepadToSite`. */
+  gamepadWanted?: boolean;
+  /** Choix de l'utilisateur (P6-06a) : la manette va au site quand sa vue a la main ; voir `siteGetsGamepad`. */
+  gamepadToSite?: boolean;
   [key: string]: unknown;
 }
 
