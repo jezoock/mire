@@ -821,6 +821,41 @@ describe('ponts', () => {
     assert.equal(await provider.requires?.({} as never), null);
   });
 
+  it('programme TV (P6-24a) : une contribution de nature « tv » n’est pas un fournisseur de fiches', async () => {
+    const calls: [string, string, unknown[]][] = [];
+    const service: BridgeService = {
+      contributions: (kind) =>
+        (kind === 'metadata'
+          ? [
+              { pluginId: 'org.exemple.f', kind: 'metadata', id: 'films', declaration: { kinds: ['video'] } },
+              { pluginId: 'org.exemple.epg', kind: 'metadata', id: 'guide', declaration: { kinds: ['tv'] } },
+            ]
+          : []) as never,
+      onContributionsChange: () => () => {},
+      call: async (pluginId, _k, _id, method, args) => {
+        calls.push([pluginId, method, args ?? []]);
+        return { channels: [] };
+      },
+      levelOf: () => 'code',
+      folders: () => [],
+      hosts: () => [],
+      sourceRights: () => ({ trusted: false, folders: false }),
+    };
+    const b = createPluginBridges({ service, catalog: { setSource: () => {}, removeSource: () => {} }, log: () => {} });
+    assert.deepEqual(
+      b.metadataProviders().map((p) => p.id),
+      ['org.exemple.f/films'],
+    );
+    const guides = b.tvGuideProviders();
+    assert.deepEqual(
+      guides.map((g) => g.id),
+      ['org.exemple.epg/guide'],
+    );
+    const asked = [{ ref: '0', tvgId: 'arte.fr', name: 'Arte' }];
+    assert.deepEqual(await guides[0]!.guide(asked), { channels: [] });
+    assert.deepEqual(calls, [['org.exemple.epg', 'guide', [asked]]]);
+  });
+
   it('imageAllowed et checkMissing', () => {
     assert.equal(imageAllowed('https://image.tmdb.org/t/p/w342/a.jpg', ['image.tmdb.org']), true);
     assert.equal(imageAllowed('http://image.tmdb.org/a.jpg', ['image.tmdb.org']), false);
