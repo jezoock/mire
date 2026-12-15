@@ -307,11 +307,11 @@
         "kinds": {
           "type": "array",
           "items": {
-            "enum": ["video", "album", "rom", "pc"]
+            "enum": ["video", "album", "rom", "pc", "tv"]
           },
           "minItems": 1,
           "uniqueItems": true,
-          "description": "Natures d'éléments décrites."
+          "description": "Natures d'éléments décrites ; « tv » (programme de la télévision, P6-24a) est seule dans sa contribution."
         },
         "infos": {
           "$ref": "#/$defs/infos"

@@ -140,6 +140,12 @@ export const pages = createPages({
   themesReady: false,
   // Le thème des pages habille aussi l'accueil (P4-12) : même palette, mêmes polices, même fond.
   themed: [home.host],
+  // Programme des chaînes affichées (P6-24a), heures dans la langue de l'interface.
+  tvGuide: async (keys) => {
+    const r = await api.tvGuide(keys);
+    return 'available' in r ? r : null;
+  },
+  time: (ms) => new Date(ms).toLocaleTimeString(i18n.language || 'fr', { hour: '2-digit', minute: '2-digit' }),
   // Niveau rendu : titre de l'en-tête ; le focus, s'il était sur une carte retirée, va au premier élément du contenu.
   onLoaded: () => {
     if (S.section !== PAGE_VIEW) return;

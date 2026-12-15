@@ -56,7 +56,7 @@ export interface MainServices {
   downloads: MainContext['downloads'];
   credentials: MainContext['credentials'];
   players: { playExternal: Fn; list: () => ExternalPlayerInfo[] };
-  tv: { channels: Fn; watch: Fn };
+  tv: { channels: Fn; watch: Fn; guide: Fn };
   drm: Pick<Drm, 'status'>;
   searchStreaming: Fn;
   games: Games;
@@ -111,6 +111,7 @@ export function mainContext(s: MainServices): MainContext {
     externalPlayers: s.players.list,
     fetchChannels: s.tv.channels,
     channelStream: s.tv.watch,
+    channelGuide: s.tv.guide,
     drmStatus: s.drm.status,
     searchStreaming: s.searchStreaming,
     games: s.games,

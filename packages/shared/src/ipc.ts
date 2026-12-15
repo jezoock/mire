@@ -30,6 +30,7 @@ import type { CatalogSources, FolderLevel } from './browse.ts';
 import type { Catalog, CatalogMeta } from './i18n/types.ts';
 import type { RescueRequest } from './rescue.ts';
 import type { ThemeDefinition } from './theme.ts';
+import type { TvGuideResult } from './tv-guide.ts';
 
 // Types de la configuration, exposés aussi par le contrat sous leurs noms d'origine.
 export type { Bookmark, ConsoleRef, GameBookmark };
@@ -533,6 +534,11 @@ export interface IpcMethods {
   tvChannels(): Outcome<Record<string, unknown>>;
   /** Regarde une chaîne du service choisi, désignée par sa clé d'élément : la variante est choisie par le service. */
   tvWatch(key: string): Outcome;
+  /**
+   * Programme des chaînes affichées (P6-24a), désignées par leurs clés (200 au plus) : émissions à venir de chacune,
+   * données par un plugin de programme ; `available` faux sans plugin.
+   */
+  tvGuide(keys: string[]): TvGuideResult;
   tvSetActive(id: string): MireConfig;
 
   // Vues web
@@ -775,6 +781,7 @@ export const IPC_METHODS = {
   playExternal: 'player:external',
   externalPlayers: 'player:externalList',
   tvChannels: 'tv:channels',
+  tvGuide: 'tv:guide',
 
   webOpen: 'web:open',
   webShow: 'web:show',

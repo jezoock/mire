@@ -163,6 +163,9 @@ function checkEntry(c: Checker, kind: ContributionKind, e: unknown, path: string
   if (e.tags !== undefined) c.stringList(e.tags, `${path}.tags`, LOCAL_ID_RE, 'tags');
   if (e.kinds !== undefined) c.stringList(e.kinds, `${path}.kinds`, new RegExp(`^(?:${METADATA_KINDS.join('|')})$`), 'kinds');
   if (Array.isArray(e.kinds) && e.kinds.length === 0) c.add('invalid-value', `${path}.kinds`, 'kinds : au moins une nature.');
+  // Le programme de la télévision (P6-24a) n'est pas une fiche : sa contribution n'a que cette nature.
+  if (Array.isArray(e.kinds) && e.kinds.includes('tv') && e.kinds.length > 1)
+    c.add('invalid-value', `${path}.kinds`, 'kinds : la nature « tv » (programme de la télévision) est seule dans sa contribution.');
   if (e.infos !== undefined) checkInfos(c, e.infos, `${path}.infos`);
   if (kind === 'themes' && e.entry !== undefined) checkThemeEntry(c, e.entry, `${path}.entry`, level);
   if (kind === 'languages') checkLanguageEntry(c, e, path, level);

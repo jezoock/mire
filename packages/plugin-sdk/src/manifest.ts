@@ -87,8 +87,11 @@ export const CONTRIBUTION_FIELDS: Readonly<Record<ContributionKind, readonly str
   gamepads: ['id', 'file'],
 };
 
-/** Natures d'éléments qu'une contribution `metadata` peut décrire (`MetadataKind`). */
-export const METADATA_KINDS = ['video', 'album', 'rom', 'pc'] as const;
+/**
+ * Natures d'éléments qu'une contribution `metadata` peut décrire (`MetadataKind`) ; `tv` : programme des chaînes de
+ * télévision (P6-24a, `tv-guide.ts`), seule nature de sa contribution.
+ */
+export const METADATA_KINDS = ['video', 'album', 'rom', 'pc', 'tv'] as const;
 
 /** Entrée d'une contribution de code. */
 export interface CodeContribution {
