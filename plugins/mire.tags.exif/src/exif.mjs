@@ -124,7 +124,7 @@ function tiffView(t) {
     const end = raw.indexOf(0);
     const s = new TextDecoder('utf-8')
       .decode(end >= 0 ? raw.subarray(0, end) : raw)
-      .replace(/[\u0000-\u001f\u007f-\u009f�]/g, ' ')
+      .replace(/[^\P{Cc}]|\ufffd/gu, ' ')
       .replace(/\s+/g, ' ')
       .trim();
     return s ? s.slice(0, LIMITS.textKept).trim() : undefined;

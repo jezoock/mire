@@ -26,7 +26,12 @@ export const ascii = (tag, value) => ({ tag, type: TYPES.ascii, value });
 export const long = (tag, value) => ({ tag, type: TYPES.long, value });
 export const rational = (tag, value) => ({ tag, type: TYPES.rational, value });
 
-/** Bloc TIFF : répertoire principal, puis Exif et GPS s'ils sont donnés (pointeurs ajoutés au principal). */
+/** @typedef {{ tag: number, type: number, value: string | number | number[][] }} Entry */
+
+/**
+ * Bloc TIFF : répertoire principal, puis Exif et GPS s'ils sont donnés (pointeurs ajoutés au principal).
+ * @param {{ little?: boolean, ifd0?: Entry[], exif?: Entry[] | null, gps?: Entry[] | null }} [options]
+ */
 export function tiff({ little = true, ifd0 = [], exif = null, gps = null } = {}) {
   const ifds = [{ entries: [...ifd0] }];
   for (const [entries, tag] of [
