@@ -79,7 +79,17 @@ export function taggerPoster(raw: unknown): TaggerImage | null {
 }
 
 export function createPluginTaggers({ refresh, onError, saveImage, batchSize = 500 }: PluginTaggersOptions) {
-  const taggers = new Map<string, { tagger: PluginTagger; cache: Map<ElementKey, Cached>; queue: Map<ElementKey, Readonly<Element>>; running: boolean }>();
+  const taggers = new Map<
+    string,
+    {
+      tagger: PluginTagger;
+      cache: Map<ElementKey, Cached>;
+      queue: Map<ElementKey, Readonly<Element>>;
+      /** Éléments du lot en cours, avec leur empreinte : un élément recalculé entre-temps (par un autre tag automatique) n'est pas remis en file s'il n'a pas changé. */
+      inflight: Map<ElementKey, string>;
+      running: boolean;
+    }
+  >();
   const name = (t: Pick<PluginTagger, 'pluginId' | 'id'>) => `${t.pluginId}/${t.id}`;
 
   async function drain(id: string): Promise<void> {
@@ -89,11 +99,19 @@ export function createPluginTaggers({ refresh, onError, saveImage, batchSize = 5
     try {
       while (entry.queue.size && taggers.get(id) === entry) {
         const batch = [...entry.queue.entries()].slice(0, entry.tagger.readsFiles ? Math.min(batchSize, READING_BATCH) : batchSize);
-        for (const [key] of batch) entry.queue.delete(key);
+        for (const [key, e] of batch) {
+          entry.queue.delete(key);
+          entry.inflight.set(key, JSON.stringify(e));
+        }
         const elements = batch.map(([, e]) => e);
-        const raw = await entry.tagger.computeBatch(elements);
-        const results = batch.map((_, i) => sanitizeTaggerResult(raw[i], entry.tagger));
-        if (entry.tagger.readsFiles && saveImage) await withPosters(entry.tagger.pluginId, raw, results);
+        let results: (Result | null)[];
+        try {
+          const raw = await entry.tagger.computeBatch(elements);
+          results = batch.map((_, i) => sanitizeTaggerResult(raw[i], entry.tagger));
+          if (entry.tagger.readsFiles && saveImage) await withPosters(entry.tagger.pluginId, raw, results);
+        } finally {
+          for (const [key] of batch) entry.inflight.delete(key);
+        }
         if (taggers.get(id) !== entry) return;
         const keys: ElementKey[] = [];
         batch.forEach(([key, e], i) => {
@@ -131,9 +149,10 @@ export function createPluginTaggers({ refresh, onError, saveImage, batchSize = 5
         const entry = taggers.get(id);
         if (!entry) return null;
         const cached = entry.cache.get(e.key);
-        if (cached && cached.print === JSON.stringify(e)) return cached.result;
+        const print = JSON.stringify(e);
+        if (cached && cached.print === print) return cached.result;
         // Inconnu ou changé : calculé au prochain lot ; en attendant, l'ancien résultat (rien pour un nouvel élément).
-        if (!entry.queue.has(e.key)) {
+        if (!entry.queue.has(e.key) && entry.inflight.get(e.key) !== print) {
           entry.queue.set(e.key, e);
           queueMicrotask(() => void drain(id));
         }
@@ -144,7 +163,7 @@ export function createPluginTaggers({ refresh, onError, saveImage, batchSize = 5
 
   return {
     add(tagger: PluginTagger): void {
-      taggers.set(name(tagger), { tagger, cache: new Map(), queue: new Map(), running: false });
+      taggers.set(name(tagger), { tagger, cache: new Map(), queue: new Map(), inflight: new Map(), running: false });
     },
     /** Retire les tags automatiques d'un plugin (désactivé, ou en faute). */
     remove(pluginId: string): void {
