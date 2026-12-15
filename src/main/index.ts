@@ -399,13 +399,18 @@ function start(pending: PendingFiles): Running {
     consented: (c) => trust.consented(c),
     onTaggersChange: () => tags.setContributors(contributors()),
     refresh: (keys) => tags.refresh(keys),
-    // Tag automatique qui lit les fichiers (P6-01) : les dossiers des fichiers du lot que l'interface peut lire, le
-    // temps du lot ; sa pochette est rangée avec les images du catalogue.
-    lendFiles: (id, paths) =>
-      pluginBridges?.lendFolders(
-        id,
-        paths.filter((p) => access.isAllowed(p)).map((p) => path.dirname(p)),
-      ) ?? (() => {}),
+    // Tag automatique qui lit les fichiers (P6-01) : les dossiers des fichiers du lot qui sont sous une racine que
+    // l'interface peut lire (bibliothèque, consoles ; pas un fichier ouvert à part), le temps du lot ; sa pochette est
+    // rangée avec les images du catalogue.
+    lendFiles: (id, paths) => {
+      const within = roots();
+      return (
+        pluginBridges?.lendFolders(
+          id,
+          paths.filter((p) => access.isInside(p, within)).map((p) => path.dirname(p)),
+        ) ?? (() => {})
+      );
+    },
     saveTaggerImage: (id, image) => taggerImages.save(id, image),
   });
   // Client des dépôts (P3-07) : index du dépôt officiel (clé intégrée, `repos/official.ts`) et des dépôts tiers

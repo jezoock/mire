@@ -1225,7 +1225,8 @@ les règles par extension de la configuration.
   plugin inclus ou du dépôt officiel qui déclare `folders` (sinon, la contribution est traitée comme les autres). Le
   pont (`plugins/taggers.ts`, `service.ts`) :
   - prête au plugin, le temps de chaque lot, les **dossiers des fichiers du lot** (fichier local ou partage réseau,
-    jamais une adresse) que l'interface peut lire (`access.isAllowed`, comme `media://`), puis les reprend
+    jamais une adresse) sous une racine que l'interface peut lire (bibliothèque, consoles : `access.isInside` sur les
+    racines de `media://` ; pas un fichier ouvert à part), puis les reprend
     (`lendFolders`, même mécanisme que les sous-titres) ; le plugin lit par `ctx.files` (`stat`, lecture partielle
     `readBytes(chemin, { offset, length })`), avec les vérifications habituelles (chemin réel compris) ;
   - calcule par lots de 16 (`READING_BATCH`) avec un délai de 120 s ; dans l'hôte, `compute` peut rendre une promesse,
