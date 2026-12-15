@@ -768,7 +768,8 @@
         "track": "Piste",
         "system": "Console",
         "category": "Catégorie",
-        "channel": "Chaîne"
+        "channel": "Chaîne",
+        "tvgId": "Identifiant du guide des programmes"
       }
     },
     "pages": {

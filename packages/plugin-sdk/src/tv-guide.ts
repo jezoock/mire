@@ -86,7 +86,12 @@ export function guideText(v: unknown, max: number): string {
     .replace(/\s+/g, ' ')
     .trim();
   const chars = [...s];
-  return chars.length <= max ? s : `${chars.slice(0, max - 1).join('').trimEnd()}…`;
+  return chars.length <= max
+    ? s
+    : `${chars
+        .slice(0, max - 1)
+        .join('')
+        .trimEnd()}…`;
 }
 
 const isTime = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v > 0;
@@ -199,7 +204,8 @@ export function matchTvChannels(asked: readonly TvGuideChannel[], guide: readonl
  * universel) en millisecondes depuis 1970 ; `null` si elle est illisible.
  */
 export function xmltvTime(v: unknown): number | null {
-  const m = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?\s*(?:([+-])(\d{2}):?(\d{2}))?$/.exec(String(v ?? '').trim());
+  if (typeof v !== 'string') return null;
+  const m = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?\s*(?:([+-])(\d{2}):?(\d{2}))?$/.exec(v.trim());
   if (!m) return null;
   const [, y, mo, d, h, mi, s, sign, oh, om] = m;
   const n = (x: string | undefined) => Number(x ?? 0);

@@ -54,6 +54,9 @@ export const CORE_INFOS: Readonly<Record<string, InfoDeclaration>> = {
   category: text(),
   // Source des chaînes (P2-07) : numéro de la chaîne, pour le tri de la page Télévision.
   channel: NUMBER,
+  // Source des chaînes (P6-24a) : identifiant de la chaîne dans les guides (`tvg-id` d'une liste M3U), donné aux
+  // plugins de programme ; technique, il n'est pas cherché.
+  tvgId: text(false),
 };
 
 /**

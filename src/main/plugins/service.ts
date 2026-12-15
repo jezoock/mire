@@ -725,12 +725,17 @@ export function createPluginService(opts: PluginServiceOptions) {
      * identifiant `<plugin>/<contribution>` en minuscules, comme la source de leurs fiches.
      */
     metadataProviders(): PluginMetadataProvider[] {
-      return registry.list('metadata').map((e) => ({
-        id: `${e.pluginId}/${e.id}`.toLowerCase(),
-        plugin: e.pluginId,
-        name: nameOf(e.pluginId),
-        kinds: Array.isArray(e.declaration.kinds) ? e.declaration.kinds.filter((k): k is string => typeof k === 'string') : [],
-      }));
+      // Programme de la télévision (nature `tv`, P6-24a) : pas de fiches, hors de l'ordre des fournisseurs.
+      const tvGuide = (e: { declaration: { kinds?: unknown } }) => Array.isArray(e.declaration.kinds) && e.declaration.kinds.includes('tv');
+      return registry
+        .list('metadata')
+        .filter((e) => !tvGuide(e))
+        .map((e) => ({
+          id: `${e.pluginId}/${e.id}`.toLowerCase(),
+          plugin: e.pluginId,
+          name: nameOf(e.pluginId),
+          kinds: Array.isArray(e.declaration.kinds) ? e.declaration.kinds.filter((k): k is string => typeof k === 'string') : [],
+        }));
     },
 
     /** Hôtes Internet déclarés par un plugin actif (`permissions.hosts`) : les ponts n'en copient des images que d'eux. */
