@@ -27,8 +27,13 @@ Règles communes :
 | P6-01 | Infos des fichiers audio : artiste, album, piste, pochette (ID3, Vorbis, MP4) | `info-tags-audio` | P5-09 | M | |
 | P6-02 | Infos des photos : date, appareil, position (EXIF) | `info-exif` | P5-09 | S | |
 
-- **P6-01** : demande une bibliothèque de lecture des tags, à justifier (D-03) ; regroupement par artiste et album
-  d'après les tags, plus seulement d'après les dossiers.
+- **P6-01** (faite ; change le cœur et le SDK) : plugin inclus `mire.tags.audio` (`code` + `folders`), lecteur écrit
+  dans le plugin, sans dépendance (ID3v2/ID3v1, commentaires Vorbis de FLAC, Ogg et Opus, atomes MP4/M4A), borné. Socle :
+  contribution `taggers` avec `readsFiles` (plugin inclus ou officiel) : le cœur prête les dossiers des fichiers du
+  lot, `compute` peut être asynchrone, ses infos passent avant celles des noms, et sa pochette est rangée par le cœur
+  dans `meta/img/tags/` ; `ctx.files.stat` et lecture partielle (`readBytes` avec `offset` et `length`). `artist` est
+  l'artiste de l'album (à défaut, du morceau), `trackArtist` celui du morceau ; la page Musique trie par disque puis
+  piste (`mire.page.music` 1.1.0). Une info absente des tags vient toujours des dossiers (`mire.tags.music`).
 
 ## Streaming, radios, podcasts et jeux dans le cloud
 
