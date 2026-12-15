@@ -1,0 +1,16 @@
+{
+  "name": "mire.tags.audio",
+  "private": true,
+  "description": "Titre, artiste, album, piste, année, genres, durée et pochette lus dans les fichiers audio (ID3, Vorbis, MP4)",
+  "files": [
+    "mire-plugin.json",
+    "i18n/",
+    "src/"
+  ],
+  "scripts": {
+    "validate": "mire-plugin validate . --official"
+  },
+  "devDependencies": {
+    "@mire/plugin-sdk": "0.1.0"
+  }
+}

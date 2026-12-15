@@ -109,12 +109,16 @@ export function createPluginTaggers({ refresh, onError, saveImage, batchSize = 5
     }
   }
 
-  /** Pochettes d'un lot rangées par le cœur, une à la fois ; une pochette refusée laisse le reste du résultat. */
+  /**
+   * Pochettes d'un lot rangées par le cœur, une à la fois : celles qui ont leurs octets d'abord, puis celles désignées
+   * par leur seul identifiant (le plugin calcule ses éléments en parallèle : un élément plus haut dans le lot peut
+   * désigner la pochette qu'un autre, plus bas, a envoyée). Une pochette refusée laisse le reste du résultat.
+   */
   async function withPosters(pluginId: string, raw: unknown[], results: (Result | null)[]): Promise<void> {
-    for (let i = 0; i < results.length; i++) {
-      const poster = taggerPoster(raw[i]);
-      if (!poster) continue;
-      const file = await saveImage!(pluginId, poster).catch(() => null);
+    const posters = raw.map(taggerPoster);
+    const order = [...posters.keys()].filter((i) => posters[i]?.data).concat([...posters.keys()].filter((i) => posters[i] && !posters[i]!.data));
+    for (const i of order) {
+      const file = await saveImage!(pluginId, posters[i]!).catch(() => null);
       if (file) results[i] = { tags: results[i]?.tags ?? [], infos: results[i]?.infos ?? {}, images: { poster: file } };
     }
   }
