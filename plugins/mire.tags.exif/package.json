@@ -1,0 +1,17 @@
+{
+  "name": "mire.tags.exif",
+  "private": true,
+  "description": "Date de prise de vue, appareil et, si on le demande, position des photos (EXIF)",
+  "files": [
+    "mire-plugin.json",
+    "i18n/",
+    "pages/",
+    "src/"
+  ],
+  "scripts": {
+    "validate": "mire-plugin validate . --official"
+  },
+  "devDependencies": {
+    "@mire/plugin-sdk": "0.1.0"
+  }
+}

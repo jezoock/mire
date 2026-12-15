@@ -1,0 +1,58 @@
+{
+  "$schema": "../../sdk/schema/mire-plugin.schema.json",
+  "id": "mire.tags.exif",
+  "version": "1.0.0",
+  "engines": {
+    "mire": "^1.0.0"
+  },
+  "level": "code",
+  "contributes": {
+    "taggers": [
+      {
+        "id": "exif",
+        "main": "src/tagger.mjs",
+        "reads": ["image"],
+        "tags": ["photo"],
+        "infos": {
+          "taken": {
+            "type": "text",
+            "searchable": false
+          },
+          "year": {
+            "type": "number"
+          },
+          "month": {
+            "type": "text",
+            "searchable": false
+          },
+          "camera": {
+            "type": "text"
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          }
+        }
+      }
+    ],
+    "pages": [
+      {
+        "id": "photos-by-date",
+        "file": "pages/photos-by-date.json"
+      }
+    ]
+  },
+  "permissions": {
+    "folders": true
+  },
+  "settings": [
+    {
+      "key": "readPosition",
+      "type": "toggle",
+      "default": false
+    }
+  ],
+  "i18n": "i18n/"
+}

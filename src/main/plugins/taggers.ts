@@ -5,7 +5,12 @@
  * calculé par lots dans l'hôte ; à chaque lot rendu, le moteur recalcule ces éléments, qui trouvent alors leur
  * résultat. Les résultats sont filtrés : seulement les tags et les infos que la contribution déclare, avec le type
  * déclaré.
+ *
+ * Un tag automatique qui lit des fichiers (`reads`, P6-02) est calculé par petits lots (`READ_BATCH`) : son lot
+ * prête des fichiers et attend leur lecture (délai : `service.ts`). Quand un réglage d'un plugin change, ses éléments
+ * sont recalculés (`invalidate`) ; ils gardent leur résultat d'ici là.
  */
+import path from 'node:path';
 import type { Element, ElementKey, InfoValue } from '@mire/shared';
 import type { InfoDeclaration, TaggerResult } from '@mire/plugin-sdk';
 import type { Contributor } from '../catalog/tags/engine.ts';
@@ -18,6 +23,8 @@ export interface PluginTagger {
   id: string;
   tags: readonly string[];
   infos: Readonly<Record<string, InfoDeclaration>>;
+  /** Lit des fichiers (`reads` déclaré et accordé) : petits lots. */
+  reads?: boolean;
   /** Calcule un lot dans l'hôte (`runtime.computeBatch`). */
   computeBatch(elements: Readonly<Element>[]): Promise<unknown[]>;
 }
@@ -31,6 +38,9 @@ export interface PluginTaggersOptions {
 }
 
 type Result = Omit<Layer, 'origin'>;
+
+/** Taille d'un lot d'un tag automatique qui lit des fichiers. */
+export const READ_BATCH = 16;
 
 interface Cached {
   print: string;
@@ -56,6 +66,20 @@ export function sanitizeTaggerResult(raw: unknown, tagger: Pick<PluginTagger, 't
   return { tags, infos };
 }
 
+/**
+ * Fichiers qu'un lot prête à un tag automatique qui lit des fichiers (`reads`, P6-02) : le chemin local (absolu) de
+ * chaque élément du lot ouvert comme fichier qui porte l'un des types déclarés ; jamais une adresse.
+ */
+export function readableFiles(elements: readonly Readonly<Element>[], reads: readonly string[]): string[] {
+  const out = new Set<string>();
+  for (const e of elements) {
+    const open = e.open as { kind?: string; path?: unknown } | undefined;
+    if (open?.kind !== 'file' || typeof open.path !== 'string' || !path.isAbsolute(open.path)) continue;
+    if (e.tags.some((t) => reads.includes(t))) out.add(open.path);
+  }
+  return [...out];
+}
+
 export function createPluginTaggers({ refresh, onError, batchSize = 500 }: PluginTaggersOptions) {
   const taggers = new Map<string, { tagger: PluginTagger; cache: Map<ElementKey, Cached>; queue: Map<ElementKey, Readonly<Element>>; running: boolean }>();
   const name = (t: Pick<PluginTagger, 'pluginId' | 'id'>) => `${t.pluginId}/${t.id}`;
@@ -66,7 +90,7 @@ export function createPluginTaggers({ refresh, onError, batchSize = 500 }: Plugi
     entry.running = true;
     try {
       while (entry.queue.size && taggers.get(id) === entry) {
-        const batch = [...entry.queue.entries()].slice(0, batchSize);
+        const batch = [...entry.queue.entries()].slice(0, entry.tagger.reads ? Math.min(batchSize, READ_BATCH) : batchSize);
         for (const [key] of batch) entry.queue.delete(key);
         const elements = batch.map(([, e]) => e);
         const results = await entry.tagger.computeBatch(elements);
@@ -123,6 +147,21 @@ export function createPluginTaggers({ refresh, onError, batchSize = 500 }: Plugi
       for (const { cache } of taggers.values()) {
         for (const [key, c] of cache) {
           if (!c.game) continue;
+          c.print = '';
+          keys.add(key);
+        }
+      }
+      if (keys.size) refresh([...keys]);
+    },
+    /**
+     * Un réglage du plugin a changé : ses éléments déjà calculés le sont de nouveau, au prochain passage du moteur ;
+     * d'ici là, ils gardent leur résultat.
+     */
+    invalidate(pluginId: string): void {
+      const keys = new Set<ElementKey>();
+      for (const { tagger, cache } of taggers.values()) {
+        if (tagger.pluginId !== pluginId) continue;
+        for (const [key, c] of cache) {
           c.print = '';
           keys.add(key);
         }

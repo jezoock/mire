@@ -129,11 +129,17 @@ export interface TaggerResult {
 
 /**
  * Tag automatique (contribution `taggers`) : reçoit un élément (avec les tags du type de fichier et de la source) et
- * rend des tags et des infos, ou `null`. Rapide et sans réseau : il est appelé pour chaque élément à chaque analyse.
+ * rend des tags et des infos, ou `null`. Rapide et sans réseau : il est appelé pour chaque élément nouveau ou changé,
+ * et de nouveau quand un réglage du plugin change.
+ *
+ * Un tag automatique qui lit le contenu des fichiers (`reads` dans le manifeste, P6-02) peut rendre une promesse : le
+ * fichier local de chaque élément du lot qui porte l'un des types déclarés lui est prêté le temps du lot (lu par
+ * `ctx.files`, de préférence seulement en partie : `ReadOptions.length`). Les lots sont alors plus petits et leur délai
+ * plus long ; une erreur rendue (fichier absent, malformé) désactive le plugin : à rattraper et rendre `null`.
  */
 export interface Tagger {
   id: string;
-  compute(element: Readonly<Element>): TaggerResult | null;
+  compute(element: Readonly<Element>): TaggerResult | null | Promise<TaggerResult | null>;
 }
 
 /**

@@ -372,12 +372,20 @@ function start(pending: PendingFiles): Running {
     languages: Object.keys(BUILTIN_CATALOGS),
     state: pluginState,
     journal: createJournal({ dir: files.pluginLogs }),
-    // Dossiers d'un plugin : ceux que l'utilisateur lui a accordés, ceux de la bibliothèque qu'il lit (P5-11a), et le
-    // dossier d'une vidéo pendant qu'il en cherche les sous-titres (P5-11b).
+    // Dossiers d'un plugin : ceux que l'utilisateur lui a accordés, ceux de la bibliothèque qu'il lit (P5-11a), le
+    // dossier d'une vidéo pendant qu'il en cherche les sous-titres (P5-11b), et les fichiers d'un lot de ses tags
+    // automatiques qui lisent des fichiers (P6-02).
     context: createContextHandler({
       pickFolder,
       folders: {
-        list: (id) => [...new Set([...pluginState.folders(id), ...(pluginBridges?.assignedFolders(id) ?? []), ...(pluginBridges?.lentFolders(id) ?? [])])],
+        list: (id) => [
+          ...new Set([
+            ...pluginState.folders(id),
+            ...(pluginBridges?.assignedFolders(id) ?? []),
+            ...(pluginBridges?.lentFolders(id) ?? []),
+            ...plugins.lentFiles(id),
+          ]),
+        ],
         add: pluginState.addFolder,
       },
       // Adresses de la bibliothèque qu'il lit (serveur web, liste en ligne, P5-12), tant qu'elles y restent.
