@@ -71,3 +71,11 @@ export function webBarView(state: Record<string, unknown> | null | undefined, op
 export function withSiteGamepad<T extends { id?: unknown }>(web: readonly T[], id: string, on: boolean): T[] {
   return web.map((w) => (w.id === id ? { ...w, gamepadToSite: on } : w));
 }
+
+/**
+ * La manette va-t-elle au site affiché quand il a la main (P6-06a) ? D'après le dernier état publié de ce site
+ * (`padToSite`) ; aucun site affiché : non.
+ */
+export function activePadToSite(active: string | null, states: Readonly<Record<string, Record<string, unknown> | undefined>>): boolean {
+  return !!active && Object.hasOwn(states, active) && states[active]?.padToSite === true;
+}

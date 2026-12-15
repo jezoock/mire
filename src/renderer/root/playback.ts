@@ -24,6 +24,7 @@ import { go, render } from './navigation.ts';
 import { webShouldShow } from './sites.ts';
 import { removeRecent } from './usage.ts';
 import { contextOf, selectionOf } from './model.ts';
+import { activePadToSite } from '../web/model.ts';
 
 export function pauseAudio(): void {
   audio.pause();
@@ -166,7 +167,7 @@ export function initPlayback(C: Controllers): void {
       profiles: () => answer(api.gamepadsProfiles()),
       onProfilesChange: (listener) => api.onGamepadsChange(listener),
       // Manette transmise au site affiché (P6-06a), d'après son dernier état publié.
-      padToSite: () => !!S.webActive && S.webStates[S.webActive]?.padToSite === true,
+      padToSite: () => activePadToSite(S.webActive, S.webStates),
     },
     C,
   );
