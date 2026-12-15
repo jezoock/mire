@@ -627,6 +627,10 @@
         "channelGone": "Cette chaîne n’est plus dans la liste. Rechargez les chaînes.",
         "noService": "Aucun service de télévision choisi. Choisissez-en un dans les réglages de la page Télévision.",
         "noReader": "Aucun plugin installé ne lit {service}. Installez le pack de votre box depuis le Centre : il installe avec lui ce qu’il faut."
+      },
+      "guide": {
+        "now": "Maintenant : {title}, {start} – {end}",
+        "next": "Ensuite : {title}, à {start}"
       }
     },
     "search": {
@@ -768,7 +772,8 @@
         "track": "Piste",
         "system": "Console",
         "category": "Catégorie",
-        "channel": "Chaîne"
+        "channel": "Chaîne",
+        "tvgId": "Identifiant du guide des programmes"
       }
     },
     "pages": {

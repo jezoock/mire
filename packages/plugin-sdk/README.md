@@ -16,7 +16,7 @@ npm install --save-dev https://github.com/jezoock/mire/releases/download/<versio
 
 | Import | Contenu |
 | --- | --- |
-| `@mire/plugin-sdk` | Types : `Element`, `OpenSpec`, `InfoValue`… ; contributions de code (`ElementSource`, `Tagger`, `InfoDeclaration`, `MetadataProvider`, `SearchProvider`, `SubtitleProvider`, `WebExtension`, `DownloadProvider`) ; contexte d'un plugin (`PluginContext` : `http`, `files`, `storage`, `settings`, `log`, `events`) ; manifeste (`PluginManifest`). Fonctions : cibles (`parseTarget`, `formatTarget`, `CORE_SCREENS`), `validateManifest`, packs de langue (`readLanguageCatalog`, `emptyLanguageCatalog`), consoles (`readSystemData`). |
+| `@mire/plugin-sdk` | Types : `Element`, `OpenSpec`, `InfoValue`… ; contributions de code (`ElementSource`, `Tagger`, `InfoDeclaration`, `MetadataProvider`, `SearchProvider`, `SubtitleProvider`, `WebExtension`, `DownloadProvider`) ; contexte d'un plugin (`PluginContext` : `http`, `files`, `storage`, `settings`, `log`, `events`) ; manifeste (`PluginManifest`). Fonctions : cibles (`parseTarget`, `formatTarget`, `CORE_SCREENS`), `validateManifest`, packs de langue (`readLanguageCatalog`, `emptyLanguageCatalog`), consoles (`readSystemData`), programme de la télévision (`TvGuideProvider`, `readTvGuide`, `matchTvChannels`, `xmltvTime`). |
 | `@mire/plugin-sdk/validate` | `validatePluginDir(dossier, { official })` (Node). |
 | `@mire/plugin-sdk/mire-plugin.schema.json` | Schéma JSON du manifeste, pour les éditeurs (`"$schema"`). |
 | `@mire/plugin-sdk/theme` | Client de l'API des thèmes avec code (`connect`, sans dépendance), version de l'API (`THEME_API_VERSION`) et types de ce que voit un thème. |
@@ -141,6 +141,49 @@ disparaît ; les jeux restent, sans console reconnue.
 
 Un plugin de code reçoit les consoles des plugins par l'événement `systems` (`ctx.events.on('systems', …)`,
 `{ systems: [{ id, extensions }] }`), à son démarrage quand il y en a, puis à chaque changement.
+
+## Programme de la télévision
+
+P6-24a. Un plugin d'infos en ligne fournit le programme des chaînes avec une contribution `metadata` de nature `tv`,
+seule dans sa contribution (`"kinds": ["tv"]`). Elle n'écrit pas de fiches : son module rend un `TvGuideProvider`
+avec une seule méthode, `guide(channels)`.
+
+```js
+import { matchTvChannels, xmltvTime } from '@mire/plugin-sdk';
+
+export default (ctx) => ({
+  id: 'guide',
+  kinds: ['tv'],
+  async guide(channels) {
+    // channels : [{ ref: '0', tvgId: 'France2.fr', name: 'France 2' }, …]
+    const xmltv = await lireLeGuide(ctx); // { channels: [{ id, names }], programmes: [{ channel, start, stop, title, desc }] }
+    const found = matchTvChannels(channels, xmltv.channels); // ref → identifiant dans le guide
+    return {
+      channels: [...found].map(([ref, id]) => ({
+        ref,
+        programmes: xmltv.programmes
+          .filter((p) => p.channel === id)
+          .map((p) => ({ title: p.title, start: xmltvTime(p.start), end: xmltvTime(p.stop), description: p.desc })),
+      })),
+    };
+  },
+});
+```
+
+- **Ce que reçoit le plugin** : pour chaque chaîne affichée par la page Télévision (200 au plus par demande), un
+  repère `ref` propre à la demande, son `tvgId` (info `tvgId` posée par la source des chaînes, `tvg-id` d'une liste
+  M3U ; `''` s'il n'est pas connu) et son nom. Jamais sa clé, l'adresse de son flux, ni rien qui désigne l'utilisateur.
+- **Ce qu'il rend** : `{ channels: [{ ref, programmes: [{ title, start, end, description? }] }] }`, dates en
+  millisecondes depuis 1970 ; ou `{ failure: '<message>' }` pour un échec attendu (guide injoignable), écrit dans son
+  journal. Une erreur levée le désactive, comme pour toute contribution.
+- **Relecture stricte** (`readTvGuide`, `TV_GUIDE_LIMITS`) : seulement les chaînes demandées, chacune une fois ; 8
+  émissions au plus par chaîne, sans chevauchement ; titre (120 caractères) et description (300) en texte brut, jamais
+  interprétés comme du HTML ; émission de 24 heures au plus, pas encore finie, qui commence dans les 36 heures.
+- **Aides** : `matchTvChannels` retrouve les chaînes demandées dans un guide, par `tvg-id` (exact, puis sans
+  distinction de casse), puis par nom comparable (`channelNameKey` : sans accents ni mention de qualité, « France 2
+  HD » = « France 2 ») ; `xmltvTime` lit une date XMLTV (`20261215203000 +0100`).
+- Mire garde le programme 15 minutes en cache (2 minutes si aucun plugin n'a répondu), et ne le demande que pour les
+  chaînes affichées.
 
 ## Pack de langue
 
