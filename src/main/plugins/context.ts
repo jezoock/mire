@@ -183,6 +183,37 @@ export function maxBytesOf(raw: unknown): number {
   return Number.isInteger(n) && n > 0 ? Math.min(n, LIMITS.responseMax) : LIMITS.response;
 }
 
+/**
+ * Lecture partielle d'un fichier (`offset`, `length`, P6-01) : `null` sans l'une ni l'autre. Des entiers positifs ;
+ * `length` est borné par la taille permise (`maxBytes`).
+ */
+export function rangeOf(raw: unknown, max: number): { offset: number; length: number } | null {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as { offset?: unknown; length?: unknown };
+  if (o.offset === undefined && o.length === undefined) return null;
+  const offset = o.offset === undefined ? 0 : Number(o.offset);
+  const length = o.length === undefined ? max : Number(o.length);
+  if (!Number.isSafeInteger(offset) || offset < 0) throw new ChannelError(CHANNEL_ERRORS.plugin, 'offset: a positive integer is expected.');
+  if (!Number.isSafeInteger(length) || length < 0) throw new ChannelError(CHANNEL_ERRORS.plugin, 'length: a positive integer is expected.');
+  return { offset, length: Math.min(length, max) };
+}
+
+/** Octets d'un fichier à partir de `offset` : `length` au plus, moins à la fin du fichier. */
+async function readRange(file: string, offset: number, length: number): Promise<Buffer> {
+  const fh = await fsp.open(file, 'r');
+  try {
+    const buf = Buffer.alloc(length);
+    let read = 0;
+    while (read < length) {
+      const { bytesRead } = await fh.read(buf, read, length - read, offset + read);
+      if (!bytesRead) break;
+      read += bytesRead;
+    }
+    return read < length ? buf.subarray(0, read) : buf;
+  } finally {
+    await fh.close();
+  }
+}
+
 const responseHeaders = (res: Response): Record<string, string> => {
   const out: Record<string, string> = {};
   res.headers.forEach((v, k) => {
@@ -332,12 +363,25 @@ export function createContextHandler(deps: ContextDeps) {
 
     async function readFile(p: unknown, raw: unknown, signal: AbortSignal): Promise<Buffer> {
       const max = maxBytesOf(raw);
+      const range = rangeOf(raw, max);
       const real = await checkedPath(p);
       if (!real) throw new ChannelError(CHANNEL_ERRORS.io, 'File not found.');
       const st = await fsp.stat(real);
       if (!st.isFile()) throw new ChannelError(CHANNEL_ERRORS.io, 'Not a file.');
+      if (range) {
+        // Jamais plus que ce que le fichier contient après `offset` : pas de tampon de 8 Mio pour quelques octets.
+        const length = Math.max(0, Math.min(range.length, st.size - range.offset));
+        return sized(length, () => readRange(real, range.offset, length), signal);
+      }
       if (st.size > max) throw tooLarge('File', max);
       return sized(max, () => fsp.readFile(real), signal);
+    }
+
+    async function statFile(p: unknown): Promise<FileEntry | null> {
+      const real = await checkedPath(p);
+      if (!real) return null;
+      const st = await fsp.stat(real).catch(() => null);
+      return st?.isFile() ? { path: String(p), size: st.size, modified: st.mtimeMs } : null;
     }
 
     async function walk(rootArg: unknown, raw: unknown, signal: AbortSignal): Promise<FileEntry[] | FilePath[]> {
@@ -424,6 +468,7 @@ export function createContextHandler(deps: ContextDeps) {
       'files.readText': async ([p, o], s) => (await readFile(p, o, s)).toString('utf8'),
       'files.readBytes': async ([p, o], s) => new Uint8Array(await readFile(p, o, s)),
       'files.exists': async ([p]) => (await checkedPath(p)) !== null,
+      'files.stat': ([p]) => statFile(p),
       'files.walk': ([root, o], s) => walk(root, o, s),
       'storage.get': async ([key]) => storage().get(key),
       'storage.set': async ([key, value]) => storage().set(key, value),

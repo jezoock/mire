@@ -5,9 +5,13 @@
  * calculé par lots dans l'hôte ; à chaque lot rendu, le moteur recalcule ces éléments, qui trouvent alors leur
  * résultat. Les résultats sont filtrés : seulement les tags et les infos que la contribution déclare, avec le type
  * déclaré.
+ *
+ * Un tag automatique qui lit les fichiers (`readsFiles`, P6-01, plugin inclus ou officiel avec `folders`) passe avant
+ * les autres (ce qu'il lit dans le fichier l'emporte sur ce qu'on devine du nom), par lots plus petits, et peut rendre
+ * une pochette : rangée par le cœur (`saveImage`), elle devient l'image `poster` de l'élément.
  */
 import type { Element, ElementKey, InfoValue } from '@mire/shared';
-import type { InfoDeclaration, TaggerResult } from '@mire/plugin-sdk';
+import type { InfoDeclaration, TaggerImage, TaggerResult } from '@mire/plugin-sdk';
 import type { Contributor } from '../catalog/tags/engine.ts';
 import type { Layer } from '../catalog/tags/merge.ts';
 import { coerceInfo } from '../catalog/tags/registry.ts';
@@ -18,15 +22,25 @@ export interface PluginTagger {
   id: string;
   tags: readonly string[];
   infos: Readonly<Record<string, InfoDeclaration>>;
+  /** Lit les fichiers (`readsFiles` déclaré et accordé) : passe en premier, lots de `READING_BATCH`, pochette permise. */
+  readsFiles?: boolean;
   /** Calcule un lot dans l'hôte (`runtime.computeBatch`). */
   computeBatch(elements: Readonly<Element>[]): Promise<unknown[]>;
 }
+
+/** Éléments d'un lot d'un tag automatique qui lit les fichiers : chacun peut demander plusieurs lectures. */
+export const READING_BATCH = 16;
 
 export interface PluginTaggersOptions {
   /** Éléments à recalculer (moteur de tags). */
   refresh(keys: ElementKey[]): void;
   /** Un lot a échoué : le service désactive le plugin. */
   onError(pluginId: string, err: unknown): void;
+  /**
+   * Pochette rendue par un tag automatique qui lit les fichiers : le fichier où le cœur l'a rangée, ou `null` (image
+   * refusée, ou désignée sans ses octets et inconnue). Sans cette fonction, aucune image n'est posée.
+   */
+  saveImage?(pluginId: string, image: TaggerImage): Promise<string | null>;
   batchSize?: number;
 }
 
@@ -56,7 +70,15 @@ export function sanitizeTaggerResult(raw: unknown, tagger: Pick<PluginTagger, 't
   return { tags, infos };
 }
 
-export function createPluginTaggers({ refresh, onError, batchSize = 500 }: PluginTaggersOptions) {
+/** Pochette d'un résultat brut : `{ id, data? }`, vérifiée ensuite par `saveImage`. */
+export function taggerPoster(raw: unknown): TaggerImage | null {
+  const images = raw && typeof raw === 'object' ? (raw as TaggerResult).images : undefined;
+  const poster = images && typeof images === 'object' ? images.poster : undefined;
+  if (!poster || typeof poster !== 'object' || typeof poster.id !== 'string') return null;
+  return poster.data instanceof Uint8Array ? { id: poster.id, data: poster.data } : { id: poster.id };
+}
+
+export function createPluginTaggers({ refresh, onError, saveImage, batchSize = 500 }: PluginTaggersOptions) {
   const taggers = new Map<string, { tagger: PluginTagger; cache: Map<ElementKey, Cached>; queue: Map<ElementKey, Readonly<Element>>; running: boolean }>();
   const name = (t: Pick<PluginTagger, 'pluginId' | 'id'>) => `${t.pluginId}/${t.id}`;
 
@@ -66,14 +88,16 @@ export function createPluginTaggers({ refresh, onError, batchSize = 500 }: Plugi
     entry.running = true;
     try {
       while (entry.queue.size && taggers.get(id) === entry) {
-        const batch = [...entry.queue.entries()].slice(0, batchSize);
+        const batch = [...entry.queue.entries()].slice(0, entry.tagger.readsFiles ? Math.min(batchSize, READING_BATCH) : batchSize);
         for (const [key] of batch) entry.queue.delete(key);
         const elements = batch.map(([, e]) => e);
-        const results = await entry.tagger.computeBatch(elements);
+        const raw = await entry.tagger.computeBatch(elements);
+        const results = batch.map((_, i) => sanitizeTaggerResult(raw[i], entry.tagger));
+        if (entry.tagger.readsFiles && saveImage) await withPosters(entry.tagger.pluginId, raw, results);
         if (taggers.get(id) !== entry) return;
         const keys: ElementKey[] = [];
         batch.forEach(([key, e], i) => {
-          entry.cache.set(key, { print: JSON.stringify(e), result: sanitizeTaggerResult(results[i], entry.tagger), game: e.open?.kind === 'game' });
+          entry.cache.set(key, { print: JSON.stringify(e), result: results[i], game: e.open?.kind === 'game' });
           keys.push(key);
         });
         refresh(keys);
@@ -82,6 +106,16 @@ export function createPluginTaggers({ refresh, onError, batchSize = 500 }: Plugi
       if (taggers.get(id) === entry) onError(entry.tagger.pluginId, err);
     } finally {
       entry.running = false;
+    }
+  }
+
+  /** Pochettes d'un lot rangées par le cœur, une à la fois ; une pochette refusée laisse le reste du résultat. */
+  async function withPosters(pluginId: string, raw: unknown[], results: (Result | null)[]): Promise<void> {
+    for (let i = 0; i < results.length; i++) {
+      const poster = taggerPoster(raw[i]);
+      if (!poster) continue;
+      const file = await saveImage!(pluginId, poster).catch(() => null);
+      if (file) results[i] = { tags: results[i]?.tags ?? [], infos: results[i]?.infos ?? {}, images: { poster: file } };
     }
   }
 
@@ -112,8 +146,14 @@ export function createPluginTaggers({ refresh, onError, batchSize = 500 }: Plugi
     remove(pluginId: string): void {
       for (const [id, entry] of taggers) if (entry.tagger.pluginId === pluginId) taggers.delete(id);
     },
-    /** Contributions à donner au moteur, dans l'ordre d'activation. */
-    contributors: (): Contributor[] => [...taggers.keys()].map(contributor),
+    /**
+     * Contributions à donner au moteur : celles qui lisent les fichiers d'abord (la première l'emporte sur une même
+     * info), puis les autres, chacune dans l'ordre d'activation.
+     */
+    contributors: (): Contributor[] => {
+      const all = [...taggers.entries()];
+      return [...all.filter(([, e]) => e.tagger.readsFiles), ...all.filter(([, e]) => !e.tagger.readsFiles)].map(([id]) => contributor(id));
+    },
     /**
      * Le référentiel des consoles a changé (P6-25a) : les jeux déjà calculés le sont de nouveau, au prochain passage
      * du moteur ; d'ici là, ils gardent leur résultat.

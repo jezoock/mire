@@ -10,7 +10,7 @@
  */
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import type { ContributionKind } from '@mire/plugin-sdk';
+import type { ContributionKind, TaggerImage } from '@mire/plugin-sdk';
 import { CODE_CONTRIBUTIONS } from '../../../packages/plugin-sdk/src/manifest.ts';
 import type { Element, PageDefinition } from '@mire/shared';
 import type { GamepadProfile, PluginMetadataProvider, PluginPalettes, PluginSettingsInfo, PluginSummary, PluginTheme } from '@mire/shared/ipc';
@@ -130,6 +130,13 @@ export interface PluginServiceOptions {
   onTaggersChange(): void;
   /** Éléments à recalculer après un lot de tags automatiques. */
   refresh(keys: string[]): void;
+  /**
+   * Tag automatique qui lit les fichiers (P6-01) : prête au plugin, le temps d'un lot, les dossiers de ces fichiers
+   * (seulement ceux que l'interface peut lire) ; rend de quoi les reprendre. Sans elle, il ne lit rien.
+   */
+  lendFiles?(pluginId: string, paths: string[]): () => void;
+  /** Pochette d'un tag automatique qui lit les fichiers, rangée par le cœur (`plugins/tagger-images.ts`). */
+  saveTaggerImage?(pluginId: string, image: TaggerImage): Promise<string | null>;
   /** Contexte des plugins (`ctx.http`, `ctx.files`, `ctx.storage`), P3-04 ; sans lui, ces appels sont refusés. */
   context?: ReturnType<typeof createContextHandler>;
   /** Réglages des plugins (`plugins.<id>` de la configuration) ; sans eux, les valeurs par défaut du manifeste. */
@@ -173,6 +180,12 @@ const trustOf = (k: Pick<Known, 'origin' | 'repository'>): PluginInfo['trust'] =
   k.origin === 'bundled' ? 'bundled' : k.repository === OFFICIAL_REPOSITORY_ID ? 'official' : k.repository ? 'third-party' : 'local';
 
 const DEFAULT_TIMEOUT = 5000;
+/** Lot d'un tag automatique qui lit les fichiers (P6-01) : un partage réseau lent ne doit pas faire désactiver le plugin. */
+const READING_TIMEOUT = 120000;
+
+/** Fichier d'un élément, s'il est sur cet ordinateur ou un partage réseau (pas une adresse) : chemin absolu. */
+const localFileOf = (e: Readonly<Element>): string[] =>
+  e.open?.kind === 'file' && typeof e.open.path === 'string' && !/^[a-z][a-z0-9+.-]*:\/\//i.test(e.open.path) && path.isAbsolute(e.open.path) ? [e.open.path] : [];
 // ADR 0002 : ping toutes les 250 ms. Délai porté de 500 ms à 1 s : un lot de 500 éléments ou une pause du
 // ramasse-miettes sur une machine chargée ne doivent pas faire désactiver un plugin sain.
 const DEFAULT_WATCHDOG = { interval: 250, timeout: 1000 };
@@ -228,6 +241,7 @@ export function createPluginService(opts: PluginServiceOptions) {
   const taggers = createPluginTaggers({
     refresh: (keys) => opts.refresh(keys),
     onError: (pluginId, err) => fault(pluginId, err),
+    saveImage: opts.saveTaggerImage,
   });
 
   const runners = opts.runners({
@@ -419,14 +433,28 @@ export function createPluginService(opts: PluginServiceOptions) {
     const entries = contributionEntries(p.manifest, p.dir, p.data, path.join);
     registry.set(id, entries);
     const tagEntries = entries.filter((e) => e.kind === 'taggers');
+    // Lire les fichiers (P6-01) : seulement un plugin inclus ou officiel qui a `folders`, comme les sources.
+    const mayRead = ['bundled', 'official'].includes(trustOf(k)) && grantedPermissions(p.manifest).folders && !!opts.lendFiles;
     for (const e of tagEntries) {
-      const decl = e.declaration as { tags?: string[]; infos?: Record<string, { type: 'text' | 'number' | 'boolean' | 'list' }> };
+      const decl = e.declaration as { tags?: string[]; infos?: Record<string, { type: 'text' | 'number' | 'boolean' | 'list' }>; readsFiles?: boolean };
+      const readsFiles = mayRead && decl.readsFiles === true;
+      const target = `taggers/${e.id}`;
       taggers.add({
         pluginId: id,
         id: e.id,
         tags: decl.tags ?? [],
         infos: decl.infos ?? {},
-        computeBatch: (elements: Readonly<Element>[]) => call<unknown[]>(id, 'runtime', 'computeBatch', [`taggers/${e.id}`, elements]),
+        readsFiles,
+        computeBatch: readsFiles
+          ? async (elements: Readonly<Element>[]) => {
+              const release = opts.lendFiles!(id, elements.flatMap(localFileOf));
+              try {
+                return await call<unknown[]>(id, 'runtime', 'computeBatch', [target, elements], { timeout: READING_TIMEOUT });
+              } finally {
+                release();
+              }
+            }
+          : (elements: Readonly<Element>[]) => call<unknown[]>(id, 'runtime', 'computeBatch', [target, elements]),
       });
     }
     if (tagEntries.length) opts.onTaggersChange();

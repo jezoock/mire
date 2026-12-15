@@ -169,6 +169,7 @@ function checkEntry(c: Checker, kind: ContributionKind, e: unknown, path: string
   if (kind === 'systems' && typeof e.file === 'string' && !/\.json$/i.test(e.file))
     c.add('invalid-path', `${path}.file`, 'Une console est un fichier JSON (systems/wonderswan.json).');
   if (kind === 'downloaders') checkDownloaderEntry(c, e, path);
+  if (e.readsFiles !== undefined && typeof e.readsFiles !== 'boolean') c.add('invalid-type', `${path}.readsFiles`, 'readsFiles : oui/non attendu.');
   if (!code || !level) return;
   if (level === 'data') c.add('code-in-data', path, `Un plugin de niveau « data » ne contient pas de code (contribution « ${kind} »).`);
   else if (LEVEL_RANK[level] < LEVEL_RANK[CONTRIBUTION_LEVEL[kind]]) {
@@ -282,6 +283,14 @@ function checkWebViews(c: Checker, m: Record<string, unknown>): void {
   c.add('missing-permission', 'permissions.webViews', 'Une contribution « webExtensions » demande la permission « webViews ».');
 }
 
+/** Un tag automatique qui lit les fichiers (`readsFiles`, P6-01) le dit au manifeste par la permission `folders`. */
+function checkReadsFiles(c: Checker, m: Record<string, unknown>): void {
+  const list = isObj(m.contributes) ? m.contributes.taggers : undefined;
+  if (!Array.isArray(list) || !list.some((e) => isObj(e) && e.readsFiles === true)) return;
+  if (isObj(m.permissions) && m.permissions.folders === true) return;
+  c.add('missing-permission', 'permissions.folders', 'Un tag automatique qui lit les fichiers (« readsFiles ») demande la permission « folders ».');
+}
+
 function checkDependencies(c: Checker, v: unknown, self: unknown): void {
   if (!isObj(v)) {
     c.add('invalid-type', 'dependencies', 'dependencies : un objet { identifiant: plage de versions } est attendu.');
@@ -354,6 +363,7 @@ export function validateManifest(manifest: unknown, opts: ValidateOptions = {}):
   if (m.contributes !== undefined) checkContributes(c, m.contributes, level);
   if (m.permissions !== undefined) checkPermissions(c, m.permissions, level);
   checkWebViews(c, m);
+  checkReadsFiles(c, m);
   if (m.dependencies !== undefined) checkDependencies(c, m.dependencies, m.id);
   if (m.settings !== undefined) checkSettings(c, m.settings);
   if (m.i18n !== undefined && !isPluginPath(m.i18n, true)) c.add('invalid-path', 'i18n', 'i18n : dossier relatif au plugin attendu (i18n/).');

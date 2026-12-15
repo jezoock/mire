@@ -340,6 +340,10 @@
         },
         "infos": {
           "$ref": "#/$defs/infos"
+        },
+        "readsFiles": {
+          "type": "boolean",
+          "description": "Lit le contenu des fichiers reçus (tags d'un fichier audio) ; demande la permission folders."
         }
       }
     },

@@ -71,7 +71,7 @@ export const INFO_FIELDS = ['type', 'searchable'] as const;
 export const CONTRIBUTION_FIELDS: Readonly<Record<ContributionKind, readonly string[]>> = {
   sources: ['id', 'main', 'tags', 'infos'],
   metadata: ['id', 'main', 'kinds', 'infos'],
-  taggers: ['id', 'main', 'tags', 'infos'],
+  taggers: ['id', 'main', 'tags', 'infos', 'readsFiles'],
   search: ['id', 'main'],
   subtitles: ['id', 'main'],
   webExtensions: ['id', 'main'],
@@ -112,6 +112,13 @@ export interface MetadataContribution extends CodeContribution {
 export interface TaggerContribution extends CodeContribution {
   tags?: string[];
   infos?: Record<string, InfoDeclaration>;
+  /**
+   * Le tag automatique lit le contenu des fichiers qu'il reçoit (tags d'un fichier audio, P6-01) : demande la
+   * permission `folders`. Mire ne s'en sert que pour un plugin inclus ou du dépôt officiel : il lui prête, le temps
+   * d'un lot, les dossiers des fichiers locaux que l'interface peut lire, accepte sa pochette
+   * (`TaggerResult.images`), et ses infos l'emportent sur celles des tags automatiques qui ne regardent que les noms.
+   */
+  readsFiles?: boolean;
 }
 
 /**
