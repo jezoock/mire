@@ -1,6 +1,6 @@
 import { Component, Host, Prop, h } from '@stencil/core';
 import { readList, readRecord } from '../../utils/elements.ts';
-import type { CardElement } from '../../utils/elements.ts';
+import type { CardElement, CardGuide } from '../../utils/elements.ts';
 
 /**
  * Rangée défilante d'éléments (P4-05) : un titre et des `mire-card` dans un `ds-scroller` horizontal. Les flèches et
@@ -25,6 +25,9 @@ export class MireRow {
   /** Avancement de la reprise par clé d'élément (JSON : `{"local:/a.mkv": 0.4}`). */
   @Prop() progress: Record<string, number> | string = '';
 
+  /** Programme des chaînes par clé d'élément (P6-24a, voir `mire-card`). */
+  @Prop() guides: Record<string, CardGuide> | string = '';
+
   /** Info en sous-titre des cartes ; textes des cartes (JSON, voir `mire-card`). */
   @Prop() subtitleInfo = '';
   @Prop() labels = '';
@@ -36,6 +39,7 @@ export class MireRow {
   render() {
     const elements = readList<CardElement>(this.elements);
     const progress = readRecord<number>(this.progress);
+    const guides = readRecord<CardGuide>(this.guides);
     return (
       <Host class="mire-row">
         {this.heading && (
@@ -61,6 +65,7 @@ export class MireRow {
               target={this.target}
               action={this.action}
               progress={progress[el.key] ?? null}
+              guide={guides[el.key] ?? null}
               subtitleInfo={this.subtitleInfo}
               labels={this.labels}
               eager={i < 8}

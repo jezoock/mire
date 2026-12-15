@@ -1,6 +1,6 @@
 import { Component, Element, Host, Prop, State, h } from '@stencil/core';
 import { readJson, readList, readRecord } from '../../utils/elements.ts';
-import type { CardElement } from '../../utils/elements.ts';
+import type { CardElement, CardGuide } from '../../utils/elements.ts';
 import { groupKey, groupsAsRows, pageCardVariant, pageLayout } from '../../utils/page-view.ts';
 import type { PageCrumb, PageViewGroup, PageViewLabels } from '../../utils/page-view.ts';
 import { parsePluralLabels, pluralLabel } from '../../utils/plural.ts';
@@ -51,6 +51,9 @@ export class MirePageView {
 
   /** Avancement de la reprise par clé d'élément (JSON). */
   @Prop() progress: Record<string, number> | string = '';
+
+  /** Programme des chaînes par clé d'élément (P6-24a, voir `mire-card`) : la page Télévision le donne. */
+  @Prop() guides: Record<string, CardGuide> | string = '';
 
   /** Textes (JSON, voir `PageViewLabels`) et ceux des cartes et de la grille (JSON, voir `mire-card`, `mire-grid`). */
   @Prop() labels: PageViewLabels | string = '';
@@ -137,7 +140,14 @@ export class MirePageView {
     );
   }
 
-  private renderGroups(groups: PageViewGroup[], rows: boolean, variant: string, labels: PageViewLabels, progress: Record<string, number>) {
+  private renderGroups(
+    groups: PageViewGroup[],
+    rows: boolean,
+    variant: string,
+    labels: PageViewLabels,
+    progress: Record<string, number>,
+    guides: Record<string, CardGuide>,
+  ) {
     if (rows) {
       return (
         <div class="mire-page-view__rows">
@@ -160,6 +170,7 @@ export class MirePageView {
                 target="mire-page"
                 action="openElement"
                 progress={progress}
+                guides={guides}
                 labels={this.cardLabels}
               />
             </section>
@@ -190,6 +201,7 @@ export class MirePageView {
     const groups = readList<PageViewGroup>(this.groups);
     const elements = readList<CardElement>(this.elements);
     const progress = readRecord<number>(this.progress);
+    const guides = readRecord<CardGuide>(this.guides);
     const variant = pageCardVariant(this.display, this.card);
     const layout = pageLayout(this.display, this.layout);
     const rows = this.kind === 'groups' && groupsAsRows(layout, this.depth, this.levels);
@@ -208,7 +220,7 @@ export class MirePageView {
         {this.background === 'backdrop' && <mire-backdrop class="mire-page-view__backdrop" src={this.backdrop} />}
         {crumbs.length > 0 && this.renderPath(crumbs, labels, elements)}
         {this.kind === 'groups' ? (
-          this.renderGroups(groups, rows, variant, labels, progress)
+          this.renderGroups(groups, rows, variant, labels, progress, guides)
         ) : (
           <mire-grid
             key={JSON.stringify(crumbs[crumbs.length - 1]?.path ?? [])}
@@ -218,6 +230,7 @@ export class MirePageView {
             target="mire-page"
             action="openElement"
             progress={progress}
+            guides={guides}
             labels={this.cardLabels}
             moreLabels={this.moreLabels}
           />
