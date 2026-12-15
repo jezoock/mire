@@ -145,15 +145,12 @@ plugin, permissions, bornes) sont décrites dans « Hôte de plugins ».
 | `palettes` | `data` | `plugins/palettes.ts` | `mire.palette.*` |
 | `languages` | `data` | service de langue (`plugins/languages.ts`), installation au premier lancement (`plugins/language-install.ts`) | `mire.lang.fr` |
 | `gamepads` | `data` | profils de manettes (`plugins/gamepads.ts`) | `mire.gamepad.*` |
-| `systems` | `data` | pas encore lue (voir plus bas) | — |
+| `systems` | `data` | consoles ajoutées au référentiel (`plugins/systems.ts`, P6-25a ; voir « Jeux, télévision et sites ») | plugins d'émulateurs (P6-25 à P6-29) |
 
 ### Ce qui n'est pas encore fait
 
 Écarts entre l'architecture proposée au point G2c et le Mire d'aujourd'hui :
 
-- **Consoles ajoutées par les plugins** : la contribution `systems` est déclarée par le SDK, mais le cœur ne la lit
-  pas encore ; le référentiel des consoles (`packages/shared/src/systems.ts`) reste fermé. Les tâches P6-25 à P6-29
-  ajoutent des consoles.
 - **Fichiers d'un thème sans code venu d'un plugin** (polices, images, sons) : pas encore servis à l'interface
   (champs retirés, P5-10).
 - **Fin d'un téléchargement** : des actions fixes (décompression, programme d'installation, fichiers d'un jeu sur
@@ -400,7 +397,7 @@ ni dossier, ni fichier, ni hôte.
   toutes les requêtes en attente quand l'autre côté disparaît ; méthodes refusées (`_…`, `constructor`, noms
   d'`Object.prototype`, propriétés qui ne sont pas des fonctions). Codes stables : `timeout`, `cancelled`,
   `not-found`, `plugin-error`, `host-gone`, `not-available`.
-- **Contexte** (P3-04) : `log` (journal du plugin) et `events.on` (événements de Mire : `language`) restent dans le
+- **Contexte** (P3-04) : `log` (journal du plugin) et `events.on` (événements de Mire : `language` ; `systems`, consoles des plugins, P6-25a) restent dans le
   runtime ; `settings.get` lit les réglages reçus au chargement, tenus à jour par l'événement `settings`
   (`onChange`) ; `http`, `files` et `storage` sont relayés au processus principal (cible `ctx`, méthode
   `http.request`, `files.walk`…), par **le port du plugin** : `context.ts` y applique les permissions du plugin
@@ -1189,6 +1186,27 @@ déduisent de la configuration :
   choix. Au lancement (`gameLaunch(clé, autre?)`), l'ordre est : celui demandé pour cette fois, celui du
   jeu, celui de la console, le sien. Un choix qui ne fait plus partie des propositions est ignoré, et retiré au
   prochain enregistrement.
+- **Consoles ajoutées par les plugins** (P6-25a, `plugins/systems.ts`, D-21) : le référentiel des consoles
+  (`packages/shared/src/systems.ts`) est ouvert. Une contribution `systems` décrit une console (forme et validation
+  stricte : `readSystemData` du SDK) : `libretro` (identifiant), `name`, `extensions`, `aliases` (mots entiers, jamais
+  d'expression régulière) et `bios` (noms des fichiers attendus) ; le texte facultatif `systems.<contribution>.bios`
+  du plugin complète le rappel. Une console ne porte jamais de fichier : Mire ne fournit ni BIOS, ni firmware, ni clés.
+  Le service des plugins relit ces contributions à chaque changement et les pose dans le référentiel partagé
+  (`setPluginSystems`), après celles du cœur :
+  - une console du cœur ne se remplace jamais (identifiant comparé sans casse), la console du plugin est refusée ;
+  - même console dans deux plugins : celle d'un plugin inclus ou du dépôt officiel d'abord, puis par identifiant de
+    plugin, puis dans l'ordre des contributions ; la première l'emporte. Une extension déjà prise est retirée de la
+    console, qui reste. 64 consoles de plugins au plus. Chaque refus va au journal du plugin ;
+  - tout ce qui consulte le référentiel le voit : lecture des émulateurs (`readConsole` : un émulateur dont les
+    consoles sont toutes des consoles de plugin est lu), `guessSystem` (expressions et extensions du cœur d'abord,
+    puis mots et extensions des plugins : consoles, jeux, marque-pages, sites de jeux), `gameSystems` (l'interface,
+    avec `plugin`), rappels de BIOS du Centre (fichiers attendus et texte du plugin, ajoutés à celui de l'émulateur) ;
+  - le tag automatique « Consoles » (`mire.tags.consoles`, hôte isolé) reçoit les consoles des plugins par
+    l'événement `systems` (`{ systems: [{ id, extensions }] }`), au démarrage du plugin et à chaque changement ; le
+    pont des tags automatiques recalcule alors les jeux seulement (`refreshGames`) ;
+  - plugin désactivé ou retiré : ses consoles quittent le référentiel, et un émulateur qui n'avait qu'elles quitte la
+    boutique. Les jeux restent ; leur info `system` n'est plus reconnue, comme pour une console inconnue. Une console
+    installée garde son système et se lance sans le plugin.
 - **Suppression d'un jeu** (P4-17) : `gameDeleteElement(clé)`. Le processus principal retrouve l'élément ; un jeu de
   console n'est effacé que s'il est sous un dossier local de sa console (contrôle de P0-06, puis `checkExisting` de
   `files/guard.ts` : un lien symbolique qui mène ailleurs est refusé), un jeu PC ajouté à la main est retiré de la

@@ -209,7 +209,9 @@ function emulatorCard(e: Item, s: AppsState, w: Writer): AppEmulator {
     : { label: t(e.installed ? 'centre.apps.update' : 'centre.apps.install'), disabled: busy || !e.available, primary: !e.installed };
   const bios = e.bios
     ? {
-        hint: String(e.bios.hint ?? ''),
+        hint: [String(e.bios.hint ?? ''), e.bios.expected?.length ? t('centre.apps.bios.expected', { files: e.bios.expected.join(', ') }) : '']
+          .filter(Boolean)
+          .join(' '),
         files: e.bios.files?.length ? t('centre.apps.bios.files', { files: e.bios.files.join(', ') }) : t('centre.apps.bios.none'),
         dir: t('centre.apps.bios.dir', { dir: String(e.bios.dir ?? '') }),
       }

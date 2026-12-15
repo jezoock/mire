@@ -64,6 +64,8 @@ export type Outcome<T extends object = object> = ({ ok: true } & T) | Failure;
 export interface GameSystemInfo {
   id: string;
   name: string;
+  /** Console ajoutée par un plugin actif (P6-25a) : identifiant du plugin. */
+  plugin?: string;
 }
 
 /** Jeu à supprimer (bouton « Supprimer » d'une fiche de jeu). */
@@ -553,7 +555,7 @@ export interface IpcMethods {
   // Sites de jeux et marque-pages
   romSites(console: ConsoleRef): { sites: unknown[]; custom: boolean; defaults: unknown[] };
   romDownload(console: string, url: string): Outcome<{ count: number; total?: number }>;
-  /** Systèmes de jeu connus (référentiel de @mire/shared), pour le choix du système d'une console. */
+  /** Systèmes de jeu connus (référentiel ouvert de @mire/shared : cœur, puis plugins actifs), pour le choix du système d'une console. */
   gameSystems(): GameSystemInfo[];
   bookmarkAdd(data: BookmarkInput): Outcome<{ bookmark: Bookmark; scraped: boolean; config: MireConfig }>;
   bookmarkOpen(id: string): unknown;

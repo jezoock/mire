@@ -35,6 +35,8 @@ type Result = Omit<Layer, 'origin'>;
 interface Cached {
   print: string;
   result: Result | null;
+  /** Jeu (`open.kind` `game`) : recalculé quand le référentiel des consoles change (P6-25a). */
+  game: boolean;
 }
 
 /** Résultat d'un plugin ramené à ce que la contribution déclare. */
@@ -71,7 +73,7 @@ export function createPluginTaggers({ refresh, onError, batchSize = 500 }: Plugi
         if (taggers.get(id) !== entry) return;
         const keys: ElementKey[] = [];
         batch.forEach(([key, e], i) => {
-          entry.cache.set(key, { print: JSON.stringify(e), result: sanitizeTaggerResult(results[i], entry.tagger) });
+          entry.cache.set(key, { print: JSON.stringify(e), result: sanitizeTaggerResult(results[i], entry.tagger), game: e.open?.kind === 'game' });
           keys.push(key);
         });
         refresh(keys);
@@ -112,6 +114,21 @@ export function createPluginTaggers({ refresh, onError, batchSize = 500 }: Plugi
     },
     /** Contributions à donner au moteur, dans l'ordre d'activation. */
     contributors: (): Contributor[] => [...taggers.keys()].map(contributor),
+    /**
+     * Le référentiel des consoles a changé (P6-25a) : les jeux déjà calculés le sont de nouveau, au prochain passage
+     * du moteur ; d'ici là, ils gardent leur résultat.
+     */
+    refreshGames(): void {
+      const keys = new Set<ElementKey>();
+      for (const { cache } of taggers.values()) {
+        for (const [key, c] of cache) {
+          if (!c.game) continue;
+          c.print = '';
+          keys.add(key);
+        }
+      }
+      if (keys.size) refresh([...keys]);
+    },
     /** Éléments en attente d'un lot (tests, journal). */
     pending: (): number => [...taggers.values()].reduce((n, e) => n + e.queue.size, 0),
   };

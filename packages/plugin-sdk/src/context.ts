@@ -125,7 +125,11 @@ export interface PluginLog {
   error(message: string, ...details: unknown[]): void;
 }
 
-/** Événements de Mire qu'un plugin peut écouter. */
+/**
+ * Événements de Mire qu'un plugin peut écouter : `language` (`{ language }`, langue de l'interface changée) ;
+ * `systems` (`{ systems: [{ id, extensions }] }`, consoles ajoutées par les plugins actifs, P6-25a), envoyé au
+ * démarrage du plugin quand il y en a, puis à chaque changement.
+ */
 export interface PluginEvents {
   /** Abonnement à un événement ; rend de quoi se désabonner. */
   on(event: string, listener: (payload: unknown) => void): () => void;

@@ -71,3 +71,14 @@ test('seuls les jeux de console ont un système', () => {
   assert.equal(compute(fileEl('/roms/Tetris.gb', 'video')), null);
   assert.equal(compute(el('Jeu', { kind: 'program', path: '/jeux/jeu.exe' }, ['game'])), null);
 });
+
+test('consoles des autres plugins (événement `systems`) : leurs extensions après celles de Mire', () => {
+  const listeners = {};
+  const tagger = createTagger({ events: { on: (name, l) => (listeners[name] = l) } });
+  assert.equal(tagger.compute(game('/roms/Klonoa.ws')), null);
+  listeners.systems({ systems: [{ id: 'Bandai - WonderSwan', extensions: ['.ws', '.gb'] }] });
+  assert.deepEqual(tagger.compute(game('/roms/Klonoa.ws')), { infos: { system: 'Bandai - WonderSwan' } });
+  assert.deepEqual(tagger.compute(game('/roms/Tetris.gb')), { infos: { system: 'Nintendo - Game Boy' } });
+  listeners.systems({ systems: 'rien' });
+  assert.equal(tagger.compute(game('/roms/Klonoa.ws')), null);
+});

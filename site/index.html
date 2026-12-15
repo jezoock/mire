@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mire — lecteur multimédia et frontend de salon</title>
+    <meta
+      name="claude:search"
+      content="Site de présentation de Mire, une application de bureau libre qui réunit films, musique, images, sites de streaming, télévision et jeux dans une seule fenêtre, pilotable au clavier ou à la manette. Le visiteur découvre ses fonctions, ses palettes, ses raccourcis et la façon de l'installer. Page sombre aux sept barres de couleur d'une mire de télévision, avec des captures de l'application."
+    />
+    <meta
+      name="description"
+      content="Mire réunit vos fichiers, vos sites de streaming, la télévision de votre box, vos jeux PC et vos émulateurs dans une seule application, avec une recherche unique, au clavier, à la souris ou à la manette. Libre et gratuit."
+    />
+    <meta name="theme-color" content="#1f2321" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Mire — lecteur multimédia et frontend de salon" />
+    <meta property="og:description" content="Films, musique, images, streaming, télé et jeux, dans une seule fenêtre. Libre et gratuit." />
+    <link rel="alternate" hreflang="fr" href="index.html" />
+    <link rel="alternate" hreflang="en" href="en/index.html" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="fonts/archivo-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#contenu">Aller au contenu</a>
+
+    <header class="top">
+      <div class="wrap">
+        <a class="brand" href="#contenu" aria-label="Mire, haut de la page">
+          <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          Mire
+        </a>
+        <nav class="nav" aria-label="Sections">
+          <a href="#rechercher">Fonctions</a>
+          <a href="#themes">Apparence</a>
+          <a href="#manette">Manette</a>
+          <a href="#centre">Plugins</a>
+          <a href="#vie-privee">Vie privée</a>
+          <a href="#installer">Installer</a>
+        </nav>
+        <a class="lang" href="en/index.html" hreflang="en" lang="en" aria-label="English version">EN</a>
+      </div>
+    </header>
+
+    <main id="contenu">
+      <section class="hero" aria-labelledby="titre">
+        <div class="wrap">
+          <div>
+            <h1 id="titre">Films, musique, streaming, télé et jeux, dans une seule fenêtre.</h1>
+            <p class="lead">
+              Mire est un lecteur multimédia et un <strong>frontend de salon</strong> pour Windows, macOS et Linux. Vos fichiers, vos sites de streaming, la
+              télévision de votre box, vos jeux PC et vos émulateurs se retrouvent au même endroit, avec <strong>une seule recherche</strong>, et tout se pilote
+              au clavier, à la souris ou à la manette.
+            </p>
+            <div class="ctas">
+              <a class="btn main" href="https://github.com/jezoock/mire/releases/latest">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16" />
+                </svg>
+                Télécharger pour Windows
+              </a>
+              <a class="btn" href="#installer">macOS et Linux</a>
+            </div>
+            <p class="meta">Libre et gratuit, sous licence MIT. Le code est sur <a href="https://github.com/jezoock/mire">GitHub</a>.</p>
+          </div>
+          <figure class="screen">
+            <img
+              src="images/accueil.webp"
+              width="1599"
+              height="959"
+              alt="L'accueil de Mire : le menu à gauche, une grande horloge, sept barres de couleur qui mènent à Rechercher, Vidéos, Musique, Images, Streaming, Télé et Jeux, puis la rangée « Vos services »."
+            />
+            <figcaption>L'accueil : l'heure, la mire qui mène à chaque section, et vos services préférés juste en dessous.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <nav class="mire" aria-label="Ce que fait Mire">
+        <a class="c-white" href="#rechercher"><b>Rechercher</b><span>Partout, streaming compris</span></a>
+        <a class="c-yellow" href="#videos"><b>Vidéos</b><span>Films et séries</span></a>
+        <a class="c-cyan" href="#musique"><b>Musique</b><span>Albums et morceaux</span></a>
+        <a class="c-green" href="#images"><b>Images</b><span>Photos et diaporamas</span></a>
+        <a class="c-magenta" href="#streaming"><b>Streaming</b><span>Vos sites, dans Mire</span></a>
+        <a class="c-red" href="#television"><b>Télévision</b><span>Celle de votre box</span></a>
+        <a class="c-blue" href="#jeux"><b>Jeux</b><span>PC et consoles</span></a>
+      </nav>
+
+      <section class="sec c-white" id="rechercher" aria-labelledby="t-rechercher">
+        <div class="wrap split wide">
+          <div>
+            <div class="head">
+              <span class="tag">Rechercher</span>
+              <h2 id="t-rechercher">Une seule recherche pour tout ce que vous avez.</h2>
+              <p>
+                L'entrée Rechercher du menu, la touche <kbd>/</kbd> ou le bouton Y de la manette ouvrent une recherche unique. Les résultats se rangent par
+                source.
+              </p>
+            </div>
+            <ul class="points">
+              <li><b>Vos fichiers</b> <span>: vidéos, musique et images, par nom de fichier et de dossier.</span></li>
+              <li>
+                <b>Films et séries en streaming</b>
+                <span>: les titres correspondants et les services où les regarder en abonnement, avec le plugin « Où regarder » (TMDB).</span>
+              </li>
+              <li><b>Vos sites</b> <span>: une tuile par site, qui ouvre directement ses résultats.</span></li>
+              <li><b>Télévision et jeux</b> <span>: les chaînes de votre box, vos jeux PC et les jeux de toutes vos consoles.</span></li>
+              <li><b>N'importe quel site</b> <span>: cherchez le mot « mire » sur le site, appuyez sur la loupe, et Mire saura chercher dessus.</span></li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <img
+              src="images/recherche.webp"
+              width="1600"
+              height="900"
+              loading="lazy"
+              alt="La page Rechercher de Mire avec le mot « Amélie » : un film trouvé, un encart pour les films en streaming et des tuiles pour chercher sur Arte et Radio France."
+            />
+            <figcaption>Une recherche couvre vos films, vos services et vos sites à la fois.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="sec alt c-yellow" id="bibliotheque" aria-labelledby="t-bibliotheque">
+        <div class="wrap">
+          <div class="head">
+            <span class="tag">Votre bibliothèque</span>
+            <h2 id="t-bibliotheque">Vos fichiers, du disque dur au serveur du salon.</h2>
+            <p>
+              Ajoutez autant de sources que vous voulez pour les vidéos, la musique, les images et les jeux PC. Les changements s'appliquent tout de suite, et
+              chaque source affiche le nombre d'éléments trouvés, ou la raison d'une erreur.
+            </p>
+          </div>
+
+          <div class="tiles">
+            <article class="tile c-yellow" id="videos">
+              <h3>Vidéos</h3>
+              <p>Les films, et les séries rangées par saison puis par épisode. Mire retient où vous vous êtes arrêté.</p>
+              <ul class="chips" aria-label="Formats lus">
+                <li>MP4</li>
+                <li>MKV</li>
+                <li>WebM</li>
+                <li>MOV</li>
+              </ul>
+              <ul>
+                <li>H.264, VP9, AV1, et H.265 si la carte graphique le décode.</li>
+                <li>Sous-titres <code>.srt</code> à côté de la vidéo ; le français s'active d'office.</li>
+                <li>AVI, WMV, TS et les autres s'ouvrent dans VLC ou mpv, à la même position.</li>
+              </ul>
+            </article>
+            <article class="tile c-cyan" id="musique">
+              <h3>Musique</h3>
+              <p>Vos albums avec leur pochette, et un lecteur qui continue pendant que vous naviguez.</p>
+              <ul class="chips" aria-label="Formats lus">
+                <li>MP3</li>
+                <li>FLAC</li>
+                <li>WAV</li>
+                <li>OGG</li>
+                <li>Opus</li>
+                <li>M4A</li>
+              </ul>
+              <ul>
+                <li>Pochette tirée de <code>cover.jpg</code> ou <code>folder.jpg</code>.</li>
+                <li>Un dossier « Artiste - Album » est présenté comme tel.</li>
+                <li>Lecture et pause avec la touche multimédia du clavier.</li>
+              </ul>
+            </article>
+            <article class="tile c-green" id="images">
+              <h3>Images</h3>
+              <p>Une visionneuse plein écran et un diaporama, au clavier comme à la manette.</p>
+              <ul class="chips" aria-label="Formats lus">
+                <li>JPG</li>
+                <li>PNG</li>
+                <li>GIF</li>
+                <li>WebP</li>
+                <li>AVIF</li>
+              </ul>
+              <ul>
+                <li>Diaporama avec <kbd>Espace</kbd> ou le bouton A.</li>
+                <li>Image précédente ou suivante avec les flèches.</li>
+                <li>Filtres par genre en tête de page, comme partout.</li>
+              </ul>
+            </article>
+          </div>
+
+          <div class="sources" aria-label="Types de sources">
+            <div>
+              <h3>Dossier</h3>
+              <code>D:\Films</code>
+              <p>Sous-dossiers compris.</p>
+            </div>
+            <div>
+              <h3>Partage réseau</h3>
+              <code>\\NAS\Films</code>
+              <p>Lu directement sous Windows ; sous macOS et Linux, Mire retrouve le partage une fois monté.</p>
+            </div>
+            <div>
+              <h3>Serveur web</h3>
+              <code>http://192.168.1.10/films/</code>
+              <p>La page qui liste les fichiers d'un NAS, d'Apache ou de nginx : lecture en streaming, sans téléchargement.</p>
+            </div>
+            <div>
+              <h3>Liste de lecture</h3>
+              <code>chaines.m3u</code>
+              <p>Chaque entrée devient une vidéo ou un morceau.</p>
+            </div>
+          </div>
+
+          <p class="note">
+            Avec les plugins d'infos en ligne (TMDB pour les films et séries, MusicBrainz pour les albums, libretro pour les consoles, Steam pour les jeux PC),
+            Mire va chercher affiches, résumés, genres et fonds d'écran. Chaque élément se modifie à la main, et vos modifications passent toujours avant.
+          </p>
+        </div>
+      </section>
+
+      <section class="sec c-magenta" id="streaming" aria-labelledby="t-streaming">
+        <div class="wrap split">
+          <div>
+            <div class="head">
+              <span class="tag">Streaming</span>
+              <h2 id="t-streaming">Vos sites de streaming s'ouvrent dans Mire.</h2>
+              <p>
+                Pas de navigateur à ouvrir : chaque site s'affiche dans Mire et garde vos connexions d'une fois sur l'autre. Passez de Netflix à votre musique
+                ou à la télé, puis revenez exactement où vous en étiez.
+              </p>
+            </div>
+            <ul class="points">
+              <li>
+                <b>Services protégés</b>
+                <span
+                  >: Mire embarque Widevine, la protection qu'exigent Netflix, Prime Video ou Spotify. Sous Windows et macOS, une signature gratuite se fait une
+                  fois.</span
+                >
+              </li>
+              <li>
+                <b>Bloqueur de publicités</b> <span>: un plugin bâti sur le moteur libre de Ghostery, avec les listes d'Adblock Plus et d'uBlock Origin.</span>
+              </li>
+              <li><b>Marque-pages</b> <span>: l'étoile range la page dans vos Vidéos, avec son affiche et son résumé.</span></li>
+              <li><b>Des sites tenus à part</b> <span>: pas de fenêtres surgissantes, aucun accès à vos fichiers.</span></li>
+            </ul>
+            <ul class="keys">
+              <li><kbd>F9</kbd> revenir aux menus</li>
+              <li><kbd>F11</kbd> plein écran</li>
+              <li><kbd>Ctrl</kbd> <kbd>W</kbd> fermer le site</li>
+            </ul>
+          </div>
+          <div class="panel c-magenta">
+            <div class="group">
+              <h3>Films et séries</h3>
+              <ul class="chips">
+                <li>Netflix</li>
+                <li>Prime Video</li>
+                <li>Disney+</li>
+                <li>Canal+</li>
+                <li>HBO Max</li>
+                <li>Apple TV</li>
+                <li>Paramount+</li>
+                <li>Crunchyroll</li>
+                <li>YouTube</li>
+                <li>france.tv</li>
+              </ul>
+            </div>
+            <div class="group">
+              <h3>Musique</h3>
+              <ul class="chips">
+                <li>Amazon Music</li>
+                <li>Spotify</li>
+                <li>Deezer</li>
+              </ul>
+            </div>
+            <div class="group">
+              <h3>Et tous les autres</h3>
+              <p>Ajoutez n'importe quel site : son adresse, sa couleur et, si vous voulez, son adresse de recherche.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec alt c-red" id="television" aria-labelledby="t-television">
+        <div class="wrap split">
+          <div>
+            <div class="head">
+              <span class="tag">Télévision</span>
+              <h2 id="t-television">La télévision de votre box, sur l'ordinateur.</h2>
+              <p>
+                Choisissez votre box au premier lancement. Les services par liste de chaînes s'ouvrent dans le lecteur externe (mpv ou VLC) ; les autres
+                s'affichent par leur portail, dans Mire.
+              </p>
+            </div>
+            <p class="note">Les listes de chaînes ne fonctionnent que sur le réseau de la box, et certaines chaînes ne sont diffusées que sur le décodeur.</p>
+          </div>
+          <div class="panel c-red">
+            <div class="group">
+              <h3>Par liste de chaînes</h3>
+              <ul class="chips">
+                <li>Freebox TV</li>
+                <li>Orange TV</li>
+              </ul>
+            </div>
+            <div class="group">
+              <h3>Par portail</h3>
+              <ul class="chips">
+                <li>SFR TV</li>
+                <li>B.tv (Bouygues)</li>
+                <li>Molotov</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec c-blue" id="jeux" aria-labelledby="t-jeux">
+        <div class="wrap split">
+          <div>
+            <div class="head">
+              <span class="tag">Jeux</span>
+              <h2 id="t-jeux">Vos jeux PC et vos consoles, dans une même liste.</h2>
+              <p>La page Jeux réunit vos jeux PC et ceux de vos émulateurs, filtrables par système et par genre, avec jaquettes et captures d'écran en fond.</p>
+            </div>
+            <ul class="points">
+              <li>
+                <b>Jeux PC</b>
+                <span
+                  >: Mire trouve les jeux de vos dossiers et accepte les raccourcis de Steam, Epic ou GOG. Il se réduit pendant la partie et revient
+                  ensuite.</span
+                >
+              </li>
+              <li>
+                <b>Émulateurs en un clic</b>
+                <span>: téléchargés depuis leur source officielle et installés ; la console est créée avec son dossier de jeux.</span>
+              </li>
+              <li>
+                <b>Jeux sur disque</b> <span>: les fichiers <code>.cue</code>, <code>.gdi</code> ou <code>.m3u</code> et leurs pistes vont ensemble.</span>
+              </li>
+              <li>
+                <b>Jeux libres</b> <span>: des jeux récents écrits pour ces consoles et offerts par leurs auteurs, comme Nova the Squirrel ou µCity.</span>
+              </li>
+              <li><b>BIOS</b> <span>: Mire indique les fichiers attendus et où les mettre, sans en fournir aucun.</span></li>
+            </ul>
+          </div>
+          <div class="panel c-blue">
+            <dl class="emus">
+              <div>
+                <dt>RetroArch</dt>
+                <dd>NES, Super Nintendo, Game Boy, Game Boy Color, Game Boy Advance, Nintendo 64, Mega Drive, Master System, Game Gear, PC Engine</dd>
+              </div>
+              <div>
+                <dt>DuckStation</dt>
+                <dd>PlayStation</dd>
+              </div>
+              <div>
+                <dt>PCSX2</dt>
+                <dd>PlayStation 2</dd>
+              </div>
+              <div>
+                <dt>PPSSPP</dt>
+                <dd>PSP</dd>
+              </div>
+              <div>
+                <dt>Dolphin</dt>
+                <dd>GameCube, Wii</dd>
+              </div>
+              <div>
+                <dt>melonDS</dt>
+                <dd>Nintendo DS</dd>
+              </div>
+              <div>
+                <dt>Azahar</dt>
+                <dd>Nintendo 3DS</dd>
+              </div>
+              <div>
+                <dt>Cemu</dt>
+                <dd>Wii U</dd>
+              </div>
+            </dl>
+            <p class="note">Installation en un clic sous Windows et Linux. Sous macOS, installez l'émulateur depuis son site, puis déclarez-le dans Mire.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec alt" id="themes" aria-labelledby="t-themes">
+        <div class="wrap">
+          <div class="head">
+            <span class="tag">Apparence</span>
+            <h2 id="t-themes">Cinq palettes, et des thèmes qui redessinent les pages.</h2>
+            <p>
+              La palette change tout de suite, et « Automatique » suit le mode clair ou sombre du système. Le menu se place à gauche, à droite, en haut ou en
+              bas, et peut se replier le long du bord.
+            </p>
+          </div>
+
+          <div class="picker" role="group" aria-label="Choisir un aperçu">
+            <button type="button" data-i="0" aria-current="true">
+              <span class="sw" aria-hidden="true" style="background: #1f2321"
+                ><i style="background: #e9e7df"></i><i style="background: #f1d347"></i><i style="background: #46d3d6"></i><i style="background: #67cf66"></i
+                ><i style="background: #dc62dc"></i><i style="background: #ee5a55"></i><i style="background: #6e88f7"></i
+              ></span>
+              Écran éteint
+            </button>
+            <button type="button" data-i="1">
+              <span class="sw" aria-hidden="true"
+                ><i style="background: #ffffff"></i><i style="background: #ebc427"></i><i style="background: #2cc1c5"></i><i style="background: #4dbf4b"></i
+                ><i style="background: #cf4ecf"></i><i style="background: #e5504b"></i><i style="background: #5876f2"></i
+              ></span>
+              Plein jour
+            </button>
+            <button type="button" data-i="2">
+              <span class="sw" aria-hidden="true"
+                ><i style="background: #e6e9f2"></i><i style="background: #f3d35a"></i><i style="background: #4fd5e0"></i><i style="background: #6cd08f"></i
+                ><i style="background: #d86ee6"></i><i style="background: #f06b78"></i><i style="background: #7c95ff"></i
+              ></span>
+              Minuit
+            </button>
+            <button type="button" data-i="3">
+              <span class="sw" aria-hidden="true"
+                ><i style="background: #f2e8dc"></i><i style="background: #f0c850"></i><i style="background: #5cc8c2"></i><i style="background: #8cc66a"></i
+                ><i style="background: #d86fa8"></i><i style="background: #e8604f"></i><i style="background: #7d8fea"></i
+              ></span>
+              Velours
+            </button>
+            <button type="button" data-i="4">
+              <span class="sw" aria-hidden="true"
+                ><i style="background: #ffffff"></i><i style="background: #ffe600"></i><i style="background: #00f0ff"></i><i style="background: #00e676"></i
+                ><i style="background: #ff40ff"></i><i style="background: #ff3b30"></i><i style="background: #5c8dff"></i
+              ></span>
+              Contraste élevé
+            </button>
+            <button type="button" data-i="5">Thème Papier</button>
+            <button type="button" data-i="6">Thème Étagère</button>
+          </div>
+
+          <div class="gallery" tabindex="0" aria-label="Aperçus des palettes et des thèmes">
+            <figure>
+              <img
+                src="images/palette-ecran.webp"
+                width="1600"
+                height="900"
+                loading="lazy"
+                alt="L'accueil de Mire avec la palette Écran éteint, gris-vert sombre."
+              />
+              <figcaption><b>Écran éteint</b> La palette d'origine, gris-vert sombre. Elle est livrée avec Mire.</figcaption>
+            </figure>
+            <figure>
+              <img src="images/palette-jour.webp" width="1600" height="900" loading="lazy" alt="L'accueil de Mire avec la palette claire Plein jour." />
+              <figcaption><b>Plein jour</b> Une palette claire, pour les pièces lumineuses. Plugin à installer depuis le Centre.</figcaption>
+            </figure>
+            <figure>
+              <img src="images/palette-minuit.webp" width="1600" height="900" loading="lazy" alt="L'accueil de Mire avec la palette bleu nuit Minuit." />
+              <figcaption><b>Minuit</b> Un bleu nuit profond. Plugin à installer depuis le Centre.</figcaption>
+            </figure>
+            <figure>
+              <img src="images/palette-velours.webp" width="1600" height="900" loading="lazy" alt="L'accueil de Mire avec la palette brun chaud Velours." />
+              <figcaption><b>Velours</b> Un brun chaud, comme une salle de cinéma. Plugin à installer depuis le Centre.</figcaption>
+            </figure>
+            <figure>
+              <img
+                src="images/palette-contraste.webp"
+                width="1600"
+                height="900"
+                loading="lazy"
+                alt="L'accueil de Mire avec la palette Contraste élevé, noire aux couleurs franches."
+              />
+              <figcaption>
+                <b>Contraste élevé</b> Noir et blanc, couleurs franches et anneau de sélection jaune épais : pratique de loin. Livrée avec Mire.
+              </figcaption>
+            </figure>
+            <figure>
+              <img
+                src="images/theme-papier.webp"
+                width="1600"
+                height="900"
+                loading="lazy"
+                alt="L'accueil de Mire avec le thème Papier : page claire lignée, tuiles en rangées et menu en haut."
+              />
+              <figcaption><b>Papier</b> Un thème d'essai : page claire, rangées de vignettes et menu en haut.</figcaption>
+            </figure>
+            <figure>
+              <img
+                src="images/theme-etagere.webp"
+                width="1600"
+                height="900"
+                loading="lazy"
+                alt="La page Films de Mire avec le thème d'exemple Étagère : des vignettes posées sur une étagère en bois sombre."
+              />
+              <figcaption><b>Étagère</b> Un thème d'exemple avec son propre code : les vignettes posées sur une étagère.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" id="manette" aria-labelledby="t-manette">
+        <div class="wrap">
+          <div class="head">
+            <span class="tag">Clavier, souris, manette</span>
+            <h2 id="t-manette">Pensé pour le canapé autant que pour le bureau.</h2>
+            <p>
+              Branchez une manette et appuyez sur un bouton : Mire l'annonce et affiche en bas de l'écran les commandes utiles à l'endroit où vous êtes. Les
+              boutons portent le nom de votre manette : Xbox, PlayStation ou Nintendo.
+            </p>
+          </div>
+
+          <div class="pad">
+            <svg
+              viewBox="0 0 520 340"
+              role="img"
+              aria-label="Une manette, avec la croix, les deux sticks, les boutons A, B, X, Y, les gâchettes et les boutons Affichage et Menu."
+            >
+              <rect class="p-trig" x="104" y="24" width="72" height="30" rx="12" />
+              <rect class="p-trig" x="344" y="24" width="72" height="30" rx="12" />
+              <rect class="p-bump" x="88" y="50" width="104" height="26" rx="12" />
+              <rect class="p-bump" x="328" y="50" width="104" height="26" rx="12" />
+              <text class="p-lab" x="140" y="45">LT</text>
+              <text class="p-lab" x="380" y="45">RT</text>
+              <text class="p-lab" x="140" y="68">LB</text>
+              <text class="p-lab" x="380" y="68">RB</text>
+              <path
+                class="p-body"
+                d="M128 76C170 64 350 64 392 76C446 90 478 136 498 214C514 276 498 322 458 322C426 322 408 296 386 266C370 246 350 238 330 238H190C170 238 150 246 134 266C112 296 94 322 62 322C22 322 6 276 22 214C42 136 74 90 128 76Z"
+              />
+              <circle class="p-well" cx="140" cy="140" r="34" />
+              <circle class="p-stick" cx="140" cy="140" r="22" />
+              <circle class="p-well" cx="330" cy="208" r="30" />
+              <circle class="p-stick" cx="330" cy="208" r="20" />
+              <rect class="p-dpad" x="164" y="196" width="60" height="22" rx="5" />
+              <rect class="p-dpad" x="183" y="177" width="22" height="60" rx="5" />
+              <circle class="p-small" cx="226" cy="140" r="11" />
+              <circle class="p-small" cx="294" cy="140" r="11" />
+              <g transform="translate(246 96)">
+                <rect width="28" height="22" rx="4" class="p-logo" />
+                <rect x="3" y="4" width="3" height="14" fill="#e9e7df" />
+                <rect x="6" y="4" width="3" height="14" fill="#f1d347" />
+                <rect x="9" y="4" width="3" height="14" fill="#46d3d6" />
+                <rect x="12" y="4" width="3" height="14" fill="#67cf66" />
+                <rect x="15" y="4" width="3" height="14" fill="#dc62dc" />
+                <rect x="18" y="4" width="3" height="14" fill="#ee5a55" />
+                <rect x="21" y="4" width="3" height="14" fill="#6e88f7" />
+              </g>
+              <circle cx="390" cy="106" r="17" fill="#f1d347" />
+              <circle cx="358" cy="138" r="17" fill="#6e88f7" />
+              <circle cx="422" cy="138" r="17" fill="#ee5a55" />
+              <circle cx="390" cy="170" r="17" fill="#67cf66" />
+              <text class="p-key" x="390" y="112">Y</text>
+              <text class="p-key" x="358" y="144">X</text>
+              <text class="p-key" x="422" y="144">B</text>
+              <text class="p-key" x="390" y="176">A</text>
+            </svg>
+
+            <dl class="map">
+              <div>
+                <dt><span class="btn-a">A</span></dt>
+                <dd>Valider, ouvrir</dd>
+              </div>
+              <div>
+                <dt><span class="btn-b">B</span></dt>
+                <dd>Revenir</dd>
+              </div>
+              <div>
+                <dt><span class="btn-x">X</span></dt>
+                <dd>Modifier l'élément sélectionné</dd>
+              </div>
+              <div>
+                <dt><span class="btn-y">Y</span></dt>
+                <dd>Rechercher partout</dd>
+              </div>
+              <div>
+                <dt><span class="btn-g">LB</span><span class="btn-g">RB</span></dt>
+                <dd>Section précédente ou suivante</dd>
+              </div>
+              <div>
+                <dt><span class="btn-g">LT</span><span class="btn-g">RT</span></dt>
+                <dd>Page précédente ou suivante</dd>
+              </div>
+              <div>
+                <dt><span class="btn-g">Croix</span></dt>
+                <dd>Se déplacer (ou le stick gauche)</dd>
+              </div>
+              <div>
+                <dt><span class="btn-g">Affichage</span></dt>
+                <dd>Aller au menu ; dans un site, revenir aux menus de Mire</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="kbd-table">
+            <section aria-labelledby="k-partout">
+              <h3 id="k-partout">Partout</h3>
+              <dl>
+                <div>
+                  <dt>Se déplacer</dt>
+                  <dd><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></dd>
+                </div>
+                <div>
+                  <dt>Valider</dt>
+                  <dd><kbd>Entrée</kbd></dd>
+                </div>
+                <div>
+                  <dt>Revenir</dt>
+                  <dd><kbd>Échap</kbd></dd>
+                </div>
+                <div>
+                  <dt>Rechercher</dt>
+                  <dd><kbd>/</kbd></dd>
+                </div>
+                <div>
+                  <dt>Modifier</dt>
+                  <dd><kbd>E</kbd></dd>
+                </div>
+              </dl>
+            </section>
+            <section aria-labelledby="k-video">
+              <h3 id="k-video">Lecteur vidéo</h3>
+              <dl>
+                <div>
+                  <dt>Lecture ou pause</dt>
+                  <dd><kbd>Espace</kbd></dd>
+                </div>
+                <div>
+                  <dt>10 secondes</dt>
+                  <dd><kbd>←</kbd><kbd>→</kbd></dd>
+                </div>
+                <div>
+                  <dt>Une minute</dt>
+                  <dd><kbd>J</kbd><kbd>L</kbd></dd>
+                </div>
+                <div>
+                  <dt>Sous-titres</dt>
+                  <dd><kbd>S</kbd></dd>
+                </div>
+                <div>
+                  <dt>Plein écran</dt>
+                  <dd><kbd>F</kbd></dd>
+                </div>
+              </dl>
+            </section>
+            <section aria-labelledby="k-secours">
+              <h3 id="k-secours">Mode secours</h3>
+              <dl>
+                <div>
+                  <dt>Ouvrir l'explorateur</dt>
+                  <dd><kbd>Ctrl</kbd><kbd>Maj</kbd><kbd>E</kbd></dd>
+                </div>
+                <div>
+                  <dt>Sur Mac</dt>
+                  <dd><kbd>⌘</kbd><kbd>Maj</kbd><kbd>E</kbd></dd>
+                </div>
+                <div>
+                  <dt>À la manette</dt>
+                  <dd><span class="btn-g">Affichage</span><span class="btn-g">Menu</span></dd>
+                </div>
+              </dl>
+              <p class="note">L'explorateur reste toujours accessible, quel que soit le thème. Si un thème ne se charge pas, Mire y revient tout seul.</p>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec alt" id="centre" aria-labelledby="t-centre">
+        <div class="wrap split wide">
+          <div>
+            <div class="head">
+              <span class="tag">Le Centre</span>
+              <h2 id="t-centre">Rien n'est installé d'office.</h2>
+              <p>
+                Au premier lancement, un assistant vous demande ce que vous voulez faire : films, musique, jeux, télévision, streaming. Il vous montre ensuite
+                chaque plugin à installer et ce qu'il demande. Rien n'est installé avant que vous ne validiez.
+              </p>
+            </div>
+            <ul class="points">
+              <li><b>Le Centre</b> <span>réunit les téléchargements, les apps, les consoles, les plugins et leurs dépôts.</span></li>
+              <li>
+                <b>Des plugins transparents</b>
+                <span
+                  >: avant l'installation, chacun dit ce qu'il demande (Internet, vos fichiers, le réseau local). Beaucoup ne sont que des données, sans
+                  code.</span
+                >
+              </li>
+              <li>
+                <b>Téléchargements</b>
+                <span>: fichiers des sites, liens directs et, avec le plugin Torrents, liens magnet, avec pause, reprise et destination au choix.</span>
+              </li>
+              <li><b>Une configuration, un fichier</b> <span>: exportez-la pour la sauvegarder, importez-la sur un autre ordinateur.</span></li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <img
+              src="images/centre.webp"
+              width="1600"
+              height="900"
+              loading="lazy"
+              alt="L'onglet Plugins du Centre de Mire : des fiches de plugins (Azahar, Cemu, Dolphin, DuckStation…) avec leur version, leur origine et un bouton Désactiver."
+            />
+            <figcaption>Le Centre : chaque plugin affiche son origine et ce qu'il a le droit de faire.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="sec" id="vie-privee" aria-labelledby="t-vie-privee">
+        <div class="wrap">
+          <div class="head">
+            <span class="tag">Vie privée et sécurité</span>
+            <h2 id="t-vie-privee">Vos fichiers restent les vôtres.</h2>
+          </div>
+          <div class="cards">
+            <article>
+              <h3>Seulement ce que vous choisissez</h3>
+              <p>Mire ne lit que les dossiers de votre bibliothèque, ceux de vos consoles et les fichiers que vous ouvrez vous-même.</p>
+            </article>
+            <article>
+              <h3>Rien d'écrit dans vos dossiers</h3>
+              <p>Affiches et infos sont rangées dans les données de Mire. Une image que vous placez à côté d'un fichier reste toujours prioritaire.</p>
+            </article>
+            <article>
+              <h3>Des sites tenus à part</h3>
+              <p>Les sites tournent dans une session séparée, sans accès au disque, et ne peuvent pas ouvrir de fenêtres surgissantes.</p>
+            </article>
+            <article>
+              <h3>Des plugins isolés</h3>
+              <p>Le code d'un plugin tourne à l'écart du reste de l'ordinateur. Un plugin tiers au code sensible demande votre accord avant de s'installer.</p>
+            </article>
+            <article>
+              <h3>Aucun compte Mire</h3>
+              <p>Vous ne vous connectez qu'aux services que vous utilisez, directement sur leur site.</p>
+            </article>
+            <article>
+              <h3>Un code ouvert</h3>
+              <p>Tout le code de Mire est public et sous licence MIT : chacun peut le lire, le vérifier et le modifier.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec alt" id="installer" aria-labelledby="t-installer">
+        <div class="wrap">
+          <div class="head">
+            <span class="tag">Installer</span>
+            <h2 id="t-installer">Installer Mire</h2>
+          </div>
+
+          <div class="dl">
+            <article class="on">
+              <h3>Windows</h3>
+              <p>Un installateur <code>.exe</code>, publié avec chaque version sur GitHub.</p>
+              <a class="btn" href="https://github.com/jezoock/mire/releases/latest">Télécharger</a>
+            </article>
+            <article>
+              <h3>macOS</h3>
+              <p>Depuis le code source, en suivant les étapes ci-dessous. <code>npm run dist</code> fabrique aussi un <code>.dmg</code>.</p>
+            </article>
+            <article>
+              <h3>Linux</h3>
+              <p>Depuis le code source, ou en fabriquant un <code>.AppImage</code> avec <code>npm run dist</code>. Aucune signature à faire.</p>
+            </article>
+          </div>
+
+          <ol class="steps">
+            <li>
+              <div>
+                <h3>Installez Node.js</h3>
+                <p>La version LTS de <a href="https://nodejs.org">Node.js</a>, 22 ou plus récente.</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>Installez un lecteur externe</h3>
+                <p>
+                  <a href="https://www.videolan.org">VLC</a> ou <a href="https://mpv.io">mpv</a>. Il sert pour la télévision et pour les formats que le lecteur
+                  intégré ne lit pas. Mire le trouve tout seul s'il est installé à l'emplacement habituel.
+                </p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>Téléchargez et lancez Mire</h3>
+                <div class="code">
+                  <pre><code>git clone https://github.com/jezoock/mire.git
+cd mire
+npm install
+npm start</code></pre>
+                  <button class="copy" type="button" data-done="Copié">Copier</button>
+                </div>
+                <p class="note">Au premier lancement, Electron télécharge son moteur (environ 120 Mo), puis Widevine s'installe en arrière-plan.</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>Services protégés : la signature Widevine</h3>
+                <p>
+                  Sous Windows et macOS, Netflix, Prime Video ou Spotify n'acceptent qu'une application reconnue. Installez
+                  <a href="https://www.python.org">Python 3</a>, puis faites signer Mire, une fois, par le service gratuit EVS de castLabs :
+                </p>
+                <div class="code">
+                  <pre><code>npm run drm:compte
+npm run drm:signer</code></pre>
+                  <button class="copy" type="button" data-done="Copié">Copier</button>
+                </div>
+                <p class="note">Sous Linux, rien à faire. À refaire après chaque mise à jour d'Electron (<code>npm run drm:signer</code> suffit).</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap">
+        <a class="brand" href="#contenu">
+          <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          Mire
+        </a>
+        <p>Lecteur multimédia et frontend de salon. Logiciel libre sous licence MIT.</p>
+        <nav aria-label="Liens">
+          <a href="https://github.com/jezoock/mire">Code source</a>
+          <a href="https://github.com/jezoock/mire/releases">Versions publiées</a>
+          <a href="https://github.com/jezoock/mire#readme">Mode d'emploi complet</a>
+          <a href="https://github.com/jezoock/mire/issues">Signaler un problème</a>
+          <a href="en/index.html" hreflang="en" lang="en">English</a>
+        </nav>
+        <p>
+          Netflix, Prime Video, Disney+, Spotify et les autres noms de services cités sont des marques de leurs propriétaires ; Mire n'est affilié à aucun
+          d'eux. Police Archivo, sous licence SIL Open Font License.
+        </p>
+      </div>
+    </footer>
+
+    <script src="script.js" defer></script>
+  </body>
+</html>
