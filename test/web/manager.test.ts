@@ -590,3 +590,45 @@ describe('état publié (web-state)', () => {
     assert.deepEqual(roundRect(null), { x: 0, y: 0, width: 0, height: 0 });
   });
 });
+
+describe('manette transmise au site (P6-06a)', () => {
+  const NETFLIX = { id: 'netflix', name: 'Netflix', url: 'https://www.netflix.com/browse', mode: 'integrated' as const, search: '' };
+
+  test('publiée pour un site enregistré seulement : demande du plugin, puis choix de l’utilisateur', async () => {
+    await t.web.open('netflix');
+    await t.web.open('rom:snes-1');
+    await t.web.open('bm:b1');
+    await t.web.open('tv:sfr');
+    assert.equal((t.web.stateOf('netflix') as Any).padToSite, false);
+    t.web.refreshEntries({ web: [{ ...NETFLIX, gamepadWanted: true }] });
+    assert.equal((t.web.stateOf('netflix') as Any).padToSite, true);
+    t.web.refreshEntries({ web: [{ ...NETFLIX, gamepadWanted: true, gamepadToSite: false }] });
+    assert.equal((t.web.stateOf('netflix') as Any).padToSite, false);
+    for (const id of ['rom:snes-1', 'bm:b1', 'tv:sfr']) assert.equal((t.web.stateOf(id) as Any).padToSite, false, id);
+  });
+
+  test('un réglage changé republie l’état du site ; un autre changement ne le republie pas', async () => {
+    await t.web.open('netflix');
+    const states = () => channels(t.sent, 'web-state').filter((s: Any) => s.id === 'netflix');
+    const before = states().length;
+    t.web.refreshEntries({ web: [{ ...NETFLIX, gamepadToSite: true }] });
+    assert.equal(states().length, before + 1);
+    assert.equal((states().at(-1) as Any).padToSite, true);
+    t.web.refreshEntries({ web: [{ ...NETFLIX, name: 'Netflix FR', gamepadToSite: true }] });
+    assert.equal(states().length, before + 1);
+  });
+
+  test('F9 rend la main à Mire depuis un site qui a la manette', async () => {
+    await t.web.open('netflix');
+    t.web.refreshEntries({ web: [{ ...NETFLIX, gamepadToSite: true }] });
+    t.web.show('netflix', { x: 0, y: 0, width: 800, height: 600 });
+    const wc = t.created[0].webContents;
+    wc.emit('focus');
+    assert.equal(channels(t.sent, 'web-focus').at(-1), true);
+    let prevented = false;
+    wc.emit('before-input-event', { preventDefault: () => (prevented = true) }, { type: 'keyDown', key: 'F9' });
+    assert.equal(prevented, true);
+    assert.equal(channels(t.sent, 'web-focus').at(-1), false);
+    assert.equal(channels(t.sent, 'web-mire-focus').length, 1);
+  });
+});

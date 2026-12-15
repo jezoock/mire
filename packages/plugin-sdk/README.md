@@ -106,6 +106,16 @@ Mire vérifie (dans le dossier, sans lien symbolique) avant de les traiter. Sans
 fichier `.torrent`, Mire propose d'installer un plugin depuis le Centre. Branché dès que le plugin est actif, sans
 redémarrer Mire ; désactivé, ses fiches attendent son retour.
 
+## Site de streaming
+
+Une contribution `webApps` (niveau `data`) décrit un site, un site par contribution (format dans
+`src/main/plugins/web-apps.ts` de Mire : `name`, `url`, `color`, `search`, `providers`, `background`, `category`).
+Champ facultatif `gamepad` (P6-06a, `readWebAppGamepad`) : `"site"` si le site se joue à la manette (jeux dans le
+cloud). Quand sa vue a la main, Mire lui laisse alors la manette, que la page lit par l'API Gamepad du navigateur, au
+lieu d'en traduire les boutons en touches ; F9 rend la main à Mire. `"mire"` ou absent : Mire garde la manette. Ce
+n'est qu'une valeur par défaut : l'utilisateur choisit pour chaque site (bouton « Manette au site » de la barre du
+site). Aucune permission n'est demandée. `mire-plugin validate` refuse une autre valeur ; Mire l'ignore.
+
 ## Console ajoutée par un plugin
 
 Une contribution `systems` (niveau `data`) ajoute une console au référentiel de Mire, une console par contribution.

@@ -7,7 +7,7 @@ import { slotBounds } from '@mire/ui/utils';
 import type { Box, MenuSide, WebBarIcons, WebBarView } from '@mire/ui/utils';
 import { webBarView } from './model.ts';
 
-export { adLabel, kindOf, webBarView, webHome } from './model.ts';
+export { adLabel, kindOf, webBarView, webHome, withSiteGamepad } from './model.ts';
 
 export interface WebOptions {
   t(key: string, vars?: Record<string, string | number>): string;
@@ -69,6 +69,9 @@ export function createWeb(opts: WebOptions, doc: Document = document): Web {
       'browserTitle',
       'close',
       'closeTitle',
+      'gamepad',
+      'gamepadOnTitle',
+      'gamepadOffTitle',
     ];
     return Object.fromEntries(keys.map((k) => [k, opts.t(`webView.bar.${k}`)]));
   };

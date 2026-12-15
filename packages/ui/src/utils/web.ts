@@ -34,6 +34,11 @@ export interface WebBarView {
   adblock: WebBarAdblock | null;
   /** Sites de jeux d'une console : leurs noms et celui choisi. */
   rom: { sites: string[]; site: number } | null;
+  /**
+   * Manette transmise au site quand il a la main (P6-06a) : réglage du site, `on` s'il est actif ; `null` : pas de
+   * réglage (site de jeux d'une console, marque-page, portail de télévision). Facultatif pour une barre d'avant.
+   */
+  gamepad?: { on: boolean } | null;
 }
 
 /** Textes fixes de la barre. */
@@ -58,6 +63,9 @@ export interface WebBarLabels {
   browserTitle?: string;
   close?: string;
   closeTitle?: string;
+  gamepad?: string;
+  gamepadOnTitle?: string;
+  gamepadOffTitle?: string;
 }
 
 /** Icônes SVG de la barre, fournies par la page. */
@@ -72,6 +80,7 @@ export interface WebBarIcons {
   fullscreen?: string;
   globe?: string;
   close?: string;
+  gamepad?: string;
 }
 
 /** Arguments de `navigate` du contrôleur `mire-web`. */

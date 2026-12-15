@@ -931,6 +931,7 @@
         "detected": "Manette {name} détectée. Les commandes s’affichent en bas de l’écran.",
         "detectedGeneric": "Manette détectée. Les commandes s’affichent en bas de l’écran.",
         "disconnected": "Manette déconnectée",
+        "toSite": "La manette est au site. Appuyez sur F9 pour revenir à Mire.",
         "buttons": {
           "select": "Select"
         },
@@ -2017,7 +2018,10 @@
         "browser": "Ouvrir dans le navigateur",
         "browserTitle": "Ouvrir cette page dans votre navigateur habituel, si le site refuse de fonctionner dans Mire",
         "close": "Fermer le site",
-        "closeTitle": "Fermer le site (Ctrl+W)"
+        "closeTitle": "Fermer le site (Ctrl+W)",
+        "gamepad": "Manette au site",
+        "gamepadOnTitle": "La manette va au site quand il a la main (F9 pour revenir à Mire). Appuyez pour la garder dans Mire.",
+        "gamepadOffTitle": "La manette pilote Mire. Appuyez pour la donner au site, par exemple pour un jeu dans le cloud."
       },
       "loading": "Chargement de {name}…",
       "opening": "Ouverture de {name}…",
@@ -2027,6 +2031,8 @@
       "learned": "Recherche mémorisée : ce site apparaîtra dans les résultats de Rechercher.",
       "adblockOn": "Bloqueur réactivé sur ce site. La page se recharge.",
       "adblockOff": "Bloqueur désactivé sur ce site. La page se recharge.",
+      "gamepadOn": "La manette ira au site quand il aura la main. Appuyez sur F9 pour revenir à Mire.",
+      "gamepadOff": "La manette pilote de nouveau Mire sur ce site.",
       "channelOpening": "Ouverture de {name}…"
     },
     "player": {
