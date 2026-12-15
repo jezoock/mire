@@ -29,7 +29,7 @@ export function unsync(b) {
 
 /** En-tête ID3v2 à `offset` de `head` : version, drapeaux, taille totale (en-tête et pied compris) ; `null` sinon. */
 export function id3Header(head, offset = 0) {
-  if (!startsWith(head, 'ID3', offset)) return null;
+  if (head.length < offset + 10 || !startsWith(head, 'ID3', offset)) return null;
   const major = head[offset + 3];
   const flags = head[offset + 5];
   const size = synchsafe(head, offset + 6);

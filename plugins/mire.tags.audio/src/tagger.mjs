@@ -24,8 +24,8 @@ export function audioFileOf(e) {
 /** Source de lecture d'un fichier par `ctx.files` : lectures partielles. */
 const sourceOf = (files, path, size) => ({ size, read: (offset, length) => files.readBytes(path, { offset, length }) });
 
-export function createAudioTagger(ctx) {
-  const cache = createCache(ctx.storage);
+export function createAudioTagger(ctx, { cacheLimits } = {}) {
+  const cache = createCache(ctx.storage, cacheLimits);
   /** Pochettes déjà données à Mire pendant ce lancement : les suivantes ne passent que leur identifiant. */
   const sent = new Set();
 
