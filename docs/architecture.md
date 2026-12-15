@@ -137,7 +137,7 @@ plugin, permissions, bornes) sont décrites dans « Hôte de plugins ».
 | `subtitles` | `code` | sous-titres d'une vidéo locale (`library/subtitles.ts`), par les ponts | `mire.subtitles` |
 | `webExtensions` | `privileged` | relais des vues web (`web/plugin-extensions.ts`) | `mire.adblock`, `mire.google-signin` |
 | `downloaders` | `privileged` | relais des téléchargements (`downloads/providers.ts`) | `mire.torrents` |
-| `webApps` | `data` | sites de streaming (`plugins/web-apps.ts`) | `mire.web.*` |
+| `webApps` | `data` | sites de streaming (`plugins/web-apps.ts`) ; champ `gamepad` validé par le SDK (P6-06a) | `mire.web.*` |
 | `apps` | `data` | émulateurs (`plugins/emulators.ts`, `store/catalog/read.ts`) et lecteurs externes (`plugins/apps.ts`) ; c'est le cœur qui installe et lance | `mire.emulator.*`, `mire.players.external` |
 | `packs` | `data` | sites de jeux et jeux libres (`plugins/packs.ts`), services de télévision (`plugins/tv-services.ts`) | `mire.game-sites`, `mire.free-games`, packs de box |
 | `pages` | `data` | pages prêtes à l'emploi (`plugins/pages.ts`) | `mire.page.*` |
@@ -688,6 +688,32 @@ réglage de chaque plugin (`language`, `auto` : celle de l'interface).
    et insère le CSS rendu (256 Kio au plus) dans ce cadre (`insertCSS`), s'il montre toujours la même page. Aucun
    script de plugin n'est injecté pour cela ; sans extension qui le déclare, rien n'est relevé ni envoyé.
 
+#### Manette transmise au site (P6-06a)
+
+La manette est lue par l'interface (`nav/gamepad.ts`), même quand un site a la main. D'ordinaire, sur un site, ses
+boutons deviennent des touches envoyées à la page (`WEB_PAD` : flèches, Entrée, Espace, Échap, Tab ; B revient à la
+page précédente), et Select ou le bouton central passent la main du site à Mire et inversement. Un jeu dans le cloud
+lit la manette lui-même : ces touches le gêneraient.
+
+1. Un site de plugin le demande : `"gamepad": "site"` dans le fichier de sa contribution `webApps` (format et
+   `readWebAppGamepad` dans `@mire/plugin-sdk`, `web-apps.ts` du SDK ; `mire-plugin validate` refuse une autre valeur,
+   le cœur l'ignore). `syncWebApps` le reporte sur le site de la configuration (`gamepadWanted`).
+2. L'utilisateur a le dernier mot : le bouton « Manette au site » de la barre du site (sites enregistrés seulement ; ni
+   sites de jeux d'une console, ni marque-pages, ni portails de télévision) enregistre `gamepadToSite` pour ce site
+   (contrôleur `mire-web`, `toggleGamepad`, par `saveConfig` : aucune méthode IPC nouvelle). `siteGetsGamepad` de
+   `@mire/shared` décide : le choix de l'utilisateur, sinon la demande du plugin, sinon non.
+3. Le processus principal publie la décision dans l'état du site (`web-state`, `padToSite`), et le republie quand la
+   configuration la change (`refreshEntries`).
+4. L'interface laisse la manette à la page (`padGoesToSite`) seulement si la vue web est au premier plan (contexte
+   « site » : pas de dialogue ni de lecteur devant), qu'elle a la main (`web-focus`) et que le site affiché a
+   `padToSite`. Elle ne traduit alors aucun bouton, ni la combinaison du mode secours (le raccourci clavier reste) ;
+   les boutons enfoncés sont retenus (`holdPad`) : revenu dans Mire, un bouton encore tenu ne fait rien avant d'être
+   relâché. Un message rappelle F9 en y entrant.
+5. F9 (lu par `before-input-event` de la vue, avant la page) rend la main à Mire : la vue perd la main, l'interface
+   reprend la manette (barre du site, menu) ; Select ou le bouton central la redonnent au site. Pas de combinaison de
+   manette pour revenir : celles qu'on pourrait prendre servent déjà aux services (bouton Xbox pour Xbox Cloud Gaming,
+   Start tenu pour GeForce NOW) ou aux jeux.
+
 ### Langue
 
 1. Le réglage est `ui.language` : `auto` (langue du système) ou un code de langue.
@@ -759,6 +785,9 @@ Autres points d'extension du même genre, plus internes :
 - Le canal `mire:before-page` ne répond qu'aux pages de la session `persist:web` ; la fenêtre principale reçoit une
   chaîne vide.
 - Fenêtres surgissantes refusées (voir `windowOpenAction`).
+- Manette transmise au site (P6-06a) : la page la lit par l'API Gamepad du navigateur, qui ne demande aucune
+  permission ; rien n'est ajouté à `WEB_PERMISSIONS`, ni préchargement, ni canal. Le réglage ne change que ce que Mire
+  envoie à la page (plus de touches traduites).
 
 ### Hôte de plugins (`mire-plugin://`)
 

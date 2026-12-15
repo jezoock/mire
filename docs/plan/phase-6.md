@@ -37,12 +37,19 @@ Règles communes :
 | P6-03 | ARTE, TF1+, M6+, TV5MONDEplus, Auvio, Play RTS, ICI TOU.TV | `svc-arte`, `svc-tf1`, `svc-m6`, `svc-tv5`, `svc-auvio`, `svc-rts`, `svc-toutv` | P5-05 | S | 🧑 |
 | P6-04 | ADN, Rakuten TV, MUBI, Pluto TV, Twitch, Dailymotion | `svc-adn`, `svc-rakuten`, `svc-mubi`, `svc-pluto`, `svc-twitch`, `svc-dailymotion` | P5-05 | S | 🧑 |
 | P6-05 | YouTube Music, Apple Music, Tidal, Qobuz, SoundCloud, Radio France | `svc-ytmusic`, `svc-applemusic`, `svc-tidal`, `svc-qobuz`, `svc-soundcloud`, `svc-radiofrance` | P5-05 | S | 🧑 |
-| P6-06 | Xbox Cloud Gaming, GeForce NOW, Boosteroid | `svc-xcloud`, `svc-gfn`, `svc-boosteroid` | P5-05 | M | 🧑 |
+| P6-06a | Manette transmise au site : champ `gamepad` des sites et réglage par site | cœur | P5-05 | M | 🧑 |
+| P6-06 | Xbox Cloud Gaming, GeForce NOW, Boosteroid | `svc-xcloud`, `svc-gfn`, `svc-boosteroid` | P5-05, P6-06a | M | 🧑 |
 | P6-07 | Radios du monde (annuaire Radio Browser) | `svc-radios` | P5-11 | M | |
 | P6-08 | Podcasts (abonnement par flux, épisodes hors ligne) | `svc-podcasts` | P5-11 | M | |
 
-- **P6-06** : change le cœur : un réglage par site pour **transmettre la manette au site** au lieu de la garder pour
-  Mire (aujourd'hui les raccourcis des vues web captent ses boutons), F9 restant le retour à Mire.
+- **P6-06a** (faite ; change le cœur et le SDK) : un réglage par site pour **transmettre la manette au site** au lieu
+  de la garder pour Mire. Un site de plugin le demande par `"gamepad": "site"` dans le fichier de sa contribution
+  `webApps` (`readWebAppGamepad` du SDK, refusé par `mire-plugin validate` s'il est invalide) ; l'utilisateur a le
+  dernier mot (bouton « Manette au site » de la barre du site, activé par défaut si le site le demande). Quand la vue du
+  site a la main, Mire ne traduit plus ses boutons en touches : la page la lit par l'API Gamepad. F9 rend la main à
+  Mire ; pas de combinaison de manette (celles qu'on pourrait prendre servent déjà aux services : bouton Xbox pour Xbox
+  Cloud Gaming, Start tenu pour GeForce NOW). Détails : `docs/architecture.md`, « Manette transmise au site ».
+- **P6-06** : chaque plugin déclare `"gamepad": "site"` (P6-06a).
 
 ## Serveurs multimédias
 
