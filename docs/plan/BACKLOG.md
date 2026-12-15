@@ -223,7 +223,7 @@ sont faites.
 
 | ID | Tâche | Taille | Dépend de | 🧑 | Statut | PR |
 | --- | --- | --- | --- | --- | --- | --- |
-| P6-01 | Infos des fichiers audio | M | P5-09 |  | à faire | |
+| P6-01 | Infos des fichiers audio | M | P5-09 |  | en cours | |
 | P6-02 | Infos des photos | S | P5-09 |  | à faire | |
 | P6-03 | ARTE, TF1+, M6+, TV5MONDEplus, Auvio, Play RTS, ICI TOU.TV | S | P5-05 | 🧑 | à faire | |
 | P6-04 | ADN, Rakuten TV, MUBI, Pluto TV, Twitch, Dailymotion | S | P5-05 | 🧑 | à faire | |
