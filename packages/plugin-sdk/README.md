@@ -26,6 +26,13 @@ npm install --save-dev https://github.com/jezoock/mire/releases/download/<versio
 - **Taille des réponses** : `ctx.http.*` et `ctx.files.readText` / `readBytes` rendent au plus 8 Mio par défaut. Une
   grande liste (de chaînes, par exemple) demande plus avec l'option `maxBytes`, 64 Mio au plus (une valeur plus grande
   est ramenée à 64 Mio) ; Mire ne fait qu'une telle lecture à la fois par plugin.
+- **Lire une partie d'un fichier** (P6-02) : `readText` et `readBytes` acceptent `offset` et `length` : `length`
+  octets au plus à partir de `offset` (moins à la fin du fichier), sans limite sur la taille du fichier.
+- **Tag automatique qui lit des fichiers** (P6-02) : la contribution `taggers` déclare `reads` (`video`, `audio`,
+  `image`) et la permission `folders` ; `compute` peut alors rendre une promesse. Le cœur lui prête, le temps d'un lot,
+  le fichier local de chaque élément du lot qui porte l'un de ces types (plugin inclus ou du dépôt officiel seulement).
+  Une erreur rendue désactive le plugin : rattraper celles d'un fichier absent ou malformé et rendre `null`. Quand un
+  réglage du plugin change, ses éléments sont recalculés.
 - **Emplacements proposés à une source** (`SourceLocation.kinds`) : `video`, `audio`, `image` (bibliothèque), `game`
   (dossier de jeux PC), `rom` (jeux d'une console, `console`), `tv` (service de télévision choisi, `tv` : identifiant,
   nom, `portal`). Une source ne prend que les types qu'elle sait lire. Pour un emplacement `tv`, une chaîne garde la clé

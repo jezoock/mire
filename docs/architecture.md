@@ -105,9 +105,10 @@ Les 71 éléments « Cœur » de l'inventaire, en résumé :
 
 ### Les plugins
 
-- **Inclus** (22, livrés avec Mire, copies dans `plugins/`, voir « Hôte de plugins ») : sources `mire.source.local`
+- **Inclus** (23, livrés avec Mire, copies dans `plugins/`, voir « Hôte de plugins ») : sources `mire.source.local`
   et `mire.source.network`, sous-titres `mire.subtitles`, jeux `mire.games.pc` et `mire.games.roms` ; tags
-  automatiques `mire.tags.series`, `mire.tags.movies`, `mire.tags.music`, `mire.tags.consoles`, `mire.tags.photos` ;
+  automatiques `mire.tags.series`, `mire.tags.movies`, `mire.tags.music`, `mire.tags.consoles`, `mire.tags.photos`, et
+  infos des photos `mire.tags.exif` (P6-02) ;
   pages `mire.page.movies`, `mire.page.series`, `mire.page.music`, `mire.page.images`, `mire.page.streaming`,
   `mire.page.tv`, `mire.page.games` ; thème `mire.theme.mire` ; lecteurs externes `mire.players.external` ; manettes
   `mire.gamepad.xbox`, `mire.gamepad.playstation`, `mire.gamepad.nintendo`. S'y ajoute `mire.exemple.inclus`, un pack
@@ -132,7 +133,7 @@ plugin, permissions, bornes) sont décrites dans « Hôte de plugins ».
 | --- | --- | --- | --- |
 | `sources` | `code` | pont des sources (`plugins/bridges.ts`) : emplacements de la bibliothèque, dossiers de jeux, dossiers et adresses des consoles, service de télévision choisi ; clés et fichiers vérifiés | `mire.source.*`, `mire.games.*`, `mire.tv.m3u`, `mire.tv.web` |
 | `metadata` | `code` | moteur de récupération (`scrape/engine.ts`), par les ponts | `mire.tmdb`, `mire.musicbrainz`, `mire.libretro`, `mire.steam` |
-| `taggers` | `code` | moteur de tags (`plugins/taggers.ts`) | `mire.tags.*` |
+| `taggers` | `code` | moteur de tags (`plugins/taggers.ts`) ; un tag qui lit des fichiers (`reads`, P6-02) reçoit en prêt ceux de son lot | `mire.tags.*` |
 | `search` | `code` | « Où regarder » (`search/watch.ts`) | `mire.tmdb` |
 | `subtitles` | `code` | sous-titres d'une vidéo locale (`library/subtitles.ts`), par les ponts | `mire.subtitles` |
 | `webExtensions` | `privileged` | relais des vues web (`web/plugin-extensions.ts`) | `mire.adblock`, `mire.google-signin` |
@@ -155,8 +156,8 @@ plugin, permissions, bornes) sont décrites dans « Hôte de plugins ».
   (champs retirés, P5-10).
 - **Fin d'un téléchargement** : des actions fixes (décompression, programme d'installation, fichiers d'un jeu sur
   disque), pas encore des règles paramétrables.
-- **Plugins encore à créer** (phase 6) : les deux plugins inclus des infos des fichiers audio et des photos (P6-01,
-  P6-02), et 70 éléments à installer (services, radios, podcasts, jeux dans le cloud, serveurs multimédias, infos
+- **Plugins encore à créer** (phase 6) : le plugin inclus des infos des fichiers audio (P6-01), et 70 éléments à
+  installer (services, radios, podcasts, jeux dans le cloud, serveurs multimédias, infos
   en ligne, émulateurs, thèmes ; voir `docs/plan/phase-6.md`), ainsi que les packs des autres langues.
 - 🧑 **Sandbox de l'hôte isolé** : à éprouver sur une vraie machine (point G4).
 
@@ -353,7 +354,7 @@ ni dossier, ni fichier, ni hôte.
   est notée dans l'état (`bundled`), son journal le dit ; il est actif, sauf si l'utilisateur l'avait désactivé. Il
   se désactive comme les autres mais ne se désinstalle pas ; une version plus haute installée dans
   `userData/plugins/` (mise à jour par le dépôt, P3-07) passe devant, et sa désinstallation lui rend la place.
-  Aujourd'hui : les 22 plugins inclus de « Le cœur et les plugins », et `mire.exemple.inclus`, un plugin de données
+  Aujourd'hui : les 23 plugins inclus de « Le cœur et les plugins », et `mire.exemple.inclus`, un plugin de données
   neutre (un pack vide : ni chaîne, ni site, ni jeu).
 - **Ajouter un plugin inclus** (phase 5, mécanisme posé par P5-04) : la source de vérité est `jezoock/mire-addons`
   (`plugins/<id>/`, publié comme les autres) ; Mire en versionne une copie dans `plugins/<id>/`, faite par
@@ -894,6 +895,14 @@ port est attribué. Aucune vérification n'est laissée à l'hôte.
   choisi est mémorisé pour ce plugin dans `plugins/state.json`. Chaque chemin est vérifié par une politique d'accès
   propre au plugin (`createAccessPolicy` sur ses seuls dossiers : celle de l'interface n'est jamais élargie), puis une
   seconde fois une fois les liens résolus. `walk` parcourt dans le processus principal sans suivre les liens.
+  `readText` et `readBytes` lisent aussi une partie d'un fichier (P6-02) : `length` octets au plus à partir de
+  `offset` (entiers positifs, `length` borné par `maxBytes`), quelle que soit la taille du fichier.
+- **Fichiers prêtés à un tag automatique** (P6-02) : une contribution `taggers` qui déclare `reads` (types de fichiers
+  lus : `video`, `audio`, `image`), d'un plugin inclus ou du dépôt officiel qui a `folders`, reçoit en prêt, le temps
+  d'un lot, le chemin local de chaque élément du lot ouvert comme fichier qui porte l'un de ces types
+  (`readableFiles`, `service.lentFiles`, ajoutés à ses dossiers par la racine de composition) : ni ses voisins, ni une
+  adresse, ni après le lot. Lots de 16 éléments (`READ_BATCH`), délai 60 s (`TAGGER_READ_TIMEOUT`), 4 éléments calculés
+  à la fois dans le runtime (`BATCH_CONCURRENCY`). Un plugin installé d'ailleurs ne reçoit rien.
 - **`storage`** : `userData/plugin-data/<id>/storage.json`, écriture atomique et différée (`json-store.ts`), écrite à
   la fermeture ; 1 000 clés, 8 Mio en tout.
 - **`settings`** : `plugins.<id>` de la configuration, d'après le `settings` du manifeste (`settings.ts`). Un réglage
@@ -1208,7 +1217,9 @@ les règles par extension de la configuration.
   rend des tags et des infos ; rapide, sans réseau). Depuis P5-09, le cœur n'en a plus : ce sont des plugins (niveau
   `code`, hôte isolé), branchés sur le moteur par le pont `src/main/plugins/taggers.ts` (calcul par lots, résultat
   ramené à ce que la contribution déclare ; plugin désactivé : ses tags et infos disparaissent, ce qui a été saisi à la
-  main reste). Les cinq plugins inclus (`plugins/mire.tags.*`) ne regardent que les noms des fichiers :
+  main reste). Quand un réglage d'un plugin change (`service.setSetting`), ses tags automatiques sont recalculés
+  (`invalidate`) ; chaque élément garde son résultat d'ici là. Cinq plugins inclus ne regardent que les noms des
+  fichiers ; `mire.tags.exif` lit le début des photos (P6-02, voir plus bas) :
 
   | Plugin | Éléments | Pose |
   | --- | --- | --- |
@@ -1217,8 +1228,21 @@ les règles par extension de la configuration.
   | `mire.tags.music` | `audio` | `artist` et `album` (dossier « Artiste - Album », sinon `album` : le dossier, ou son parent pour un « CD 2 »), `track` (numéro en tête du nom), `title` (nom sans ce numéro) |
   | `mire.tags.consoles` | jeux (`open.kind` `game`) sans `system` | `system` d'après l'extension du jeu (celui de la console est posé par la source des jeux) |
   | `mire.tags.photos` | `image` | `folder` : groupe de dossier de l'interface (« Mariage, Partie 2 » pour un dossier générique) |
+  | `mire.tags.exif` | `image` (fichier local) | tag `photo` (date ou appareil connus) ; infos `taken` (« 2024-07-14T15:03:22 », heure de l'appareil, pour trier), `year`, `month` (« 2024-07 ») pour regrouper, `camera` ; `latitude` et `longitude` seulement avec le réglage `readPosition` ; page « Photos par date » (année, puis mois) |
 
   Coût sur 20 000 éléments factices : ~5 µs par élément (+100 à 150 ms par analyse complète).
+- **Infos des photos** (`mire.tags.exif`, P6-02) : niveau `code`, permission `folders` seule, aucun hôte. Lecteur EXIF
+  écrit à la main, sans dépendance (`src/exif.mjs`) : JPEG (segment APP1 « Exif »), TIFF (infos au début du fichier),
+  HEIF (HEIC, AVIF : élément `Exif` de la boîte `meta`, rangé dans le fichier) ; PNG et WebP ne sont pas lus. Lecture
+  bornée : 16 Kio d'abord, puis seulement le nécessaire (64 Kio par lecture, 8 lectures par fichier), segments et
+  boîtes parcourus, éléments, entrées et répertoires bornés, chaque décalage vérifié, un répertoire jamais lu deux
+  fois ; dates impossibles, positions hors limites, dénominateurs nuls et « 0, 0 » ignorés, textes nettoyés et coupés.
+  Un fichier illisible ou malformé ne donne rien (aucune erreur ne remonte, le plugin reste actif). La **position** est
+  une donnée personnelle : le réglage `readPosition` (« Lire l'endroit où chaque photo a été prise ») est **désactivé
+  par défaut**, et sans lui le répertoire GPS n'est pas ouvert ; activée, elle reste dans le catalogue de cet
+  ordinateur (le plugin n'a aucun hôte, la recherche ne la lit pas, les autres tags automatiques ne voient que les
+  infos de la source). P6-23 en fera un nom de lieu. Les résultats ne sont gardés qu'en mémoire : chaque démarrage
+  relit le début de chaque photo, en arrière-plan.
 - **Règles par extension** : celles des formats reconnus ; seules les extensions changées sont gardées dans la
   configuration (`catalog.fileTags` : `{ ".ts": ["audio"], ".mkv": [] }`). La section est absente tant que rien n'y a
   été changé : la version de la configuration ne change pas.
