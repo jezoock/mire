@@ -13,7 +13,7 @@
  *   à la fois.
  * Les dépendances sont injectées : le service ne connaît ni Electron ni le service des plugins.
  */
-import { TV_GUIDE_LIMITS, guideText, readTvGuide, type TvGuideChannel, type TvGuideProgramme } from '@mire/plugin-sdk';
+import { TV_GUIDE_LIMITS, guideText, readTvGuide, type TvGuideChannel, type TvGuideProgramme } from '../../../packages/plugin-sdk/src/tv-guide.ts';
 import type { Element, TvGuideResult } from '@mire/shared';
 
 /** Plugin de programme : identifiant (`<plugin>/<contribution>`) et appel de sa méthode `guide`. */
