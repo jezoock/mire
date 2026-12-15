@@ -8,6 +8,7 @@
  */
 import type { Element, InfoType, InfoValue } from './element.ts';
 import type { PluginContext } from './context.ts';
+import type { TvGuideProvider } from './tv-guide.ts';
 
 // ---------------------------------------------------------------------------------------------------------------
 // Sources d'éléments (`sources`)
@@ -150,8 +151,8 @@ export interface InfoDeclaration {
 // ---------------------------------------------------------------------------------------------------------------
 // Infos en ligne (`metadata`)
 
-/** Nature d'un élément à décrire. */
-export type MetadataKind = 'video' | 'album' | 'rom' | 'pc';
+/** Nature d'un élément à décrire ; `tv` : programme des chaînes (P6-24a, `TvGuideProvider`), pas une fiche. */
+export type MetadataKind = 'video' | 'album' | 'rom' | 'pc' | 'tv';
 
 /** Famille de la récupération groupée : chaque fournisseur appartient à l'une d'elles. */
 export type MetadataGroup = 'videos' | 'music' | 'games';
@@ -511,7 +512,8 @@ export interface DownloadProvider {
 /** Interface fournie pour chaque nature de contribution de code. */
 export interface CodeContributionTypes {
   sources: ElementSource;
-  metadata: MetadataProvider;
+  /** Fiches (`MetadataProvider`) ou programme de la télévision (nature `tv`, `TvGuideProvider`). */
+  metadata: MetadataProvider | TvGuideProvider;
   taggers: Tagger;
   search: SearchProvider;
   subtitles: SubtitleProvider;
