@@ -1072,6 +1072,14 @@ export function createPluginBridges({
     },
     /** Dossiers prêtés à ce plugin le temps d'une recherche de sous-titres. */
     lentFolders,
+    /**
+     * Prête des dossiers à un plugin (tag automatique qui lit les fichiers, P6-01) ; rend de quoi les reprendre. Le
+     * service n'y passe que les dossiers des fichiers que l'interface peut lire.
+     */
+    lendFolders(pluginId: string, dirs: string[]): () => void {
+      const releases = [...new Set(dirs)].map((d) => lend(pluginId, d));
+      return () => releases.forEach((r) => r());
+    },
 
     /** Analyse de nouveau les sources des plugins actifs. */
     rescan: (): Promise<void> => sync(true),

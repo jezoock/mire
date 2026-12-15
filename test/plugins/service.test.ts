@@ -11,7 +11,7 @@ import type { Element } from '@mire/shared';
 import { adaptPort, createChannel } from '../../src/main/plugins/channel.ts';
 import { fileBase, startInProcess } from '../../src/main/plugins/in-process.ts';
 import { createJournal } from '../../src/main/plugins/journal.ts';
-import { createPluginService, type RunnerEvents, type Runners } from '../../src/main/plugins/service.ts';
+import { createPluginService, type PluginServiceOptions, type RunnerEvents, type Runners } from '../../src/main/plugins/service.ts';
 import { createPluginSettings } from '../../src/main/plugins/settings.ts';
 import { createPluginState } from '../../src/main/plugins/state.ts';
 import { createRegistry } from '../../src/main/catalog/tags/registry.ts';
@@ -40,7 +40,7 @@ function plugin(installed: string, id: string, level: string, contributes: objec
 
 const TAGGER = `export default () => ({ id: 'annee', compute(e) { if (e.name === 'boom') throw new Error('panne voulue'); const m = /(\\d{4})/.exec(e.name); return m ? { tags: ['date'] } : null; }, hello(x) { return 'bonjour ' + x; }, attends() { return new Promise(() => {}); } });`;
 
-function setup(extra: { hang?: boolean; settings?: ReturnType<typeof createPluginSettings> } = {}) {
+function setup(extra: { hang?: boolean; settings?: ReturnType<typeof createPluginSettings>; bundled?: string; opts?: Partial<PluginServiceOptions> } = {}) {
   const base = path.join(root, `s${++n}`);
   const installed = path.join(base, 'plugins');
   plugin(installed, 'org.exemple.annees', 'code', { taggers: [{ id: 'annee', main: 'annee.mjs', tags: ['date'] }] }, { 'annee.mjs': TAGGER });
@@ -71,7 +71,7 @@ function setup(extra: { hang?: boolean; settings?: ReturnType<typeof createPlugi
     return Promise.resolve({ channel, stop: () => (channel.close(), other.close()) });
   };
   const service = createPluginService({
-    roots: { bundled: null, installed },
+    roots: { bundled: extra.bundled ?? null, installed },
     appVersion: '1.0.0',
     languages: ['fr', 'en'],
     state: createPluginState(path.join(installed, 'state.json')),
@@ -88,6 +88,7 @@ function setup(extra: { hang?: boolean; settings?: ReturnType<typeof createPlugi
     refresh: (keys) => refreshed.push(...keys),
     watchdog: { interval: 20, timeout: 60 },
     settings: extra.settings,
+    ...extra.opts,
   });
   return { service, installed, texts, tagRegistry, refreshed, taggersChanged: () => taggersChanged, events: () => events };
 }
@@ -163,6 +164,61 @@ describe('service des plugins', () => {
     assert.deepEqual(t.refreshed, ['k1']);
     assert.deepEqual(c.compute(el('k1', 'Film 1999')), { tags: ['date'], infos: {} });
     assert.match(readFileSync(path.join(t.installed, 'logs', 'org.exemple.annees.log'), 'utf8'), /INFO Activé : taggers\/annee/);
+  });
+
+  it('tag automatique qui lit les fichiers (P6-01) : seulement inclus ou officiel avec « folders » ; fichiers prêtés le temps du lot', async () => {
+    const bundled = path.join(root, `inclus${++n}`);
+    const READER = `export default () => ({ id: 'lit', async compute(e) { return { infos: { titre: e.name }, images: { poster: { id: 'c1', data: new Uint8Array([0xff, 0xd8, 0xff]) } } }; } });`;
+    const reading = { taggers: [{ id: 'lit', main: 'lit.mjs', readsFiles: true, infos: { titre: { type: 'text' } } }] };
+    const manifest = (id: string) => ({
+      id,
+      version: '1.0.0',
+      engines: { mire: '^1.0.0' },
+      level: 'code',
+      contributes: reading,
+      permissions: { folders: true },
+      i18n: 'i18n/',
+    });
+    const texts = (name: string) => ({
+      'i18n/fr.json': catalog('fr', { plugin: { name }, infos: { titre: 'Titre' } }),
+      'i18n/en.json': catalog('en', { plugin: { name }, infos: { titre: 'Title' } }),
+    });
+    write(path.join(bundled, 'mire.lit'), { 'mire-plugin.json': manifest('mire.lit'), 'lit.mjs': READER, ...texts('Lit') });
+    const lent: string[][] = [];
+    let released = 0;
+    const saved: string[] = [];
+    const t = setup({
+      bundled,
+      opts: {
+        lendFiles: (_id, paths) => (lent.push(paths), () => void released++),
+        saveTaggerImage: async (id, image) => (saved.push(`${id}:${image.id}`), `/img/${image.id}.jpg`),
+      },
+    });
+    write(path.join(t.installed, 'org.exemple.lit', '1.0.0'), {
+      'mire-plugin.json': manifest('org.exemple.lit'),
+      'lit.mjs': READER,
+      ...texts('Lit aussi'),
+    });
+    opened.push(t);
+    await t.service.start();
+    const contributors = t.service.taggerContributors();
+    assert.deepEqual(
+      contributors.map((c) => c.id),
+      ['mire.lit/lit', 'org.exemple.annees/annee', 'org.exemple.lit/lit'],
+      'celui qui lit les fichiers d’abord ; le plugin local ne lit pas',
+    );
+    const song = { key: 'local:/m/a.mp3', name: 'a', open: { kind: 'file', path: '/m/a.mp3' }, tags: ['audio'], infos: {} } as unknown as Element;
+    const web = { key: 'remote:x', name: 'b', open: { kind: 'file', path: 'https://exemple.org/b.mp3' }, tags: ['audio'], infos: {} } as unknown as Element;
+    for (const c of contributors) {
+      c.compute(song);
+      c.compute(web);
+    }
+    await wait(50);
+    assert.deepEqual(lent, [['/m/a.mp3']], 'fichiers locaux seulement, et seulement pour le plugin inclus');
+    assert.equal(released, 1);
+    assert.deepEqual(saved, ['mire.lit:c1', 'mire.lit:c1'], 'une par élément du lot');
+    assert.deepEqual(contributors[0].compute(song), { tags: [], infos: { titre: 'a' }, images: { poster: '/img/c1.jpg' } });
+    assert.deepEqual(contributors[2].compute(song), { tags: [], infos: { titre: 'a' } }, 'plugin local : ni prêt ni pochette');
   });
 
   it('rend les dépendances déclarées par le manifeste (Centre, P4-19)', async () => {

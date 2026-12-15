@@ -21,6 +21,7 @@ it('dataPaths : chemins historiques du dossier de données', () => {
     metaDir: at('meta'),
     meta: at('meta', 'meta.json'),
     metaImg: at('meta', 'img'),
+    tagImg: at('meta', 'img', 'tags'),
     scrapeDir: at('scrape'),
     scrapeDb: at('scrape', 'db.json'),
     scrapeImg: at('scrape', 'img'),

@@ -26,6 +26,13 @@ export interface HttpRequestOptions {
 export interface ReadOptions {
   /** Taille maximale du fichier, en octets : 8 Mio par défaut, 64 Mio au plus (comme `HttpRequestOptions.maxBytes`). */
   maxBytes?: number;
+  /**
+   * Lecture partielle (P6-01) : à partir de cet octet (0 par défaut, entier positif). Avec `offset` ou `length`, la
+   * taille du fichier n'est plus limitée : seuls les octets lus le sont (`length`, au plus `maxBytes`).
+   */
+  offset?: number;
+  /** Lecture partielle : nombre d'octets lus au plus (moins à la fin du fichier) ; `maxBytes` par défaut. */
+  length?: number;
 }
 
 /** Réponse d'une requête HTTP. */
@@ -89,6 +96,8 @@ export interface PluginFiles {
   readText(path: string, options?: ReadOptions): Promise<string>;
   readBytes(path: string, options?: ReadOptions): Promise<Uint8Array>;
   exists(path: string): Promise<boolean>;
+  /** Taille et date d'un fichier (P6-01) ; `null` s'il n'existe pas ou n'est pas un fichier. */
+  stat(path: string): Promise<FileEntry | null>;
   walk(root: string, options: WalkOptions & { details: false }): Promise<FilePath[]>;
   walk(root: string, options?: WalkOptions): Promise<FileEntry[]>;
 }

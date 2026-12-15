@@ -28,7 +28,7 @@ export const BUILTIN_PAGES: readonly PageDefinition[] = [
     icon: 'music',
     require: ['audio'],
     groupBy: ['artist', 'album'],
-    sort: [{ by: 'track' }],
+    sort: [{ by: 'disc' }, { by: 'track' }],
     display: 'list',
     menu: { pinned: true, order: 3 },
   },

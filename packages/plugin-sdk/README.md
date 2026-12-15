@@ -26,6 +26,17 @@ npm install --save-dev https://github.com/jezoock/mire/releases/download/<versio
 - **Taille des réponses** : `ctx.http.*` et `ctx.files.readText` / `readBytes` rendent au plus 8 Mio par défaut. Une
   grande liste (de chaînes, par exemple) demande plus avec l'option `maxBytes`, 64 Mio au plus (une valeur plus grande
   est ramenée à 64 Mio) ; Mire ne fait qu'une telle lecture à la fois par plugin.
+- **Lecture partielle** (P6-01) : `ctx.files.readBytes(chemin, { offset, length })` lit une partie d'un fichier, quelle
+  que soit sa taille (`length` borné par `maxBytes`) ; `ctx.files.stat(chemin)` rend sa taille et sa date (`null` si ce
+  n'est pas un fichier). Mêmes règles que les autres lectures : seulement sous un dossier accordé.
+- **Tag automatique qui lit les fichiers** (`"readsFiles": true` dans la contribution `taggers`, permission `folders`,
+  P6-01) : seulement pour un plugin inclus ou du dépôt officiel. Mire lui prête, le temps de chaque lot, les dossiers
+  des fichiers locaux du lot ; `compute` peut alors rendre une promesse (huit éléments à la fois) et ne doit jamais
+  lever d'erreur pour un fichier illisible (rendre `null` : une erreur fait désactiver le plugin). Ses infos
+  l'emportent sur celles des tags automatiques qui ne lisent pas les fichiers. Il peut rendre une pochette,
+  `images: { poster: { id, data } }` (JPEG, PNG, WebP ou GIF, 4 Mio au plus) : Mire la range dans ses données ; ensuite
+  `{ id }` seul suffit pour la même image (pendant le même lancement, redonner `data` une fois pour la retrouver si
+  Mire ne l'a plus). Exemple : `plugins/mire.tags.audio`.
 - **Emplacements proposés à une source** (`SourceLocation.kinds`) : `video`, `audio`, `image` (bibliothèque), `game`
   (dossier de jeux PC), `rom` (jeux d'une console, `console`), `tv` (service de télévision choisi, `tv` : identifiant,
   nom, `portal`). Une source ne prend que les types qu'elle sait lire. Pour un emplacement `tv`, une chaîne garde la clé

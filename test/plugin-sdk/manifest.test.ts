@@ -70,6 +70,14 @@ describe('manifeste de plugin', () => {
     assert.deepEqual(dl({ schemes: ['magnet'], other: 1 }), ['unknown-field']);
   });
 
+  it('un tag automatique qui lit les fichiers (readsFiles) demande la permission « folders » (P6-01)', () => {
+    const tagger = (readsFiles: unknown) => ({ level: 'code', contributes: { taggers: [{ id: 'audio', main: 'a.mjs', readsFiles }] } });
+    assert.deepEqual(codes(base(tagger(true))), ['missing-permission']);
+    assert.deepEqual(codes(base({ ...tagger(true), permissions: { folders: true } })), []);
+    assert.deepEqual(codes(base(tagger(false))), []);
+    assert.deepEqual(codes(base({ ...tagger('oui'), permissions: { folders: true } })), ['invalid-type']);
+  });
+
   it('une extension des vues web demande la permission « webViews » (P5-17)', () => {
     const ext = { level: 'privileged', contributes: { webExtensions: [{ id: 'connexion', main: 'index.js' }] } };
     assert.deepEqual(codes(base({ ...ext, permissions: undefined })), ['missing-permission']);

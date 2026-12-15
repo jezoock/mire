@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "code": "fr",
+    "name": "Français",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Infos des fichiers audio",
+      "description": "Lit dans vos fichiers de musique (MP3, FLAC, Ogg, Opus, M4A) le titre, l’artiste, l’album, le numéro de piste et de disque, l’année, le genre, la durée et la pochette. Ces infos l’emportent sur celles devinées d’après les noms des dossiers."
+    },
+    "infos": {
+      "title": "Titre",
+      "artist": "Artiste",
+      "trackArtist": "Artiste du morceau",
+      "album": "Album",
+      "track": "Piste",
+      "disc": "Disque",
+      "year": "Année",
+      "genres": "Genres",
+      "duration": "Durée (secondes)"
+    }
+  }
+}

@@ -121,6 +121,41 @@ describe('runtime d’un plugin', () => {
     await assert.rejects(main.request('runtime', 'computeBatch', ['taggers/annee', [{ name: 'boom' }]]), (e) => code(e) === 'plugin-error');
   });
 
+  it('tag automatique asynchrone (P6-01) : promesses attendues, huit au plus à la fois, ordre gardé, erreur remontée', async () => {
+    writeFileSync(
+      path.join(dir, 'lent.mjs'),
+      `let running = 0; let most = 0;
+export default () => ({ id: 'lent', most: () => most, async compute(e) {
+  if (e.name === 'sync') return { infos: { n: 0 } };
+  running++; most = Math.max(most, running);
+  await new Promise((r) => setTimeout(r, e.n % 3));
+  running--;
+  if (e.name === 'boom') throw new Error('boum');
+  return e.n % 4 ? { infos: { n: e.n } } : null;
+} });\n`,
+    );
+    const { main } = start();
+    await main.request('runtime', 'load', [{ ...plugin('lent.mjs', 'lent'), id: 'org.exemple.lent' }]);
+    const elements = [{ name: 'sync' }, ...Array.from({ length: 30 }, (_, n) => ({ name: 'x', n: n + 1 }))];
+    const out = (await main.request('runtime', 'computeBatch', ['taggers/lent', elements])) as unknown[];
+    assert.deepEqual(
+      out,
+      elements.map((e, i) => (i === 0 ? { infos: { n: 0 } } : (e as { n: number }).n % 4 ? { infos: { n: (e as { n: number }).n } } : null)),
+    );
+    const most = (await main.request('taggers/lent', 'most')) as number;
+    assert.ok(most > 1 && most <= 8, String(most));
+    await assert.rejects(
+      main.request('runtime', 'computeBatch', [
+        'taggers/lent',
+        [
+          { name: 'x', n: 1 },
+          { name: 'boom', n: 2 },
+        ],
+      ]),
+      (e) => code(e) === 'plugin-error',
+    );
+  });
+
   it('refuse une contribution qui ne porte pas l’identifiant déclaré', async () => {
     const { main } = start();
     await assert.rejects(main.request('runtime', 'load', [plugin('mauvais.mjs', 'annee')]), /id "annee"/);

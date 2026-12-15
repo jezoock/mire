@@ -245,6 +245,37 @@ describe('ctx.files', () => {
     rmSync(list);
   });
 
+  it('lecture partielle et taille d’un fichier (P6-01) : bornées, sans limite sur la taille du fichier, mêmes règles', async () => {
+    const big = path.join(granted, 'gros.flac');
+    writeFileSync(big, Buffer.concat([Buffer.from('fLaC'), Buffer.alloc(LIMITS.response + 10, 0x42), Buffer.from('FIN')]));
+    const { ctx, folders } = context({ level: 'code', permissions: { folders: true } });
+    folders.set('org.exemple.test', [granted]);
+    const c = ctx();
+    const head = (await c.handle('files.readBytes', [big, { offset: 0, length: 4 }], signal())) as Uint8Array;
+    assert.equal(Buffer.from(head).toString(), 'fLaC');
+    const end = (await c.handle('files.readBytes', [big, { offset: LIMITS.response + 14, length: 100 }], signal())) as Uint8Array;
+    assert.equal(Buffer.from(end).toString(), 'FIN', 'moins d’octets à la fin du fichier');
+    assert.equal(((await c.handle('files.readBytes', [big, { offset: LIMITS.response * 3 }], signal())) as Uint8Array).length, 0);
+    // `length` borné par `maxBytes`.
+    assert.equal(((await c.handle('files.readBytes', [big, { offset: 4, length: 1000, maxBytes: 10 }], signal())) as Uint8Array).length, 10);
+    for (const bad of [{ offset: -1 }, { offset: 1.5 }, { length: -3 }, { offset: 'x' }])
+      await assert.rejects(c.handle('files.readBytes', [big, bad], signal()), (e) => code(e) === 'plugin-error', JSON.stringify(bad));
+    await assert.rejects(c.handle('files.readBytes', [path.join(other, 'secret.txt'), { offset: 0, length: 2 }], signal()), (e) => code(e) === 'refused');
+    await assert.rejects(c.handle('files.readBytes', [path.join(granted, 'lien', 'secret.txt'), { length: 2 }], signal()), (e) => code(e) === 'refused');
+    const st = (await c.handle('files.stat', [big], signal())) as FileEntry;
+    assert.equal(st.path, big);
+    assert.equal(st.size, LIMITS.response + 17);
+    assert.ok(st.modified > 0);
+    assert.equal(await c.handle('files.stat', [path.join(granted, 'absent')], signal()), null);
+    assert.equal(await c.handle('files.stat', [path.join(granted, 'sous')], signal()), null, 'un dossier n’est pas un fichier');
+    await assert.rejects(c.handle('files.stat', [path.join(other, 'secret.txt')], signal()), (e) => code(e) === 'refused');
+    // Sans la permission `folders` : refusé.
+    const none = context({ level: 'code' });
+    none.folders.set('org.exemple.test', [granted]);
+    await assert.rejects(none.ctx().handle('files.stat', [big], signal()), (e) => code(e) === 'refused');
+    rmSync(big);
+  });
+
   it('lit un dossier accordé, refuse un dossier non accordé et un lien qui en sort', async () => {
     const { ctx, folders } = context({ level: 'code', permissions: { folders: true } });
     folders.set('org.exemple.test', [granted]);
