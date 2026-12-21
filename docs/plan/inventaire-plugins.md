@@ -159,7 +159,7 @@ Affiches, résumés, jaquettes, et « sur quel service regarder ».
 | `info-ra` | RetroAchievements | À installer | Infos en ligne | Internet | à créer (P6-22) |  |
 | `info-exif` | Infos des photos | Plugin inclus | Tags automatiques | Fichiers | plugin `mire.tags.exif` (P6-02 ; copie incluse dans `plugins/`, à reporter dans mire-addons) : date de prise de vue, appareil, position seulement avec son réglage (désactivé par défaut), page « Photos par date » ; cœur : fichiers prêtés à un tag automatique qui lit des fichiers (`reads`, src/main/plugins/taggers.ts, service.ts), lecture d'une partie d'un fichier (src/main/plugins/context.ts) |  |
 | `info-lieux` | Lieux des photos | À installer | Infos en ligne | Internet | à créer (P6-23) |  |
-| `info-epg` | Programme TV | À installer | Infos en ligne | Internet | à créer (P6-24) |  |
+| `info-epg` | Programme TV | À installer | Infos en ligne | Internet | à créer (P6-24) ; contrat du cœur : nature `tv` des infos en ligne (P6-24a) |  |
 
 ## Vues web et extensions des sites
 

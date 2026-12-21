@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as shared from '@mire/shared';
 
 describe('@mire/shared', () => {
-  it('expose les utilitaires de texte, de dossier, d’adresse et d’identifiant, les formats, les systèmes, les palettes, les thèmes, les pages, les listes, les cibles et le mode secours', () => {
+  it('expose les utilitaires de texte, de dossier, d’adresse et d’identifiant, les formats, les systèmes, les palettes, les thèmes, les pages, les listes, les cibles, le mode secours et le programme TV', () => {
     const exported: string[] = Object.keys(shared).sort();
     assert.deepEqual(exported, [
       'ART_RE',
@@ -85,6 +85,7 @@ describe('@mire/shared', () => {
       'listIdOfPage',
       'listPageId',
       'newId',
+      'nowNext',
       'parseEpisode',
       'parsePaletteData',
       'parsePaletteMeta',

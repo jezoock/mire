@@ -111,13 +111,22 @@ Règles communes :
 | P6-21 | LaunchBox Games DB (base téléchargée, hors ligne) | `info-launchbox` | P5-16 | M | |
 | P6-22 | RetroAchievements | `info-ra` | P5-16 | M | |
 | P6-23 | Lieux des photos (OpenStreetMap, à activer explicitement) | `info-lieux` | P6-02 | S | |
-| P6-24 | Programme TV (guide XMLTV) | `info-epg` | P5-06 | M | |
+| P6-24a | Programme TV : maintenant et ensuite (cœur, voir plus bas) | cœur | P5-06 | M | |
+| P6-24 | Programme TV (guide XMLTV) | `info-epg` | P5-06, P6-24a | M | |
 
 - **P6-18** : change le cœur : le lecteur de musique affiche des paroles synchronisées quand une info `lyrics` existe.
 - **P6-21** : vérifier d'abord les conditions de réutilisation de la base ; la tâche s'arrête si elles ne le
   permettent pas.
-- **P6-24** : change le cœur : la page Télévision affiche « maintenant » et « ensuite » quand les chaînes portent ces
-  infos.
+- **P6-24a** (faite, cœur ; change le SDK) : nature `tv` d'une contribution `metadata` (seule dans sa contribution),
+  contrat `TvGuideProvider.guide(channels)` : le plugin reçoit, par chaîne affichée, un repère, son `tvg-id` (info du
+  cœur `tvgId`) et son nom, jamais l'adresse du flux ni rien de l'utilisateur ; il rend quelques émissions (titre,
+  début, fin, description courte, texte brut), relues strictement par `readTvGuide` du SDK. Le cœur (`tv/guide.ts`) ne
+  demande que les chaînes affichées, garde 15 minutes en cache ; la carte de la chaîne montre « Maintenant » (heures,
+  progression) et « Ensuite ». Sans plugin, rien ne change. Le lecteur des chaînes (lecteur externe) ne le montre pas.
+  Détails : `docs/architecture.md`, « Jeux, télévision et sites ».
+- **P6-24** : plugin `info-epg` (lit un guide XMLTV choisi par l'utilisateur, `matchTvChannels` et `xmltvTime` du SDK,
+  SDK à recopier dans `mire-addons`) ; dans la même PR de mire-addons, `mire.tv.m3u` pose l'info `tvgId` d'après
+  l'attribut `tvg-id` de la liste (aujourd'hui il ne le garde pas : sans lui, seuls les noms des chaînes servent).
 
 ## Émulateurs
 

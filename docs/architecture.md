@@ -132,7 +132,7 @@ plugin, permissions, bornes) sont décrites dans « Hôte de plugins ».
 | Contribution | Niveau | Lue par | Plugins |
 | --- | --- | --- | --- |
 | `sources` | `code` | pont des sources (`plugins/bridges.ts`) : emplacements de la bibliothèque, dossiers de jeux, dossiers et adresses des consoles, service de télévision choisi ; clés et fichiers vérifiés | `mire.source.*`, `mire.games.*`, `mire.tv.m3u`, `mire.tv.web` |
-| `metadata` | `code` | moteur de récupération (`scrape/engine.ts`), par les ponts | `mire.tmdb`, `mire.musicbrainz`, `mire.libretro`, `mire.steam` |
+| `metadata` | `code` | moteur de récupération (`scrape/engine.ts`), par les ponts ; nature `tv` : programme de la télévision (`tv/guide.ts`, P6-24a) | `mire.tmdb`, `mire.musicbrainz`, `mire.libretro`, `mire.steam` ; `info-epg` (P6-24) |
 | `taggers` | `code` | moteur de tags (`plugins/taggers.ts`) ; un tag qui lit des fichiers (`reads`, P6-02) reçoit en prêt ceux de son lot | `mire.tags.*` |
 | `search` | `code` | « Où regarder » (`search/watch.ts`) | `mire.tmdb` |
 | `subtitles` | `code` | sous-titres d'une vidéo locale (`library/subtitles.ts`), par les ponts | `mire.subtitles` |
@@ -423,7 +423,8 @@ ni dossier, ni fichier, ni hôte.
   (P3-04) : chaque source active est analysée à son activation (emplacement `null` en attendant les réglages de
   P4-20) et ses éléments vont au catalogue sous `{ plugin: <id>, instance: <contribution> }`, puis le quittent à sa
   désactivation ; les fournisseurs d'infos en ligne s'ajoutent après ceux du cœur (`extraProviders` du moteur) :
-  `requires` est relayé, une fiche est rangée sous la clé du cœur pour sa nature (`v:<chemin>`, `a:<dossier>`,
+  une contribution de nature `tv` (programme de la télévision, P6-24a) en est exclue et passe par
+  `tvGuideProviders` ; `requires` est relayé, une fiche est rangée sous la clé du cœur pour sa nature (`v:<chemin>`, `a:<dossier>`,
   `r:<chemin>`, `g:<nom>` : elle rejoint son élément), les images d'une fiche (adresses) sont copiées dans
   `scrape/img/` seulement depuis un hôte
   `https:` déclaré par le plugin, et un échec attendu se rend comme résultat, `{ failure: "<message du plugin>" }`
@@ -1167,7 +1168,7 @@ déduisent de la configuration :
 | `jeux-pc` | dossier de jeux | `game` | `pc:<programme>`, `program`, `system` = `pc` | chaque `scanGameSources` |
 | `jeux-pc-manuel` | `config` | `game` | `pc:<programme ou adresse>`, `program` (arguments), `system` = `pc`, image | configuration (`games`) |
 | `jeux-marque` | `config` | `game` | `gamebm:<id>`, ouvert comme son lien (`site`), `system` du marque-page ou de sa console | configuration (`gameBookmarks` en attente) |
-| `tv-m3u` | service | `tv` | `tv:<service>\|<numéro>`, `stream` (variante de la qualité préférée, `pickVariant` ; variantes), info `channel` (numéro, P2-07), logo | chaque `tvChannels` du service choisi |
+| `tv-m3u` | service | `tv` | `tv:<service>\|<numéro>`, `stream` (variante de la qualité préférée, `pickVariant` ; variantes), info `channel` (numéro, P2-07), info `tvgId` (identifiant dans les guides, P6-24a), logo | chaque `tvChannels` du service choisi |
 | `tv-web` | service | `tv` | portail du service, `site` (`site` : `tv:<service>`, sa vue web) | configuration (service choisi, s'il est web) |
 | `svc-<id>` / `web-perso` | `config` | `stream` | `web:<id>`, `site`, info `category` (`video`, `music`…) | configuration (`web`) : site du catalogue intégré / ajouté |
 | `web-bm` | `config` | `stream` | `bm:<id>`, `site` (site au même domaine), `category`, `season`, `episode` | configuration (`bookmarks`) |
@@ -1216,6 +1217,25 @@ déduisent de la configuration :
   - plugin désactivé ou retiré : ses consoles quittent le référentiel, et un émulateur qui n'avait qu'elles quitte la
     boutique. Les jeux restent ; leur info `system` n'est plus reconnue, comme pour une console inconnue. Une console
     installée garde son système et se lance sans le plugin.
+- **Programme de la télévision** (P6-24a, `tv/guide.ts`) : la page Télévision montre sur la carte de chaque chaîne
+  l'émission en cours (« Maintenant », heures et progression, courte description en ligne) et la suivante
+  (« Ensuite »), quand un plugin de programme le fournit (contribution `metadata` de nature `tv`, seule dans sa
+  contribution : contrat `TvGuideProvider` du SDK). Sans un tel plugin, rien ne change.
+  - L'interface (`pages/guide.ts`) donne les clés des chaînes du niveau affiché (`tvGuide(keys)`, canal `tv:guide`,
+    200 au plus), puis redemande chaque minute tant que la page est à l'écran ; la progression avance à chaque fois.
+  - Le service ne garde que les chaînes du service choisi qui sont des flux, et donne au plugin, pour chacune, un
+    repère propre à la demande, son `tvg-id` (info du cœur `tvgId`, posée par la source des chaînes) et son nom :
+    jamais sa clé, l'adresse de son flux ni rien qui désigne l'utilisateur. Le pont (`tvGuideProviders`) appelle
+    `guide` avec un délai de 15 s ; une erreur levée désactive le plugin.
+  - La réponse est relue par `readTvGuide` du SDK : chaînes demandées seulement, 8 émissions au plus par chaîne, sans
+    chevauchement, titre et description bornés en texte brut (affichés comme du texte, jamais comme du HTML), dates
+    vérifiées. Plusieurs plugins : pour chaque chaîne, le premier (par identifiant) qui en connaît le programme ; un
+    échec rendu (`{ failure }`) va au journal.
+  - Cache par chaîne : 15 minutes (2 si aucun plugin n'a répondu), ou jusqu'à la fin de la dernière émission connue ;
+    vidé quand les plugins de programme changent ; une chaîne n'est demandée qu'une fois à la fois.
+  - Une contribution de nature `tv` n'est ni un fournisseur de fiches (moteur de récupération) ni dans l'ordre des
+    fournisseurs (`pluginsMetadataProviders`). Le lecteur des chaînes étant le lecteur externe, il ne montre pas le
+    programme.
 - **Suppression d'un jeu** (P4-17) : `gameDeleteElement(clé)`. Le processus principal retrouve l'élément ; un jeu de
   console n'est effacé que s'il est sous un dossier local de sa console (contrôle de P0-06, puis `checkExisting` de
   `files/guard.ts` : un lien symbolique qui mène ailleurs est refusé), un jeu PC ajouté à la main est retiré de la

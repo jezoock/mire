@@ -16,3 +16,4 @@ export * from './tags.ts';
 export * from './targets.ts';
 export type * from './search.ts';
 export type * from './browse.ts';
+export * from './tv-guide.ts';
