@@ -243,7 +243,7 @@ describe('tag automatique qui lit les fichiers (P6-01)', () => {
       id: 'fichiers',
       tags: [],
       infos,
-      readsFiles: true,
+      reads: true,
       computeBatch: async (els) => {
         sizes.push(els.length);
         return els.map((e) => {

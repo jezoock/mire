@@ -54,13 +54,16 @@ import { contributionEntries, createContributionRegistry, declaredTagsAndInfos, 
 import type { RuntimePlugin } from './runtime.ts';
 import type { PluginSettingsStore } from './settings.ts';
 import type { FaultCode, PluginState } from './state.ts';
-import { createPluginTaggers } from './taggers.ts';
+import { createPluginTaggers, readableFiles } from './taggers.ts';
 
 /** Racine des textes d'un plugin dans les catalogues : `pluginTexts.<id, points remplacés par _>.` */
 export const pluginTextKey = (id: string): string => id.replaceAll('.', '_');
 export const pluginTextPrefix = (id: string): string => `pluginTexts.${pluginTextKey(id)}.`;
 
 /** Options d'un appel à un plugin. */
+/** Délai d'un lot d'un tag automatique qui lit des fichiers (P6-02) : un partage réseau peut être lent. */
+export const TAGGER_READ_TIMEOUT = 60000;
+
 export interface CallOptions {
   /** Délai de la requête (ms). */
   timeout?: number;
@@ -130,12 +133,7 @@ export interface PluginServiceOptions {
   onTaggersChange(): void;
   /** Éléments à recalculer après un lot de tags automatiques. */
   refresh(keys: string[]): void;
-  /**
-   * Tag automatique qui lit les fichiers (P6-01) : prête au plugin, le temps d'un lot, les dossiers de ces fichiers
-   * (seulement ceux que l'interface peut lire) ; rend de quoi les reprendre. Sans elle, il ne lit rien.
-   */
-  lendFiles?(pluginId: string, paths: string[]): () => void;
-  /** Pochette d'un tag automatique qui lit les fichiers, rangée par le cœur (`plugins/tagger-images.ts`). */
+  /** Pochette d'un tag automatique qui lit les fichiers (P6-01), rangée par le cœur (`plugins/tagger-images.ts`). */
   saveTaggerImage?(pluginId: string, image: TaggerImage): Promise<string | null>;
   /** Contexte des plugins (`ctx.http`, `ctx.files`, `ctx.storage`), P3-04 ; sans lui, ces appels sont refusés. */
   context?: ReturnType<typeof createContextHandler>;
@@ -180,14 +178,6 @@ const trustOf = (k: Pick<Known, 'origin' | 'repository'>): PluginInfo['trust'] =
   k.origin === 'bundled' ? 'bundled' : k.repository === OFFICIAL_REPOSITORY_ID ? 'official' : k.repository ? 'third-party' : 'local';
 
 const DEFAULT_TIMEOUT = 5000;
-/** Lot d'un tag automatique qui lit les fichiers (P6-01) : un partage réseau lent ne doit pas faire désactiver le plugin. */
-const READING_TIMEOUT = 120000;
-
-/** Fichier d'un élément, s'il est sur cet ordinateur ou un partage réseau (pas une adresse) : chemin absolu. */
-const localFileOf = (e: Readonly<Element>): string[] =>
-  e.open?.kind === 'file' && typeof e.open.path === 'string' && !/^[a-z][a-z0-9+.-]*:\/\//i.test(e.open.path) && path.isAbsolute(e.open.path)
-    ? [e.open.path]
-    : [];
 // ADR 0002 : ping toutes les 250 ms. Délai porté de 500 ms à 1 s : un lot de 500 éléments ou une pause du
 // ramasse-miettes sur une machine chargée ne doivent pas faire désactiver un plugin sain.
 const DEFAULT_WATCHDOG = { interval: 250, timeout: 1000 };
@@ -245,6 +235,20 @@ export function createPluginService(opts: PluginServiceOptions) {
     onError: (pluginId, err) => fault(pluginId, err),
     saveImage: opts.saveTaggerImage,
   });
+
+  /** Fichiers prêtés aux tags automatiques qui lisent des fichiers (`reads`, P6-02), le temps d'un lot : plugin → lots. */
+  const lent = new Map<string, string[][]>();
+  async function withLentFiles<T>(id: string, files: string[], task: () => Promise<T>): Promise<T> {
+    if (!files.length) return task();
+    lent.set(id, [...(lent.get(id) ?? []), files]);
+    try {
+      return await task();
+    } finally {
+      const list = (lent.get(id) ?? []).filter((l) => l !== files);
+      if (list.length) lent.set(id, list);
+      else lent.delete(id);
+    }
+  }
 
   const runners = opts.runners({
     hostGone(plugins, reason) {
@@ -377,6 +381,8 @@ export function createPluginService(opts: PluginServiceOptions) {
     opts.settings.set(id, p.manifest.settings ?? [], key, value);
     const v = opts.settings.values(id, p.manifest.settings)[key];
     active.get(id)?.runner?.channel.event('settings', { key, value: v });
+    // Ses tags automatiques peuvent dépendre du réglage (position des photos, P6-02) : recalculés.
+    taggers.invalidate(id);
   }
 
   function runtimePlugin(p: CheckedPlugin, locale: string): RuntimePlugin {
@@ -435,28 +441,20 @@ export function createPluginService(opts: PluginServiceOptions) {
     const entries = contributionEntries(p.manifest, p.dir, p.data, path.join);
     registry.set(id, entries);
     const tagEntries = entries.filter((e) => e.kind === 'taggers');
-    // Lire les fichiers (P6-01) : seulement un plugin inclus ou officiel qui a `folders`, comme les sources.
-    const mayRead = ['bundled', 'official'].includes(trustOf(k)) && grantedPermissions(p.manifest).folders && !!opts.lendFiles;
     for (const e of tagEntries) {
-      const decl = e.declaration as { tags?: string[]; infos?: Record<string, { type: 'text' | 'number' | 'boolean' | 'list' }>; readsFiles?: boolean };
-      const readsFiles = mayRead && decl.readsFiles === true;
-      const target = `taggers/${e.id}`;
+      const decl = e.declaration as { reads?: string[]; tags?: string[]; infos?: Record<string, { type: 'text' | 'number' | 'boolean' | 'list' }> };
+      // Lire des fichiers (P6-02) : seulement un plugin inclus ou du dépôt officiel qui déclare `folders`.
+      const trusted = ['bundled', 'official'].includes(trustOf(known.get(id) ?? { origin: 'installed', repository: null }));
+      const reads = decl.reads?.length && grantedPermissions(p.manifest).folders && trusted ? decl.reads : null;
+      const batch = (elements: Readonly<Element>[]) =>
+        call<unknown[]>(id, 'runtime', 'computeBatch', [`taggers/${e.id}`, elements], reads ? { timeout: TAGGER_READ_TIMEOUT } : {});
       taggers.add({
         pluginId: id,
         id: e.id,
         tags: decl.tags ?? [],
         infos: decl.infos ?? {},
-        readsFiles,
-        computeBatch: readsFiles
-          ? async (elements: Readonly<Element>[]) => {
-              const release = opts.lendFiles!(id, elements.flatMap(localFileOf));
-              try {
-                return await call<unknown[]>(id, 'runtime', 'computeBatch', [target, elements], { timeout: READING_TIMEOUT });
-              } finally {
-                release();
-              }
-            }
-          : (elements: Readonly<Element>[]) => call<unknown[]>(id, 'runtime', 'computeBatch', [target, elements]),
+        reads: !!reads,
+        computeBatch: reads ? (elements) => withLentFiles(id, readableFiles(elements, reads), () => batch(elements)) : batch,
       });
     }
     if (tagEntries.length) opts.onTaggersChange();
@@ -726,6 +724,12 @@ export function createPluginService(opts: PluginServiceOptions) {
     /** Tags automatiques des plugins actifs, pour le moteur de tags. */
     taggerContributors: (): Contributor[] => taggers.contributors(),
 
+    /**
+     * Fichiers prêtés à un plugin le temps d'un lot de ses tags automatiques qui lisent des fichiers (P6-02) : la
+     * politique d'accès de son contexte les ajoute à ses dossiers accordés.
+     */
+    lentFiles: (id: string): string[] => [...new Set((lent.get(id) ?? []).flat())],
+
     /** Événement de Mire transmis aux plugins actifs (`ctx.events.on`). */
     emit(name: string, payload?: unknown): void {
       for (const a of active.values()) a.runner?.channel.event('event', { name, payload });
@@ -755,12 +759,17 @@ export function createPluginService(opts: PluginServiceOptions) {
      * identifiant `<plugin>/<contribution>` en minuscules, comme la source de leurs fiches.
      */
     metadataProviders(): PluginMetadataProvider[] {
-      return registry.list('metadata').map((e) => ({
-        id: `${e.pluginId}/${e.id}`.toLowerCase(),
-        plugin: e.pluginId,
-        name: nameOf(e.pluginId),
-        kinds: Array.isArray(e.declaration.kinds) ? e.declaration.kinds.filter((k): k is string => typeof k === 'string') : [],
-      }));
+      // Programme de la télévision (nature `tv`, P6-24a) : pas de fiches, hors de l'ordre des fournisseurs.
+      const tvGuide = (e: { declaration: { kinds?: unknown } }) => Array.isArray(e.declaration.kinds) && e.declaration.kinds.includes('tv');
+      return registry
+        .list('metadata')
+        .filter((e) => !tvGuide(e))
+        .map((e) => ({
+          id: `${e.pluginId}/${e.id}`.toLowerCase(),
+          plugin: e.pluginId,
+          name: nameOf(e.pluginId),
+          kinds: Array.isArray(e.declaration.kinds) ? e.declaration.kinds.filter((k): k is string => typeof k === 'string') : [],
+        }));
     },
 
     /** Hôtes Internet déclarés par un plugin actif (`permissions.hosts`) : les ponts n'en copient des images que d'eux. */

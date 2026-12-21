@@ -21,6 +21,8 @@
  *   est fait de textes du plugin, montrés tels quels. Une erreur levée par un plugin le désactive (service) : un
  *   échec attendu (clé refusée, service injoignable) se rend comme résultat, `{ failure: "<message du plugin>" }`,
  *   que l'utilisateur voit comme l'erreur d'une recherche de fiches.
+ *   Une contribution de nature `tv` (programme de la télévision, P6-24a) n'est pas un fournisseur de fiches : elle passe
+ *   par `tvGuideProviders`, que lit le service du programme (`tv/guide.ts`).
  * - `search` → `search(query)` : interroge les fournisseurs actifs en parallèle (l'écran Recherche, P4-12, les
  *   affichera).
  * - `subtitles` → `subtitles(videoPath)` (P5-11b) : à l'ouverture d'une vidéo locale que la politique d'accès de
@@ -52,6 +54,7 @@ import type { ContributionKind, ElementInput, InfoValue, MetadataFacts, Metadata
 import { fold, guessSystem, type ElementSourceRef } from '@mire/shared';
 import { joinKey, localFileKey, m3uEntryKey, normalizeLocation, normalizePath, remoteFileKey, romKey, tvChannelKey } from '../catalog/keys.ts';
 import type { KeyedLocation } from '../library/locations.ts';
+import type { GuideSource } from '../tv/guide.ts';
 import { isInside } from '../lib/paths.ts';
 import { decodeText, srtToVtt } from '../lib/text.ts';
 import { request, type FetchLike } from '../net/http.ts';
@@ -77,6 +80,8 @@ export const BRIDGE_LIMITS = Object.freeze({
   handlesTimeout: 5000,
   searchTimeout: 10000,
   metadataTimeout: 30000,
+  /** Programme de la télévision (P6-24a) : la page attend la réponse. */
+  guideTimeout: 15000,
 });
 
 export interface BridgeService {
@@ -483,6 +488,9 @@ export function imageAllowed(url: string, hosts: readonly string[]): boolean {
 /** Nombre d'images copiées gardées en mémoire (une même affiche pour tous les épisodes d'une série). */
 const IMAGE_MEMORY = 500;
 
+/** Natures qui donnent des fiches ; `tv` (programme de la télévision, P6-24a) passe par `tvGuideProviders`. */
+type FactsKind = Exclude<MetadataKind, 'tv'>;
+
 const field = (item: unknown, k: string): string => {
   const v = isObject(item) ? item[k] : undefined;
   return typeof v === 'string' ? v : '';
@@ -493,13 +501,13 @@ const field = (item: unknown, k: string): string => {
  * fiche rejoint ainsi son élément (`catalog/legacy-meta.ts`), et celle d'un fournisseur du cœur devenu un plugin
  * (TMDB, P5-15) est reprise sans nouvelle récupération. `null` si l'élément n'a pas ce qu'il faut.
  */
-export function factsKey(kind: MetadataKind, item: unknown): string | null {
+export function factsKey(kind: FactsKind, item: unknown): string | null {
   const v = kind === 'album' ? field(item, 'dir') : kind === 'pc' ? fold(field(item, 'name')) : field(item, 'path');
   if (!v) return null;
   return `${{ video: 'v', album: 'a', rom: 'r', pc: 'g' }[kind]}:${v}`;
 }
 
-const GROUPS: Record<MetadataKind, ScrapeGroup> = { video: 'videos', album: 'music', rom: 'games', pc: 'games' };
+const GROUPS: Record<FactsKind, ScrapeGroup> = { video: 'videos', album: 'music', rom: 'games', pc: 'games' };
 
 /**
  * Jeux que le cœur rassemble lui-même pour un fournisseur d'infos (P5-16) : jeux PC de l'interface, sinon ceux de la
@@ -977,7 +985,7 @@ export function createPluginBridges({
 
   /** Adaptateur d'une contribution `metadata` pour le moteur d'infos en ligne. */
   function metadataProvider(e: ContributionEntry): MetadataProvider {
-    const kinds = ((e.declaration.kinds as MetadataKind[] | undefined) ?? []).filter((k) => Object.hasOwn(GROUPS, k));
+    const kinds = ((e.declaration.kinds as MetadataKind[] | undefined) ?? []).filter((k): k is FactsKind => Object.hasOwn(GROUPS, k));
     const source = `${e.pluginId}/${e.id}`;
     const kind = kinds[0] ?? 'video';
     const forPlugin = (item: unknown, ctx: ProviderContext) => (kind === 'pc' || kind === 'rom' ? gameForPlugin(kind, item, ctx.getConfig()) : item);
@@ -1029,6 +1037,9 @@ export function createPluginBridges({
     } as MetadataProvider;
   }
 
+  /** Contribution `metadata` de nature `tv` : programme de la télévision (P6-24a), pas des fiches. */
+  const isTvGuide = (e: ContributionEntry): boolean => Array.isArray(e.declaration.kinds) && e.declaration.kinds.includes('tv');
+
   const unsubscribe = service.onContributionsChange((kinds) => {
     if (kinds.includes('sources')) void sync();
   });
@@ -1036,7 +1047,24 @@ export function createPluginBridges({
 
   return {
     /** Fournisseurs d'infos en ligne des plugins actifs (`extraProviders` du moteur). */
-    metadataProviders: (): MetadataProvider[] => service.contributions('metadata').map(metadataProvider),
+    metadataProviders: (): MetadataProvider[] =>
+      service
+        .contributions('metadata')
+        .filter((e) => !isTvGuide(e))
+        .map(metadataProvider),
+
+    /**
+     * Plugins de programme de la télévision actifs (P6-24a) : leur méthode `guide`, que le service du programme
+     * (`tv/guide.ts`) appelle et dont il relit la réponse. Une erreur levée désactive le plugin (service).
+     */
+    tvGuideProviders: (): GuideSource[] =>
+      service
+        .contributions('metadata')
+        .filter(isTvGuide)
+        .map((e) => ({
+          id: `${e.pluginId}/${e.id}`,
+          guide: (channels) => service.call(e.pluginId, 'metadata', e.id, 'guide', [channels], { timeout: BRIDGE_LIMITS.guideTimeout }),
+        })),
 
     /** Interroge les fournisseurs de recherche actifs ; un fournisseur en échec est omis. */
     async search(query: string): Promise<{ pluginId: string; id: string; result: unknown }[]> {
@@ -1072,14 +1100,6 @@ export function createPluginBridges({
     },
     /** Dossiers prêtés à ce plugin le temps d'une recherche de sous-titres. */
     lentFolders,
-    /**
-     * Prête des dossiers à un plugin (tag automatique qui lit les fichiers, P6-01) ; rend de quoi les reprendre. Le
-     * service n'y passe que les dossiers des fichiers que l'interface peut lire.
-     */
-    lendFolders(pluginId: string, dirs: string[]): () => void {
-      const releases = [...new Set(dirs)].map((d) => lend(pluginId, d));
-      return () => releases.forEach((r) => r());
-    },
 
     /** Analyse de nouveau les sources des plugins actifs. */
     rescan: (): Promise<void> => sync(true),

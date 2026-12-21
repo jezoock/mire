@@ -9,7 +9,7 @@
  * Les canaux synchrones du preload des sites (`mire:scriptlets`, `mire:signin-ua`) ne passent pas par ce contrat.
  */
 
-import type { Bookmark, Config, ConsoleRef, GameBookmark, LinkSite } from './config.ts';
+import type { Bookmark, Config, ConsoleRef, GameBookmark, LinkSite, TokenProtocol } from './config.ts';
 import type { Element, ElementImages, InfoChanges, TagChanges, TagSummary } from './element.ts';
 import type { TagLookChanges, TagOverview } from './tags.ts';
 import type {
@@ -30,6 +30,7 @@ import type { CatalogSources, FolderLevel } from './browse.ts';
 import type { Catalog, CatalogMeta } from './i18n/types.ts';
 import type { RescueRequest } from './rescue.ts';
 import type { ThemeDefinition } from './theme.ts';
+import type { TvGuideResult } from './tv-guide.ts';
 
 // Types de la configuration, exposés aussi par le contrat sous leurs noms d'origine.
 export type { Bookmark, ConsoleRef, GameBookmark };
@@ -523,6 +524,11 @@ export interface IpcMethods {
    * seulement qu'un emplacement en a (`LibrarySource.credentials`). `error` : message affichable d'un refus.
    */
   librarySetCredentials(location: string, user: string, password: string): { ok: boolean; error?: string };
+  /**
+   * Jeton (clé d'API) d'un serveur Jellyfin, Emby ou Plex de la bibliothèque (P6-09a), rangé comme les identifiants
+   * (jeton vide : retiré) et envoyé par le processus principal dans l'en-tête du genre. Il ne revient jamais.
+   */
+  librarySetToken(location: string, protocol: TokenProtocol, token: string): { ok: boolean; error?: string };
   pickFolder(): string | null;
   pickFile(kind?: string): string | null;
 
@@ -533,6 +539,11 @@ export interface IpcMethods {
   tvChannels(): Outcome<Record<string, unknown>>;
   /** Regarde une chaîne du service choisi, désignée par sa clé d'élément : la variante est choisie par le service. */
   tvWatch(key: string): Outcome;
+  /**
+   * Programme des chaînes affichées (P6-24a), désignées par leurs clés (200 au plus) : émissions à venir de chacune,
+   * données par un plugin de programme ; `available` faux sans plugin.
+   */
+  tvGuide(keys: string[]): TvGuideResult;
   tvSetActive(id: string): MireConfig;
 
   // Vues web
@@ -775,6 +786,7 @@ export const IPC_METHODS = {
   playExternal: 'player:external',
   externalPlayers: 'player:externalList',
   tvChannels: 'tv:channels',
+  tvGuide: 'tv:guide',
 
   webOpen: 'web:open',
   webShow: 'web:show',
@@ -923,6 +935,7 @@ export const IPC_METHODS = {
   pluginsContinuity: 'plugins:continuity',
   pluginsContinuitySeen: 'plugins:continuitySeen',
   librarySetCredentials: 'library:setCredentials',
+  librarySetToken: 'library:setToken',
 } as const satisfies Record<IpcMethodName, string>;
 
 export type IpcChannel = (typeof IPC_METHODS)[IpcMethodName];

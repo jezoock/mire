@@ -22,16 +22,16 @@ export interface HttpRequestOptions {
   maxBytes?: number;
 }
 
-/** Options de lecture d'un fichier. */
+/**
+ * Options de lecture d'un fichier. Avec `length` (P6-02), seule une partie du fichier est lue : `length` octets au plus
+ * à partir de `offset` (moins à la fin du fichier, rien au-delà) ; la taille du fichier n'est alors pas limitée.
+ */
 export interface ReadOptions {
   /** Taille maximale du fichier, en octets : 8 Mio par défaut, 64 Mio au plus (comme `HttpRequestOptions.maxBytes`). */
   maxBytes?: number;
-  /**
-   * Lecture partielle (P6-01) : à partir de cet octet (0 par défaut, entier positif). Avec `offset` ou `length`, la
-   * taille du fichier n'est plus limitée : seuls les octets lus le sont (`length`, au plus `maxBytes`).
-   */
+  /** Début de la partie lue, en octets (0 par défaut) ; seulement avec `length`. */
   offset?: number;
-  /** Lecture partielle : nombre d'octets lus au plus (moins à la fin du fichier) ; `maxBytes` par défaut. */
+  /** Nombre d'octets lus au plus, `maxBytes` au plus. */
   length?: number;
 }
 

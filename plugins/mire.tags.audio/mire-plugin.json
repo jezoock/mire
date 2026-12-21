@@ -11,7 +11,7 @@
       {
         "id": "audio",
         "main": "src/tagger.mjs",
-        "readsFiles": true,
+        "reads": ["audio"],
         "infos": {
           "title": {
             "type": "text"

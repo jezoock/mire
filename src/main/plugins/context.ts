@@ -8,8 +8,9 @@
  *   les adresses accordées par la configuration (`origins`, P5-12) : un serveur web ou une liste en ligne de la
  *   bibliothèque pris par ce plugin, sa seule origine et sous son chemin (`urlGranted`), réseau local compris ; une
  *   redirection n'est suivie que vers une adresse accordée ou permise par le manifeste. `PROPFIND` (WebDAV, P6-12a)
- *   suit les mêmes règles. Identifiants d'un emplacement (P6-12a) : le cœur ajoute lui-même `Authorization` pour une
- *   adresse de l'emplacement que ce plugin lit (`GET`, `HEAD`, `PROPFIND`), à chaque saut ; celui du plugin y est ignoré.
+ *   suit les mêmes règles. Identifiants d'un emplacement (P6-12a, P6-09a) : le cœur ajoute lui-même leur en-tête
+ *   (`Authorization`, `X-Emby-Token` ou `X-Plex-Token`) pour une adresse de l'emplacement que ce plugin lit, en lecture
+ *   seulement, à chaque saut ; ces en-têtes posés par le plugin y sont ignorés.
  * - `files.*` : dossiers accordés par l'utilisateur à ce plugin seulement (`requestFolder`), vérifiés par la
  *   politique d'accès (`security/access-policy.ts`, une instance par plugin : celle de l'interface n'est jamais
  *   élargie), puis une seconde fois sur le chemin réel (liens symboliques). `walk` parcourt ici, sans suivre les liens.
@@ -28,6 +29,7 @@ import { createAccessPolicy } from '../security/access-policy.ts';
 import { CHANNEL_ERRORS, ChannelError } from './channel.ts';
 import { grantedPermissions, isLocalHost, urlGranted, urlRefusal, type Granted } from './permissions.ts';
 import type { PluginStorage } from './plugin-storage.ts';
+import { CREDENTIAL_HEADERS, type CredentialHeader } from '../library/credentials.ts';
 
 /** Bornes du contexte, par plugin. */
 export const LIMITS = Object.freeze({
@@ -61,8 +63,6 @@ export const LIMITS = Object.freeze({
 // PROPFIND (P6-12a) : lister un dossier WebDAV ; mêmes règles d'hôtes que les autres verbes.
 const METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'PROPFIND']);
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
-/** Verbes qui reçoivent les identifiants d'un emplacement (P6-12a) : lire seulement, rien n'est modifié chez l'utilisateur. */
-const CREDENTIAL_METHODS = new Set(['GET', 'HEAD', 'PROPFIND']);
 
 export interface ContextDeps {
   /** fetch utilisé par le client HTTP (tests) ; par défaut le fetch global. */
@@ -79,11 +79,12 @@ export interface ContextDeps {
    */
   origins?: { list(pluginId: string): string[] };
   /**
-   * Identifiants des emplacements de la bibliothèque (P6-12a), gardés par le cœur : l'en-tête `Authorization` à ajouter
-   * pour une adresse sous l'un des emplacements donnés (`null` sinon), et si une adresse est sous un emplacement qui en
-   * a (l'`Authorization` du plugin y est alors ignoré). Le plugin ne les reçoit jamais.
+   * Identifiants des emplacements de la bibliothèque (P6-12a, P6-09a), gardés par le cœur : l'en-tête à ajouter pour une
+   * adresse sous l'un des emplacements donnés, avec les verbes qui le reçoivent (`null` sinon), et si une adresse est
+   * sous un emplacement qui en a (les en-têtes d'identifiants du plugin y sont alors ignorés). Le plugin ne les reçoit
+   * jamais.
    */
-  credentials?: { authorization(url: URL, within: readonly string[]): string | null; covers(url: URL): boolean };
+  credentials?: { header(url: URL, within: readonly string[]): CredentialHeader | null; covers(url: URL): boolean };
   storage(pluginId: string): PluginStorage;
   platform?: NodeJS.Platform;
 }
@@ -178,40 +179,43 @@ function httpOptions(raw: unknown): { method: string; headers: Record<string, st
 }
 
 /** Taille permise d'une réponse ou d'un fichier : `maxBytes` des options, borné par `LIMITS.responseMax`. */
-export function maxBytesOf(raw: unknown): number {
-  const n = raw && typeof raw === 'object' ? Number((raw as { maxBytes?: unknown }).maxBytes) : NaN;
-  return Number.isInteger(n) && n > 0 ? Math.min(n, LIMITS.responseMax) : LIMITS.response;
-}
-
 /**
- * Lecture partielle d'un fichier (`offset`, `length`, P6-01) : `null` sans l'une ni l'autre. Des entiers positifs ;
- * `length` est borné par la taille permise (`maxBytes`).
+ * Partie d'un fichier à lire (`offset`, `length` de `ReadOptions`, P6-02) : `null` sans `length` (fichier entier).
+ * Entiers positifs ; `length` ne dépasse pas `max` (`maxBytes`).
  */
 export function rangeOf(raw: unknown, max: number): { offset: number; length: number } | null {
-  const o = (raw && typeof raw === 'object' ? raw : {}) as { offset?: unknown; length?: unknown };
-  if (o.offset === undefined && o.length === undefined) return null;
-  const offset = o.offset === undefined ? 0 : Number(o.offset);
-  const length = o.length === undefined ? max : Number(o.length);
-  if (!Number.isSafeInteger(offset) || offset < 0) throw new ChannelError(CHANNEL_ERRORS.plugin, 'offset: a positive integer is expected.');
-  if (!Number.isSafeInteger(length) || length < 0) throw new ChannelError(CHANNEL_ERRORS.plugin, 'length: a positive integer is expected.');
-  return { offset, length: Math.min(length, max) };
+  if (!raw || typeof raw !== 'object') return null;
+  const { offset = 0, length } = raw as { offset?: unknown; length?: unknown };
+  if (length === undefined) {
+    if (offset !== 0) throw new ChannelError(CHANNEL_ERRORS.plugin, 'offset: only with length.');
+    return null;
+  }
+  if (!Number.isSafeInteger(offset) || (offset as number) < 0) throw new ChannelError(CHANNEL_ERRORS.plugin, 'offset: a positive integer is expected.');
+  if (!Number.isSafeInteger(length) || (length as number) <= 0) throw new ChannelError(CHANNEL_ERRORS.plugin, 'length: a positive integer is expected.');
+  if ((length as number) > max) throw tooLarge('Requested part', max);
+  return { offset: offset as number, length: length as number };
 }
 
-/** Octets d'un fichier à partir de `offset` : `length` au plus, moins à la fin du fichier. */
-async function readRange(file: string, offset: number, length: number): Promise<Buffer> {
-  const fh = await fsp.open(file, 'r');
+/** Lit `length` octets au plus à partir de `offset` (moins à la fin du fichier). */
+async function readRange(file: string, { offset, length }: { offset: number; length: number }): Promise<Buffer> {
+  const handle = await fsp.open(file, 'r');
   try {
     const buf = Buffer.alloc(length);
     let read = 0;
     while (read < length) {
-      const { bytesRead } = await fh.read(buf, read, length - read, offset + read);
+      const { bytesRead } = await handle.read(buf, read, length - read, offset + read);
       if (!bytesRead) break;
       read += bytesRead;
     }
     return read < length ? buf.subarray(0, read) : buf;
   } finally {
-    await fh.close();
+    await handle.close();
   }
+}
+
+export function maxBytesOf(raw: unknown): number {
+  const n = raw && typeof raw === 'object' ? Number((raw as { maxBytes?: unknown }).maxBytes) : NaN;
+  return Number.isInteger(n) && n > 0 ? Math.min(n, LIMITS.responseMax) : LIMITS.response;
 }
 
 const responseHeaders = (res: Response): Record<string, string> => {
@@ -264,16 +268,17 @@ export function createContextHandler(deps: ContextDeps) {
     }
 
     /**
-     * En-têtes d'un saut (P6-12a) : sous un emplacement qui a des identifiants, l'`Authorization` du plugin est ignoré ;
-     * celui du cœur est ajouté pour une adresse d'un emplacement que ce plugin lit, en lecture seulement. Recalculé à
-     * chaque redirection : jamais envoyé à une autre origine ni au-dessus du chemin de l'emplacement.
+     * En-têtes d'un saut (P6-12a, P6-09a) : sous un emplacement qui a des identifiants, ceux du plugin (`Authorization`,
+     * `X-Emby-Token`, `X-Plex-Token`) sont ignorés ; celui du cœur est ajouté pour une adresse d'un emplacement que ce
+     * plugin lit, pour les verbes de sa forme (lire seulement). Recalculé à chaque redirection : jamais envoyé à une
+     * autre origine ni au-dessus du chemin de l'emplacement.
      */
     function withCredentials(given: Record<string, string>, target: URL, assigned: readonly string[], method: string): Record<string, string> {
       const c = deps.credentials;
       if (!c?.covers(target)) return given;
-      const { authorization: _ignored, ...headers } = given;
-      const value = CREDENTIAL_METHODS.has(method) && assigned.length ? c.authorization(target, assigned) : null;
-      return value ? { ...headers, authorization: value } : headers;
+      const headers = Object.fromEntries(Object.entries(given).filter(([k]) => !CREDENTIAL_HEADERS.includes(k)));
+      const own = assigned.length ? c.header(target, assigned) : null;
+      return own?.methods.includes(method) ? { ...headers, [own.name.toLowerCase()]: own.value } : headers;
     }
 
     async function fetchChecked(url: string, raw: unknown, signal: AbortSignal): Promise<{ res: Response; url: string }> {
@@ -368,11 +373,7 @@ export function createContextHandler(deps: ContextDeps) {
       if (!real) throw new ChannelError(CHANNEL_ERRORS.io, 'File not found.');
       const st = await fsp.stat(real);
       if (!st.isFile()) throw new ChannelError(CHANNEL_ERRORS.io, 'Not a file.');
-      if (range) {
-        // Jamais plus que ce que le fichier contient après `offset` : pas de tampon de 8 Mio pour quelques octets.
-        const length = Math.max(0, Math.min(range.length, st.size - range.offset));
-        return sized(length, () => readRange(real, range.offset, length), signal);
-      }
+      if (range) return sized(range.length, () => readRange(real, range), signal);
       if (st.size > max) throw tooLarge('File', max);
       return sized(max, () => fsp.readFile(real), signal);
     }

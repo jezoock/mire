@@ -225,6 +225,27 @@ export function rescueCombo(state: PadState, mem: PadMemory): boolean {
 }
 
 /**
+ * Manette transmise au site (P6-06a) : vrai si Mire doit la laisser à la page, c'est-à-dire si la vue web est au
+ * premier plan (contexte « site », pas de dialogue ni de lecteur devant), qu'elle a la main (`focused` : F9 ou un
+ * clic dans la barre la rendent à Mire) et que le réglage du site affiché est actif (`padToSite`).
+ */
+export function padGoesToSite(ctx: PadContext, site: { focused: boolean; padToSite: boolean }): boolean {
+  return ctx === 'web' && site.focused && site.padToSite;
+}
+
+/**
+ * Manette laissée au site : rien n'est traduit, mais les boutons enfoncés sont retenus, sans répétition. Revenu dans
+ * Mire, un bouton encore tenu ne déclenche rien avant d'être relâché (ni la combinaison du mode secours).
+ */
+export function holdPad(state: PadState, mem: PadMemory): void {
+  for (const [k, pressed] of Object.entries(state)) {
+    mem.prev[k] = pressed;
+    if (pressed) mem.repeatAt[k] = Infinity;
+  }
+  mem.combo = isRescueCombo(state);
+}
+
+/**
  * Appuis à traiter pour cette lecture de la manette, dans l'ordre des boutons : `first` pour un nouvel appui,
  * sinon une répétition. Met à jour `mem`.
  */

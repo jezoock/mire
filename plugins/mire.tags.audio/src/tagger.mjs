@@ -1,5 +1,5 @@
 /**
- * Infos des fichiers audio (contribution `taggers`, id `audio`, `readsFiles`) : lit les tags ID3v2 et ID3v1 (MP3),
+ * Infos des fichiers audio (contribution `taggers`, id `audio`, `reads: ['audio']`) : lit les tags ID3v2 et ID3v1 (MP3),
  * les commentaires Vorbis (FLAC, Ogg Vorbis, Opus) et les atomes MP4 (M4A) des fichiers locaux de la bibliothèque :
  * titre, artiste, artiste de l'album, album, piste, disque, année, genres, durée, et la pochette intégrée, que Mire
  * range avec les images du catalogue. Mire prête au plugin, le temps d'un lot, les dossiers de ces fichiers.

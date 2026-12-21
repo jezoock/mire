@@ -22,17 +22,21 @@
         "removed": "Source retirée",
         "address": {
           "title": "Ajouter une adresse",
-          "help": "Partage réseau : \\\\NAS\\Films ou smb://nas/films. Serveur web : l’adresse d’une page qui liste les fichiers (http://192.168.1.10/films/) ou d’une liste de lecture M3U. Stockage WebDAV (Nextcloud…) : l’adresse WebDAV du dossier.",
+          "help": "Partage réseau : \\\\NAS\\Films ou smb://nas/films. Serveur web : l’adresse d’une page qui liste les fichiers (http://192.168.1.10/films/) ou d’une liste de lecture M3U. Stockage WebDAV (Nextcloud…) : l’adresse WebDAV du dossier. Serveur Jellyfin, Emby ou Plex : l’adresse du serveur (http://192.168.1.10:8096/). Podcast : l’adresse de son flux.",
           "label": "Adresse",
           "add": "Ajouter",
           "kind": "Genre d’adresse",
           "kinds": {
             "auto": "Partage réseau, serveur web ou liste de lecture",
-            "webdav": "Stockage WebDAV (Nextcloud…)"
+            "webdav": "Stockage WebDAV (Nextcloud…)",
+            "jellyfin": "Serveur Jellyfin ou Emby",
+            "plex": "Serveur Plex",
+            "podcast": "Flux de podcast"
           },
           "user": "Identifiant (si le serveur en demande un)",
           "password": "Mot de passe",
-          "credentialsHelp": "L’identifiant et le mot de passe restent dans Mire, chiffrés quand l’ordinateur le permet. Ils ne sont envoyés qu’à cette adresse, en https:// (ou en http:// sur le réseau de la maison)."
+          "credentialsHelp": "L’identifiant, le mot de passe ou la clé restent dans Mire, chiffrés quand l’ordinateur le permet. Ils ne sont envoyés qu’à cette adresse, en https:// (ou en http:// sur le réseau de la maison). Jellyfin ou Emby : une clé se crée dans le tableau de bord du serveur (Clés API) ; Plex : le jeton de votre compte (X-Plex-Token).",
+          "token": "Clé d’API du serveur"
         }
       },
       "scrape": {
@@ -387,16 +391,19 @@
         "serverStatus": "Le serveur a répondu avec le code {status}.",
         "addressUnreachable": "Adresse injoignable.",
         "credentialsNeeded": "Ce serveur demande un identifiant et un mot de passe.",
-        "credentialsRefused": "Le serveur refuse l’identifiant ou le mot de passe."
+        "credentialsRefused": "Le serveur refuse l’identifiant ou le mot de passe.",
+        "tokenNeeded": "Ce serveur demande une clé d’API.",
+        "tokenRefused": "Le serveur refuse cette clé d’API."
       },
       "subtitles": "Sous-titres",
       "streamingFolder": "Streaming",
       "noReader": "Rien à afficher : aucun plugin activé ne lit cet emplacement. Ajoutez-en un depuis le Centre.",
       "credentials": {
         "errors": {
-          "notWeb": "Un identifiant et un mot de passe ne servent que pour une adresse web (http:// ou https://).",
-          "insecure": "Pour envoyer un mot de passe sur Internet, l’adresse doit commencer par https://. En http://, seulement sur le réseau de la maison.",
-          "invalid": "Cet identifiant ou ce mot de passe ne peut pas être utilisé (l’identifiant ne doit pas contenir « : »)."
+          "notWeb": "Un identifiant, un mot de passe ou une clé ne servent que pour une adresse web (http:// ou https://).",
+          "insecure": "Pour envoyer un mot de passe ou une clé sur Internet, l’adresse doit commencer par https://. En http://, seulement sur le réseau de la maison.",
+          "invalid": "Cet identifiant ou ce mot de passe ne peut pas être utilisé (l’identifiant ne doit pas contenir « : »).",
+          "invalidToken": "Cette clé ne peut pas être utilisée (lettres, chiffres et signes, sans espace)."
         }
       }
     },
@@ -627,6 +634,10 @@
         "channelGone": "Cette chaîne n’est plus dans la liste. Rechargez les chaînes.",
         "noService": "Aucun service de télévision choisi. Choisissez-en un dans les réglages de la page Télévision.",
         "noReader": "Aucun plugin installé ne lit {service}. Installez le pack de votre box depuis le Centre : il installe avec lui ce qu’il faut."
+      },
+      "guide": {
+        "now": "Maintenant : {title}, {start} – {end}",
+        "next": "Ensuite : {title}, à {start}"
       }
     },
     "search": {
@@ -768,7 +779,8 @@
         "track": "Piste",
         "system": "Console",
         "category": "Catégorie",
-        "channel": "Chaîne"
+        "channel": "Chaîne",
+        "tvgId": "Identifiant du guide des programmes"
       }
     },
     "pages": {
@@ -931,6 +943,7 @@
         "detected": "Manette {name} détectée. Les commandes s’affichent en bas de l’écran.",
         "detectedGeneric": "Manette détectée. Les commandes s’affichent en bas de l’écran.",
         "disconnected": "Manette déconnectée",
+        "toSite": "La manette est au site. Appuyez sur F9 pour revenir à Mire.",
         "buttons": {
           "select": "Select"
         },
@@ -1604,7 +1617,10 @@
           "folder": "Dossier",
           "network": "Réseau",
           "web": "Web",
-          "webdav": "WebDAV"
+          "webdav": "WebDAV",
+          "jellyfin": "Jellyfin ou Emby",
+          "plex": "Plex",
+          "podcast": "Podcast"
         },
         "count": {
           "video": {
@@ -1628,7 +1644,8 @@
         "none": "Aucune source.",
         "addFolder": "Ajouter un dossier",
         "addAddress": "Ajouter une adresse réseau ou web",
-        "locked": "avec mot de passe"
+        "locked": "avec mot de passe",
+        "lockedToken": "avec clé d’API"
       },
       "tv": {
         "web": "Portail web",
@@ -2017,7 +2034,10 @@
         "browser": "Ouvrir dans le navigateur",
         "browserTitle": "Ouvrir cette page dans votre navigateur habituel, si le site refuse de fonctionner dans Mire",
         "close": "Fermer le site",
-        "closeTitle": "Fermer le site (Ctrl+W)"
+        "closeTitle": "Fermer le site (Ctrl+W)",
+        "gamepad": "Manette au site",
+        "gamepadOnTitle": "La manette va au site quand il a la main (F9 pour revenir à Mire). Appuyez pour la garder dans Mire.",
+        "gamepadOffTitle": "La manette pilote Mire. Appuyez pour la donner au site, par exemple pour un jeu dans le cloud."
       },
       "loading": "Chargement de {name}…",
       "opening": "Ouverture de {name}…",
@@ -2027,6 +2047,8 @@
       "learned": "Recherche mémorisée : ce site apparaîtra dans les résultats de Rechercher.",
       "adblockOn": "Bloqueur réactivé sur ce site. La page se recharge.",
       "adblockOff": "Bloqueur désactivé sur ce site. La page se recharge.",
+      "gamepadOn": "La manette ira au site quand il aura la main. Appuyez sur F9 pour revenir à Mire.",
+      "gamepadOff": "La manette pilote de nouveau Mire sur ce site.",
       "channelOpening": "Ouverture de {name}…"
     },
     "player": {

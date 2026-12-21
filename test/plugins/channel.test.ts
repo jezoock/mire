@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { adaptPort, callableMethod, createChannel, type Channel, type RequestHandler } from '../../src/main/plugins/channel.ts';
-import { startRuntime } from '../../src/main/plugins/runtime.ts';
+import { BATCH_CONCURRENCY, startRuntime } from '../../src/main/plugins/runtime.ts';
 
 const opened: Channel[] = [];
 after(() => opened.forEach((c) => c.close()));
@@ -82,6 +82,11 @@ describe('runtime d’un plugin', () => {
     `export default (ctx) => ({ id: 'annee', compute(e) { if (e.name === 'boom') throw new Error('boum'); return /(\\d{4})/.test(e.name) ? { tags: ['dated'], infos: { year: Number(RegExp.$1) } } : null; }, _cache: () => 1, async ask() { return ctx.http.getJson('https://x'); }, note() { ctx.log.info('note', { a: 1 }); return ctx.settings.get('mode'); } });\n`,
   );
   writeFileSync(path.join(dir, 'mauvais.mjs'), `export default () => ({ id: 'autre' });\n`);
+  // Tag qui lit des fichiers (P6-02) : promesses, dont on note combien sont en cours à la fois.
+  writeFileSync(
+    path.join(dir, 'lent.mjs'),
+    `let running = 0; export let most = 0; export default () => ({ id: 'lent', async compute(e) { running++; most = Math.max(most, running); await new Promise((r) => setTimeout(r, 5)); running--; if (e.name === 'boom') throw new Error('boum'); return e.name === 'rien' ? undefined : { infos: { n: e.name.length, most } }; } });\n`,
+  );
   const base = pathToFileURL(dir + path.sep).href;
   const plugin = (main = 'tags.mjs', id = 'annee') => ({
     id: 'org.exemple.annee',
@@ -121,39 +126,19 @@ describe('runtime d’un plugin', () => {
     await assert.rejects(main.request('runtime', 'computeBatch', ['taggers/annee', [{ name: 'boom' }]]), (e) => code(e) === 'plugin-error');
   });
 
-  it('tag automatique asynchrone (P6-01) : promesses attendues, huit au plus à la fois, ordre gardé, erreur remontée', async () => {
-    writeFileSync(
-      path.join(dir, 'lent.mjs'),
-      `let running = 0; let most = 0;
-export default () => ({ id: 'lent', most: () => most, async compute(e) {
-  if (e.name === 'sync') return { infos: { n: 0 } };
-  running++; most = Math.max(most, running);
-  await new Promise((r) => setTimeout(r, e.n % 3));
-  running--;
-  if (e.name === 'boom') throw new Error('boum');
-  return e.n % 4 ? { infos: { n: e.n } } : null;
-} });\n`,
-    );
+  it('tag automatique asynchrone (P6-02) : promesses attendues, dans l’ordre, quatre à la fois au plus', async () => {
     const { main } = start();
-    await main.request('runtime', 'load', [{ ...plugin('lent.mjs', 'lent'), id: 'org.exemple.lent' }]);
-    const elements = [{ name: 'sync' }, ...Array.from({ length: 30 }, (_, n) => ({ name: 'x', n: n + 1 }))];
-    const out = (await main.request('runtime', 'computeBatch', ['taggers/lent', elements])) as unknown[];
+    assert.deepEqual(await main.request('runtime', 'load', [plugin('lent.mjs', 'lent')]), ['taggers/lent']);
+    const names = ['a', 'bb', 'rien', ...Array.from({ length: 9 }, (_, i) => 'x'.repeat(i + 3))];
+    const out = (await main.request('runtime', 'computeBatch', ['taggers/lent', names.map((name) => ({ name }))])) as ({
+      infos: { n: number; most: number };
+    } | null)[];
     assert.deepEqual(
-      out,
-      elements.map((e, i) => (i === 0 ? { infos: { n: 0 } } : (e as { n: number }).n % 4 ? { infos: { n: (e as { n: number }).n } } : null)),
+      out.map((r) => r?.infos.n ?? null),
+      names.map((n) => (n === 'rien' ? null : n.length)),
     );
-    const most = (await main.request('taggers/lent', 'most')) as number;
-    assert.ok(most > 1 && most <= 8, String(most));
-    await assert.rejects(
-      main.request('runtime', 'computeBatch', [
-        'taggers/lent',
-        [
-          { name: 'x', n: 1 },
-          { name: 'boom', n: 2 },
-        ],
-      ]),
-      (e) => code(e) === 'plugin-error',
-    );
+    assert.equal(Math.max(...out.map((r) => r?.infos.most ?? 0)), BATCH_CONCURRENCY);
+    await assert.rejects(main.request('runtime', 'computeBatch', ['taggers/lent', [{ name: 'a' }, { name: 'boom' }]]), (e) => code(e) === 'plugin-error');
   });
 
   it('refuse une contribution qui ne porte pas l’identifiant déclaré', async () => {

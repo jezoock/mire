@@ -1,6 +1,6 @@
 import { Component, Element, Host, Method, Prop, State, h } from '@stencil/core';
 import { gridGroups, gridView, readList, readRecord, sameRange, visibleRange, withFocus } from '../../utils/elements.ts';
-import type { CardElement, GridGroup, ItemRange } from '../../utils/elements.ts';
+import type { CardElement, CardGuide, GridGroup, ItemRange } from '../../utils/elements.ts';
 import { parsePluralLabels, pluralLabel } from '../../utils/plural.ts';
 
 /** Carte rendue : elle, son `ds-trigger` et son `ds-thumb` ont la classe `hydrated`. */
@@ -44,6 +44,9 @@ export class MireGrid {
 
   /** Avancement de la reprise par clé d'élément (JSON : `{"local:/a.mkv": 0.4}`). */
   @Prop() progress: Record<string, number> | string = '';
+
+  /** Programme des chaînes par clé d'élément (P6-24a, voir `mire-card`). */
+  @Prop() guides: Record<string, CardGuide> | string = '';
 
   /** Info en sous-titre des cartes ; textes des cartes (JSON, voir `mire-card`). */
   @Prop() subtitleInfo = '';
@@ -210,6 +213,7 @@ export class MireGrid {
 
   render() {
     const progress = readRecord<number>(this.progress);
+    const guides = readRecord<CardGuide>(this.guides);
     const { columns, rowHeight } = this.metrics;
     return (
       <Host class={{ 'mire-grid': true, [`--${this.variant}`]: true }}>
@@ -237,6 +241,7 @@ export class MireGrid {
                     target={this.target}
                     action={this.action}
                     progress={progress[el.key] ?? null}
+                    guide={guides[el.key] ?? null}
                     subtitleInfo={this.subtitleInfo}
                     labels={this.labels}
                   />

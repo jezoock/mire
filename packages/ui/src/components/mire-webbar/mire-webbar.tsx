@@ -7,7 +7,7 @@ import type { WebBarIcons, WebBarLabels, WebBarView } from '../../utils/web.ts';
 /**
  * Barre d'un site ouvert dans Mire (P4-16) : page précédente et suivante, rechargement, nom et couleur du site (publiés
  * par le processus principal), titre de la page ou choix du site de jeux, puis mémoriser la recherche, bloqueur de
- * publicités, étoile, plein écran, navigateur et fermeture.
+ * publicités, manette transmise au site (P6-06a, sites enregistrés), étoile, plein écran, navigateur et fermeture.
  *
  * Sans état ni accès au processus principal : la page (`src/renderer/web/`) lui donne la barre déjà rédigée
  * (`WebBarView`), ses textes et ses icônes. Les boutons appellent le contrôleur `mire-web` ; le choix d'un site de jeux
@@ -41,10 +41,18 @@ export class MireWebbar {
     web: string,
     icon: string | undefined,
     label: string | undefined,
-    opts: { title?: string; disabled?: boolean; cls?: string; badge?: number | null } = {},
+    opts: { title?: string; disabled?: boolean; cls?: string; badge?: number | null; pressed?: boolean } = {},
   ) {
     return (
-      <button type="button" class={`icon-btn focusable ${opts.cls ?? ''}`.trim()} aria-label={label} title={opts.title} disabled={opts.disabled} data-web={web}>
+      <button
+        type="button"
+        class={`icon-btn focusable ${opts.cls ?? ''}`.trim()}
+        aria-label={label}
+        aria-pressed={opts.pressed == null ? undefined : String(opts.pressed)}
+        title={opts.title}
+        disabled={opts.disabled}
+        data-web={web}
+      >
         <span class="mire-webbar__icon" innerHTML={icon ?? ''} />
         {opts.badge != null && (
           <span class="mire-webbar__badge" hidden={!opts.badge}>
@@ -120,6 +128,15 @@ export class MireWebbar {
                 title: ad.title,
                 cls: `mire-webbar__btn${ad.on ? '' : ' --off'}`,
                 badge: ad.on ? ad.blocked : 0,
+              })}
+            </ds-trigger>
+          )}
+          {b.gamepad && (
+            <ds-trigger target="mire-web" action="toggleGamepad">
+              {this.btn('toggleGamepad', i.gamepad, l.gamepad, {
+                title: b.gamepad.on ? l.gamepadOnTitle : l.gamepadOffTitle,
+                cls: `mire-webbar__btn${b.gamepad.on ? ' --on' : ''}`,
+                pressed: b.gamepad.on,
               })}
             </ds-trigger>
           )}

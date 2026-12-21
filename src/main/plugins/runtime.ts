@@ -11,6 +11,11 @@
  */
 import { callableMethod, ChannelError, CHANNEL_ERRORS, createChannel, type Channel, type PortLike } from './channel.ts';
 
+/** Éléments d'un lot calculés en même temps par un tag automatique asynchrone (`reads`, P6-02). */
+export const BATCH_CONCURRENCY = 4;
+
+const isThenable = (v: unknown): v is PromiseLike<unknown> => !!v && typeof (v as { then?: unknown }).then === 'function';
+
 /** Ce que le processus principal envoie pour charger un plugin (`runtime.load`). */
 export interface RuntimePlugin {
   id: string;
@@ -123,44 +128,26 @@ export function startRuntime(port: PortLike, load: ModuleLoader, local?: Map<str
   }
 
   /**
-   * Lot d'éléments pour un tag automatique : une requête pour tout le lot, annulable entre deux éléments. Un tag
-   * automatique qui lit les fichiers (P6-01) rend des promesses : elles sont attendues, `BATCH_CONCURRENCY` à la fois
-   * (autant que les requêtes du contexte en cours).
+   * Lot d'éléments pour un tag automatique : une requête pour tout le lot, annulable entre deux éléments. Un tag qui lit
+   * des fichiers (`reads`, P6-02) rend des promesses : `BATCH_CONCURRENCY` éléments à la fois au plus (leurs lectures
+   * passent par le contexte, lui aussi borné). Un tag sans promesse est calculé d'un trait, comme avant.
    */
-  function computeBatch(target: string, elements: unknown[], signal: AbortSignal): unknown[] | Promise<unknown[]> {
+  async function computeBatch(target: string, elements: unknown[], signal: AbortSignal): Promise<unknown[]> {
     const instance = contributions.get(target);
     const compute = instance && callableMethod(instance, 'compute');
     if (!compute) throw new ChannelError(CHANNEL_ERRORS.notFound, `${target}.compute`);
-    const cancelled = () => new ChannelError(CHANNEL_ERRORS.cancelled, 'Batch cancelled.');
-    const out = new Array(elements.length);
-    for (let i = 0; i < elements.length; i++) {
-      if (signal.aborted) throw cancelled();
-      const r = compute.call(instance, elements[i]) as unknown;
-      if (isThenable(r)) return settle(i, r);
-      out[i] = r ?? null;
-    }
-    return out;
-
-    /** À partir du premier calcul asynchrone : `BATCH_CONCURRENCY` calculs en cours au plus, chacun prend le suivant. */
-    async function settle(first: number, started: unknown): Promise<unknown[]> {
-      let next = first + 1;
-      const run = async (index: number, pending: unknown): Promise<void> => {
-        for (let i = index, r = pending; ;) {
-          out[i] = ((await r) as unknown) ?? null;
-          if (signal.aborted) throw cancelled();
-          if (next >= elements.length) return;
-          i = next++;
-          r = compute!.call(instance, elements[i]) as unknown;
-        }
-      };
-      const workers = [run(first, started)];
-      while (workers.length < BATCH_CONCURRENCY && next < elements.length) {
+    const out = new Array<unknown>(elements.length).fill(null);
+    let next = 0;
+    async function lane(): Promise<void> {
+      while (next < elements.length) {
+        if (signal.aborted) throw new ChannelError(CHANNEL_ERRORS.cancelled, 'Batch cancelled.');
         const i = next++;
-        workers.push(run(i, compute!.call(instance, elements[i])));
+        const r: unknown = compute!.call(instance, elements[i]);
+        out[i] = (isThenable(r) ? await r : r) ?? null;
       }
-      await Promise.all(workers);
-      return out;
     }
+    await Promise.all(Array.from({ length: Math.min(BATCH_CONCURRENCY, elements.length) }, lane));
+    return out;
   }
 
   function handle(target: string, method: string, args: unknown[], signal: AbortSignal): unknown {
@@ -217,11 +204,6 @@ export function startRuntime(port: PortLike, load: ModuleLoader, local?: Map<str
 export const LOCAL_KINDS: readonly string[] = ['webExtensions', 'downloaders'];
 
 // Position du contexte dans les méthodes des interfaces du SDK qui en reçoivent un.
-/** Calculs d'un lot attendus en même temps (P6-01) : autant que les requêtes du contexte en cours d'un plugin. */
-const BATCH_CONCURRENCY = 8;
-const isThenable = (v: unknown): v is PromiseLike<unknown> =>
-  !!v && (typeof v === 'object' || typeof v === 'function') && typeof (v as { then?: unknown }).then === 'function';
-
 const CONTEXT_ARG: Readonly<Record<string, number>> = {
   'metadata.requires': 0,
   'metadata.collect': 1,

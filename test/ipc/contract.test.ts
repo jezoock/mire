@@ -186,6 +186,7 @@ const ADDED_METHODS: Record<string, string> = {
   pluginsList: 'plugins:list',
   pluginsSetEnabled: 'plugins:setEnabled',
   tvWatch: 'tv:watch', // P4-16 : chaîne désignée par sa clé, variante choisie par le service
+  tvGuide: 'tv:guide', // P6-24a : programme des chaînes affichées, d'après leurs clés
   consoleSave: 'consoles:save', // P4-17 : consoles créées à la main et émulateur choisi
   consoleRemove: 'consoles:remove',
   consoleEmulators: 'consoles:emulators',
@@ -229,6 +230,8 @@ const ADDED_METHODS: Record<string, string> = {
   webToggleSite: 'web:toggleSite',
   // P6-12a : identifiants d'un emplacement de la bibliothèque, gardés par le processus principal
   librarySetCredentials: 'library:setCredentials',
+  // P6-09a : jeton d'un serveur Jellyfin, Emby ou Plex de la bibliothèque, gardé par le processus principal
+  librarySetToken: 'library:setToken',
 };
 
 // Méthodes retirées en P4-24a2 (retrait de l'interface historique) : plus aucun appelant dans l'interface.

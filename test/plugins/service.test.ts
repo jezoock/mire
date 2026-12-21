@@ -168,8 +168,8 @@ describe('service des plugins', () => {
 
   it('tag automatique qui lit les fichiers (P6-01) : seulement inclus ou officiel avec « folders » ; fichiers prêtés le temps du lot', async () => {
     const bundled = path.join(root, `inclus${++n}`);
-    const READER = `export default () => ({ id: 'lit', async compute(e) { return { infos: { titre: e.name }, images: { poster: { id: 'c1', data: new Uint8Array([0xff, 0xd8, 0xff]) } } }; } });`;
-    const reading = { taggers: [{ id: 'lit', main: 'lit.mjs', readsFiles: true, infos: { titre: { type: 'text' } } }] };
+    const READER = `export default () => ({ id: 'lit', async compute(e) { await new Promise((r) => setTimeout(r, 40)); return { infos: { titre: e.name }, images: { poster: { id: 'c1', data: new Uint8Array([0xff, 0xd8, 0xff]) } } }; } });`;
+    const reading = { taggers: [{ id: 'lit', main: 'lit.mjs', reads: ['audio'], infos: { titre: { type: 'text' } } }] };
     const manifest = (id: string) => ({
       id,
       version: '1.0.0',
@@ -184,13 +184,10 @@ describe('service des plugins', () => {
       'i18n/en.json': catalog('en', { plugin: { name }, infos: { titre: 'Title' } }),
     });
     write(path.join(bundled, 'mire.lit'), { 'mire-plugin.json': manifest('mire.lit'), 'lit.mjs': READER, ...texts('Lit') });
-    const lent: string[][] = [];
-    let released = 0;
     const saved: string[] = [];
     const t = setup({
       bundled,
       opts: {
-        lendFiles: (_id, paths) => (lent.push(paths), () => void released++),
         saveTaggerImage: async (id, image) => (saved.push(`${id}:${image.id}`), `/img/${image.id}.jpg`),
       },
     });
@@ -213,9 +210,11 @@ describe('service des plugins', () => {
       c.compute(song);
       c.compute(web);
     }
-    await wait(50);
-    assert.deepEqual(lent, [['/m/a.mp3']], 'fichiers locaux seulement, et seulement pour le plugin inclus');
-    assert.equal(released, 1);
+    await wait(15);
+    assert.deepEqual(t.service.lentFiles('mire.lit'), ['/m/a.mp3'], 'fichiers locaux seulement, le temps du lot');
+    assert.deepEqual(t.service.lentFiles('org.exemple.lit'), [], 'plugin local : rien de prêté');
+    await wait(150);
+    assert.deepEqual(t.service.lentFiles('mire.lit'), []);
     assert.deepEqual(saved, ['mire.lit:c1', 'mire.lit:c1'], 'une par élément du lot');
     assert.deepEqual(contributors[0].compute(song), { tags: [], infos: { titre: 'a' }, images: { poster: '/img/c1.jpg' } });
     assert.deepEqual(contributors[2].compute(song), { tags: [], infos: { titre: 'a' } }, 'plugin local : ni prêt ni pochette');
@@ -251,9 +250,16 @@ describe('service des plugins', () => {
       t.installed,
       'org.exemple.films',
       'code',
-      { metadata: [{ id: 'infos', main: 'infos.mjs', kinds: ['video', 'album'] }] },
+      {
+        metadata: [
+          { id: 'infos', main: 'infos.mjs', kinds: ['video', 'album'] },
+          { id: 'guide', main: 'guide.mjs', kinds: ['tv'] },
+        ],
+      },
       {
         'infos.mjs': "export default () => ({ id: 'infos', collect() { return []; }, scrape() { return null; } });",
+        // Programme de la télévision (P6-24a) : pas de fiches, absent de l'ordre des fournisseurs.
+        'guide.mjs': "export default () => ({ id: 'guide', kinds: ['tv'], async guide() { return { channels: [] }; } });",
       },
     );
     await t.service.start();

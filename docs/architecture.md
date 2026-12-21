@@ -105,9 +105,10 @@ Les 71 éléments « Cœur » de l'inventaire, en résumé :
 
 ### Les plugins
 
-- **Inclus** (22, livrés avec Mire, copies dans `plugins/`, voir « Hôte de plugins ») : sources `mire.source.local`
+- **Inclus** (23, livrés avec Mire, copies dans `plugins/`, voir « Hôte de plugins ») : sources `mire.source.local`
   et `mire.source.network`, sous-titres `mire.subtitles`, jeux `mire.games.pc` et `mire.games.roms` ; tags
-  automatiques `mire.tags.series`, `mire.tags.movies`, `mire.tags.music`, `mire.tags.consoles`, `mire.tags.photos` ;
+  automatiques `mire.tags.series`, `mire.tags.movies`, `mire.tags.music`, `mire.tags.consoles`, `mire.tags.photos`, et
+  infos des photos `mire.tags.exif` (P6-02) ;
   pages `mire.page.movies`, `mire.page.series`, `mire.page.music`, `mire.page.images`, `mire.page.streaming`,
   `mire.page.tv`, `mire.page.games` ; thème `mire.theme.mire` ; lecteurs externes `mire.players.external` ; manettes
   `mire.gamepad.xbox`, `mire.gamepad.playstation`, `mire.gamepad.nintendo`. S'y ajoute `mire.exemple.inclus`, un pack
@@ -131,13 +132,13 @@ plugin, permissions, bornes) sont décrites dans « Hôte de plugins ».
 | Contribution | Niveau | Lue par | Plugins |
 | --- | --- | --- | --- |
 | `sources` | `code` | pont des sources (`plugins/bridges.ts`) : emplacements de la bibliothèque, dossiers de jeux, dossiers et adresses des consoles, service de télévision choisi ; clés et fichiers vérifiés | `mire.source.*`, `mire.games.*`, `mire.tv.m3u`, `mire.tv.web` |
-| `metadata` | `code` | moteur de récupération (`scrape/engine.ts`), par les ponts | `mire.tmdb`, `mire.musicbrainz`, `mire.libretro`, `mire.steam` |
-| `taggers` | `code` | moteur de tags (`plugins/taggers.ts`) | `mire.tags.*` |
+| `metadata` | `code` | moteur de récupération (`scrape/engine.ts`), par les ponts ; nature `tv` : programme de la télévision (`tv/guide.ts`, P6-24a) | `mire.tmdb`, `mire.musicbrainz`, `mire.libretro`, `mire.steam` ; `info-epg` (P6-24) |
+| `taggers` | `code` | moteur de tags (`plugins/taggers.ts`) ; un tag qui lit des fichiers (`reads`, P6-02) reçoit en prêt ceux de son lot | `mire.tags.*` |
 | `search` | `code` | « Où regarder » (`search/watch.ts`) | `mire.tmdb` |
 | `subtitles` | `code` | sous-titres d'une vidéo locale (`library/subtitles.ts`), par les ponts | `mire.subtitles` |
 | `webExtensions` | `privileged` | relais des vues web (`web/plugin-extensions.ts`) | `mire.adblock`, `mire.google-signin` |
 | `downloaders` | `privileged` | relais des téléchargements (`downloads/providers.ts`) | `mire.torrents` |
-| `webApps` | `data` | sites de streaming (`plugins/web-apps.ts`) | `mire.web.*` |
+| `webApps` | `data` | sites de streaming (`plugins/web-apps.ts`) ; champ `gamepad` validé par le SDK (P6-06a) | `mire.web.*` |
 | `apps` | `data` | émulateurs (`plugins/emulators.ts`, `store/catalog/read.ts`) et lecteurs externes (`plugins/apps.ts`) ; c'est le cœur qui installe et lance | `mire.emulator.*`, `mire.players.external` |
 | `packs` | `data` | sites de jeux et jeux libres (`plugins/packs.ts`), services de télévision (`plugins/tv-services.ts`) | `mire.game-sites`, `mire.free-games`, packs de box |
 | `pages` | `data` | pages prêtes à l'emploi (`plugins/pages.ts`) | `mire.page.*` |
@@ -155,7 +156,8 @@ plugin, permissions, bornes) sont décrites dans « Hôte de plugins ».
   (champs retirés, P5-10).
 - **Fin d'un téléchargement** : des actions fixes (décompression, programme d'installation, fichiers d'un jeu sur
   disque), pas encore des règles paramétrables.
-- **Plugins encore à créer** (phase 6) : le plugin inclus des infos des photos (P6-02), et 70 éléments à installer (services, radios, podcasts, jeux dans le cloud, serveurs multimédias, infos
+- **Plugins encore à créer** (phase 6) : 70 éléments à
+  installer (services, radios, podcasts, jeux dans le cloud, serveurs multimédias, infos
   en ligne, émulateurs, thèmes ; voir `docs/plan/phase-6.md`), ainsi que les packs des autres langues.
 - 🧑 **Sandbox de l'hôte isolé** : à éprouver sur une vraie machine (point G4).
 
@@ -352,7 +354,7 @@ ni dossier, ni fichier, ni hôte.
   est notée dans l'état (`bundled`), son journal le dit ; il est actif, sauf si l'utilisateur l'avait désactivé. Il
   se désactive comme les autres mais ne se désinstalle pas ; une version plus haute installée dans
   `userData/plugins/` (mise à jour par le dépôt, P3-07) passe devant, et sa désinstallation lui rend la place.
-  Aujourd'hui : les 22 plugins inclus de « Le cœur et les plugins », et `mire.exemple.inclus`, un plugin de données
+  Aujourd'hui : les 23 plugins inclus de « Le cœur et les plugins », et `mire.exemple.inclus`, un plugin de données
   neutre (un pack vide : ni chaîne, ni site, ni jeu).
 - **Ajouter un plugin inclus** (phase 5, mécanisme posé par P5-04) : la source de vérité est `jezoock/mire-addons`
   (`plugins/<id>/`, publié comme les autres) ; Mire en versionne une copie dans `plugins/<id>/`, faite par
@@ -421,7 +423,8 @@ ni dossier, ni fichier, ni hôte.
   (P3-04) : chaque source active est analysée à son activation (emplacement `null` en attendant les réglages de
   P4-20) et ses éléments vont au catalogue sous `{ plugin: <id>, instance: <contribution> }`, puis le quittent à sa
   désactivation ; les fournisseurs d'infos en ligne s'ajoutent après ceux du cœur (`extraProviders` du moteur) :
-  `requires` est relayé, une fiche est rangée sous la clé du cœur pour sa nature (`v:<chemin>`, `a:<dossier>`,
+  une contribution de nature `tv` (programme de la télévision, P6-24a) en est exclue et passe par
+  `tvGuideProviders` ; `requires` est relayé, une fiche est rangée sous la clé du cœur pour sa nature (`v:<chemin>`, `a:<dossier>`,
   `r:<chemin>`, `g:<nom>` : elle rejoint son élément), les images d'une fiche (adresses) sont copiées dans
   `scrape/img/` seulement depuis un hôte
   `https:` déclaré par le plugin, et un échec attendu se rend comme résultat, `{ failure: "<message du plugin>" }`
@@ -687,6 +690,32 @@ réglage de chaque plugin (`language`, `auto` : celle de l'interface).
    et insère le CSS rendu (256 Kio au plus) dans ce cadre (`insertCSS`), s'il montre toujours la même page. Aucun
    script de plugin n'est injecté pour cela ; sans extension qui le déclare, rien n'est relevé ni envoyé.
 
+#### Manette transmise au site (P6-06a)
+
+La manette est lue par l'interface (`nav/gamepad.ts`), même quand un site a la main. D'ordinaire, sur un site, ses
+boutons deviennent des touches envoyées à la page (`WEB_PAD` : flèches, Entrée, Espace, Échap, Tab ; B revient à la
+page précédente), et Select ou le bouton central passent la main du site à Mire et inversement. Un jeu dans le cloud
+lit la manette lui-même : ces touches le gêneraient.
+
+1. Un site de plugin le demande : `"gamepad": "site"` dans le fichier de sa contribution `webApps` (format et
+   `readWebAppGamepad` dans `@mire/plugin-sdk`, `web-apps.ts` du SDK ; `mire-plugin validate` refuse une autre valeur,
+   le cœur l'ignore). `syncWebApps` le reporte sur le site de la configuration (`gamepadWanted`).
+2. L'utilisateur a le dernier mot : le bouton « Manette au site » de la barre du site (sites enregistrés seulement ; ni
+   sites de jeux d'une console, ni marque-pages, ni portails de télévision) enregistre `gamepadToSite` pour ce site
+   (contrôleur `mire-web`, `toggleGamepad`, par `saveConfig` : aucune méthode IPC nouvelle). `siteGetsGamepad` de
+   `@mire/shared` décide : le choix de l'utilisateur, sinon la demande du plugin, sinon non.
+3. Le processus principal publie la décision dans l'état du site (`web-state`, `padToSite`), et le republie quand la
+   configuration la change (`refreshEntries`).
+4. L'interface laisse la manette à la page (`padGoesToSite`) seulement si la vue web est au premier plan (contexte
+   « site » : pas de dialogue ni de lecteur devant), qu'elle a la main (`web-focus`) et que le site affiché a
+   `padToSite`. Elle ne traduit alors aucun bouton, ni la combinaison du mode secours (le raccourci clavier reste) ;
+   les boutons enfoncés sont retenus (`holdPad`) : revenu dans Mire, un bouton encore tenu ne fait rien avant d'être
+   relâché. Un message rappelle F9 en y entrant.
+5. F9 (lu par `before-input-event` de la vue, avant la page) rend la main à Mire : la vue perd la main, l'interface
+   reprend la manette (barre du site, menu) ; Select ou le bouton central la redonnent au site. Pas de combinaison de
+   manette pour revenir : celles qu'on pourrait prendre servent déjà aux services (bouton Xbox pour Xbox Cloud Gaming,
+   Start tenu pour GeForce NOW) ou aux jeux.
+
 ### Langue
 
 1. Le réglage est `ui.language` : `auto` (langue du système) ou un code de langue.
@@ -758,6 +787,9 @@ Autres points d'extension du même genre, plus internes :
 - Le canal `mire:before-page` ne répond qu'aux pages de la session `persist:web` ; la fenêtre principale reçoit une
   chaîne vide.
 - Fenêtres surgissantes refusées (voir `windowOpenAction`).
+- Manette transmise au site (P6-06a) : la page la lit par l'API Gamepad du navigateur, qui ne demande aucune
+  permission ; rien n'est ajouté à `WEB_PERMISSIONS`, ni préchargement, ni canal. Le réglage ne change que ce que Mire
+  envoie à la page (plus de touches traduites).
 
 ### Hôte de plugins (`mire-plugin://`)
 
@@ -886,15 +918,23 @@ port est attribué. Aucune vérification n'est laissée à l'hôte.
   IP, noms et adresses du réseau local refusés sans `localNetwork`. Les redirections sont suivies à la main (5 au
   plus), chacune vérifiée de même. `set-cookie` n'est pas rendu. Verbes : `GET`, `POST`, `PUT`, `PATCH`, `DELETE`,
   `HEAD` et `PROPFIND` (WebDAV, P6-12a : corps XML en texte, en-tête `Depth`), tous avec les mêmes règles d'hôtes.
-- **Identifiants d'un emplacement** (P6-12a) : voir « Identifiants des emplacements » plus bas ; le plugin ne les
-  reçoit jamais, le cœur ajoute `Authorization` à ses requêtes (`GET`, `HEAD`, `PROPFIND` seulement) sous l'adresse
-  d'un emplacement qu'il lit, à chaque saut d'une redirection, et ignore l'`Authorization` du plugin sous cette adresse.
+- **Identifiants d'un emplacement** (P6-12a, P6-09a) : voir « Identifiants des emplacements » plus bas ; le plugin ne
+  les reçoit jamais, le cœur ajoute leur en-tête à ses requêtes de lecture (`Authorization` pour `GET`, `HEAD`,
+  `PROPFIND` ; `X-Emby-Token` ou `X-Plex-Token` pour `GET`, `HEAD`) sous l'adresse d'un emplacement qu'il lit, à chaque
+  saut d'une redirection, et ignore ces en-têtes posés par le plugin sous cette adresse.
 - **`files`** : demande `folders`. `requestFolder` ouvre la boîte du système, titrée du nom du plugin ; le dossier
   choisi est mémorisé pour ce plugin dans `plugins/state.json`. Chaque chemin est vérifié par une politique d'accès
   propre au plugin (`createAccessPolicy` sur ses seuls dossiers : celle de l'interface n'est jamais élargie), puis une
-  seconde fois une fois les liens résolus. `walk` parcourt dans le processus principal sans suivre les liens. `stat`
-  rend taille et date d'un fichier (`null` s'il n'en est pas un) ; `readBytes(chemin, { offset, length })` lit une
-  partie d'un fichier, quelle que soit sa taille (`length` borné par `maxBytes` ; P6-01).
+  seconde fois une fois les liens résolus. `walk` parcourt dans le processus principal sans suivre les liens.
+  `readText` et `readBytes` lisent aussi une partie d'un fichier (P6-02) : `length` octets au plus à partir de
+  `offset` (entiers positifs, `length` borné par `maxBytes`), quelle que soit la taille du fichier. `stat`
+  rend taille et date d'un fichier (`null` s'il n'en est pas un ; P6-01).
+- **Fichiers prêtés à un tag automatique** (P6-02) : une contribution `taggers` qui déclare `reads` (types de fichiers
+  lus : `video`, `audio`, `image`), d'un plugin inclus ou du dépôt officiel qui a `folders`, reçoit en prêt, le temps
+  d'un lot, le chemin local de chaque élément du lot ouvert comme fichier qui porte l'un de ces types
+  (`readableFiles`, `service.lentFiles`, ajoutés à ses dossiers par la racine de composition) : ni ses voisins, ni une
+  adresse, ni après le lot. Lots de 16 éléments (`READ_BATCH`), délai 60 s (`TAGGER_READ_TIMEOUT`), 4 éléments calculés
+  à la fois dans le runtime (`BATCH_CONCURRENCY`). Un plugin installé d'ailleurs ne reçoit rien.
 - **`storage`** : `userData/plugin-data/<id>/storage.json`, écriture atomique et différée (`json-store.ts`), écrite à
   la fermeture ; 1 000 clés, 8 Mio en tout.
 - **`settings`** : `plugins.<id>` de la configuration, d'après le `settings` du manifeste (`settings.ts`). Un réglage
@@ -914,10 +954,28 @@ port est attribué. Aucune vérification n'est laissée à l'hôte.
   d'adresse entre cette résolution et la connexion (nom à TTL nul) ; le fermer demanderait de fixer l'adresse résolue
   pour la connexion, piste pour P3-08.
 
-### Identifiants des emplacements (P6-12a)
+### Identifiants des emplacements (P6-12a, P6-09a)
 
-Un serveur web ou un stockage WebDAV (Nextcloud…) de la bibliothèque peut demander un identifiant et un mot de passe,
-saisis avec son adresse dans le formulaire « Ajouter une adresse ».
+Un serveur web, un stockage WebDAV (Nextcloud…) ou un flux de podcast de la bibliothèque peut demander un identifiant
+et un mot de passe ; un serveur Jellyfin, Emby ou Plex, un jeton (clé d'API), qu'il attend dans un en-tête à lui et
+pas en `Authorization: Basic`. Ils sont saisis avec l'adresse dans le formulaire « Ajouter une adresse », selon le genre
+choisi. Une clé d'API Jellyfin vaut un administrateur : sans le cœur, elle finirait dans l'adresse (`api_key=`), donc
+dans le catalogue, « Reprendre » et `usage.json` ; elle est gardée exactement comme un mot de passe.
+
+- **Forme de l'en-tête** (`CREDENTIAL_SCHEMES` de `library/credentials.ts`, une seule table pour tous les chemins
+  ci-dessous) :
+
+  | Forme | Genres | En-tête | Verbes |
+  | --- | --- | --- | --- |
+  | `basic` | sans genre, `webdav`, `podcast` | `Authorization: Basic …` | `GET`, `HEAD`, `PROPFIND` |
+  | `jellyfin` | `jellyfin` (Jellyfin ou Emby) | `X-Emby-Token: <jeton>` | `GET`, `HEAD` |
+  | `plex` | `plex` | `X-Plex-Token: <jeton>` | `GET`, `HEAD` |
+
+  Lire seulement : lister et lire un serveur se fait en `GET` (Jellyfin `GET /Items`, `GET /Items/{id}/PlaybackInfo`,
+  `GET /Videos/{id}/stream` ; Plex `GET /library/sections/{id}/all`, `GET /library/parts/…`) ; un jeton n'accompagne
+  jamais `POST` (ni `PUT`, `DELETE`…), qui, avec une clé d'administrateur, pourrait changer le serveur. La forme est
+  rangée avec le secret (`librarySetCredentials` pour un mot de passe, `librarySetToken` pour un jeton) : le genre de
+  l'emplacement ne la change pas après coup.
 
 - **Le cœur les garde** (`library/credentials.ts`) : `library-credentials.json`, à part de la configuration, chiffrés
   par `safeStorage` quand le système le permet (sinon en clair avec `encrypted: false`, comme les réglages `secret` des
@@ -928,21 +986,25 @@ saisis avec son adresse dans le formulaire « Ajouter une adresse ».
 - **Ils ne repartent jamais** : ni vers l'interface (la configuration rendue par `getConfig`, `saveConfig` et l'import
   dit seulement `credentials: true` sur l'emplacement, jamais enregistré), ni dans un export, un journal, une erreur,
   une adresse ou le catalogue (les éléments s'ouvrent par leur adresse, sans identifiants), ni vers un plugin.
-- **Le cœur les envoie seul**, en `Authorization: Basic …`, pour une adresse sous celle de l'emplacement (règle de
+- **Le cœur les envoie seul**, dans l'en-tête de leur forme, pour une adresse sous celle de l'emplacement (règle de
   `urlGranted` : origine exacte, chemin égal ou en dessous, aucun séparateur encodé), le plus précis s'ils sont
   imbriqués ; seulement en `https:`, ou en `http:` vers une adresse du réseau local (`isLocalHost` : beaucoup de NAS ne
   servent que `http:`, et le mot de passe ne quitte pas le réseau de la maison ; sur Internet il passerait en clair,
   donc la saisie est refusée et rien n'est envoyé). Trois chemins :
-  - requêtes `ctx.http` du plugin qui lit l'emplacement (`context.ts`, `GET`, `HEAD`, `PROPFIND` : rien n'est modifié
-    chez l'utilisateur), recalculées à chaque saut d'une redirection, donc jamais vers une autre origine ni au-dessus
-    du chemin ; l'`Authorization` du plugin sous ces adresses est ignoré (il ne peut ni les lire ni les remplacer) ;
+  - requêtes `ctx.http` du plugin qui lit l'emplacement (`context.ts`, verbes de la forme : rien n'est modifié chez
+    l'utilisateur), recalculées à chaque saut d'une redirection, donc jamais vers une autre origine ni au-dessus du
+    chemin ; sous ces adresses, les en-têtes `Authorization`, `X-Emby-Token` et `X-Plex-Token` du plugin sont ignorés
+    (il ne peut ni les lire ni les remplacer) ;
   - requêtes du lecteur (vidéo, musique, images) : `webRequest.onBeforeSendHeaders` de la session de la fenêtre
     principale (`library/player-credentials.ts`, seul écouteur de cette session), seulement pour la page de
-    l'interface (pas le cadre d'un thème avec code, ni une autre page) ; à chaque saut d'une redirection, l'en-tête du
-    cœur est retiré d'une adresse qui n'y a pas droit ;
+    l'interface (pas le cadre d'un thème avec code, ni une autre page), pour les verbes de la forme ; à chaque saut
+    d'une redirection, l'en-tête du cœur est retiré d'une adresse qui n'y a pas droit ;
   - requêtes du cœur lui-même : sous-titres en ligne (`library/subtitles.ts`) et vérification de l'adresse à l'ajout
-    (`checkLocation` : `PROPFIND` de profondeur 0 pour un stockage WebDAV, `401` dit « il en faut » ou « refusés »),
-    sans suivre de redirection.
+    (`checkLocation` : `PROPFIND` de profondeur 0 pour un stockage WebDAV, `GET <adresse>/System/Info` pour Jellyfin
+    ou Emby, `GET <adresse>/library/sections` pour Plex, qui demandent le jeton ; `401` dit « il en faut » ou
+    « refusés »), sans suivre de redirection.
+- **Les éléments s'ouvrent par leur adresse, sans secret dedans** : une source de serveur multimédia donne
+  `<adresse>/Videos/{id}/stream…`, jamais `api_key=` ni `X-Plex-Token=` ; le lecteur reçoit l'en-tête du cœur.
 
 ### Ce qu'il ne faut jamais affaiblir
 
@@ -961,8 +1023,8 @@ saisis avec son adresse dans le formulaire « Ajouter une adresse ».
 - les fournisseurs de téléchargements des plugins (P5-18) : chemins désignés par le cœur (dossier de destination ;
   fichier `.torrent` donné par son contenu) ; fichiers de fin vérifiés dans ce dossier sur le chemin réel ; un lien
   collé dans l'interface n'est jamais un chemin (`addLink`), et le contexte venu de l'interface se réduit à la console ;
-- les identifiants des emplacements (P6-12a) : gardés par le cœur, jamais rendus à l'interface ni à un plugin, envoyés
-  seulement sous l'adresse de leur emplacement, en `https:` ou vers le réseau local ;
+- les identifiants et jetons des emplacements (P6-12a, P6-09a) : gardés par le cœur, jamais rendus à l'interface ni à
+  un plugin, envoyés seulement sous l'adresse de leur emplacement, en lecture, en `https:` ou vers le réseau local ;
 - les extensions des vues web des plugins (P5-17) : permission `webViews` exigée ; branchées seulement sur la session
   des vues web, jamais sur la fenêtre de Mire ; elles ne reçoivent ni la session d'Electron ni de page, ne posent aucun
   préchargement (seul `web-preload.js` du cœur, qui leur demande le script d'avant-page), ne voient l'adresse que d'une
@@ -1009,7 +1071,7 @@ reçoivent le dossier de données (`dataDir`) et en tirent leurs chemins par cet
 | `config.json` | Configuration (bibliothèque, consoles, sites, TV, interface…) | service de configuration, stockage JSON |
 | `config.json.illisible-<date>` | Configuration illisible mise de côté au démarrage | service de configuration |
 | `catalog/overrides.json.illisible-<date>`, de même `metadata.json`, `pages.json`, `lists.json` | Fichier du catalogue illisible mis de côté à la lecture, signalé dans le journal (P2-12) : il n'est jamais écrasé ; un `overrides.json` ou `metadata.json` vide le remplace aussitôt, pour que l'ancien `meta.json` ou `db.json` ne soit pas repris | stockage JSON (`setAside`) |
-| `library-credentials.json` | Identifiants des emplacements de la bibliothèque protégés par un mot de passe (P6-12a), par adresse telle que saisie : `{ version, locations: { <adresse>: { $secret, encrypted } } }`, chiffrés par `safeStorage` quand le système le permet ; ceux d'un emplacement retiré de la configuration partent avec lui ; absent tant qu'aucun n'a été saisi | `src/main/library/credentials.ts`, stockage JSON |
+| `library-credentials.json` | Identifiants des emplacements de la bibliothèque protégés par un mot de passe (P6-12a) ou un jeton de serveur (P6-09a), par adresse telle que saisie : `{ version, locations: { <adresse>: { $secret, encrypted } } }` (`$secret` : `{ user, password }` ou `{ scheme, token }`), chiffrés par `safeStorage` quand le système le permet ; ceux d'un emplacement retiré de la configuration partent avec lui ; absent tant qu'aucun n'a été saisi | `src/main/library/credentials.ts`, stockage JSON |
 | `usage.json` | « Reprendre », positions de reprise des vidéos (par clé d'élément depuis P2-11), volume, recherches récentes | service des données d'usage, stockage JSON |
 | `catalog/sources/<plugin>--<emplacement>-<empreinte>.json` | Catalogue d'éléments : résultat de la dernière analyse de chaque emplacement de source (`{ version, source, scanned, elements }`) | catalogue (`src/main/catalog/`), stockage JSON (écriture différée) |
 | `catalog/overrides.json` | Modifications faites à la main : tags ajoutés ou retirés, infos et images, par clé d'élément ; tags créés par l'utilisateur ; fiches de l'ancien `meta.json` sans élément (`{ version, tags, elements, unmatched }`) | `src/main/catalog/overrides.ts`, stockage JSON |
@@ -1106,6 +1168,10 @@ reprennent les clés :
   ainsi aux sources (`SourceLocation.protocol`) : `src-webdav` (P6-12) la prend, `src-http` la laisse. Sans ce champ,
   rien ne change pour les emplacements existants (aucune migration). Une adresse protégée par un mot de passe : voir
   « Identifiants des emplacements » dans « Sécurité ».
+- **Serveur Jellyfin ou Emby, serveur Plex, flux de podcast** (P6-09a) : de même, `protocol: 'jellyfin'`, `'plex'` ou
+  `'podcast'`, pris par `src-jellyfin` (P6-09), `src-plex` (P6-10) et la source des podcasts (P6-08) ; `src-http`
+  laisse tout emplacement qui a un genre. Le jeton d'un serveur (clé d'API) est gardé par le cœur et ajouté par lui
+  dans l'en-tête du genre : voir « Identifiants des emplacements ».
 - **Infos et images posées par la source** : `folder` (dossier), `server` (serveur web), `playlist` (liste M3U),
   `subtitles` (sous-titres `.srt`/`.vtt` trouvés à côté d'une vidéo, chemins ou adresses) ; affiche et fanart
   trouvés à côté du fichier (`poster`, `background`), logo d'une entrée M3U (`logo`) ; `mediaType` (`video`, `audio`,
@@ -1133,7 +1199,7 @@ déduisent de la configuration :
 | `jeux-pc` | dossier de jeux | `game` | `pc:<programme>`, `program`, `system` = `pc` | chaque `scanGameSources` |
 | `jeux-pc-manuel` | `config` | `game` | `pc:<programme ou adresse>`, `program` (arguments), `system` = `pc`, image | configuration (`games`) |
 | `jeux-marque` | `config` | `game` | `gamebm:<id>`, ouvert comme son lien (`site`), `system` du marque-page ou de sa console | configuration (`gameBookmarks` en attente) |
-| `tv-m3u` | service | `tv` | `tv:<service>\|<numéro>`, `stream` (variante de la qualité préférée, `pickVariant` ; variantes), info `channel` (numéro, P2-07), logo | chaque `tvChannels` du service choisi |
+| `tv-m3u` | service | `tv` | `tv:<service>\|<numéro>`, `stream` (variante de la qualité préférée, `pickVariant` ; variantes), info `channel` (numéro, P2-07), info `tvgId` (identifiant dans les guides, P6-24a), logo | chaque `tvChannels` du service choisi |
 | `tv-web` | service | `tv` | portail du service, `site` (`site` : `tv:<service>`, sa vue web) | configuration (service choisi, s'il est web) |
 | `svc-<id>` / `web-perso` | `config` | `stream` | `web:<id>`, `site`, info `category` (`video`, `music`…) | configuration (`web`) : site du catalogue intégré / ajouté |
 | `web-bm` | `config` | `stream` | `bm:<id>`, `site` (site au même domaine), `category`, `season`, `episode` | configuration (`bookmarks`) |
@@ -1182,6 +1248,25 @@ déduisent de la configuration :
   - plugin désactivé ou retiré : ses consoles quittent le référentiel, et un émulateur qui n'avait qu'elles quitte la
     boutique. Les jeux restent ; leur info `system` n'est plus reconnue, comme pour une console inconnue. Une console
     installée garde son système et se lance sans le plugin.
+- **Programme de la télévision** (P6-24a, `tv/guide.ts`) : la page Télévision montre sur la carte de chaque chaîne
+  l'émission en cours (« Maintenant », heures et progression, courte description en ligne) et la suivante
+  (« Ensuite »), quand un plugin de programme le fournit (contribution `metadata` de nature `tv`, seule dans sa
+  contribution : contrat `TvGuideProvider` du SDK). Sans un tel plugin, rien ne change.
+  - L'interface (`pages/guide.ts`) donne les clés des chaînes du niveau affiché (`tvGuide(keys)`, canal `tv:guide`,
+    200 au plus), puis redemande chaque minute tant que la page est à l'écran ; la progression avance à chaque fois.
+  - Le service ne garde que les chaînes du service choisi qui sont des flux, et donne au plugin, pour chacune, un
+    repère propre à la demande, son `tvg-id` (info du cœur `tvgId`, posée par la source des chaînes) et son nom :
+    jamais sa clé, l'adresse de son flux ni rien qui désigne l'utilisateur. Le pont (`tvGuideProviders`) appelle
+    `guide` avec un délai de 15 s ; une erreur levée désactive le plugin.
+  - La réponse est relue par `readTvGuide` du SDK : chaînes demandées seulement, 8 émissions au plus par chaîne, sans
+    chevauchement, titre et description bornés en texte brut (affichés comme du texte, jamais comme du HTML), dates
+    vérifiées. Plusieurs plugins : pour chaque chaîne, le premier (par identifiant) qui en connaît le programme ; un
+    échec rendu (`{ failure }`) va au journal.
+  - Cache par chaîne : 15 minutes (2 si aucun plugin n'a répondu), ou jusqu'à la fin de la dernière émission connue ;
+    vidé quand les plugins de programme changent ; une chaîne n'est demandée qu'une fois à la fois.
+  - Une contribution de nature `tv` n'est ni un fournisseur de fiches (moteur de récupération) ni dans l'ordre des
+    fournisseurs (`pluginsMetadataProviders`). Le lecteur des chaînes étant le lecteur externe, il ne montre pas le
+    programme.
 - **Suppression d'un jeu** (P4-17) : `gameDeleteElement(clé)`. Le processus principal retrouve l'élément ; un jeu de
   console n'est effacé que s'il est sous un dossier local de sa console (contrôle de P0-06, puis `checkExisting` de
   `files/guard.ts` : un lien symbolique qui mène ailleurs est refusé), un jeu PC ajouté à la main est retiré de la
@@ -1210,7 +1295,9 @@ les règles par extension de la configuration.
   rend des tags et des infos ; rapide, sans réseau). Depuis P5-09, le cœur n'en a plus : ce sont des plugins (niveau
   `code`, hôte isolé), branchés sur le moteur par le pont `src/main/plugins/taggers.ts` (calcul par lots, résultat
   ramené à ce que la contribution déclare ; plugin désactivé : ses tags et infos disparaissent, ce qui a été saisi à la
-  main reste). Les cinq plugins inclus (`plugins/mire.tags.*`) ne regardent que les noms des fichiers :
+  main reste). Quand un réglage d'un plugin change (`service.setSetting`), ses tags automatiques sont recalculés
+  (`invalidate`) ; chaque élément garde son résultat d'ici là. Cinq plugins inclus ne regardent que les noms des
+  fichiers ; `mire.tags.exif` lit le début des photos (P6-02, voir plus bas) :
 
   | Plugin | Éléments | Pose |
   | --- | --- | --- |
@@ -1219,32 +1306,21 @@ les règles par extension de la configuration.
   | `mire.tags.music` | `audio` | `artist` et `album` (dossier « Artiste - Album », sinon `album` : le dossier, ou son parent pour un « CD 2 »), `track` (numéro en tête du nom), `title` (nom sans ce numéro) |
   | `mire.tags.consoles` | jeux (`open.kind` `game`) sans `system` | `system` d'après l'extension du jeu (celui de la console est posé par la source des jeux) |
   | `mire.tags.photos` | `image` | `folder` : groupe de dossier de l'interface (« Mariage, Partie 2 » pour un dossier générique) |
+  | `mire.tags.exif` | `image` (fichier local) | tag `photo` (date ou appareil connus) ; infos `taken` (« 2024-07-14T15:03:22 », heure de l'appareil, pour trier), `year`, `month` (« 2024-07 ») pour regrouper, `camera` ; `latitude` et `longitude` seulement avec le réglage `readPosition` ; page « Photos par date » (année, puis mois) |
 
   Coût sur 20 000 éléments factices : ~5 µs par élément (+100 à 150 ms par analyse complète).
-- **Tags automatiques qui lisent les fichiers** (P6-01, `readsFiles` d'une contribution `taggers`) : seulement pour un
-  plugin inclus ou du dépôt officiel qui déclare `folders` (sinon, la contribution est traitée comme les autres). Le
-  pont (`plugins/taggers.ts`, `service.ts`) :
-  - prête au plugin, le temps de chaque lot, les **dossiers des fichiers du lot** (fichier local ou partage réseau,
-    jamais une adresse) sous une racine que l'interface peut lire (bibliothèque, consoles : `access.isInside` sur les
-    racines de `media://` ; pas un fichier ouvert à part), puis les reprend
-    (`lendFolders`, même mécanisme que les sous-titres) ; le plugin lit par `ctx.files` (`stat`, lecture partielle
-    `readBytes(chemin, { offset, length })`), avec les vérifications habituelles (chemin réel compris) ;
-  - calcule par lots de 16 (`READING_BATCH`) avec un délai de 120 s ; dans l'hôte, `compute` peut rendre une promesse,
-    attendue huit à la fois (`runtime.ts`, `BATCH_CONCURRENCY`) ;
-  - le passe **avant** les autres tags automatiques : sur une même info, ce qui est lu dans le fichier l'emporte sur ce
-    qui est deviné du nom (le moteur garde la première couche de même origine) ;
-  - accepte une pochette (`images.poster` : `{ id, data? }`) : `tagger-images.ts` vérifie ses premiers octets (JPEG,
-    PNG, WebP, GIF), sa taille (4 Mio au plus) et l'identifiant (`[A-Za-z0-9_-]{1,64}`), l'écrit une fois dans
-    `meta/img/tags/` (nom tiré du plugin et de l'identifiant : un plugin ne désigne jamais l'image d'un autre), et la
-    pose comme image `poster` de l'élément ; une image désignée sans octets n'est posée que si elle est déjà rangée.
-    L'interface l'affiche par `media://` (racine `meta/img` déjà autorisée) ; rien n'est écrit dans les dossiers de
-    l'utilisateur.
-
-  Un élément déjà dans le lot en cours n'est pas remis en file s'il n'a pas changé (un autre tag automatique peut le
-  faire recalculer entre-temps).
-
-  `mire.tags.audio` (inclus, `code` + `folders`) lit ainsi les fichiers `audio` locaux (`.mp3`, `.mp2`, `.aac`, `.flac`,
-  `.ogg`, `.oga`, `.opus`, `.m4a`, `.m4b`, `.mp4`) :
+- **Tags automatiques qui lisent les fichiers : ce qu'y ajoute P6-01** (même mécanisme `reads`, voir « Fichiers
+  prêtés à un tag automatique ») : ils passent **avant** les autres tags automatiques (`taggers.ts`, `contributors`) :
+  sur une même info, ce qui est lu dans le fichier l'emporte sur ce qui est deviné du nom (le moteur garde la première
+  couche de même origine). Ils peuvent rendre une pochette (`images.poster` : `{ id, data? }`) : `tagger-images.ts`
+  vérifie ses premiers octets (JPEG, PNG, WebP, GIF), sa taille (4 Mio au plus) et l'identifiant
+  (`[A-Za-z0-9_-]{1,64}`), l'écrit une fois dans `meta/img/tags/` (nom tiré du plugin et de l'identifiant : un plugin ne
+  désigne jamais l'image d'un autre), et la pose comme image `poster` de l'élément ; une image désignée sans octets
+  n'est posée que si elle est déjà rangée. L'interface l'affiche par `media://` (racine `meta/img` déjà autorisée) ;
+  rien n'est écrit dans les dossiers de l'utilisateur. Un élément déjà dans le lot en cours n'est pas remis en file
+  s'il n'a pas changé (un autre tag automatique peut le faire recalculer entre-temps).
+- **Infos des fichiers audio** (`mire.tags.audio`, P6-01 ; inclus, `code` + `folders`, `reads: ['audio']`) : lit les
+  fichiers `audio` locaux (`.mp3`, `.mp2`, `.aac`, `.flac`, `.ogg`, `.oga`, `.opus`, `.m4a`, `.m4b`, `.mp4`) :
 
   | Format | Lu |
   | --- | --- |
@@ -1262,6 +1338,18 @@ les règles par extension de la configuration.
   (taille et date du fichier ; 20 000 fichiers, 5 Mio) : un fichier inchangé n'est pas relu au lancement suivant, sauf
   une fois par pochette (pour la redonner au cœur, qui la retrouve alors par son identifiant). Lecteur écrit dans le
   plugin, sans dépendance (P6-01 : un code court et borné suffit).
+- **Infos des photos** (`mire.tags.exif`, P6-02) : niveau `code`, permission `folders` seule, aucun hôte. Lecteur EXIF
+  écrit à la main, sans dépendance (`src/exif.mjs`) : JPEG (segment APP1 « Exif »), TIFF (infos au début du fichier),
+  HEIF (HEIC, AVIF : élément `Exif` de la boîte `meta`, rangé dans le fichier) ; PNG et WebP ne sont pas lus. Lecture
+  bornée : 16 Kio d'abord, puis seulement le nécessaire (64 Kio par lecture, 8 lectures par fichier), segments et
+  boîtes parcourus, éléments, entrées et répertoires bornés, chaque décalage vérifié, un répertoire jamais lu deux
+  fois ; dates impossibles, positions hors limites, dénominateurs nuls et « 0, 0 » ignorés, textes nettoyés et coupés.
+  Un fichier illisible ou malformé ne donne rien (aucune erreur ne remonte, le plugin reste actif). La **position** est
+  une donnée personnelle : le réglage `readPosition` (« Lire l'endroit où chaque photo a été prise ») est **désactivé
+  par défaut**, et sans lui le répertoire GPS n'est pas ouvert ; activée, elle reste dans le catalogue de cet
+  ordinateur (le plugin n'a aucun hôte, la recherche ne la lit pas, les autres tags automatiques ne voient que les
+  infos de la source). P6-23 en fera un nom de lieu. Les résultats ne sont gardés qu'en mémoire : chaque démarrage
+  relit le début de chaque photo, en arrière-plan.
 - **Règles par extension** : celles des formats reconnus ; seules les extensions changées sont gardées dans la
   configuration (`catalog.fileTags` : `{ ".ts": ["audio"], ".mkv": [] }`). La section est absente tant que rien n'y a
   été changé : la version de la configuration ne change pas.

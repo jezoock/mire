@@ -29,6 +29,29 @@ export interface CardLabels {
   unavailable?: string;
 }
 
+/**
+ * Programme d'une chaîne sur sa carte (P6-24a) : textes déjà écrits par la page (« Maintenant : Journal, 20:00 –
+ * 20:40 », « Ensuite : Film, à 20:40 »), description courte et avancement de l'émission en cours (entre 0 et 1).
+ * Affichés comme du texte, jamais comme du HTML.
+ */
+export interface CardGuide {
+  now?: string;
+  next?: string;
+  about?: string;
+  progress?: number | null;
+}
+
+/** Programme d'une carte, s'il a quelque chose à montrer ; `null` sinon. */
+export function cardGuide(value: CardGuide | string | null | undefined): CardGuide | null {
+  const g = readJson<CardGuide>(value);
+  if (!g || typeof g !== 'object') return null;
+  const text = (v: unknown) => (typeof v === 'string' ? v : '');
+  const out: CardGuide = { now: text(g.now), next: text(g.next), about: text(g.about) };
+  const p = typeof g.progress === 'number' && Number.isFinite(g.progress) ? Math.min(1, Math.max(0, g.progress)) : null;
+  if (!out.now && !out.next) return null;
+  return { ...out, progress: out.now ? p : null };
+}
+
 /** Valeur passée en propriété (objet) ou en attribut (JSON) ; `null` si absente ou illisible. */
 export function readJson<T>(value: T | string | null | undefined): T | null {
   if (value == null || value === '') return null;
@@ -116,14 +139,15 @@ export interface CardTexts {
 export function cardTexts(
   el: CardElement,
   labels: CardLabels,
-  opts: { badge?: string; progress?: number | string | null; subtitleInfo?: string } = {},
+  opts: { badge?: string; progress?: number | string | null; subtitleInfo?: string; guide?: CardGuide | null } = {},
 ): CardTexts {
   const title = el.name ?? '';
   const subtitle = cardSubtitle(el, labels, opts.subtitleInfo);
   const badge = cardBadge(el, labels, opts.badge);
   const progress = progressOf(opts.progress);
   const reading = progress === null ? '' : fillLabel(labels.progress, { percent: progressPercent(progress) });
-  return { title, subtitle, badge, progress, label: [title, subtitle, badge, reading].filter(Boolean).join(', ') };
+  const guide = opts.guide ? [opts.guide.now, opts.guide.next] : [];
+  return { title, subtitle, badge, progress, label: [title, subtitle, ...guide, badge, reading].filter(Boolean).join(', ') };
 }
 
 /** Argument d'une action de `ds-trigger` : la méthode `method` avec la clé de l'élément (`open:[{"key":"…"}]`). */

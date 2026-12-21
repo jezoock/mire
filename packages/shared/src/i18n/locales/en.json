@@ -22,17 +22,21 @@
         "removed": "Source removed",
         "address": {
           "title": "Add an address",
-          "help": "Network share: \\\\NAS\\Movies or smb://nas/movies. Web server: the address of a page that lists the files (http://192.168.1.10/movies/) or of an M3U playlist. WebDAV storage (Nextcloud…): the WebDAV address of the folder.",
+          "help": "Network share: \\\\NAS\\Movies or smb://nas/movies. Web server: the address of a page that lists the files (http://192.168.1.10/movies/) or of an M3U playlist. WebDAV storage (Nextcloud…): the WebDAV address of the folder. Jellyfin, Emby or Plex server: the server’s address (http://192.168.1.10:8096/). Podcast: the address of its feed.",
           "label": "Address",
           "add": "Add",
           "kind": "Kind of address",
           "kinds": {
             "auto": "Network share, web server or playlist",
-            "webdav": "WebDAV storage (Nextcloud…)"
+            "webdav": "WebDAV storage (Nextcloud…)",
+            "jellyfin": "Jellyfin or Emby server",
+            "plex": "Plex server",
+            "podcast": "Podcast feed"
           },
           "user": "User name (if the server asks for one)",
           "password": "Password",
-          "credentialsHelp": "The user name and password stay in Mire, encrypted when the computer allows it. They’re only sent to this address, over https:// (or http:// on your home network)."
+          "credentialsHelp": "The user name, password or key stay in Mire, encrypted when the computer allows it. They’re only sent to this address, over https:// (or http:// on your home network). Jellyfin or Emby: create a key in the server’s dashboard (API Keys); Plex: your account token (X-Plex-Token).",
+          "token": "Server API key"
         }
       },
       "scrape": {
@@ -387,16 +391,19 @@
         "serverStatus": "The server responded with code {status}.",
         "addressUnreachable": "Can't reach this address.",
         "credentialsNeeded": "This server asks for a user name and password.",
-        "credentialsRefused": "The server rejects the user name or password."
+        "credentialsRefused": "The server rejects the user name or password.",
+        "tokenNeeded": "This server asks for an API key.",
+        "tokenRefused": "The server rejects this API key."
       },
       "subtitles": "Subtitles",
       "streamingFolder": "Streaming",
       "noReader": "Nothing to show: no enabled plugin reads this location. Add one from the Centre.",
       "credentials": {
         "errors": {
-          "notWeb": "A user name and password only work with a web address (http:// or https://).",
-          "insecure": "To send a password over the Internet, the address must start with https://. http:// is only allowed on your home network.",
-          "invalid": "This user name or password can’t be used (the user name must not contain “:”)."
+          "notWeb": "A user name, password or key only work with a web address (http:// or https://).",
+          "insecure": "To send a password or key over the Internet, the address must start with https://. http:// is only allowed on your home network.",
+          "invalid": "This user name or password can’t be used (the user name must not contain “:”).",
+          "invalidToken": "This key can’t be used (letters, digits and symbols, no spaces)."
         }
       }
     },
@@ -627,6 +634,10 @@
         "channelGone": "This channel is no longer in the list. Reload the channels.",
         "noService": "No TV service chosen. Choose one in the TV page settings.",
         "noReader": "No installed plugin reads {service}. Install your box’s pack from the Centre: it brings what it needs with it."
+      },
+      "guide": {
+        "now": "Now: {title}, {start} – {end}",
+        "next": "Next: {title}, at {start}"
       }
     },
     "search": {
@@ -768,7 +779,8 @@
         "track": "Track",
         "system": "Console",
         "category": "Category",
-        "channel": "Channel"
+        "channel": "Channel",
+        "tvgId": "Programme guide ID"
       }
     },
     "pages": {
@@ -931,6 +943,7 @@
         "detected": "{name} controller detected. The controls are shown at the bottom of the screen.",
         "detectedGeneric": "Controller detected. The controls are shown at the bottom of the screen.",
         "disconnected": "Controller disconnected",
+        "toSite": "The controller goes to the site. Press F9 to go back to Mire.",
         "buttons": {
           "select": "Select"
         },
@@ -1604,7 +1617,10 @@
           "folder": "Folder",
           "network": "Network",
           "web": "Web",
-          "webdav": "WebDAV"
+          "webdav": "WebDAV",
+          "jellyfin": "Jellyfin or Emby",
+          "plex": "Plex",
+          "podcast": "Podcast"
         },
         "count": {
           "video": {
@@ -1628,7 +1644,8 @@
         "none": "No source.",
         "addFolder": "Add a folder",
         "addAddress": "Add a network or web address",
-        "locked": "with password"
+        "locked": "with password",
+        "lockedToken": "with API key"
       },
       "tv": {
         "web": "Web portal",
@@ -2017,7 +2034,10 @@
         "browser": "Open in the browser",
         "browserTitle": "Open this page in your usual browser, if the site does not work in Mire",
         "close": "Close the site",
-        "closeTitle": "Close the site (Ctrl+W)"
+        "closeTitle": "Close the site (Ctrl+W)",
+        "gamepad": "Controller to the site",
+        "gamepadOnTitle": "The controller goes to the site when it is in use (F9 to go back to Mire). Press to keep it in Mire.",
+        "gamepadOffTitle": "The controller drives Mire. Press to give it to the site, for example for a cloud game."
       },
       "loading": "Loading {name}…",
       "opening": "Opening {name}…",
@@ -2027,6 +2047,8 @@
       "learned": "Search remembered: this site will appear in Search results.",
       "adblockOn": "Ad blocker turned back on for this site. The page reloads.",
       "adblockOff": "Ad blocker turned off for this site. The page reloads.",
+      "gamepadOn": "The controller will go to the site when it is in use. Press F9 to go back to Mire.",
+      "gamepadOff": "The controller drives Mire again on this site.",
       "channelOpening": "Opening {name}…"
     },
     "player": {
