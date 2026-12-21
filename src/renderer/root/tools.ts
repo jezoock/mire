@@ -136,6 +136,7 @@ export const web = createWeb({
     fullscreen: ICON.fullscreen,
     globe: ICON.globe,
     close: ICON.close,
+    gamepad: ICON.gamepad,
   },
   menu() {
     if (!document.body.classList.contains('menu-auto') || !document.body.classList.contains('menu-open')) return null;

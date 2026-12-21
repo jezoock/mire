@@ -5,14 +5,17 @@
  *
  *   { "name": "Netflix", "url": "https://www.netflix.com/browse", "color": "#E50914",
  *     "search": "https://www.netflix.com/search?q={query}", "providers": ["netflix"],
- *     "background": false, "category": "video" }
+ *     "background": false, "category": "video", "gamepad": "mire" }
  *
  * - `name` : nom affiché (texte brut) ; `url` : adresse d'ouverture ; `color` : `#RRGGBB` seulement ;
  * - `search` (facultatif) : modèle de recherche ; le seul jeton accepté est `{query}`, une fois ; le cœur y met les
  *   mots cherchés, encodés ; même site que `url`. Absent : Mire l'apprend avec « Mémoriser la recherche » ;
  * - `providers` (facultatif) : noms du service chez TMDB/JustWatch, pour « Où regarder » (`=nom` : nom exact) ;
  * - `background` (facultatif) : la lecture continue quand on quitte le site (musique) ;
- * - `category` (facultatif) : rangement dans Streaming (`video` par défaut, `music`…).
+ * - `category` (facultatif) : rangement dans Streaming (`video` par défaut, `music`…) ;
+ * - `gamepad` (facultatif, P6-06a, `readWebAppGamepad` du SDK) : `site` si le site se joue à la manette (jeux dans le
+ *   cloud) : la manette lui est transmise par défaut quand sa vue a la main ; l'utilisateur garde le dernier mot
+ *   (`gamepadToSite` du site, voir `siteGetsGamepad` de `@mire/shared`).
  * L'identifiant du site est celui de la contribution : c'est lui que la configuration retient (réglages, historique).
  * Toutes les adresses sont en `https:` sans identifiants ; aucun texte n'est interprété comme du HTML. Un fichier mal
  * formé ne donne aucun service ; une valeur facultative mal formée est ignorée.
@@ -25,6 +28,7 @@
 import { siteOf } from '@mire/shared';
 import type { Config, WebSite } from '@mire/shared';
 import { OFFICIAL_PREFIX } from '../../../packages/plugin-sdk/src/validate.ts';
+import { readWebAppGamepad } from '../../../packages/plugin-sdk/src/web-apps.ts';
 import type { ContributionEntry } from './registry.ts';
 import { checkHttpsUrl, checkText } from './packs.ts';
 
@@ -48,6 +52,8 @@ export interface WebApp {
   providers: string[];
   background: boolean;
   category: string;
+  /** Le site demande la manette (champ `gamepad: "site"`, P6-06a). */
+  gamepad: boolean;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -85,6 +91,7 @@ export function readWebApp(entry: ContributionEntry): WebApp | null {
     providers: readProviders(d.providers),
     background: d.background === true,
     category,
+    gamepad: readWebAppGamepad(d.gamepad).gamepad === 'site',
   };
 }
 
@@ -126,6 +133,9 @@ function siteOfApp(app: WebApp, previous: WebSite | undefined): WebSite {
   else delete site.providers;
   if (app.background) site.background = true;
   else delete site.background;
+  // Ce que le plugin demande ; le choix de l'utilisateur (`gamepadToSite`) reste à lui.
+  if (app.gamepad) site.gamepadWanted = true;
+  else delete site.gamepadWanted;
   delete site.inactive;
   return site;
 }

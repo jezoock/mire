@@ -5,7 +5,7 @@
  * la fenêtre, la configuration, les téléchargements et les extensions (bloqueur…) sont injectés.
  */
 import type { WebState, WebSession } from '@mire/shared/ipc';
-import { GAME_FILE_RE, hostOf, isHttpUrl, siteOf } from '@mire/shared';
+import { GAME_FILE_RE, hostOf, isHttpUrl, siteGetsGamepad, siteOf } from '@mire/shared';
 import { brandColor, consoleName, consoleSites, createEntryRegistry, romEntryFor, viewKindOf } from './entries.ts';
 import { searchTemplate, withSearchTemplate } from './learn-search.ts';
 import { padInputEvents, shortcutAction } from './shortcuts.ts';
@@ -77,11 +77,12 @@ export function createWebManager(deps: WebManagerDeps) {
     const { entry } = w;
     const ext = deps.extensions();
     const rc = entry.romConsole;
+    const kind = viewKindOf(id);
     // Nom et couleur viennent de l'entrée résolue ici (site, console, marque-page, service TV) : l'interface les
     // affiche tels quels, sans relire la configuration.
     return {
       id,
-      kind: viewKindOf(id),
+      kind,
       name: String(entry.name || ''),
       color: brandColor(entry.color),
       title: wc.getTitle(),
@@ -105,6 +106,8 @@ export function createWebManager(deps: WebManagerDeps) {
           : null,
       adOn: !!ext && ext.activeOn(wc.getURL()),
       shield: !!ext && ext.togglesSite(),
+      // Manette transmise au site quand sa vue a la main (P6-06a) : un site enregistré seulement.
+      padToSite: kind === 'site' && siteGetsGamepad(entry),
     };
   }
 
@@ -459,7 +462,12 @@ export function createWebManager(deps: WebManagerDeps) {
     },
     /** Configuration enregistrée : les sites enregistrés ouverts reprennent leur entrée à jour. */
     refreshEntries(config: { web: WebEntry[] }) {
-      for (const w of views.values()) w.entry = config.web.find((e) => e.id === w.entry.id) || w.entry;
+      for (const w of views.values()) {
+        const prev = w.entry;
+        w.entry = config.web.find((e) => e.id === w.entry.id) || w.entry;
+        // Manette transmise ou non (P6-06a) : la barre du site et la manette suivent tout de suite.
+        if (siteGetsGamepad(prev) !== siteGetsGamepad(w.entry)) pushState(w.entry.id);
+      }
     },
     // Événements de la fenêtre principale.
     onWindowResize() {

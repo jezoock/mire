@@ -34,7 +34,8 @@ const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 /**
  * Barre d'un site d'après son état publié. Nom et couleur viennent du processus principal (entrée résolue, couleur
  * contrôlée) : l'interface ne relit pas la configuration. Le bouclier n'est montré que si une extension des vues web
- * sait s'activer ou se désactiver sur un site (`shield`, bloqueur de publicités installé et actif).
+ * sait s'activer ou se désactiver sur un site (`shield`, bloqueur de publicités installé et actif). Le bouton de la
+ * manette (P6-06a) n'est montré que pour un site enregistré (`padToSite` : la manette lui est transmise).
  */
 export function webBarView(state: Record<string, unknown> | null | undefined, opts: { t: Translate }): WebBarView | null {
   if (!state || typeof state.id !== 'string') return null;
@@ -58,5 +59,23 @@ export function webBarView(state: Record<string, unknown> | null | undefined, op
     hasSearch: !!state.hasSearch,
     adblock: state.shield === true ? { on, blocked, label, title: t('webView.bar.adHint', { state: label }) } : null,
     rom: rom ? { sites, site: num(rom.site) } : null,
+    // Réglage de la manette (P6-06a) : les sites enregistrés seulement.
+    gamepad: kind === 'site' ? { on: state.padToSite === true } : null,
   };
+}
+
+/**
+ * Sites de la configuration avec le choix de l'utilisateur pour la manette du site `id` (P6-06a) : `gamepadToSite`
+ * l'emporte désormais sur ce que demande le plugin. Les autres sites ne changent pas.
+ */
+export function withSiteGamepad<T extends { id?: unknown }>(web: readonly T[], id: string, on: boolean): T[] {
+  return web.map((w) => (w.id === id ? { ...w, gamepadToSite: on } : w));
+}
+
+/**
+ * La manette va-t-elle au site affiché quand il a la main (P6-06a) ? D'après le dernier état publié de ce site
+ * (`padToSite`) ; aucun site affiché : non.
+ */
+export function activePadToSite(active: string | null, states: Readonly<Record<string, Record<string, unknown> | undefined>>): boolean {
+  return !!active && Object.hasOwn(states, active) && states[active]?.padToSite === true;
 }

@@ -97,6 +97,7 @@ describe('@mire/shared', () => {
       'safeDecode',
       'safeFileName',
       'setPluginSystems',
+      'siteGetsGamepad',
       'siteOf',
       'slug',
       'stripTags',

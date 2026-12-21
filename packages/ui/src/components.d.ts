@@ -1238,7 +1238,7 @@ export namespace Components {
     /**
      * Barre d'un site ouvert dans Mire (P4-16) : page précédente et suivante, rechargement, nom et couleur du site (publiés
      * par le processus principal), titre de la page ou choix du site de jeux, puis mémoriser la recherche, bloqueur de
-     * publicités, étoile, plein écran, navigateur et fermeture.
+     * publicités, manette transmise au site (P6-06a, sites enregistrés), étoile, plein écran, navigateur et fermeture.
      * Sans état ni accès au processus principal : la page (`src/renderer/web/`) lui donne la barre déjà rédigée
      * (`WebBarView`), ses textes et ses icônes. Les boutons appellent le contrôleur `mire-web` ; le choix d'un site de jeux
      * part en événement (`mireWebSite`), la page le transmet au contrôleur.
@@ -1922,7 +1922,7 @@ declare global {
     /**
      * Barre d'un site ouvert dans Mire (P4-16) : page précédente et suivante, rechargement, nom et couleur du site (publiés
      * par le processus principal), titre de la page ou choix du site de jeux, puis mémoriser la recherche, bloqueur de
-     * publicités, étoile, plein écran, navigateur et fermeture.
+     * publicités, manette transmise au site (P6-06a, sites enregistrés), étoile, plein écran, navigateur et fermeture.
      * Sans état ni accès au processus principal : la page (`src/renderer/web/`) lui donne la barre déjà rédigée
      * (`WebBarView`), ses textes et ses icônes. Les boutons appellent le contrôleur `mire-web` ; le choix d'un site de jeux
      * part en événement (`mireWebSite`), la page le transmet au contrôleur.
@@ -3212,7 +3212,7 @@ declare namespace LocalJSX {
     /**
      * Barre d'un site ouvert dans Mire (P4-16) : page précédente et suivante, rechargement, nom et couleur du site (publiés
      * par le processus principal), titre de la page ou choix du site de jeux, puis mémoriser la recherche, bloqueur de
-     * publicités, étoile, plein écran, navigateur et fermeture.
+     * publicités, manette transmise au site (P6-06a, sites enregistrés), étoile, plein écran, navigateur et fermeture.
      * Sans état ni accès au processus principal : la page (`src/renderer/web/`) lui donne la barre déjà rédigée
      * (`WebBarView`), ses textes et ses icônes. Les boutons appellent le contrôleur `mire-web` ; le choix d'un site de jeux
      * part en événement (`mireWebSite`), la page le transmet au contrôleur.
@@ -3806,7 +3806,7 @@ declare module "@stencil/core" {
             /**
              * Barre d'un site ouvert dans Mire (P4-16) : page précédente et suivante, rechargement, nom et couleur du site (publiés
              * par le processus principal), titre de la page ou choix du site de jeux, puis mémoriser la recherche, bloqueur de
-             * publicités, étoile, plein écran, navigateur et fermeture.
+             * publicités, manette transmise au site (P6-06a, sites enregistrés), étoile, plein écran, navigateur et fermeture.
              * Sans état ni accès au processus principal : la page (`src/renderer/web/`) lui donne la barre déjà rédigée
              * (`WebBarView`), ses textes et ses icônes. Les boutons appellent le contrôleur `mire-web` ; le choix d'un site de jeux
              * part en événement (`mireWebSite`), la page le transmet au contrôleur.

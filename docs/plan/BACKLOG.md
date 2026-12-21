@@ -228,7 +228,8 @@ sont faites.
 | P6-03 | ARTE, TF1+, M6+, TV5MONDEplus, Auvio, Play RTS, ICI TOU.TV | S | P5-05 | 🧑 | à faire | |
 | P6-04 | ADN, Rakuten TV, MUBI, Pluto TV, Twitch, Dailymotion | S | P5-05 | 🧑 | à faire | |
 | P6-05 | YouTube Music, Apple Music, Tidal, Qobuz, SoundCloud, Radio France | S | P5-05 | 🧑 | à faire | |
-| P6-06 | Xbox Cloud Gaming, GeForce NOW, Boosteroid | M | P5-05 | 🧑 | à faire | |
+| P6-06a | Manette transmise au site (cœur) | M | P5-05 | 🧑 | faite | [#152](https://github.com/jezoock/mire/pull/152) |
+| P6-06 | Xbox Cloud Gaming, GeForce NOW, Boosteroid | M | P5-05, P6-06a | 🧑 | à faire | |
 | P6-07 | Radios du monde | M | P5-11 |  | à faire | |
 | P6-08 | Podcasts | M | P5-11, P6-09a |  | à faire | |
 | P6-09a | Genres d'emplacements (Jellyfin/Emby, Plex, flux de podcast) et jeton de serveur (cœur) | M | P5-12, P6-12a | 🧑 | faite | [#149](https://github.com/jezoock/mire/pull/149) |
