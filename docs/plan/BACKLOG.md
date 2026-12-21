@@ -250,7 +250,8 @@ sont faites.
 | P6-22 | RetroAchievements | M | P5-16 |  | à faire | |
 | P6-23 | Lieux des photos | S | P6-02 |  | à faire | |
 | P6-24a | Programme TV : maintenant et ensuite (cœur) | M | P5-06 |  | faite | [#153](https://github.com/jezoock/mire/pull/153) |
-| P6-24 | Programme TV | M | P5-06, P6-24a |  | à faire | |
+| P6-24b | Réglage « adresse » accordé au plugin et réponse HTTP en octets (cœur) | S | P6-24a |  | faite | [#156](https://github.com/jezoock/mire/pull/156) |
+| P6-24 | Programme TV | M | P5-06, P6-24a, P6-24b |  | à faire | |
 | P6-25a | Consoles ajoutées par les plugins : le cœur lit la contribution `systems` (cœur) | M | P5-19 |  | faite | [#148](https://github.com/jezoock/mire/pull/148) |
 | P6-25 | Mesen, Snes9x, mGBA, Rosalie's Mupen GUI | M | P5-19, P6-25a | 🧑 | à faire | |
 | P6-26 | ares, BlastEm, Mednafen, Flycast | M | P5-19, P6-25a | 🧑 | à faire | |

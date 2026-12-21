@@ -118,7 +118,7 @@ export interface ThemeClient {
     remove(key: string): Promise<boolean>;
     keys(): Promise<string[]>;
   };
-  /** v2 : réglages déclarés par le plugin du thème (sans secrets ni chemins), modifiés dans les Réglages de Mire. */
+  /** v2 : réglages déclarés par le plugin du thème (sans secrets, chemins ni adresses), modifiés dans les Réglages de Mire. */
   settings: { get(): Promise<ThemeSettings> };
   tags: { list(): Promise<ThemeTag[]> };
   lists: { list(): Promise<ThemeList[]> };

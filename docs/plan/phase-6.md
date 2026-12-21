@@ -124,7 +124,8 @@ Règles communes :
 | P6-22 | RetroAchievements | `info-ra` | P5-16 | M | |
 | P6-23 | Lieux des photos (OpenStreetMap, à activer explicitement) | `info-lieux` | P6-02 | S | |
 | P6-24a | Programme TV : maintenant et ensuite (cœur, voir plus bas) | cœur | P5-06 | M | |
-| P6-24 | Programme TV (guide XMLTV) | `info-epg` | P5-06, P6-24a | M | |
+| P6-24b | Réglage « adresse » accordé au plugin et réponse HTTP en octets (cœur, voir plus bas) | cœur | P6-24a | S | |
+| P6-24 | Programme TV (guide XMLTV) | `info-epg` | P5-06, P6-24a, P6-24b | M | |
 
 - **P6-18** : change le cœur : le lecteur de musique affiche des paroles synchronisées quand une info `lyrics` existe.
 - **P6-21** : vérifier d'abord les conditions de réutilisation de la base ; la tâche s'arrête si elles ne le
@@ -136,6 +137,12 @@ Règles communes :
   demande que les chaînes affichées, garde 15 minutes en cache ; la carte de la chaîne montre « Maintenant » (heures,
   progression) et « Ensuite ». Sans plugin, rien ne change. Le lecteur des chaînes (lecteur externe) ne le montre pas.
   Détails : `docs/architecture.md`, « Jeux, télévision et sites ».
+- **P6-24b** (faite, décision du 21/12/2026 ; change le cœur et le SDK) : type de réglage `url` : l'adresse que
+  l'utilisateur saisit dans les Réglages est accordée à `ctx.http` du plugin qui la déclare, comme une adresse de la
+  bibliothèque (`urlGranted`) ; `https:`, ou `http:` vers le réseau local. Le plugin la lit mais ne la pose pas
+  (`ctx.settings.set` refusé), un import ne l'apporte pas, et elle part avec le plugin désinstallé.
+  `ctx.http.request(…, { responseType: 'bytes' })` rend le corps en octets (guide `.xml.gz`). Détails :
+  `docs/architecture.md`, permissions du contexte.
 - **P6-24** : plugin `info-epg` (lit un guide XMLTV choisi par l'utilisateur, `matchTvChannels` et `xmltvTime` du SDK,
   SDK à recopier dans `mire-addons`) ; dans la même PR de mire-addons, `mire.tv.m3u` pose l'info `tvgId` d'après
   l'attribut `tvg-id` de la liste (aujourd'hui il ne le garde pas : sans lui, seuls les noms des chaînes servent).

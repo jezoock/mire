@@ -120,7 +120,7 @@ export type ThemeStorageValue = null | boolean | number | string | ThemeStorageV
 
 /**
  * Réglages d'un thème, déclarés dans le manifeste de son plugin (`settings`) et modifiés dans les Réglages de Mire :
- * leurs valeurs, sans les secrets ni les chemins. Les relire quand le thème redevient visible (`view.changed`).
+ * leurs valeurs, sans les secrets, les chemins ni les adresses. Les relire quand le thème redevient visible (`view.changed`).
  */
 export type ThemeSettings = Record<string, string | number | boolean | string[]>;
 

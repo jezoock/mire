@@ -368,10 +368,16 @@ export function createPluginService(opts: PluginServiceOptions) {
     };
   }
 
-  /** `ctx.settings.set(key, value)` : réglage déclaré du plugin lui-même (`null` : valeur par défaut), vérifié par `setSetting`. */
+  /**
+   * `ctx.settings.set(key, value)` : réglage déclaré du plugin lui-même (`null` : valeur par défaut), vérifié par
+   * `setSetting`. Jamais un réglage `url` (P6-24b) : sa valeur est accordée au plugin, qui s'ouvrirait sinon n'importe
+   * quelle adresse.
+   */
   async function setOwnSetting(id: string, args: unknown[]): Promise<void> {
     const [key, value] = Array.isArray(args) ? args : [];
     if (typeof key !== 'string' || !key) throw new ChannelError(CHANNEL_ERRORS.plugin, 'settings.set expects a setting key.');
+    if (known.get(id)?.plugin?.manifest.settings?.some((s) => s.key === key && s.type === 'url'))
+      throw new ChannelError(CHANNEL_ERRORS.refused, `Setting "${key}": only the user can change an address.`);
     setSetting(id, key, value === undefined ? null : value);
   }
 
@@ -635,6 +641,7 @@ export function createPluginService(opts: PluginServiceOptions) {
       const bundled = discoverPlugins(opts.roots).candidates.find((c) => c.id === id);
       if (!bundled) {
         state.forget(id);
+        opts.settings?.forgetUrls(id);
         return { ok: true, keptData: keepData, restored: null };
       }
       // La version incluse garde l'état voulu (actif ou non) ; l'erreur éventuelle de la version retirée est oubliée.
@@ -729,6 +736,15 @@ export function createPluginService(opts: PluginServiceOptions) {
      * politique d'accès de son contexte les ajoute à ses dossiers accordés.
      */
     lentFiles: (id: string): string[] => [...new Set((lent.get(id) ?? []).flat())],
+
+    /**
+     * Adresses que l'utilisateur a saisies dans les réglages `url` d'un plugin présent (P6-24b), accordées à son
+     * contexte `http` tant qu'elles y restent.
+     */
+    settingUrls(id: string): string[] {
+      const p = known.get(id)?.plugin;
+      return p ? (opts.settings?.urls(id, p.manifest.settings) ?? []) : [];
+    },
 
     /** Événement de Mire transmis aux plugins actifs (`ctx.events.on`). */
     emit(name: string, payload?: unknown): void {

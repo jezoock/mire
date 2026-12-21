@@ -18,7 +18,7 @@
  */
 import { TOKEN_PROTOCOLS, type TokenProtocol } from '@mire/shared';
 import type { SecretBox } from '../plugins/settings.ts';
-import { isLocalHost, urlGranted } from '../plugins/permissions.ts';
+import { transportAllowed, urlGranted } from '../plugins/permissions.ts';
 import { createJsonStore, type JsonStore } from '../storage/json-store.ts';
 
 export const CREDENTIAL_LIMITS = Object.freeze({ user: 256, password: 1024 });
@@ -82,11 +82,7 @@ function parse(url: string | URL): URL | null {
 }
 
 /** Peut-on envoyer un mot de passe à cette adresse ? `https:`, ou `http:` vers le réseau local ; jamais avec des identifiants dans l'adresse. */
-export function credentialTransportAllowed(url: URL): boolean {
-  if (url.username || url.password) return false;
-  if (url.protocol === 'https:') return true;
-  return url.protocol === 'http:' && isLocalHost(url.hostname);
-}
+export const credentialTransportAllowed = transportAllowed;
 
 /** Refus d'identifiants pour cette adresse, ou `null` s'ils sont acceptés. Ni l'identifiant ni le mot de passe ne sont cités. */
 export function credentialRefusal(location: string, user: string, password: string): CredentialRefusal | null {

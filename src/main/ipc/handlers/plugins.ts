@@ -62,7 +62,8 @@ export function pluginsHandlers(ctx: MainContext) {
         ctx.plugins.setSetting(id, key, value);
       } catch {
         // L'erreur du service ne cite jamais la valeur ; le message affiché non plus.
-        return { ok: false as const, error: t('plugins.settings.refused', { name: name() }) };
+        const address = ctx.plugins.settingsList().some((p) => p.id === id && p.settings.some((s) => s.key === key && s.type === 'url'));
+        return { ok: false as const, error: t(address ? 'plugins.settings.refusedUrl' : 'plugins.settings.refused', { name: name() }) };
       }
       const plugin = ctx.plugins.settingsList().find((p) => p.id === id);
       return plugin ? { ok: true as const, plugin } : { ok: false as const, error: t('plugins.settings.refused', { name: name() }) };
