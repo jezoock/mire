@@ -420,7 +420,7 @@ Toutes les méthodes rendent une promesse ; une erreur est un `ThemeApiError` do
 | `tags.list()`, `lists.list()` | Les étiquettes et les listes ; les éléments d'une liste : `pages.level('list:<id>')`. |
 | `search(texte, { limit })` | Recherche dans la bibliothèque, par page (200 résultats au plus). |
 | `storage.get/set/remove/keys` | Stockage propre au thème (voir plus bas). |
-| `settings.get()` | Les réglages déclarés par le plugin, sans les secrets. |
+| `settings.get()` | Les réglages déclarés par le plugin, sans les secrets, les chemins ni les adresses. |
 
 Événements (`mire.on(nom, fonction)` rend la fonction de désabonnement) : `pages.changed`, `lists.changed`,
 `language.changed` (à relire), `playback.changed` (relire `playback.state()`), `view.changed` (`{ visible }`), `input`.
@@ -508,7 +508,7 @@ window.addEventListener('keydown', (e) => {
   Mire (512 Kio et 1 000 clés au plus, clé de 128 caractères, valeurs JSON simples ; `quota` au-delà). C'est l'endroit
   d'une dernière page visitée, d'un tri choisi.
 - **Réglages** : les réglages que déclare le manifeste du plugin (`settings`) se modifient dans les Réglages de Mire ;
-  `settings.get()` les rend, sans les secrets. À relire quand `view.changed` annonce `{ visible: true }`.
+  `settings.get()` les rend, sans les secrets, les chemins ni les adresses. À relire quand `view.changed` annonce `{ visible: true }`.
 
 ### Les textes
 

@@ -160,6 +160,9 @@ describe('manifeste de plugin', () => {
     assert.deepEqual(codes(base({ permissions: { hosts: ['http://a.com', 'a.com', 'a.com'] } })), ['invalid-value', 'duplicate-value']);
     assert.deepEqual(codes(base({ contributes: { taggers: [{ id: 't', main: 't.js', infos: { piste: { type: 'date' } } }] } })), ['invalid-info']);
     assert.deepEqual(codes(base({ settings: [{ key: 'apiKey', type: 'secret', default: 'abc' }] })), ['invalid-setting']);
+    // Une adresse est saisie par l'utilisateur, jamais donnée par le plugin (P6-24b).
+    assert.deepEqual(codes(base({ settings: [{ key: 'guide', type: 'url' }] })), []);
+    assert.deepEqual(codes(base({ settings: [{ key: 'guide', type: 'url', default: 'https://a.com/' }] })), ['invalid-setting']);
     assert.deepEqual(codes(base({ settings: [{ key: 'q', type: 'choice', options: ['a'], default: 'b' }] })), ['invalid-setting']);
     assert.deepEqual(codes(base({ settings: [{ key: 'q', type: 'color' }] })), ['invalid-setting']);
     assert.deepEqual(

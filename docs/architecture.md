@@ -444,7 +444,7 @@ ni dossier, ni fichier, ni hôte.
   (`pageUrl` d'une vue web de Mire, `nativeUserAgent`), des détails de requête copiés champ par champ, et ce qu'il rend
   est vérifié (redirection `http:`, `https:` ou `data:`, en-têtes faits de textes, script d'avant-page de 1 Mio au
   plus, CSS de masquage de 256 Kio au plus) ; désactivé, il n'est plus appelé. Un plugin change ses propres réglages
-  déclarés par `ctx.settings.set` (valeur vérifiée d'après le type déclaré, P5-17b).
+  déclarés par `ctx.settings.set` (valeur vérifiée d'après le type déclaré, P5-17b ; jamais un réglage `url`, P6-24b).
   Les fournisseurs de téléchargements (P5-18) passent par un relais (`downloads/providers.ts`), remis à jour à chaque
   changement des plugins actifs (`downloads.setProviders`) : le manifeste déclare ce que la contribution prend
   (`schemes` comme `magnet`, `fileTypes` comme `.torrent` ; jamais `http`, `https`, `file`…), ses fiches portent la
@@ -501,7 +501,8 @@ ni dossier, ni fichier, ni hôte.
 - **IPC** : `pluginsList()` (canal `plugins:list`) et `pluginsSetEnabled(id, enabled)` (`plugins:setEnabled`)
   rendent des `PluginSummary` (identifiant, version, origine, niveau, nom, état, message, contributions).
 - **Réglages des plugins** (P4-20) : `pluginsSettings()` (`plugins:settings`) rend, pour chaque plugin qui en déclare,
-  ses réglages (manifeste) et leurs valeurs, sans celles des secrets (seulement la liste des secrets saisis) ;
+  ses réglages (manifeste) et leurs valeurs, sans celles des secrets (seulement la liste des secrets saisis) ; la
+  valeur d'un réglage `url` (P6-24b) y est, avec une aide qui dit que la saisir laisse le plugin lire cette adresse ;
   `pluginsSetSetting(id, key, value)` (`plugins:setSetting`) en change un (`null` : valeur par défaut) et rend les
   réglages du plugin, ou le message d'un refus, qui ne cite jamais la valeur. L'écran Réglages en tire un panneau par
   plugin, avec ses textes (`pluginTexts.<id>.settings.<clé>.label`).
@@ -893,8 +894,8 @@ Un thème sans page d'entrée reste un thème de données (P5-10).
   JSON simples seulement (objets ordinaires, nombres finis, profondeur 32) ; clé de 128 caractères au plus ; quota :
   512 Kio et 1 000 clés (`quota` au-delà) ; contenu illisible : il repart vide.
 - **Réglages d'un thème** : ceux que déclare le manifeste de son plugin (`settings`, P4-20), modifiés dans les Réglages
-  de Mire, lus par `settings.get` (méthode existante `pluginsSettings`), sans les secrets ni les chemins. Le thème les
-  relit quand il redevient visible (`view.changed`).
+  de Mire, lus par `settings.get` (méthode existante `pluginsSettings`), sans les secrets, les chemins ni les
+  adresses (`url`, P6-24b). Le thème les relit quand il redevient visible (`view.changed`).
 - **Hôtes déclarés** : la fiche du Centre d'un plugin proposé montre ses hôtes (`permissions.hosts`) avant
   l'installation, comme pour tout plugin ; les thèmes d'un plugin de niveau `code` y sont dits « thèmes qui ont leur
   propre code ».
@@ -918,6 +919,19 @@ port est attribué. Aucune vérification n'est laissée à l'hôte.
   IP, noms et adresses du réseau local refusés sans `localNetwork`. Les redirections sont suivies à la main (5 au
   plus), chacune vérifiée de même. `set-cookie` n'est pas rendu. Verbes : `GET`, `POST`, `PUT`, `PATCH`, `DELETE`,
   `HEAD` et `PROPFIND` (WebDAV, P6-12a : corps XML en texte, en-tête `Depth`), tous avec les mêmes règles d'hôtes.
+  `request` rend le corps en texte, ou en octets (`Uint8Array`) avec `responseType: 'bytes'` (P6-24b : guide compressé
+  servi sans `Content-Encoding`), mêmes bornes ; le plugin décompresse lui-même, dans son hôte.
+- **Adresse saisie dans un réglage `url`** (P6-24b) : accordée au plugin qui déclare ce réglage (`service.settingUrls`,
+  `entered` du contexte) selon la règle des adresses de la bibliothèque (`urlGranted` : origine exacte, chemin égal ou
+  en dessous, réseau local compris, redirection suivie seulement vers une adresse permise), relue à chaque requête et à
+  chaque saut. Adresse acceptée (`isGrantableUrl`) : complète, `https:`, ou `http:` vers le réseau local seulement ; ni
+  identifiants, ni séparateur encodé dans le chemin. Valable pour tout plugin de code, dépôt tiers compris : c'est
+  l'utilisateur qui la donne, dans le panneau de ce plugin. **Jamais une valeur venue d'ailleurs** : seul le réglage fait
+  dans les Réglages l'écrit, sous la forme `{ "$url": "…" }` ; `ctx.settings.set` est refusé au plugin pour ce réglage
+  (même pour le vider), un texte simple sous cette clé (réglage `text` devenu `url` à une mise à jour, continuité) n'est
+  ni rendu ni accordé, un import n'en apporte pas, et le manifeste ne peut pas donner de valeur par défaut. Vidée, ou
+  plugin désinstallé (même en gardant ses données) : l'accès part avec elle. Elle ne donne jamais droit aux
+  identifiants d'un emplacement de la bibliothèque qui a la même adresse.
 - **Identifiants d'un emplacement** (P6-12a, P6-09a) : voir « Identifiants des emplacements » plus bas ; le plugin ne
   les reçoit jamais, le cœur ajoute leur en-tête à ses requêtes de lecture (`Authorization` pour `GET`, `HEAD`,
   `PROPFIND` ; `X-Emby-Token` ou `X-Plex-Token` pour `GET`, `HEAD`) sous l'adresse d'un emplacement qu'il lit, à chaque
@@ -940,7 +954,8 @@ port est attribué. Aucune vérification n'est laissée à l'hôte.
 - **`settings`** : `plugins.<id>` de la configuration, d'après le `settings` du manifeste (`settings.ts`). Un réglage
   `secret` est rangé `{ "$secret", "encrypted" }`, chiffré par `safeStorage` quand le système le permet ; il n'est
   jamais rendu à l'interface (`getConfig`, `saveConfig`), ni exporté, ni effacé par un import, ni écrit dans un
-  journal ou un message d'erreur. L'interface ne peut pas écrire `plugins` (ce qu'elle renvoie est ignoré).
+  journal ou un message d'erreur. Un réglage `url` (P6-24b) est rangé `{ "$url" }` : ni exporté (il porte souvent une
+  clé personnelle), ni apporté ou effacé par un import ; seul l'écran Réglages le reçoit. L'interface ne peut pas écrire `plugins` (ce qu'elle renvoie est ignoré).
   `service.setSetting` change un réglage (pour P4-20).
 - **Bornes** (`LIMITS`) : requête du plugin 1 Mio (en JSON) ; corps HTTP ou fichier relayé 8 Mio, jusqu'à 64 Mio
   sur demande (`maxBytes`, P5-06 : grandes listes de chaînes ; une telle lecture à la fois par plugin) ; 8 requêtes du
@@ -1025,6 +1040,8 @@ dans le catalogue, « Reprendre » et `usage.json` ; elle est gardée exactement
   collé dans l'interface n'est jamais un chemin (`addLink`), et le contexte venu de l'interface se réduit à la console ;
 - les identifiants et jetons des emplacements (P6-12a, P6-09a) : gardés par le cœur, jamais rendus à l'interface ni à
   un plugin, envoyés seulement sous l'adresse de leur emplacement, en lecture, en `https:` ou vers le réseau local ;
+- les adresses accordées par un réglage `url` (P6-24b) : seulement celles que l'utilisateur saisit dans les Réglages,
+  jamais une valeur posée par le plugin, un import ou une mise à jour ;
 - les extensions des vues web des plugins (P5-17) : permission `webViews` exigée ; branchées seulement sur la session
   des vues web, jamais sur la fenêtre de Mire ; elles ne reçoivent ni la session d'Electron ni de page, ne posent aucun
   préchargement (seul `web-preload.js` du cœur, qui leur demande le script d'avant-page), ne voient l'adresse que d'une

@@ -391,6 +391,21 @@ describe('réglages d’un plugin depuis son manifeste', () => {
     assert.equal(f.sansTexte!.label, 'sansTexte');
   });
 
+  it('adresse (P6-24b) : champ prérempli, qui dit ce que la saisir permet, après l’aide du plugin', () => {
+    const guide = { ...plugin, settings: [{ key: 'guide', type: 'url' as const }], values: { guide: 'https://a.example/tv.xml' } };
+    const field = (tr: typeof t) => pluginPanels([guide], tr)[0]!.fields[0]!;
+    const notice = fr.t('settingsView.plugin.urlHelp');
+    assert.deepEqual(field(t), {
+      key: 'plugin:org.exemple.radios:guide',
+      kind: 'url',
+      label: 'guide',
+      help: notice,
+      value: 'https://a.example/tv.xml',
+    });
+    const withHelp = (key: string) => (key.endsWith('settings.guide.help') ? 'Adresse du guide.' : t(key));
+    assert.equal(field(withHelp).help, `Adresse du guide. ${notice}`);
+  });
+
   it('jamais la valeur d’un secret ; les panneaux des plugins suivent ceux du cœur', () => {
     const panels = settingsPanels(sources({ plugins: [plugin], t }));
     assert.equal(panels.at(-1)!.id, 'plugin:org.exemple.radios');
