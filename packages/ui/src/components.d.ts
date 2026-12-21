@@ -6,7 +6,7 @@
  */
 import { HTMLStencilElement, JSXBase } from "@stencil/core/internal";
 import { AssistantView } from "./utils/assistant";
-import { CardElement, CardLabels, GridGroup } from "./utils/elements";
+import { CardElement, CardGuide, CardLabels, GridGroup } from "./utils/elements";
 import { AppsView, CentreLabels, ConsoleCard, DownloadRow, DownloadRowLabels } from "./utils/centre";
 import { PluginsView, ReposView } from "./utils/plugins";
 import { ExplorerColumn, ExplorerLabels, ExplorerPreview, ExplorerSelection } from "./utils/explorer";
@@ -23,7 +23,7 @@ import { SettingsLabels, SettingsPanelView } from "./utils/settings";
 import { VideoPlayerIcons, VideoPlayerLabels } from "./utils/video";
 import { Box, WebBarIcons, WebBarLabels, WebBarView } from "./utils/web";
 export { AssistantView } from "./utils/assistant";
-export { CardElement, CardLabels, GridGroup } from "./utils/elements";
+export { CardElement, CardGuide, CardLabels, GridGroup } from "./utils/elements";
 export { AppsView, CentreLabels, ConsoleCard, DownloadRow, DownloadRowLabels } from "./utils/centre";
 export { PluginsView, ReposView } from "./utils/plugins";
 export { ExplorerColumn, ExplorerLabels, ExplorerPreview, ExplorerSelection } from "./utils/explorer";
@@ -115,6 +115,11 @@ export namespace Components {
           * @default null
          */
         "element": CardElement | string | null;
+        /**
+          * Programme d'une chaîne (P6-24a) : « maintenant », sa progression, « ensuite » (voir `CardGuide`), ou rien.
+          * @default null
+         */
+        "guide": CardGuide | string | null;
         /**
           * Textes tirés des catalogues (JSON) : `episode`, `progress`, `unavailable` (voir `CardLabels`).
           * @default ''
@@ -440,6 +445,11 @@ export namespace Components {
           * @default []
          */
         "groups": GridGroup[] | string;
+        /**
+          * Programme des chaînes par clé d'élément (P6-24a, voir `mire-card`).
+          * @default ''
+         */
+        "guides": Record<string, CardGuide> | string;
         /**
           * @default ''
          */
@@ -805,6 +815,11 @@ export namespace Components {
          */
         "groups": PageViewGroup[] | string;
         /**
+          * Programme des chaînes par clé d'élément (P6-24a, voir `mire-card`) : la page Télévision le donne.
+          * @default ''
+         */
+        "guides": Record<string, CardGuide> | string;
+        /**
           * @default false
          */
         "hasMore": boolean;
@@ -993,6 +1008,11 @@ export namespace Components {
           * @default []
          */
         "elements": CardElement[] | string;
+        /**
+          * Programme des chaînes par clé d'élément (P6-24a, voir `mire-card`).
+          * @default ''
+         */
+        "guides": Record<string, CardGuide> | string;
         /**
           * Titre de la rangée (et nom de la région pour les lecteurs d'écran).
           * @default ''
@@ -2040,6 +2060,11 @@ declare namespace LocalJSX {
          */
         "element"?: CardElement | string | null;
         /**
+          * Programme d'une chaîne (P6-24a) : « maintenant », sa progression, « ensuite » (voir `CardGuide`), ou rien.
+          * @default null
+         */
+        "guide"?: CardGuide | string | null;
+        /**
           * Textes tirés des catalogues (JSON) : `episode`, `progress`, `unavailable` (voir `CardLabels`).
           * @default ''
          */
@@ -2367,6 +2392,11 @@ declare namespace LocalJSX {
           * @default []
          */
         "groups"?: GridGroup[] | string;
+        /**
+          * Programme des chaînes par clé d'élément (P6-24a, voir `mire-card`).
+          * @default ''
+         */
+        "guides"?: Record<string, CardGuide> | string;
         /**
           * @default ''
          */
@@ -2740,6 +2770,11 @@ declare namespace LocalJSX {
          */
         "groups"?: PageViewGroup[] | string;
         /**
+          * Programme des chaînes par clé d'élément (P6-24a, voir `mire-card`) : la page Télévision le donne.
+          * @default ''
+         */
+        "guides"?: Record<string, CardGuide> | string;
+        /**
           * @default false
          */
         "hasMore"?: boolean;
@@ -2930,6 +2965,11 @@ declare namespace LocalJSX {
           * @default []
          */
         "elements"?: CardElement[] | string;
+        /**
+          * Programme des chaînes par clé d'élément (P6-24a, voir `mire-card`).
+          * @default ''
+         */
+        "guides"?: Record<string, CardGuide> | string;
         /**
           * Titre de la rangée (et nom de la région pour les lecteurs d'écran).
           * @default ''
@@ -3214,6 +3254,7 @@ declare namespace LocalJSX {
         "progress": string;
         "subtitleInfo": string;
         "labels": CardLabels | string;
+        "guide": CardGuide | string | null;
         "eager": boolean;
     }
     interface MireCentreViewAttributes {
@@ -3271,6 +3312,7 @@ declare namespace LocalJSX {
         "limit": number;
         "moreLabels": string;
         "progress": Record<string, number> | string;
+        "guides": Record<string, CardGuide> | string;
         "subtitleInfo": string;
         "labels": string;
     }
@@ -3347,6 +3389,7 @@ declare namespace LocalJSX {
         "size": string;
         "background": string;
         "progress": Record<string, number> | string;
+        "guides": Record<string, CardGuide> | string;
         "labels": PageViewLabels | string;
         "cardLabels": string;
         "moreLabels": string;
@@ -3383,6 +3426,7 @@ declare namespace LocalJSX {
         "target": string;
         "action": string;
         "progress": Record<string, number> | string;
+        "guides": Record<string, CardGuide> | string;
         "subtitleInfo": string;
         "labels": string;
         "controls": boolean;

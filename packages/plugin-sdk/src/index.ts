@@ -11,3 +11,4 @@ export * from './theme-api.ts';
 export * from './languages.ts';
 export * from './systems.ts';
 export * from './web-apps.ts';
+export * from './tv-guide.ts';

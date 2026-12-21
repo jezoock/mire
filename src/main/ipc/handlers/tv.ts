@@ -11,6 +11,8 @@ export function tvHandlers(ctx: MainContext) {
       return known ? ctx.config.update((c) => ({ ...c, tv: { ...c.tv, active: want } })) : ctx.config.get();
     },
     tvChannels: (...args) => ctx.fetchChannels(...args),
+    // Clés des chaînes affichées seulement : le service du programme vérifie qu'elles sont de la liste ouverte.
+    tvGuide: (keys) => ctx.channelGuide(keys),
     // L'interface désigne la chaîne par sa clé : le flux vient du catalogue, puis le lecteur externe s'ouvre.
     tvWatch: async (key) => {
       const r = await ctx.channelStream(typeof key === 'string' ? key : '');

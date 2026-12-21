@@ -123,6 +123,46 @@
   inset-inline-start: calc(#{ds-spacing(7)} + #{ds-spacing(3)});
 }
 
+// Programme d'une chaîne (P6-24a) : émission en cours, sa progression, la suivante et une courte description.
+.mire-card__now,
+.mire-card__next,
+.mire-card__about {
+  overflow: hidden;
+  font-size: ds-token(font-size, 100);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mire-card__next,
+.mire-card__about {
+  color: ds-color(gray, dark);
+}
+
+.mire-card__guide-progress {
+  display: block;
+  height: ds-spacing(1);
+  margin-block: ds-spacing(1);
+  overflow: hidden;
+  background: ds-color(gray, light);
+  border-radius: ds-radius(sm);
+}
+
+.mire-card__guide-bar {
+  display: block;
+  height: 100%;
+  background: ds-color(primary, base);
+}
+
+// La description n'a de place que sur une ligne.
+.mire-card.--poster .mire-card__about,
+.mire-card.--thumbnail .mire-card__about {
+  display: none;
+}
+
+.mire-card.--line.--guide .mire-card__texts {
+  flex: 1 1 auto;
+}
+
 .mire-card.--unavailable .mire-card__thumb {
   opacity: 0.5;
 }

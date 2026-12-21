@@ -94,7 +94,7 @@ import { allowedFiles, allowedRoots } from './security/allowed.ts';
 import { flushWithin } from './storage/json-store.ts';
 import { dataPaths } from './storage/paths.ts';
 import { createStore } from './store/index.ts';
-import { createTv, tvLocations } from './tv/index.ts';
+import { createTv, createTvGuide, tvLocationKey, tvLocations } from './tv/index.ts';
 import { tvConfigFeed } from './tv/element-sources.ts';
 import { withTvServices } from './plugins/tv-services.ts';
 import { siteConfigFeed } from './web/element-sources.ts';
@@ -207,6 +207,17 @@ function start(pending: PendingFiles): Running {
       rescan: (keys) => pluginBridges?.rescanLocations(keys) ?? Promise.resolve(),
       failure: (key) => pluginBridges?.failure(key) ?? null,
     },
+  });
+
+  // Programme des chaînes (P6-24a) : demandé aux plugins de programme (pont créé plus bas), chaînes de la liste ouverte.
+  const tvGuide = createTvGuide({
+    element: (key) => catalog.element(key),
+    location: () => {
+      const svc = tv.active();
+      return svc ? tvLocationKey(svc.id) : null;
+    },
+    sources: () => pluginBridges?.tvGuideProviders() ?? [],
+    log: (message) => console.warn(message),
   });
 
   // Lancement de programmes (jeux, émulateurs, lecteur externe) ; « réduire pendant le jeu ».
@@ -621,7 +632,20 @@ function start(pending: PendingFiles): Running {
   });
   // Assistant du premier lancement (P4-23) : ouvert au démarrage d'une nouvelle installation, jusqu'à la fin ou « Passer ».
   const assistant = createAssistant({ file: files.assistant, fresh, systemLanguages: () => app.getPreferredSystemLanguages() });
-  registerIpc(ipcMain, mainContext({ ...services, electron: { app, dialog, shell }, players, tv, drm, games, searchStreaming, rescue, assistant }));
+  registerIpc(
+    ipcMain,
+    mainContext({
+      ...services,
+      electron: { app, dialog, shell },
+      players,
+      tv: { ...tv, guide: tvGuide.request },
+      drm,
+      games,
+      searchStreaming,
+      rescue,
+      assistant,
+    }),
+  );
   window.open();
   // Après la fenêtre : la découverte et le démarrage des plugins ne retardent pas l'affichage.
   // Code sensible des plugins inclus ou officiels (P3-05, P5-17, P5-18) : extensions des vues web et fournisseurs de
