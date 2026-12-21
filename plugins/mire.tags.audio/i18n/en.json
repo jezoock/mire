@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "code": "en",
+    "name": "English",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Audio file info",
+      "description": "Reads the title, artist, album, track and disc number, year, genre, length and cover art stored in your music files (MP3, FLAC, Ogg, Opus, M4A). This info takes precedence over what is guessed from folder names."
+    },
+    "infos": {
+      "title": "Title",
+      "artist": "Artist",
+      "trackArtist": "Track artist",
+      "album": "Album",
+      "track": "Track",
+      "disc": "Disc",
+      "year": "Year",
+      "genres": "Genres",
+      "duration": "Length (seconds)"
+    }
+  }
+}

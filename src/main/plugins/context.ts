@@ -378,6 +378,13 @@ export function createContextHandler(deps: ContextDeps) {
       return sized(max, () => fsp.readFile(real), signal);
     }
 
+    async function statFile(p: unknown): Promise<FileEntry | null> {
+      const real = await checkedPath(p);
+      if (!real) return null;
+      const st = await fsp.stat(real).catch(() => null);
+      return st?.isFile() ? { path: String(p), size: st.size, modified: st.mtimeMs } : null;
+    }
+
     async function walk(rootArg: unknown, raw: unknown, signal: AbortSignal): Promise<FileEntry[] | FilePath[]> {
       if (!(await checkedPath(rootArg))) throw new ChannelError(CHANNEL_ERRORS.io, 'Folder not found.');
       // Chemins rendus sous la racine telle que donnée (vérifiée ci-dessus, chemin réel compris) : un dossier de la
@@ -462,6 +469,7 @@ export function createContextHandler(deps: ContextDeps) {
       'files.readText': async ([p, o], s) => (await readFile(p, o, s)).toString('utf8'),
       'files.readBytes': async ([p, o], s) => new Uint8Array(await readFile(p, o, s)),
       'files.exists': async ([p]) => (await checkedPath(p)) !== null,
+      'files.stat': ([p]) => statFile(p),
       'files.walk': ([root, o], s) => walk(root, o, s),
       'storage.get': async ([key]) => storage().get(key),
       'storage.set': async ([key, value]) => storage().set(key, value),

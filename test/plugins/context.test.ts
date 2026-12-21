@@ -275,6 +275,26 @@ describe('ctx.files', () => {
     await assert.rejects(c.handle('files.readText', [path.join(granted, 'sous', 'b.mp3')], signal()), (e) => code(e) === 'refused');
   });
 
+  it('taille et date d’un fichier (files.stat, P6-01) : mêmes règles que les lectures', async () => {
+    const song = path.join(granted, 'son.flac');
+    writeFileSync(song, Buffer.alloc(1234, 0x42));
+    const { ctx, folders } = context({ level: 'code', permissions: { folders: true } });
+    folders.set('org.exemple.test', [granted]);
+    const c = ctx();
+    const st = (await c.handle('files.stat', [song], signal())) as FileEntry;
+    assert.equal(st.path, song);
+    assert.equal(st.size, 1234);
+    assert.ok(st.modified > 0);
+    assert.equal(await c.handle('files.stat', [path.join(granted, 'absent')], signal()), null);
+    assert.equal(await c.handle('files.stat', [path.join(granted, 'sous')], signal()), null, 'un dossier n’est pas un fichier');
+    await assert.rejects(c.handle('files.stat', [path.join(other, 'secret.txt')], signal()), (e) => code(e) === 'refused');
+    await assert.rejects(c.handle('files.stat', [path.join(granted, 'lien', 'secret.txt')], signal()), (e) => code(e) === 'refused');
+    const none = context({ level: 'code' });
+    none.folders.set('org.exemple.test', [granted]);
+    await assert.rejects(none.ctx().handle('files.stat', [song], signal()), (e) => code(e) === 'refused');
+    rmSync(song);
+  });
+
   it('lit un dossier accordé, refuse un dossier non accordé et un lien qui en sort', async () => {
     const { ctx, folders } = context({ level: 'code', permissions: { folders: true } });
     folders.set('org.exemple.test', [granted]);

@@ -33,6 +33,13 @@ npm install --save-dev https://github.com/jezoock/mire/releases/download/<versio
   le fichier local de chaque élément du lot qui porte l'un de ces types (plugin inclus ou du dépôt officiel seulement).
   Une erreur rendue désactive le plugin : rattraper celles d'un fichier absent ou malformé et rendre `null`. Quand un
   réglage du plugin change, ses éléments sont recalculés.
+- **Taille et date d'un fichier** (P6-01) : `ctx.files.stat(chemin)` (`null` si ce n'est pas un fichier), mêmes
+  règles que les lectures.
+- **Pochette et priorité d'un tag automatique qui lit des fichiers** (P6-01) : ses infos l'emportent sur celles des
+  tags automatiques qui ne lisent pas les fichiers. Il peut rendre une pochette, `images: { poster: { id, data } }`
+  (JPEG, PNG, WebP ou GIF, 4 Mio au plus) : Mire la range dans ses données ; ensuite `{ id }` seul suffit pour la même
+  image (pendant le même lancement, redonner `data` une fois pour la retrouver si Mire ne l'a plus). Exemple :
+  `plugins/mire.tags.audio`.
 - **Emplacements proposés à une source** (`SourceLocation.kinds`) : `video`, `audio`, `image` (bibliothèque), `game`
   (dossier de jeux PC), `rom` (jeux d'une console, `console`), `tv` (service de télévision choisi, `tv` : identifiant,
   nom, `portal`). Une source ne prend que les types qu'elle sait lire. Pour un emplacement `tv`, une chaîne garde la clé

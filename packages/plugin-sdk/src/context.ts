@@ -96,6 +96,8 @@ export interface PluginFiles {
   readText(path: string, options?: ReadOptions): Promise<string>;
   readBytes(path: string, options?: ReadOptions): Promise<Uint8Array>;
   exists(path: string): Promise<boolean>;
+  /** Taille et date d'un fichier (P6-01) ; `null` s'il n'existe pas ou n'est pas un fichier. */
+  stat(path: string): Promise<FileEntry | null>;
   walk(root: string, options: WalkOptions & { details: false }): Promise<FilePath[]>;
   walk(root: string, options?: WalkOptions): Promise<FileEntry[]>;
 }

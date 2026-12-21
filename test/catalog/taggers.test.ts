@@ -213,3 +213,89 @@ describe('tags automatiques des plugins inclus dans le moteur', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 });
+
+describe('tag automatique qui lit les fichiers (P6-01)', () => {
+  const MUSIC: ElementSourceRef = { plugin: 'src-local', instance: '/musique' };
+  const song = (p: string): ElementInput => ({ ...input(p), infos: { folder: 'Daft Punk - Discovery' } });
+
+  function setupReading(saveImage?: (pluginId: string, image: { id: string; data?: Uint8Array }) => Promise<string | null>) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-reading-'));
+    const catalog = createCatalog({ dir: path.join(dir, 'sources'), debounceMs: 0, onIgnored: () => {} });
+    catalog.load();
+    const overrides = createOverrides({ file: path.join(dir, 'overrides.json') });
+    overrides.load();
+    const registry = createRegistry(translatorFor('fr').t);
+    let engine: TagEngine | null = null;
+    const sizes: number[] = [];
+    const bridge = createPluginTaggers({ refresh: (keys) => engine?.refresh(keys), onError: () => {}, saveImage });
+    engine = createTagEngine({ catalog, overrides, registry, rules: () => fileTagRules(undefined) });
+    const infos = { artist: { type: 'text' as const }, album: { type: 'text' as const } };
+    // D'après le nom (activé d'abord) : album du dossier ; d'après le fichier : ce que dit le tag, et la pochette.
+    bridge.add({
+      pluginId: 'org.exemple.noms',
+      id: 'noms',
+      tags: [],
+      infos,
+      computeBatch: async (els) => els.map(() => ({ infos: { artist: 'Dossier', album: 'Dossier' } })),
+    });
+    bridge.add({
+      pluginId: 'org.exemple.fichiers',
+      id: 'fichiers',
+      tags: [],
+      infos,
+      reads: true,
+      computeBatch: async (els) => {
+        sizes.push(els.length);
+        return els.map((e) => {
+          const n = Number(/(\d+)/.exec(e.name)?.[1] ?? 0);
+          if (n % 5 === 0) return null; // sans tags : les infos devinées des noms restent
+          const poster = n === 3 ? { id: 'c1', data: Uint8Array.from([0xff, 0xd8, 0xff, 0xe0]) } : { id: 'c1' };
+          return { infos: { album: 'Discovery' }, images: { poster } };
+        });
+      },
+    });
+    engine.setContributors(bridge.contributors());
+    return { dir, catalog, engine, sizes };
+  }
+
+  it('passe avant les tags automatiques qui ne regardent que les noms, par petits lots ; un fichier sans tags garde les noms', async () => {
+    const t = setupReading();
+    t.catalog.setSource(
+      MUSIC,
+      Array.from({ length: 40 }, (_, i) => song(`/musique/${i + 1} - Titre.mp3`)),
+    );
+    for (let i = 0; i < 10; i++) await settle();
+    assert.ok(t.sizes.length >= 3 && t.sizes.every((n) => n <= 16), t.sizes.join());
+    const tagged = t.engine.element(localFileKey('/musique/1 - Titre.mp3', 'linux'))!;
+    assert.equal(tagged.infos.album, 'Discovery', 'le tag du fichier l’emporte');
+    assert.equal(tagged.infos.artist, 'Dossier', 'ce que le fichier ne dit pas vient des noms');
+    assert.equal(t.engine.element(localFileKey('/musique/5 - Titre.mp3', 'linux'))!.infos.album, 'Dossier');
+    fs.rmSync(t.dir, { recursive: true, force: true });
+  });
+
+  it('pochette : celles qui ont leurs octets sont rangées d’abord, puis celles désignées par leur identifiant ; refusée, le reste demeure', async () => {
+    const stored = new Map<string, string>();
+    const asked: string[] = [];
+    const t = setupReading(async (pluginId, image) => {
+      asked.push(`${image.id}:${image.data ? 'octets' : 'id'}`);
+      if (image.data) stored.set(image.id, `/donnees/meta/img/tags/${pluginId}-${image.id}.jpg`);
+      return stored.get(image.id) ?? null;
+    });
+    t.catalog.setSource(MUSIC, [song('/musique/1 - A.mp3'), song('/musique/3 - B.mp3'), song('/musique/4 - C.mp3')]);
+    for (let i = 0; i < 5; i++) await settle();
+    assert.deepEqual(asked, ['c1:octets', 'c1:id', 'c1:id']);
+    for (const n of ['1 - A', '3 - B', '4 - C'])
+      assert.equal(t.engine.element(localFileKey(`/musique/${n}.mp3`, 'linux'))!.images.poster, '/donnees/meta/img/tags/org.exemple.fichiers-c1.jpg', n);
+    fs.rmSync(t.dir, { recursive: true, force: true });
+  });
+
+  it('sans rangement des images (tag automatique qui ne lit pas les fichiers) : aucune pochette', async () => {
+    const t = setupReading();
+    t.catalog.setSource(MUSIC, [song('/musique/3 - B.mp3')]);
+    for (let i = 0; i < 5; i++) await settle();
+    const e = t.engine.element(localFileKey('/musique/3 - B.mp3', 'linux'))!;
+    assert.equal(e.images.poster, undefined);
+    assert.equal(e.infos.album, 'Discovery');
+    fs.rmSync(t.dir, { recursive: true, force: true });
+  });
+});

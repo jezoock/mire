@@ -68,6 +68,7 @@ function createContext(
       readText: relay('files.readText'),
       readBytes: relay('files.readBytes'),
       exists: relay('files.exists'),
+      stat: relay('files.stat'),
       walk: relay('files.walk'),
     }),
     storage: Object.freeze({ get: relay('storage.get'), set: relay('storage.set'), delete: relay('storage.delete'), keys: relay('storage.keys') }),

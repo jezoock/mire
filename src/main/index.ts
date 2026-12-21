@@ -89,6 +89,7 @@ import { createTrustStore, toConfig } from './repos/trust.ts';
 import { createLauncher, createPlayers, type ExternalPlayerSpec } from './platform/index.ts';
 import { createScraper, guessSystem } from './scrape/index.ts';
 import { createWatchSearch } from './search/watch.ts';
+import { createTaggerImages } from './plugins/tagger-images.ts';
 import { createAccessPolicy } from './security/access-policy.ts';
 import { allowedFiles, allowedRoots } from './security/allowed.ts';
 import { flushWithin } from './storage/json-store.ts';
@@ -374,6 +375,7 @@ function start(pending: PendingFiles): Running {
     write: (id, values) => config.update((d) => void (d.plugins = { ...(d.plugins ?? {}), [id]: values })),
     box: safeStorageBox(safeStorage),
   });
+  const taggerImages = createTaggerImages({ dir: files.tagImg });
   const plugins = createPluginService({
     roots: {
       bundled: app.isPackaged ? path.join(process.resourcesPath, 'plugins') : path.join(__dirname, '..', '..', 'resources', 'plugins'),
@@ -416,6 +418,8 @@ function start(pending: PendingFiles): Running {
     consented: (c) => trust.consented(c),
     onTaggersChange: () => tags.setContributors(contributors()),
     refresh: (keys) => tags.refresh(keys),
+    // Pochette d'un tag automatique qui lit les fichiers (P6-01) : rangée avec les images du catalogue.
+    saveTaggerImage: (id, image) => taggerImages.save(id, image),
   });
   // Client des dépôts (P3-07) : index du dépôt officiel (clé intégrée, `repos/official.ts`) et des dépôts tiers
   // (P3-08) gardés en cache pour le hors ligne ; aucun accès réseau tant que l'interface ne demande pas de mise à jour
