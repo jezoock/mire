@@ -1,6 +1,6 @@
 import { Component, Host, Prop, h } from '@stencil/core';
-import { CARD_RATIOS, cardImage, cardTexts, cardVariant, keyAction, progressPercent, readJson } from '../../utils/elements.ts';
-import type { CardElement, CardLabels } from '../../utils/elements.ts';
+import { CARD_RATIOS, cardGuide, cardImage, cardTexts, cardVariant, keyAction, progressPercent, readJson } from '../../utils/elements.ts';
+import type { CardElement, CardGuide, CardLabels } from '../../utils/elements.ts';
 
 /**
  * Carte d'un élément du catalogue (P4-05) : un `ds-trigger` autour d'un `ds-thumb`, avec titre, sous-titre, badge et
@@ -33,6 +33,9 @@ export class MireCard {
   /** Textes tirés des catalogues (JSON) : `episode`, `progress`, `unavailable` (voir `CardLabels`). */
   @Prop() labels: CardLabels | string = '';
 
+  /** Programme d'une chaîne (P6-24a) : « maintenant », sa progression, « ensuite » (voir `CardGuide`), ou rien. */
+  @Prop() guide: CardGuide | string | null = null;
+
   /** Image chargée tout de suite (cartes du haut de la page) plutôt qu'à l'approche de l'écran. */
   @Prop() eager = false;
 
@@ -40,10 +43,11 @@ export class MireCard {
     const el = readJson<CardElement>(this.element);
     if (!el || typeof el.key !== 'string') return <Host class="mire-card" />;
     const variant = cardVariant(this.variant);
-    const t = cardTexts(el, readJson<CardLabels>(this.labels) ?? {}, { badge: this.badge, progress: this.progress, subtitleInfo: this.subtitleInfo });
+    const guide = cardGuide(this.guide);
+    const t = cardTexts(el, readJson<CardLabels>(this.labels) ?? {}, { badge: this.badge, progress: this.progress, subtitleInfo: this.subtitleInfo, guide });
     const act = this.target && this.action ? { target: this.target, action: keyAction(this.action, el.key) } : {};
     return (
-      <Host class={{ 'mire-card': true, [`--${variant}`]: true, '--unavailable': !!el.unavailable }}>
+      <Host class={{ 'mire-card': true, [`--${variant}`]: true, '--unavailable': !!el.unavailable, '--guide': !!guide }}>
         <ds-trigger class="mire-card__trigger" label={t.label} data-key={el.key} {...act}>
           <ds-thumb
             class="mire-card__thumb"
@@ -56,6 +60,14 @@ export class MireCard {
           <span class="mire-card__texts" aria-hidden="true">
             <span class="mire-card__title">{t.title}</span>
             {t.subtitle && <span class="mire-card__subtitle">{t.subtitle}</span>}
+            {guide?.now && <span class="mire-card__now">{guide.now}</span>}
+            {guide?.progress != null && (
+              <span class="mire-card__guide-progress">
+                <span class="mire-card__guide-bar" style={{ width: `${Math.round(guide.progress * 100)}%` }} />
+              </span>
+            )}
+            {guide?.next && <span class="mire-card__next">{guide.next}</span>}
+            {guide?.about && <span class="mire-card__about">{guide.about}</span>}
           </span>
           {t.badge && (
             <span class="mire-card__badge" aria-hidden="true">

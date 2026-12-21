@@ -96,7 +96,7 @@ export interface MainContext {
   readonly store: any;
   readonly downloads: any;
   /** Identifiants des emplacements de la bibliothèque (P6-12a) : rangés, présents ou non ; jamais rendus. */
-  readonly credentials: Pick<LocationCredentials, 'set' | 'has' | 'authorization'>;
+  readonly credentials: Pick<LocationCredentials, 'set' | 'setToken' | 'has' | 'header'>;
 
   // Configuration.
   configPath: () => string;
@@ -119,6 +119,8 @@ export interface MainContext {
   fetchChannels: Fn;
   /** Flux d'une chaîne du service choisi, par sa clé (celui que la source du plugin a choisi). */
   channelStream: Fn;
+  /** Programme des chaînes affichées, par leurs clés (P6-24a, `tv/guide.ts`). */
+  channelGuide: Fn;
 
   // Vues web (src/main/web) : leur état est interne au gestionnaire.
   readonly web: WebManager;

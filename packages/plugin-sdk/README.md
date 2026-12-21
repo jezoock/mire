@@ -16,7 +16,7 @@ npm install --save-dev https://github.com/jezoock/mire/releases/download/<versio
 
 | Import | Contenu |
 | --- | --- |
-| `@mire/plugin-sdk` | Types : `Element`, `OpenSpec`, `InfoValue`… ; contributions de code (`ElementSource`, `Tagger`, `InfoDeclaration`, `MetadataProvider`, `SearchProvider`, `SubtitleProvider`, `WebExtension`, `DownloadProvider`) ; contexte d'un plugin (`PluginContext` : `http`, `files`, `storage`, `settings`, `log`, `events`) ; manifeste (`PluginManifest`). Fonctions : cibles (`parseTarget`, `formatTarget`, `CORE_SCREENS`), `validateManifest`, packs de langue (`readLanguageCatalog`, `emptyLanguageCatalog`), consoles (`readSystemData`). |
+| `@mire/plugin-sdk` | Types : `Element`, `OpenSpec`, `InfoValue`… ; contributions de code (`ElementSource`, `Tagger`, `InfoDeclaration`, `MetadataProvider`, `SearchProvider`, `SubtitleProvider`, `WebExtension`, `DownloadProvider`) ; contexte d'un plugin (`PluginContext` : `http`, `files`, `storage`, `settings`, `log`, `events`) ; manifeste (`PluginManifest`). Fonctions : cibles (`parseTarget`, `formatTarget`, `CORE_SCREENS`), `validateManifest`, packs de langue (`readLanguageCatalog`, `emptyLanguageCatalog`), consoles (`readSystemData`), programme de la télévision (`TvGuideProvider`, `readTvGuide`, `matchTvChannels`, `xmltvTime`). |
 | `@mire/plugin-sdk/validate` | `validatePluginDir(dossier, { official })` (Node). |
 | `@mire/plugin-sdk/mire-plugin.schema.json` | Schéma JSON du manifeste, pour les éditeurs (`"$schema"`). |
 | `@mire/plugin-sdk/theme` | Client de l'API des thèmes avec code (`connect`, sans dépendance), version de l'API (`THEME_API_VERSION`) et types de ce que voit un thème. |
@@ -26,6 +26,13 @@ npm install --save-dev https://github.com/jezoock/mire/releases/download/<versio
 - **Taille des réponses** : `ctx.http.*` et `ctx.files.readText` / `readBytes` rendent au plus 8 Mio par défaut. Une
   grande liste (de chaînes, par exemple) demande plus avec l'option `maxBytes`, 64 Mio au plus (une valeur plus grande
   est ramenée à 64 Mio) ; Mire ne fait qu'une telle lecture à la fois par plugin.
+- **Lire une partie d'un fichier** (P6-02) : `readText` et `readBytes` acceptent `offset` et `length` : `length`
+  octets au plus à partir de `offset` (moins à la fin du fichier), sans limite sur la taille du fichier.
+- **Tag automatique qui lit des fichiers** (P6-02) : la contribution `taggers` déclare `reads` (`video`, `audio`,
+  `image`) et la permission `folders` ; `compute` peut alors rendre une promesse. Le cœur lui prête, le temps d'un lot,
+  le fichier local de chaque élément du lot qui porte l'un de ces types (plugin inclus ou du dépôt officiel seulement).
+  Une erreur rendue désactive le plugin : rattraper celles d'un fichier absent ou malformé et rendre `null`. Quand un
+  réglage du plugin change, ses éléments sont recalculés.
 - **Emplacements proposés à une source** (`SourceLocation.kinds`) : `video`, `audio`, `image` (bibliothèque), `game`
   (dossier de jeux PC), `rom` (jeux d'une console, `console`), `tv` (service de télévision choisi, `tv` : identifiant,
   nom, `portal`). Une source ne prend que les types qu'elle sait lire. Pour un emplacement `tv`, une chaîne garde la clé
@@ -41,6 +48,15 @@ npm install --save-dev https://github.com/jezoock/mire/releases/download/<versio
   lecteur ; un `Authorization` posé par le plugin sous cette adresse est ignoré. Les éléments s'ouvrent par leur
   adresse, sans identifiants dedans. Un `401` veut dire « identifiants absents ou refusés » : le dire dans l'erreur de
   `scan`.
+- **Serveur Jellyfin ou Emby, serveur Plex, flux de podcast** (P6-09a) : `SourceLocation.protocol` vaut `jellyfin`,
+  `plex` ou `podcast` quand l'utilisateur a choisi ce genre ; la source de ce genre le prend, `src-http` laisse tout
+  emplacement qui a un genre. Le jeton du serveur (clé d'API) ne lui est jamais remis : le cœur l'ajoute lui-même à ses
+  requêtes `GET` et `HEAD` sous l'adresse de l'emplacement, dans `X-Emby-Token` (Jellyfin, Emby) ou `X-Plex-Token`
+  (Plex), et aux lectures du lecteur ; jamais à `POST`, `PUT` ou `DELETE`, jamais après une redirection ailleurs. Ces
+  en-têtes (et `Authorization`) posés par le plugin sous cette adresse sont ignorés. Ne jamais mettre de jeton dans une
+  adresse (`api_key=`, `X-Plex-Token=`) : les éléments s'ouvrent par leur adresse nue, qui finit dans le catalogue et
+  « Reprendre ». Lister et lire se fait en `GET` (Jellyfin `/Items`, `/Items/{id}/PlaybackInfo`, `/Videos/{id}/stream` ;
+  Plex `/library/sections/{id}/all`, `/library/parts/…`). Un `401` veut dire « clé absente ou refusée ».
 
 ## Thème avec son propre code
 
@@ -106,6 +122,16 @@ Mire vérifie (dans le dossier, sans lien symbolique) avant de les traiter. Sans
 fichier `.torrent`, Mire propose d'installer un plugin depuis le Centre. Branché dès que le plugin est actif, sans
 redémarrer Mire ; désactivé, ses fiches attendent son retour.
 
+## Site de streaming
+
+Une contribution `webApps` (niveau `data`) décrit un site, un site par contribution (format dans
+`src/main/plugins/web-apps.ts` de Mire : `name`, `url`, `color`, `search`, `providers`, `background`, `category`).
+Champ facultatif `gamepad` (P6-06a, `readWebAppGamepad`) : `"site"` si le site se joue à la manette (jeux dans le
+cloud). Quand sa vue a la main, Mire lui laisse alors la manette, que la page lit par l'API Gamepad du navigateur, au
+lieu d'en traduire les boutons en touches ; F9 rend la main à Mire. `"mire"` ou absent : Mire garde la manette. Ce
+n'est qu'une valeur par défaut : l'utilisateur choisit pour chaque site (bouton « Manette au site » de la barre du
+site). Aucune permission n'est demandée. `mire-plugin validate` refuse une autre valeur ; Mire l'ignore.
+
 ## Console ajoutée par un plugin
 
 Une contribution `systems` (niveau `data`) ajoute une console au référentiel de Mire, une console par contribution.
@@ -141,6 +167,49 @@ disparaît ; les jeux restent, sans console reconnue.
 
 Un plugin de code reçoit les consoles des plugins par l'événement `systems` (`ctx.events.on('systems', …)`,
 `{ systems: [{ id, extensions }] }`), à son démarrage quand il y en a, puis à chaque changement.
+
+## Programme de la télévision
+
+P6-24a. Un plugin d'infos en ligne fournit le programme des chaînes avec une contribution `metadata` de nature `tv`,
+seule dans sa contribution (`"kinds": ["tv"]`). Elle n'écrit pas de fiches : son module rend un `TvGuideProvider`
+avec une seule méthode, `guide(channels)`.
+
+```js
+import { matchTvChannels, xmltvTime } from '@mire/plugin-sdk';
+
+export default (ctx) => ({
+  id: 'guide',
+  kinds: ['tv'],
+  async guide(channels) {
+    // channels : [{ ref: '0', tvgId: 'France2.fr', name: 'France 2' }, …]
+    const xmltv = await lireLeGuide(ctx); // { channels: [{ id, names }], programmes: [{ channel, start, stop, title, desc }] }
+    const found = matchTvChannels(channels, xmltv.channels); // ref → identifiant dans le guide
+    return {
+      channels: [...found].map(([ref, id]) => ({
+        ref,
+        programmes: xmltv.programmes
+          .filter((p) => p.channel === id)
+          .map((p) => ({ title: p.title, start: xmltvTime(p.start), end: xmltvTime(p.stop), description: p.desc })),
+      })),
+    };
+  },
+});
+```
+
+- **Ce que reçoit le plugin** : pour chaque chaîne affichée par la page Télévision (200 au plus par demande), un
+  repère `ref` propre à la demande, son `tvgId` (info `tvgId` posée par la source des chaînes, `tvg-id` d'une liste
+  M3U ; `''` s'il n'est pas connu) et son nom. Jamais sa clé, l'adresse de son flux, ni rien qui désigne l'utilisateur.
+- **Ce qu'il rend** : `{ channels: [{ ref, programmes: [{ title, start, end, description? }] }] }`, dates en
+  millisecondes depuis 1970 ; ou `{ failure: '<message>' }` pour un échec attendu (guide injoignable), écrit dans son
+  journal. Une erreur levée le désactive, comme pour toute contribution.
+- **Relecture stricte** (`readTvGuide`, `TV_GUIDE_LIMITS`) : seulement les chaînes demandées, chacune une fois ; 8
+  émissions au plus par chaîne, sans chevauchement ; titre (120 caractères) et description (300) en texte brut, jamais
+  interprétés comme du HTML ; émission de 24 heures au plus, pas encore finie, qui commence dans les 36 heures.
+- **Aides** : `matchTvChannels` retrouve les chaînes demandées dans un guide, par `tvg-id` (exact, puis sans
+  distinction de casse), puis par nom comparable (`channelNameKey` : sans accents ni mention de qualité, « France 2
+  HD » = « France 2 ») ; `xmltvTime` lit une date XMLTV (`20261215203000 +0100`).
+- Mire garde le programme 15 minutes en cache (2 minutes si aucun plugin n'a répondu), et ne le demande que pour les
+  chaînes affichées.
 
 ## Pack de langue
 

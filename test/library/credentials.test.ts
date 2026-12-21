@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { basicAuthorization, createLocationCredentials, credentialRefusal } from '../../src/main/library/credentials.ts';
+import { basicAuthorization, createLocationCredentials, credentialRefusal, type LocationCredentials } from '../../src/main/library/credentials.ts';
 import { createContextHandler, type ContextDeps } from '../../src/main/plugins/context.ts';
 import { createPluginStorage, pluginDataDir } from '../../src/main/plugins/plugin-storage.ts';
 import type { SecretBox } from '../../src/main/plugins/settings.ts';
@@ -30,6 +30,9 @@ const DAV = 'https://cloud.exemple.org/remote.php/dav/files/moi/Films';
 const NAS = 'http://192.168.1.20:8080/partage';
 const AUTH = basicAuthorization('moi', 'mot de passe é:1');
 
+/** Valeur de l'en-tête que le cœur ajouterait pour cette adresse, ou `null`. */
+const authOf = (c: LocationCredentials, u: string, within?: readonly string[]) => c.header(u, within)?.value ?? null;
+
 function setup(list: string[] = [DAV, NAS], b: SecretBox = box, file = fileOf()) {
   const locations = { list };
   const logs: string[] = [];
@@ -45,10 +48,10 @@ describe('identifiants d’un emplacement : rangement', () => {
     const text = readFileSync(file, 'utf8');
     assert.ok(!text.includes('mot de passe') && !text.includes('moi"'), text);
     assert.ok(c.has(DAV));
-    assert.equal(c.authorization(`${DAV}/Am%C3%A9lie.mkv`), AUTH);
+    assert.equal(authOf(c, `${DAV}/Am%C3%A9lie.mkv`), AUTH);
     // Relus d'un nouveau démarrage.
     const again = setup([DAV, NAS], box, file).c;
-    assert.equal(again.authorization(`${DAV}/a.mkv`), AUTH);
+    assert.equal(authOf(again, `${DAV}/a.mkv`), AUTH);
   });
 
   it('sans chiffrement du système : gardés tels quels (comme les réglages secrets des plugins)', () => {
@@ -56,7 +59,7 @@ describe('identifiants d’un emplacement : rangement', () => {
     const { c, file } = setup([DAV], plain);
     assert.equal(c.set(DAV, 'moi', 'x'), null);
     assert.equal(JSON.parse(readFileSync(file, 'utf8')).locations[DAV].encrypted, false);
-    assert.equal(c.authorization(`${DAV}/a.mkv`), basicAuthorization('moi', 'x'));
+    assert.equal(authOf(c, `${DAV}/a.mkv`), basicAuthorization('moi', 'x'));
   });
 
   it('illisibles (autre machine) : oubliés, sans rien écrire de secret au journal', () => {
@@ -65,7 +68,7 @@ describe('identifiants d’un emplacement : rangement', () => {
     const other: SecretBox = { ...box, decrypt: () => assert.fail('clé différente') as never };
     const { c: again, logs } = setup([DAV], other, file);
     assert.equal(again.has(DAV), false);
-    assert.equal(again.authorization(`${DAV}/a.mkv`), null);
+    assert.equal(authOf(again, `${DAV}/a.mkv`), null);
     assert.equal(logs.length, 1);
     assert.ok(!logs[0].includes('secret-42') && !logs[0].includes('moi') && !logs[0].includes('/remote.php'), logs[0]);
   });
@@ -74,7 +77,7 @@ describe('identifiants d’un emplacement : rangement', () => {
     const file = fileOf();
     writeFileSync(file, '{ pas du json');
     const { c, logs } = setup([DAV], box, file);
-    assert.equal(c.authorization(`${DAV}/a.mkv`), null);
+    assert.equal(authOf(c, `${DAV}/a.mkv`), null);
     assert.equal(logs.length, 1);
   });
 
@@ -83,7 +86,7 @@ describe('identifiants d’un emplacement : rangement', () => {
     c.set(DAV, 'moi', 'x');
     assert.equal(c.set(DAV, '', ''), null);
     assert.equal(c.has(DAV), false);
-    assert.equal(c.authorization(`${DAV}/a.mkv`), null);
+    assert.equal(authOf(c, `${DAV}/a.mkv`), null);
   });
 });
 
@@ -114,7 +117,7 @@ describe('identifiants d’un emplacement : adresses qui les reçoivent', () => 
     const { c } = setup();
     c.set(DAV, 'moi', 'mot de passe é:1');
     for (const u of [DAV, `${DAV}/`, `${DAV}/S%C3%A9rie/a.mkv`, 'HTTPS://CLOUD.exemple.org:443/remote.php/dav/files/moi/Films/b.mp4'])
-      assert.equal(c.authorization(u), AUTH, u);
+      assert.equal(authOf(c, u), AUTH, u);
     for (const u of [
       'https://cloud.exemple.org/remote.php/dav/files/moi/Films-2/a.mkv',
       'https://cloud.exemple.org/remote.php/dav/files/moi/',
@@ -126,20 +129,20 @@ describe('identifiants d’un emplacement : adresses qui les reçoivent', () => 
       'https://moi:x@cloud.exemple.org/remote.php/dav/files/moi/Films/a.mkv',
       'pas une adresse',
     ])
-      assert.equal(c.authorization(u), null, u);
+      assert.equal(authOf(c, u), null, u);
   });
 
   it('http: vers le réseau local : envoyés ; jamais en http: public, même enregistrés', () => {
     const { c, file } = setup();
     c.set(NAS, 'moi', 'x');
-    assert.equal(c.authorization(`${NAS}/a.mkv`), basicAuthorization('moi', 'x'));
+    assert.equal(authOf(c, `${NAS}/a.mkv`), basicAuthorization('moi', 'x'));
     // Fichier écrit à la main pour une adresse publique en http: : jamais envoyés.
     const pub = 'http://cloud.exemple.org/dav';
     const stored = JSON.parse(readFileSync(file, 'utf8'));
     stored.locations[pub] = { $secret: JSON.stringify({ user: 'moi', password: 'x' }), encrypted: false };
     writeFileSync(file, JSON.stringify(stored));
     const again = setup([DAV, NAS, pub], box, file).c;
-    assert.equal(again.authorization(`${pub}/a.mkv`), null);
+    assert.equal(authOf(again, `${pub}/a.mkv`), null);
   });
 
   it('emplacements imbriqués : ceux du plus précis', () => {
@@ -147,11 +150,11 @@ describe('identifiants d’un emplacement : adresses qui les reçoivent', () => 
     const { c } = setup([parent, DAV]);
     c.set(parent, 'parent', 'x');
     c.set(DAV, 'enfant', 'y');
-    assert.equal(c.authorization(`${DAV}/a.mkv`), basicAuthorization('enfant', 'y'));
-    assert.equal(c.authorization(`${parent}/Photos/b.jpg`), basicAuthorization('parent', 'x'));
+    assert.equal(authOf(c, `${DAV}/a.mkv`), basicAuthorization('enfant', 'y'));
+    assert.equal(authOf(c, `${parent}/Photos/b.jpg`), basicAuthorization('parent', 'x'));
     // Limités aux emplacements donnés (ceux que lit un plugin).
-    assert.equal(c.authorization(`${DAV}/a.mkv`, [parent]), basicAuthorization('parent', 'x'));
-    assert.equal(c.authorization(`${DAV}/a.mkv`, []), null);
+    assert.equal(authOf(c, `${DAV}/a.mkv`, [parent]), basicAuthorization('parent', 'x'));
+    assert.equal(authOf(c, `${DAV}/a.mkv`, []), null);
   });
 
   it('un emplacement retiré de la configuration emporte ses identifiants', () => {
@@ -160,13 +163,13 @@ describe('identifiants d’un emplacement : adresses qui les reçoivent', () => 
     c.set(NAS, 'moi', 'y');
     locations.list = [NAS];
     // Avant même le nettoyage : plus envoyés.
-    assert.equal(c.authorization(`${DAV}/a.mkv`), null);
+    assert.equal(authOf(c, `${DAV}/a.mkv`), null);
     assert.equal(c.prune(), 1);
     assert.equal(c.has(DAV), false);
     assert.deepEqual(Object.keys(JSON.parse(readFileSync(file, 'utf8')).locations), [NAS]);
     // Le même emplacement ajouté de nouveau : sans identifiants.
     locations.list = [NAS, DAV];
-    assert.equal(c.authorization(`${DAV}/a.mkv`), null);
+    assert.equal(authOf(c, `${DAV}/a.mkv`), null);
   });
 
   it('changement de configuration : seuls les emplacements retirés perdent leurs identifiants', () => {
@@ -176,7 +179,7 @@ describe('identifiants d’un emplacement : adresses qui les reçoivent', () => 
     c.set(NAS, 'moi', 'y');
     assert.equal(c.prune([NAS]), 0);
     locations.list = [NAS, DAV];
-    assert.equal(c.authorization(`${DAV}/a.mkv`), basicAuthorization('moi', 'x'));
+    assert.equal(authOf(c, `${DAV}/a.mkv`), basicAuthorization('moi', 'x'));
     locations.list = [DAV];
     assert.equal(c.prune([NAS, DAV]), 1);
     assert.deepEqual([c.has(DAV), c.has(NAS)], [true, false]);
@@ -284,7 +287,7 @@ describe('ctx.http : identifiants d’un emplacement ajoutés par le cœur (P6-1
     const { c: creds } = setup([DAV]);
     creds.set(DAV, 'moi', 'mot de passe é:1');
     const f = fakeFetch(routes);
-    const credentials = { authorization: (u: URL, w: readonly string[]) => creds.authorization(u, w), covers: (u: URL) => creds.covers(u) };
+    const credentials = { header: (u: URL, w: readonly string[]) => creds.header(u, w), covers: (u: URL) => creds.covers(u) };
     return { f, ctx: context(assigned, { fetch: f.fetch, credentials })(id, permissions) };
   }
 

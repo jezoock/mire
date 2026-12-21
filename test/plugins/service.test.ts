@@ -195,9 +195,16 @@ describe('service des plugins', () => {
       t.installed,
       'org.exemple.films',
       'code',
-      { metadata: [{ id: 'infos', main: 'infos.mjs', kinds: ['video', 'album'] }] },
+      {
+        metadata: [
+          { id: 'infos', main: 'infos.mjs', kinds: ['video', 'album'] },
+          { id: 'guide', main: 'guide.mjs', kinds: ['tv'] },
+        ],
+      },
       {
         'infos.mjs': "export default () => ({ id: 'infos', collect() { return []; }, scrape() { return null; } });",
+        // Programme de la télévision (P6-24a) : pas de fiches, absent de l'ordre des fournisseurs.
+        'guide.mjs': "export default () => ({ id: 'guide', kinds: ['tv'], async guide() { return { channels: [] }; } });",
       },
     );
     await t.service.start();

@@ -245,6 +245,36 @@ describe('ctx.files', () => {
     rmSync(list);
   });
 
+  it('lit une partie d’un fichier (offset, length, P6-02) : taille du fichier sans limite, partie bornée', async () => {
+    const photo = path.join(granted, 'grande.jpg');
+    const big = Buffer.alloc(LIMITS.response + 10, 0x41);
+    big.write('EXIF', 4);
+    writeFileSync(photo, big);
+    const { ctx, folders } = context({ level: 'code', permissions: { folders: true } });
+    folders.set('org.exemple.test', [granted]);
+    const c = ctx();
+    const part = (o: unknown) => c.handle('files.readBytes', [photo, o], signal()) as Promise<Uint8Array>;
+    assert.equal(Buffer.from(await part({ offset: 4, length: 4 })).toString(), 'EXIF');
+    assert.equal((await part({ length: 16 })).length, 16);
+    // Fin du fichier : moins d'octets ; au-delà, rien.
+    assert.equal((await part({ offset: LIMITS.response + 6, length: 100 })).length, 4);
+    assert.equal((await part({ offset: LIMITS.response + 100, length: 100 })).length, 0);
+    for (const bad of [{ offset: -1, length: 4 }, { offset: 1.5, length: 4 }, { length: 0 }, { length: '4' }, { offset: 4 }])
+      await assert.rejects(part(bad), (e) => code(e) === 'plugin-error', JSON.stringify(bad));
+    await assert.rejects(part({ length: LIMITS.response + 1 }), (e) => code(e) === 'too-large');
+    // Toujours sous les dossiers accordés.
+    await assert.rejects(c.handle('files.readBytes', [path.join(other, 'secret.txt'), { length: 2 }], signal()), (e) => code(e) === 'refused');
+    rmSync(photo);
+  });
+
+  it('un fichier prêté (tag automatique qui lit des fichiers, P6-02) se lit, pas ses voisins', async () => {
+    const { ctx, folders } = context({ level: 'code', permissions: { folders: true } });
+    folders.set('org.exemple.test', [path.join(granted, 'a.mkv')]);
+    const c = ctx();
+    assert.equal(Buffer.from((await c.handle('files.readBytes', [path.join(granted, 'a.mkv'), { length: 4 }], signal())) as Uint8Array).toString(), 'film');
+    await assert.rejects(c.handle('files.readText', [path.join(granted, 'sous', 'b.mp3')], signal()), (e) => code(e) === 'refused');
+  });
+
   it('lit un dossier accordé, refuse un dossier non accordé et un lien qui en sort', async () => {
     const { ctx, folders } = context({ level: 'code', permissions: { folders: true } });
     folders.set('org.exemple.test', [granted]);
@@ -819,6 +849,41 @@ describe('ponts', () => {
     };
     const [provider] = createPluginBridges({ service, catalog: { setSource: () => {}, removeSource: () => {} }, log: () => {} }).metadataProviders();
     assert.equal(await provider.requires?.({} as never), null);
+  });
+
+  it('programme TV (P6-24a) : une contribution de nature « tv » n’est pas un fournisseur de fiches', async () => {
+    const calls: [string, string, unknown[]][] = [];
+    const service: BridgeService = {
+      contributions: (kind) =>
+        (kind === 'metadata'
+          ? [
+              { pluginId: 'org.exemple.f', kind: 'metadata', id: 'films', declaration: { kinds: ['video'] } },
+              { pluginId: 'org.exemple.epg', kind: 'metadata', id: 'guide', declaration: { kinds: ['tv'] } },
+            ]
+          : []) as never,
+      onContributionsChange: () => () => {},
+      call: async (pluginId, _k, _id, method, args) => {
+        calls.push([pluginId, method, args ?? []]);
+        return { channels: [] };
+      },
+      levelOf: () => 'code',
+      folders: () => [],
+      hosts: () => [],
+      sourceRights: () => ({ trusted: false, folders: false }),
+    };
+    const b = createPluginBridges({ service, catalog: { setSource: () => {}, removeSource: () => {} }, log: () => {} });
+    assert.deepEqual(
+      b.metadataProviders().map((p) => p.id),
+      ['org.exemple.f/films'],
+    );
+    const guides = b.tvGuideProviders();
+    assert.deepEqual(
+      guides.map((g) => g.id),
+      ['org.exemple.epg/guide'],
+    );
+    const asked = [{ ref: '0', tvgId: 'arte.fr', name: 'Arte' }];
+    assert.deepEqual(await guides[0]!.guide(asked), { channels: [] });
+    assert.deepEqual(calls, [['org.exemple.epg', 'guide', [asked]]]);
   });
 
   it('imageAllowed et checkMissing', () => {

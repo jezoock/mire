@@ -14,6 +14,7 @@ import type { Direction } from './spatial.ts';
 import type { GamepadProfile } from '@mire/shared/ipc';
 import {
   GENERIC_PROFILE,
+  holdPad,
   IMAGE_PAD,
   LIST_PAD,
   isGlyphKey,
@@ -21,6 +22,7 @@ import {
   WEB_PAD,
   padHints,
   padKey,
+  padGoesToSite,
   padMatchers,
   padPresses,
   padProfile,
@@ -47,6 +49,8 @@ export interface GamepadHooks {
   profiles?(): Promise<GamepadProfile[]>;
   /** Abonnement : profils changés (plugin activé ou désactivé). */
   onProfilesChange?(listener: () => void): unknown;
+  /** Le site affiché reçoit-il la manette quand il a la main (P6-06a, réglage du site publié dans son état) ? */
+  padToSite?(): boolean;
 }
 
 /** Contrôleurs appelés par la manette : LB / RB (écran précédent ou suivant), X (modifier), site affiché, Y (choisir). */
@@ -166,6 +170,17 @@ async function loadProfiles(): Promise<void> {
   updatePadbar(true);
 }
 
+// Manette laissée au site à la lecture précédente : le message ne s'affiche qu'en y entrant.
+let padWasToSite = false;
+
+/** Manette laissée au site (P6-06a) : ses boutons ne sont pas traduits ; le message rappelle F9 en y entrant. */
+function padToSiteNow(): boolean {
+  const toSite = padGoesToSite(context(), { focused: S.webFocused, padToSite: !!hooks.padToSite?.() });
+  if (toSite && !padWasToSite) toast(t('shell.pad.toSite'), { duration: 4500 });
+  padWasToSite = toSite;
+  return toSite;
+}
+
 const connectedPads = () => (navigator.getGamepads ? [...navigator.getGamepads()].filter((p): p is Gamepad => !!p) : []);
 
 function pollPads(now: number): void {
@@ -175,6 +190,12 @@ function pollPads(now: number): void {
   if (pads.length && usable) {
     const gp = pads[0] as Gamepad;
     const state = readPad(gp);
+    if (padToSiteNow()) {
+      holdPad(state, mem);
+      updatePadbar();
+      requestAnimationFrame(pollPads);
+      return;
+    }
     if (rescueCombo(state, mem)) hooks.rescue?.();
     for (const { button, first } of padPresses(state, mem, now)) {
       if (first) {

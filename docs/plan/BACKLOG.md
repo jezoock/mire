@@ -224,16 +224,18 @@ sont faites.
 | ID | Tâche | Taille | Dépend de | 🧑 | Statut | PR |
 | --- | --- | --- | --- | --- | --- | --- |
 | P6-01 | Infos des fichiers audio | M | P5-09 |  | à faire | |
-| P6-02 | Infos des photos | S | P5-09 |  | à faire | |
+| P6-02 | Infos des photos | S | P5-09 |  | faite | [#154](https://github.com/jezoock/mire/pull/154), mire.tags.exif dans mire-addons : compagnon en cours |
 | P6-03 | ARTE, TF1+, M6+, TV5MONDEplus, Auvio, Play RTS, ICI TOU.TV | S | P5-05 | 🧑 | faite | [mire-addons#48](https://github.com/jezoock/mire-addons/pull/48) |
 | P6-04 | ADN, Rakuten TV, MUBI, Pluto TV, Twitch, Dailymotion | S | P5-05 | 🧑 | faite | [mire-addons#49](https://github.com/jezoock/mire-addons/pull/49) |
 | P6-05 | YouTube Music, Apple Music, Tidal, Qobuz, SoundCloud, Radio France | S | P5-05 | 🧑 | faite | [mire-addons#54](https://github.com/jezoock/mire-addons/pull/54) |
-| P6-06 | Xbox Cloud Gaming, GeForce NOW, Boosteroid | M | P5-05 | 🧑 | à faire | |
+| P6-06a | Manette transmise au site (cœur) | M | P5-05 | 🧑 | faite | [#152](https://github.com/jezoock/mire/pull/152) |
+| P6-06 | Xbox Cloud Gaming, GeForce NOW, Boosteroid | M | P5-05, P6-06a | 🧑 | à faire | |
 | P6-07 | Radios du monde | M | P5-11 |  | faite | [mire-addons#51](https://github.com/jezoock/mire-addons/pull/51) |
-| P6-08 | Podcasts | M | P5-11 |  | faite | [mire-addons#62](https://github.com/jezoock/mire-addons/pull/62) (écoute en ligne ; genre d'emplacement par P6-09a, hors ligne à décider) |
-| P6-09 | Serveur Jellyfin ou Emby | M | P5-12 | 🧑 | à faire | |
-| P6-10 | Serveur Plex | M | P5-12 | 🧑 | à faire | |
-| P6-11 | Partages DLNA | M | P5-12 | 🧑 | à faire | |
+| P6-08 | Podcasts | M | P5-11, P6-09a |  | faite | [mire-addons#62](https://github.com/jezoock/mire-addons/pull/62) (écoute en ligne ; hors ligne à décider) |
+| P6-09a | Genres d'emplacements (Jellyfin/Emby, Plex, flux de podcast) et jeton de serveur (cœur) | M | P5-12, P6-12a | 🧑 | faite | [#149](https://github.com/jezoock/mire/pull/149), [mire-addons#70](https://github.com/jezoock/mire-addons/pull/70) |
+| P6-09 | Serveur Jellyfin ou Emby | M | P5-12, P6-09a | 🧑 | en cours | |
+| P6-10 | Serveur Plex | M | P5-12, P6-09a | 🧑 | en cours | |
+| P6-11 | Partages DLNA | M | P5-12 | 🧑 | faite | [mire-addons#72](https://github.com/jezoock/mire-addons/pull/72) |
 | P6-12a | Accès WebDAV : requêtes PROPFIND et identifiants d'un emplacement (cœur) | M | P5-12 | 🧑 | faite | [#147](https://github.com/jezoock/mire/pull/147) |
 | P6-12 | Stockage WebDAV | S | P5-12, P6-12a |  | faite | [mire-addons#53](https://github.com/jezoock/mire-addons/pull/53) |
 | P6-13 | TVmaze, TheTVDB, AniList | M | P5-15 |  | faite | [mire-addons#50](https://github.com/jezoock/mire-addons/pull/50) |
@@ -247,13 +249,15 @@ sont faites.
 | P6-21 | LaunchBox Games DB | M | P5-16 |  | à faire | |
 | P6-22 | RetroAchievements | M | P5-16 |  | faite | [mire-addons#60](https://github.com/jezoock/mire-addons/pull/60) |
 | P6-23 | Lieux des photos | S | P6-02 |  | à faire | |
-| P6-24 | Programme TV | M | P5-06 |  | à faire | |
+| P6-24a | Programme TV : maintenant et ensuite (cœur) | M | P5-06 |  | faite | [#153](https://github.com/jezoock/mire/pull/153) |
+| P6-24 | Programme TV | M | P5-06, P6-24a |  | à faire | |
 | P6-25a | Consoles ajoutées par les plugins : le cœur lit la contribution `systems` (cœur) | M | P5-19 |  | faite | [#148](https://github.com/jezoock/mire/pull/148), [mire-addons#63](https://github.com/jezoock/mire-addons/pull/63) |
-| P6-25 | Mesen, Snes9x, mGBA, Rosalie's Mupen GUI | M | P5-19, P6-25a | 🧑 | faite | [mire-addons#59](https://github.com/jezoock/mire-addons/pull/59) (WonderSwan de Mesen : mise à jour après P6-25a) |
-| P6-26 | ares, BlastEm, Mednafen, Flycast | M | P5-19, P6-25a | 🧑 | à faire | |
-| P6-27 | MAME, Stella, DOSBox Staging, ScummVM | M | P5-19, P6-25a | 🧑 | à faire | |
-| P6-28 | RPCS3, shadPS4, Vita3K | M | P5-19, P6-25a | 🧑 | à faire | |
-| P6-29 | xemu, Xenia, émulateur Switch | M | P5-19, P6-25a | 🧑 | à faire | |
+| P6-25 | Mesen, Snes9x, mGBA, Rosalie's Mupen GUI | M | P5-19, P6-25a | 🧑 | faite | [mire-addons#59](https://github.com/jezoock/mire-addons/pull/59) |
+| P6-25b | Mesen : WonderSwan et WonderSwan Color | S | P6-25, P6-25a | 🧑 | faite | [mire-addons#66](https://github.com/jezoock/mire-addons/pull/66) |
+| P6-26 | ares, BlastEm, Mednafen, Flycast | M | P5-19, P6-25a | 🧑 | faite | [mire-addons#67](https://github.com/jezoock/mire-addons/pull/67) |
+| P6-27 | MAME, Stella, DOSBox Staging, ScummVM | M | P5-19, P6-25a | 🧑 | faite | [mire-addons#68](https://github.com/jezoock/mire-addons/pull/68) (MAME non installable : tâche de cœur à décider) |
+| P6-28 | RPCS3, shadPS4, Vita3K | M | P5-19, P6-25a | 🧑 | faite | [mire-addons#69](https://github.com/jezoock/mire-addons/pull/69) (Vita3K reporté : lancement par TITLEID) |
+| P6-29 | xemu, Xenia, émulateur Switch | M | P5-19, P6-25a | 🧑 | faite | [mire-addons#71](https://github.com/jezoock/mire-addons/pull/71) |
 | P6-30 | Thèmes Mur d'affiches, Salon, Liste compacte | M | P4-25, P4-28 |  | faite | [mire-addons#65](https://github.com/jezoock/mire-addons/pull/65) |
 
 ## Pistes repérées en cours de route

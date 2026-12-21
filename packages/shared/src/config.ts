@@ -29,19 +29,24 @@ export interface LibrarySource {
   kind: MediaKind;
   location: string;
   /**
-   * Genre d'une adresse web (P6-12a) : `webdav` pour un stockage WebDAV (Nextcloud…), lu par la source WebDAV et pas
-   * par celle des pages d'index d'un serveur web. Absent : comme avant (serveur web ou liste de lecture).
+   * Genre d'une adresse web (P6-12a, P6-09a) : `webdav` (stockage WebDAV, Nextcloud…), `jellyfin` (serveur Jellyfin ou
+   * Emby), `plex` (serveur Plex), `podcast` (flux de podcast), chacun lu par sa source et pas par celle des pages d'index
+   * d'un serveur web. Absent : comme avant (serveur web ou liste de lecture).
    */
   protocol?: LocationProtocol;
   /**
-   * Rendu à l'interface seulement, jamais enregistré : l'emplacement a un identifiant et un mot de passe, gardés par le
-   * processus principal (P6-12a), qui ne les rend jamais.
+   * Rendu à l'interface seulement, jamais enregistré : l'emplacement a un identifiant et un mot de passe, ou un jeton,
+   * gardés par le processus principal (P6-12a, P6-09a), qui ne les rend jamais.
    */
   credentials?: boolean;
 }
 
-/** Genres d'adresse web d'un emplacement de la bibliothèque (P6-12a). */
-export type LocationProtocol = 'webdav';
+/** Genres d'adresse web d'un emplacement de la bibliothèque (P6-12a, P6-09a). */
+export const LOCATION_PROTOCOLS = ['webdav', 'jellyfin', 'plex', 'podcast'] as const;
+export type LocationProtocol = (typeof LOCATION_PROTOCOLS)[number];
+/** Genres d'adresse dont le serveur demande un jeton (clé d'API) plutôt qu'un identifiant et un mot de passe (P6-09a). */
+export const TOKEN_PROTOCOLS = ['jellyfin', 'plex'] as const satisfies readonly LocationProtocol[];
+export type TokenProtocol = (typeof TOKEN_PROTOCOLS)[number];
 
 /** Dossier contenant des jeux PC (exécutables ou raccourcis). */
 export interface GameSource {
@@ -75,6 +80,10 @@ export interface WebSite {
   app?: string;
   /** Le plugin du service est désactivé ou absent : le site quitte Streaming et « Où regarder » (réglages gardés). */
   inactive?: boolean;
+  /** Le plugin du service demande la manette (P6-06a, `gamepad: "site"`) : valeur par défaut de `gamepadToSite`. */
+  gamepadWanted?: boolean;
+  /** Choix de l'utilisateur (P6-06a) : la manette va au site quand sa vue a la main ; voir `siteGetsGamepad`. */
+  gamepadToSite?: boolean;
   [key: string]: unknown;
 }
 

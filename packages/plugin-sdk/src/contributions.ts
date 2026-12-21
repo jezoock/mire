@@ -8,6 +8,7 @@
  */
 import type { Element, InfoType, InfoValue } from './element.ts';
 import type { PluginContext } from './context.ts';
+import type { TvGuideProvider } from './tv-guide.ts';
 
 // ---------------------------------------------------------------------------------------------------------------
 // Sources d'éléments (`sources`)
@@ -62,13 +63,15 @@ export interface SourceLocation {
   /** Adresse, pour un serveur web ou une liste de lecture. */
   url?: string;
   /**
-   * Genre de l'adresse choisi par l'utilisateur (P6-12a) : `webdav` pour un stockage WebDAV (Nextcloud…). Une source
-   * de pages d'index (`src-http`) laisse un tel emplacement à la source WebDAV ; absent, l'adresse est un serveur web ou
-   * une liste de lecture, comme avant. Si l'utilisateur a saisi un identifiant et un mot de passe, la source ne les
-   * reçoit jamais : le cœur les ajoute lui-même aux requêtes `ctx.http` sous cette adresse (`GET`, `HEAD`, `PROPFIND`)
-   * et aux lectures du lecteur.
+   * Genre de l'adresse choisi par l'utilisateur (P6-12a, P6-09a) : `webdav` (stockage WebDAV, Nextcloud…), `jellyfin`
+   * (serveur Jellyfin ou Emby), `plex` (serveur Plex), `podcast` (flux de podcast). Une source de pages d'index
+   * (`src-http`) laisse un emplacement qui a un genre à la source de ce genre ; absent, l'adresse est un serveur web ou
+   * une liste de lecture, comme avant. Ce que l'utilisateur a saisi pour y accéder, la source ne le reçoit jamais : le
+   * cœur l'ajoute lui-même aux requêtes `ctx.http` sous cette adresse et aux lectures du lecteur — identifiant et mot
+   * de passe en `Authorization: Basic` (`GET`, `HEAD`, `PROPFIND`), jeton de `jellyfin` en `X-Emby-Token` et de `plex`
+   * en `X-Plex-Token` (`GET`, `HEAD`).
    */
-  protocol?: 'webdav';
+  protocol?: 'webdav' | 'jellyfin' | 'plex' | 'podcast';
   /** Vrai pour un partage réseau (`\\NAS\\Films`, `smb://…`), lu comme un dossier monté par le système. */
   network: boolean;
   /** Types de fichiers demandés à cet emplacement. */
@@ -129,11 +132,17 @@ export interface TaggerResult {
 
 /**
  * Tag automatique (contribution `taggers`) : reçoit un élément (avec les tags du type de fichier et de la source) et
- * rend des tags et des infos, ou `null`. Rapide et sans réseau : il est appelé pour chaque élément à chaque analyse.
+ * rend des tags et des infos, ou `null`. Rapide et sans réseau : il est appelé pour chaque élément nouveau ou changé,
+ * et de nouveau quand un réglage du plugin change.
+ *
+ * Un tag automatique qui lit le contenu des fichiers (`reads` dans le manifeste, P6-02) peut rendre une promesse : le
+ * fichier local de chaque élément du lot qui porte l'un des types déclarés lui est prêté le temps du lot (lu par
+ * `ctx.files`, de préférence seulement en partie : `ReadOptions.length`). Les lots sont alors plus petits et leur délai
+ * plus long ; une erreur rendue (fichier absent, malformé) désactive le plugin : à rattraper et rendre `null`.
  */
 export interface Tagger {
   id: string;
-  compute(element: Readonly<Element>): TaggerResult | null;
+  compute(element: Readonly<Element>): TaggerResult | null | Promise<TaggerResult | null>;
 }
 
 /**
@@ -150,8 +159,8 @@ export interface InfoDeclaration {
 // ---------------------------------------------------------------------------------------------------------------
 // Infos en ligne (`metadata`)
 
-/** Nature d'un élément à décrire. */
-export type MetadataKind = 'video' | 'album' | 'rom' | 'pc';
+/** Nature d'un élément à décrire ; `tv` : programme des chaînes (P6-24a, `TvGuideProvider`), pas une fiche. */
+export type MetadataKind = 'video' | 'album' | 'rom' | 'pc' | 'tv';
 
 /** Famille de la récupération groupée : chaque fournisseur appartient à l'une d'elles. */
 export type MetadataGroup = 'videos' | 'music' | 'games';
@@ -511,7 +520,8 @@ export interface DownloadProvider {
 /** Interface fournie pour chaque nature de contribution de code. */
 export interface CodeContributionTypes {
   sources: ElementSource;
-  metadata: MetadataProvider;
+  /** Fiches (`MetadataProvider`) ou programme de la télévision (nature `tv`, `TvGuideProvider`). */
+  metadata: MetadataProvider | TvGuideProvider;
   taggers: Tagger;
   search: SearchProvider;
   subtitles: SubtitleProvider;

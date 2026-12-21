@@ -307,11 +307,11 @@
         "kinds": {
           "type": "array",
           "items": {
-            "enum": ["video", "album", "rom", "pc"]
+            "enum": ["video", "album", "rom", "pc", "tv"]
           },
           "minItems": 1,
           "uniqueItems": true,
-          "description": "Natures d'éléments décrites."
+          "description": "Natures d'éléments décrites ; « tv » (programme de la télévision, P6-24a) est seule dans sa contribution."
         },
         "infos": {
           "$ref": "#/$defs/infos"
@@ -329,6 +329,15 @@
         "main": {
           "$ref": "#/$defs/path",
           "description": "Fichier JavaScript de la contribution, relatif au dossier du plugin."
+        },
+        "reads": {
+          "type": "array",
+          "items": {
+            "enum": ["video", "audio", "image"]
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Types de fichiers dont le tag automatique lit le contenu (le cœur lui prête ces fichiers le temps d'un lot) ; demande la permission folders."
         },
         "tags": {
           "type": "array",
