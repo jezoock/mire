@@ -1,0 +1,15 @@
+{
+  "id": "photos-by-date",
+  "name": {
+    "key": "pages.photosByDate"
+  },
+  "icon": "image",
+  "require": ["image", "photo"],
+  "groupBy": ["year", "month"],
+  "sort": [
+    {
+      "by": "taken"
+    }
+  ],
+  "display": "thumbnails"
+}

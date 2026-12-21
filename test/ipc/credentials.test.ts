@@ -139,7 +139,7 @@ describe('sous-titres en ligne d’un emplacement protégé (P6-12a)', () => {
       ],
     ]);
     const seen = fakeFetch((url) => new Response(url.endsWith('.srt') ? '1\n00:00:01,000 --> 00:00:02,000\nBonjour\n' : 'WEBVTT\n'));
-    const subs = await findSubtitles(video, { remote, isAllowed: () => false, authorization: (u) => credentials.authorization(u) });
+    const subs = await findSubtitles(video, { remote, isAllowed: () => false, credential: (u) => credentials.header(u) });
     assert.equal(subs.length, 2);
     assert.deepEqual(
       seen.map((s) => [s.headers.authorization ?? null, s.redirect ?? null]),

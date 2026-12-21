@@ -273,6 +273,8 @@ function onInput(e: Event): void {
   if (entry?.kind !== 'form' || !field) return;
   if (draft !== undefined) entry.drafts[field] = draft;
   else if (value !== undefined) entry.values[field] = value;
+  // Un champ dont d'autres dépendent (`when`, P6-09a) : la boîte montre ceux qui correspondent au nouveau choix.
+  if (value !== undefined && entry.fields.some((f) => f.when?.field === field)) render(entry);
 }
 
 async function fieldAction(entry: FormEntry, action: string, field: string, value?: string): Promise<void> {

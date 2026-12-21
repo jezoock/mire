@@ -1,18 +1,22 @@
 /**
- * Identifiants d'un emplacement pour le lecteur (P6-12a) : une vidéo, une musique ou une image d'un serveur protégé
- * s'ouvre par son adresse, sans identifiants dedans. Le cœur ajoute `Authorization` aux requêtes de la fenêtre
- * principale (sa session, `webRequest.onBeforeSendHeaders`) pour une adresse sous un emplacement qui en a (règles de
- * `credentials.ts` : origine exacte, chemin égal ou en dessous, `https:` ou réseau local). Seulement depuis la page de
- * l'interface (pas depuis le cadre d'un thème, ni une autre page de la session). Chaque saut d'une redirection repasse
- * ici : vers une autre origine, l'en-tête du cœur est retiré s'il est resté.
+ * Identifiants d'un emplacement pour le lecteur (P6-12a, P6-09a) : une vidéo, une musique ou une image d'un serveur
+ * protégé s'ouvre par son adresse, sans identifiants ni jeton dedans. Le cœur ajoute leur en-tête (`Authorization`,
+ * `X-Emby-Token`, `X-Plex-Token`) aux requêtes de la fenêtre principale (sa session, `webRequest.onBeforeSendHeaders`)
+ * pour une adresse sous un emplacement qui en a (règles de `credentials.ts` : origine exacte, chemin égal ou en
+ * dessous, `https:` ou réseau local, verbes de lecture de sa forme). Seulement depuis la page de l'interface (pas
+ * depuis le cadre d'un thème, ni une autre page de la session). Chaque saut d'une redirection repasse ici : vers une
+ * autre origine, l'en-tête du cœur est retiré s'il est resté.
  *
  * Electron n'accepte qu'un écouteur par événement `webRequest` et par session : celui-ci est le seul de la session de
  * la fenêtre (les vues web et l'hôte des plugins ont la leur).
  */
+import { CREDENTIAL_HEADERS, type CredentialHeader } from './credentials.ts';
 
 /** Ce que reçoit l'écouteur (sous-ensemble de `OnBeforeSendHeadersListenerDetails` d'Electron). */
 export interface RequestDetails {
   url: string;
+  /** Verbe de la requête (`GET` si absent). */
+  method?: string;
   webContentsId?: number;
   /** Cadre qui fait la requête : `parent` nul pour la page elle-même. */
   frame?: { parent: unknown } | null;
@@ -29,7 +33,7 @@ export interface PlayerSession {
 }
 
 export interface PlayerCredentialsDeps {
-  credentials: { authorization(url: string): string | null; isOwn(value: string): boolean };
+  credentials: { header(url: string): CredentialHeader | null; isOwn(value: string): boolean };
   /** Identifiant des `webContents` de la fenêtre principale, s'il y en a une. */
   windowId(): number | null;
 }
@@ -38,14 +42,16 @@ export interface PlayerCredentialsDeps {
 export function playerHeaders(details: RequestDetails, deps: PlayerCredentialsDeps): Record<string, string> {
   const id = deps.windowId();
   const fromPage = id !== null && details.webContentsId === id && (!details.frame || details.frame.parent == null);
-  const value = fromPage ? deps.credentials.authorization(details.url) : null;
+  const found = fromPage ? deps.credentials.header(details.url) : null;
+  const own = found?.methods.includes((details.method || 'GET').toUpperCase()) ? found : null;
   const headers: Record<string, string> = {};
   for (const [k, v] of Object.entries(details.requestHeaders)) {
-    // Celui du cœur, ou un autre en-tête de la page (qui n'en pose pas) : celui du cœur seul passe.
-    if (k.toLowerCase() === 'authorization' && (value || deps.credentials.isOwn(v))) continue;
+    // Celui du cœur resté d'un saut précédent, ou un autre de même nom posé par la page : celui du cœur seul passe.
+    const name = k.toLowerCase();
+    if (CREDENTIAL_HEADERS.includes(name) && (name === own?.name.toLowerCase() || deps.credentials.isOwn(v))) continue;
     headers[k] = v;
   }
-  if (value) headers.Authorization = value;
+  if (own) headers[own.name] = own.value;
   return headers;
 }
 

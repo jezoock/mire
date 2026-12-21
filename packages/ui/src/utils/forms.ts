@@ -35,6 +35,14 @@ export interface FieldSpec {
   wide?: boolean;
   /** Liste : bouton « Choisir un dossier » (oui par défaut, pour les sources ; non pour des tags). */
   folders?: boolean;
+  /** Champ montré seulement quand un autre champ (une liste, en général) vaut l'une de ces valeurs (P6-09a). */
+  when?: FieldCondition;
+}
+
+/** Condition d'affichage d'un champ : le champ `field` vaut l'une des valeurs `values`. */
+export interface FieldCondition {
+  field: string;
+  values: string[];
 }
 
 /** Bouton d'action : `primary` valide le formulaire (et vérifie les champs obligatoires), `ghost` est discret. */
@@ -65,6 +73,8 @@ export interface Field {
   browse: 'file' | 'folder' | '';
   wide: boolean;
   folders: boolean;
+  /** Absent : toujours montré. */
+  when?: FieldCondition;
 }
 
 export interface Tab {
@@ -130,7 +140,17 @@ export function normalizeField(spec: FieldSpec): Field {
     browse: spec.browse === 'file' || spec.browse === 'folder' ? spec.browse : '',
     wide: !!spec.wide,
     folders: type === 'list' && spec.folders !== false,
+    ...(spec.when && typeof spec.when.field === 'string' && Array.isArray(spec.when.values)
+      ? { when: { field: spec.when.field, values: spec.when.values.map(asText) } }
+      : {}),
   };
+}
+
+/** Le champ est-il montré avec ces valeurs ? Toujours, sans condition ; sinon selon la valeur du champ qu'il désigne. */
+export function fieldShown(f: Pick<Field, 'when'>, values: FormValues): boolean {
+  if (!f.when) return true;
+  const v = values[f.when.field];
+  return f.when.values.includes(Array.isArray(v) ? '' : asText(v));
 }
 
 /** Champs de toute la boîte : ceux du formulaire, puis ceux de chaque onglet. */
@@ -146,13 +166,14 @@ export function initialValues(fields: Field[]): FormValues {
 /**
  * Valeurs rendues par la boîte, comme `openForm` : texte sans les espaces du début et de la fin (un mot de passe tel
  * que saisi), copie des listes, interrupteurs en booléens ; les images n'y sont pas (l'appelant les reçoit par ses
- * actions `pick:` et `clear:`).
+ * actions `pick:` et `clear:`). Un champ caché par sa condition (`when`) est rendu vide : ce qui y a été saisi avant
+ * de changer de choix ne part pas.
  */
 export function formValues(fields: Field[], values: FormValues): FormValues {
   const out: FormValues = {};
   for (const f of fields) {
     if (f.type === 'image') continue;
-    const v = values[f.id];
+    const v = fieldShown(f, values) ? values[f.id] : f.type === 'list' ? [] : f.type === 'toggle' ? false : '';
     if (f.type === 'list') out[f.id] = Array.isArray(v) ? [...v] : [];
     else if (f.type === 'toggle') out[f.id] = v === true;
     else if (f.type === 'password') out[f.id] = asText(Array.isArray(v) ? '' : v);
@@ -164,7 +185,7 @@ export function formValues(fields: Field[], values: FormValues): FormValues {
 /** Premier champ obligatoire laissé vide (texte, zone de texte, liste, interrupteur), ou `null`. */
 export function missingRequired(fields: Field[], values: FormValues): string | null {
   for (const f of fields) {
-    if (!f.required || f.type === 'image') continue;
+    if (!f.required || f.type === 'image' || !fieldShown(f, values)) continue;
     const v = values[f.id];
     const empty = Array.isArray(v) ? v.length === 0 : f.type === 'toggle' ? v !== true : asText(v).trim() === '';
     if (empty) return f.id;

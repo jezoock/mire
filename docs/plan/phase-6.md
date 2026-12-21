@@ -29,6 +29,14 @@ Règles communes :
 
 - **P6-01** : demande une bibliothèque de lecture des tags, à justifier (D-03) ; regroupement par artiste et album
   d'après les tags, plus seulement d'après les dossiers.
+- **P6-02** (faite ; change le cœur et le SDK) : plugin inclus `mire.tags.exif` (`code`, `folders`, aucun hôte), lecteur
+  EXIF écrit à la main sans dépendance (JPEG, TIFF, HEIF ; PNG et WebP non lus), lecture bornée ; tag `photo`, infos
+  `taken`, `year`, `month`, `camera`, et `latitude`, `longitude` seulement avec le réglage `readPosition`, **désactivé
+  par défaut** (donnée personnelle, rien ne s'en sert avant P6-23) ; page « Photos par date ». Socle : une contribution
+  `taggers` peut déclarer `reads` (types de fichiers lus) et rendre une promesse ; le cœur prête à un plugin inclus ou
+  du dépôt officiel qui a `folders` le fichier local de chaque élément de ces types du lot, le temps du lot (lots de 16,
+  délai 60 s) ; `ReadOptions.offset` et `length` lisent une partie d'un fichier ; un réglage changé fait recalculer les
+  tags automatiques du plugin. P6-01 pourra s'en servir. Pas de règle de continuité : rien n'existait avant.
 
 ## Streaming, radios, podcasts et jeux dans le cloud
 
@@ -40,7 +48,7 @@ Règles communes :
 | P6-06a | Manette transmise au site : champ `gamepad` des sites et réglage par site | cœur | P5-05 | M | 🧑 |
 | P6-06 | Xbox Cloud Gaming, GeForce NOW, Boosteroid | `svc-xcloud`, `svc-gfn`, `svc-boosteroid` | P5-05, P6-06a | M | 🧑 |
 | P6-07 | Radios du monde (annuaire Radio Browser) | `svc-radios` | P5-11 | M | |
-| P6-08 | Podcasts (abonnement par flux, épisodes hors ligne) | `svc-podcasts` | P5-11 | M | |
+| P6-08 | Podcasts (abonnement par flux, épisodes hors ligne) | `svc-podcasts` | P5-11, P6-09a | M | |
 
 - **P6-06a** (faite ; change le cœur et le SDK) : un réglage par site pour **transmettre la manette au site** au lieu
   de la garder pour Mire. Un site de plugin le demande par `"gamepad": "site"` dans le fichier de sa contribution
@@ -49,18 +57,38 @@ Règles communes :
   site a la main, Mire ne traduit plus ses boutons en touches : la page la lit par l'API Gamepad. F9 rend la main à
   Mire ; pas de combinaison de manette (celles qu'on pourrait prendre servent déjà aux services : bouton Xbox pour Xbox
   Cloud Gaming, Start tenu pour GeForce NOW). Détails : `docs/architecture.md`, « Manette transmise au site ».
+- **P6-08** : un flux de podcast ajouté comme emplacement de la bibliothèque porte `protocol: 'podcast'` (P6-09a) et
+  peut avoir un identifiant et un mot de passe (flux privé), ajoutés par le cœur en `Authorization: Basic`. `src-http`
+  laisse les genres `jellyfin`, `plex` et `podcast`.
 - **P6-06** : chaque plugin déclare `"gamepad": "site"` (P6-06a).
 
 ## Serveurs multimédias
 
 | Tâche | Plugin(s) | Éléments | Dépend de | Taille | 🧑 |
 | --- | --- | --- | --- | --- | --- |
-| P6-09 | Serveur Jellyfin ou Emby | `src-jellyfin` | P5-12 | M | 🧑 |
-| P6-10 | Serveur Plex | `src-plex` | P5-12 | M | 🧑 |
+| P6-09a | Genres d'emplacements (Jellyfin/Emby, Plex, flux de podcast) et jeton de serveur | cœur | P5-12, P6-12a | M | 🧑 |
+| P6-09 | Serveur Jellyfin ou Emby | `src-jellyfin` | P5-12, P6-09a | M | 🧑 |
+| P6-10 | Serveur Plex | `src-plex` | P5-12, P6-09a | M | 🧑 |
 | P6-11 | Partages DLNA de la maison (code sensible : réseau local) | `src-dlna` | P5-12 | M | 🧑 |
 | P6-12a | Accès WebDAV : requêtes PROPFIND et identifiants d'un emplacement | cœur | P5-12 | M | 🧑 |
 | P6-12 | Stockage WebDAV (Nextcloud…) | `src-webdav` | P5-12, P6-12a | S | |
 
+- **P6-09a** (faite, change le cœur et le SDK) : genres d'emplacements `jellyfin` (« Serveur Jellyfin ou Emby »),
+  `plex` (« Serveur Plex ») et `podcast` (« Flux de podcast ») dans le formulaire « Ajouter une adresse »
+  (`LibrarySource.protocol`, `SourceLocation.protocol`), comme `webdav` ; sans genre, rien ne change. Pour `jellyfin`
+  et `plex`, l'utilisateur saisit la clé d'API du serveur à la place d'un identifiant et d'un mot de passe : le cœur la
+  garde comme les identifiants de P6-12a et l'ajoute lui-même dans l'en-tête du genre (`X-Emby-Token`, `X-Plex-Token`),
+  en `GET` et `HEAD` seulement, aux requêtes du plugin qui lit l'emplacement, au lecteur et aux sous-titres, avec les
+  mêmes règles (sous l'adresse, jamais après une redirection ailleurs, `https:` ou réseau local, retirée avec
+  l'emplacement). Une table genre → en-tête (`CREDENTIAL_SCHEMES`) sert à tous ces chemins. Détails :
+  `docs/architecture.md`, « Identifiants des emplacements ». 🧑 : de vrais serveurs Jellyfin et Plex.
+- **P6-09** : `src-jellyfin` prend les emplacements `protocol: 'jellyfin'` (Jellyfin et Emby) ; il liste et lit en
+  `GET` (`/Items`, `/Items/{id}/PlaybackInfo`), sans jamais voir la clé ; ses éléments s'ouvrent par leur adresse nue
+  (`/Videos/{id}/stream?static=true`), jamais avec `api_key=`. `src-http` (mire-addons) laisse les genres `jellyfin`,
+  `plex` et `podcast`.
+- **P6-10** : `src-plex` prend les emplacements `protocol: 'plex'`, en `GET` (`/library/sections/{id}/all`,
+  `/library/parts/…`), sans jamais voir le jeton ni le mettre dans une adresse (`X-Plex-Token=`). `src-http` laisse les
+  genres `jellyfin`, `plex` et `podcast`.
 - **P6-12a** (faite, décision du 14/12/2026 ; change le cœur et le SDK) : `ctx.http` accepte `PROPFIND` (mêmes règles
   d'hôtes). Le formulaire « Ajouter une adresse » propose le genre « Stockage WebDAV (Nextcloud…) »
   (`LibrarySource.protocol`, `SourceLocation.protocol: 'webdav'` : `src-webdav` le prend, `src-http` doit le laisser ;

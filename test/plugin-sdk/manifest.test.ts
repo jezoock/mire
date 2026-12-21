@@ -77,6 +77,16 @@ describe('manifeste de plugin', () => {
     assert.deepEqual(codes(base({ ...ext, permissions: { webViews: true } })), []);
   });
 
+  it('un tag automatique qui lit des fichiers déclare leurs types et la permission « folders » (P6-02)', () => {
+    const tagger = (reads: unknown) => ({ level: 'code', contributes: { taggers: [{ id: 'exif', main: 'index.js', reads }] } });
+    assert.deepEqual(codes(base({ ...tagger(['image']), permissions: { folders: true } })), []);
+    assert.deepEqual(codes(base({ ...tagger(['image', 'audio']), permissions: undefined })), ['missing-permission']);
+    assert.deepEqual(codes(base({ ...tagger(['image']), permissions: { folders: false } })), ['missing-permission']);
+    assert.ok(codes(base({ ...tagger(['document']), permissions: { folders: true } })).length);
+    assert.ok(codes(base({ ...tagger([]), permissions: { folders: true } })).includes('invalid-value'));
+    assert.ok(codes(base({ ...tagger('image'), permissions: { folders: true } })).length);
+  });
+
   it('accepte la page d’entrée d’un thème avec code au niveau « code », la refuse en dessous ou mal formée (P4-27)', () => {
     const theme = (level: string, entry: unknown) =>
       base({
