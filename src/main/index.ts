@@ -403,6 +403,8 @@ function start(pending: PendingFiles): Running {
       },
       // Adresses de la bibliothèque qu'il lit (serveur web, liste en ligne, P5-12), tant qu'elles y restent.
       origins: { list: (id) => pluginBridges?.assignedUrls(id) ?? [] },
+      // Adresses saisies dans ses réglages `url` (P6-24b).
+      entered: { list: (id) => plugins.settingUrls(id) },
       // Identifiants et jetons de ces emplacements (P6-12a, P6-09a) : ajoutés par le cœur, jamais remis au plugin.
       credentials: { header: (url, within) => credentials.header(url, within), covers: (url) => credentials.covers(url) },
       storage: storages.of,

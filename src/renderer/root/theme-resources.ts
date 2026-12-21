@@ -1,7 +1,7 @@
 /**
  * Racine de composition, ressources d'un thème avec code (P4-27b) : son stockage (dans le stockage local de la fenêtre
  * de Mire, une entrée par thème, que le cadre ne voit jamais), ses réglages (ceux que son plugin déclare, lus par la
- * méthode existante `pluginsSettings`, sans les secrets ni les chemins) et les adresses des images des éléments,
+ * méthode existante `pluginsSettings`, sans les secrets, les chemins ni les adresses) et les adresses des images des éléments,
  * délivrées par le processus principal (`themesImages`).
  */
 import type { ThemeSettings } from '../../../packages/plugin-sdk/src/theme-api.ts';
@@ -11,8 +11,8 @@ import type { CodeThemeRef, ThemeResourcesSource } from '../themes/code/index.ts
 /** Clé du stockage local de la fenêtre qui garde le stockage d'un thème. */
 export const themeStorageKey = (id: string): string => `mire.themeStorage.${id}`;
 
-/** Types de réglages jamais montrés à un thème : un secret, un chemin de l'ordinateur. */
-const HIDDEN_SETTINGS = new Set(['secret', 'path']);
+/** Types de réglages jamais montrés à un thème : un secret, un chemin de l'ordinateur, une adresse (souvent avec une clé personnelle). */
+const HIDDEN_SETTINGS = new Set(['secret', 'path', 'url']);
 
 export function themeResources(theme: CodeThemeRef): ThemeResourcesSource {
   const key = themeStorageKey(theme.id);

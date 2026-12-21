@@ -5,11 +5,11 @@ import type { MainContext } from '../context.ts';
 import type { IpcImplementations } from '../register.ts';
 import { LANGUAGE_AUTO, normalizeLanguageSetting } from '@mire/shared/i18n';
 import { t } from '../../i18n/current.ts';
-import { keepSecrets, mergePluginSettings, normalizePluginSettings, withoutSecrets } from '../../plugins/settings.ts';
+import { keepSecrets, mergePluginSettings, normalizePluginSettings, withoutSecrets, withoutUrls } from '../../plugins/settings.ts';
 import type { Config } from '@mire/shared';
 
 // Export : la configuration, et les données d'usage sous la clé `usage`, là où l'utilisateur veut. Les réglages
-// secrets des plugins n'y sont jamais (P3-04).
+// secrets des plugins n'y sont jamais (P3-04), ni les adresses qui leur sont accordées (P6-24b).
 export async function exportConfig(ctx: MainContext) {
   const config = { ...withoutSecrets(ctx.config.get()), usage: ctx.usage.get() };
   const { mainWindow } = ctx;
@@ -49,8 +49,9 @@ export async function importConfig(ctx: MainContext, mode?: string) {
   const { config: migrated } = migrate(raw);
   const current = ctx.config.get();
   const next = mode === 'merge' ? mergeConfig(current, migrated) : migrated;
-  // Les réglages secrets des plugins en place restent : un export n'en contient pas.
-  const imported = normalizePluginSettings((migrated as { plugins?: unknown } | null)?.plugins);
+  // Les réglages secrets des plugins en place restent : un export n'en contient pas. De même leurs adresses, qu'un
+  // fichier importé n'accorde jamais (P6-24b).
+  const imported = withoutUrls(normalizePluginSettings((migrated as { plugins?: unknown } | null)?.plugins));
   // Compléter : ce qui est en place l'emporte, comme pour le reste de la configuration.
   const base = mode === 'merge' ? mergePluginSettings(imported, current.plugins) : imported;
   const kept = keepSecrets(base, current.plugins);

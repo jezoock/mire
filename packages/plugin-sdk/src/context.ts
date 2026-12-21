@@ -20,6 +20,11 @@ export interface HttpRequestOptions {
    * chaînes, par exemple). Au-delà de 8 Mio, Mire ne fait qu'une telle lecture à la fois par plugin.
    */
   maxBytes?: number;
+  /**
+   * Forme du corps de la réponse, pour `request` seulement (P6-24b) : `text` (par défaut), ou `bytes` pour un fichier
+   * compressé ou binaire (`HttpBytesResponse`), avec les mêmes bornes (`maxBytes`, délai).
+   */
+  responseType?: 'text' | 'bytes';
 }
 
 /**
@@ -43,12 +48,22 @@ export interface HttpResponse {
   text: string;
 }
 
+/** Réponse d'une requête HTTP demandée en octets (`responseType: 'bytes'`, P6-24b). */
+export interface HttpBytesResponse {
+  status: number;
+  headers: Record<string, string>;
+  /** Corps de la réponse, tel que le serveur le donne (une fois son `Content-Encoding` éventuel décodé). */
+  bytes: Uint8Array;
+}
+
 /**
- * Client HTTP : refuse tout hôte absent de `permissions.hosts`. `getJson` et `getText` lèvent une erreur pour un
+ * Client HTTP : refuse tout hôte absent de `permissions.hosts`, sauf les adresses que l'utilisateur a données (un
+ * emplacement de la bibliothèque lu par le plugin, un réglage `url`) : même origine, même chemin ou en dessous. `getJson` et `getText` lèvent une erreur pour un
  * code autre que 2xx, sauf 404 qui rend `null`.
  */
 export interface PluginHttp {
-  request(url: string, options?: HttpRequestOptions): Promise<HttpResponse>;
+  request(url: string, options: HttpRequestOptions & { responseType: 'bytes' }): Promise<HttpBytesResponse>;
+  request(url: string, options?: HttpRequestOptions & { responseType?: 'text' }): Promise<HttpResponse>;
   getJson<T = unknown>(url: string, options?: HttpRequestOptions): Promise<T | null>;
   getText(url: string, options?: HttpRequestOptions): Promise<string | null>;
 }
@@ -120,7 +135,8 @@ export interface PluginSettings {
   /**
    * Change un réglage déclaré par le manifeste du plugin (`null` : valeur par défaut). Mire vérifie la valeur d'après
    * le type déclaré (erreur sinon) et l'enregistre sous `plugins.<id>` ; `get` la rend une fois la promesse tenue, et
-   * `onChange` est appelé comme pour un changement fait dans les Réglages.
+   * `onChange` est appelé comme pour un changement fait dans les Réglages. Un réglage `url` est refusé, même pour le
+   * vider : seul l'utilisateur le change (P6-24b).
    */
   set(key: string, value: SettingValue | null): Promise<void>;
   /** Prévient quand un réglage change ; rend de quoi arrêter d'écouter. */

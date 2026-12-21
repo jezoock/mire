@@ -842,7 +842,8 @@
         "bundled": "“{name}” comes with Mire: it can be turned off, not uninstalled."
       },
       "settings": {
-        "refused": "{name} does not accept this value."
+        "refused": "{name} does not accept this value.",
+        "refusedUrl": "This address was not saved. It must be a full https:// address (or http:// for a device in your home), without a user name or password."
       }
     },
     "repos": {
@@ -1557,7 +1558,8 @@
         "plugin": "{name} (plugin)"
       },
       "plugin": {
-        "help": "Settings of this plugin. They apply right away."
+        "help": "Settings of this plugin. They apply right away.",
+        "urlHelp": "This plugin will be able to read this address and anything below it. Clear the field to stop allowing it."
       },
       "drm": {
         "title": "Protected playback",

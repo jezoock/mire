@@ -52,8 +52,12 @@ export const PERMISSIONS = ['hosts', 'folders', 'localNetwork', 'launch', 'webVi
 export type PermissionName = (typeof PERMISSIONS)[number];
 export const PRIVILEGED_PERMISSIONS = ['localNetwork', 'launch', 'webViews', 'deleteFiles'] as const satisfies readonly PermissionName[];
 
-/** Types de réglage d'un plugin : ceux du schéma des réglages de Mire (P1-26), sans les composants du cœur. */
-export const SETTING_TYPES = ['text', 'secret', 'choice', 'toggle', 'path', 'list'] as const;
+/**
+ * Types de réglage d'un plugin : ceux du schéma des réglages de Mire (P1-26), sans les composants du cœur, et `url`
+ * (P6-24b) : une adresse que l'utilisateur saisit dans les Réglages, et que `ctx.http` peut alors joindre sans que son
+ * hôte soit dans `permissions.hosts`. Le plugin la lit mais ne la change pas ; elle n'a pas de valeur par défaut.
+ */
+export const SETTING_TYPES = ['text', 'secret', 'choice', 'toggle', 'path', 'list', 'url'] as const;
 export type PluginSettingType = (typeof SETTING_TYPES)[number];
 
 /** Champs d'un réglage, liste fermée. */

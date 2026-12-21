@@ -480,6 +480,7 @@ export class MireSettingsView {
             <ds-field label={f.label} hint={hint}>
               <input
                 type={secret ? 'password' : 'text'}
+                inputMode={f.kind === 'url' ? 'url' : undefined}
                 id={id}
                 name={f.key}
                 value={String(f.value ?? '')}
