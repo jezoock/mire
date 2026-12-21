@@ -299,3 +299,122 @@ describe('tag automatique qui lit les fichiers (P6-01)', () => {
     fs.rmSync(t.dir, { recursive: true, force: true });
   });
 });
+
+describe('tag automatique qui attend des infos (P6-23)', () => {
+  const PHOTOS: ElementSourceRef = { plugin: 'src-local', instance: '/photos' };
+  const photo = (p: string): ElementInput => ({ ...input(p), infos: { folder: 'photos' } });
+  const key = (n: number) => localFileKey(`/photos/${n}.jpg`, 'linux');
+
+  /** Deux tags automatiques : « position » (réglable) puis « lieux », qui l'attend ; `seen` : ce que « lieux » reçoit. */
+  function setupNeeds({ hold = false }: { hold?: boolean } = {}) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-needs-'));
+    const catalog = createCatalog({ dir: path.join(dir, 'sources'), debounceMs: 0, onIgnored: () => {} });
+    catalog.load();
+    const overrides = createOverrides({ file: path.join(dir, 'overrides.json') });
+    overrides.load();
+    const registry = createRegistry(translatorFor('fr').t);
+    let engine: TagEngine | null = null;
+    const seen: Readonly<Element>[] = [];
+    const sizes: number[] = [];
+    const releases: (() => void)[] = [];
+    let position = true;
+    const bridge = createPluginTaggers({ refresh: (keys) => engine?.refresh(keys), onError: () => {} });
+    engine = createTagEngine({ catalog, overrides, registry, rules: () => fileTagRules(undefined) });
+    // « lieux » activé d'abord : il passe tout de même après.
+    bridge.add({
+      pluginId: 'org.exemple.lieux',
+      id: 'lieux',
+      tags: [],
+      infos: { city: { type: 'text' } },
+      needs: ['latitude', 'longitude'],
+      computeBatch: async (els) => {
+        sizes.push(els.length);
+        seen.push(...els);
+        if (hold) await new Promise<void>((r) => releases.push(r));
+        return els.map((e) => ({ infos: { city: `Ville ${e.infos.latitude}` } }));
+      },
+    });
+    bridge.add({
+      pluginId: 'org.exemple.position',
+      id: 'position',
+      tags: [],
+      infos: { latitude: { type: 'number' }, longitude: { type: 'number' }, camera: { type: 'text' } },
+      computeBatch: async (els) =>
+        els.map((e) => {
+          const n = Number(e.name);
+          if (!position || n % 2) return { infos: { camera: 'Appareil' } };
+          return { infos: { camera: 'Appareil', latitude: n, longitude: -n } };
+        }),
+    });
+    engine.setContributors(bridge.contributors());
+    return {
+      dir,
+      catalog,
+      overrides,
+      engine,
+      seen,
+      sizes,
+      releases,
+      positionOff() {
+        position = false;
+        bridge.invalidate('org.exemple.position');
+      },
+    };
+  }
+
+  const settleAll = async (n = 10) => {
+    for (let i = 0; i < n; i++) await settle();
+  };
+
+  it('calculé après les autres, seulement avec toutes les infos attendues, par petits lots ; elles seules ajoutées', async () => {
+    const t = setupNeeds();
+    t.catalog.setSource(
+      PHOTOS,
+      Array.from({ length: 40 }, (_, i) => photo(`/photos/${i}.jpg`)),
+    );
+    await settleAll(30);
+    assert.equal(t.seen.length, 20, 'les photos sans position ne sont pas données');
+    assert.ok(
+      t.sizes.every((n) => n <= 16),
+      t.sizes.join(),
+    );
+    assert.deepEqual(t.seen.find((e) => e.name === '4')!.infos, { folder: 'photos', latitude: 4, longitude: -4 });
+    assert.equal(t.engine.element(key(4))!.infos.city, 'Ville 4');
+    assert.equal(t.engine.element(key(5))!.infos.city, undefined);
+    // La position disparaît (réglage désactivé) : le lieu aussi, sans nouvel appel.
+    t.positionOff();
+    t.engine.refresh(Array.from({ length: 40 }, (_, i) => key(i)));
+    await settleAll(30);
+    assert.equal(t.engine.element(key(4))!.infos.latitude, undefined);
+    assert.equal(t.engine.element(key(4))!.infos.city, undefined);
+    assert.equal(t.seen.length, 20);
+    fs.rmSync(t.dir, { recursive: true, force: true });
+  });
+
+  it('une position saisie à la main compte ; un élément qui la perd quitte la file avant d’être donné', async () => {
+    const t = setupNeeds({ hold: true });
+    t.catalog.setSource(PHOTOS, [photo('/photos/1.jpg'), photo('/photos/3.jpg'), photo('/photos/5.jpg')]);
+    await settleAll();
+    assert.equal(t.seen.length, 0);
+    t.overrides.setInfos(key(1), { latitude: 45.5, longitude: 3 });
+    await settleAll();
+    assert.deepEqual(
+      t.seen.map((e) => e.infos.latitude),
+      [45.5],
+    );
+    // Le premier lot est en cours : les suivants attendent, et « 3 » perd sa position entre-temps.
+    t.overrides.setInfos(key(3), { latitude: 46, longitude: 4 });
+    t.overrides.setInfos(key(5), { latitude: 47, longitude: 5 });
+    t.overrides.setInfos(key(3), { latitude: null, longitude: null });
+    for (let i = 0; i < 4; i++) {
+      t.releases.splice(0).forEach((r) => r());
+      await settleAll();
+    }
+    assert.deepEqual(
+      t.seen.map((e) => e.infos.latitude),
+      [45.5, 47],
+    );
+    assert.equal(t.engine.element(key(5))!.infos.city, 'Ville 47');
+    fs.rmSync(t.dir, { recursive: true, force: true });
+  });
+});

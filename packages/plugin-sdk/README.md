@@ -52,6 +52,10 @@ npm install --save-dev https://github.com/jezoock/mire/releases/download/<versio
   (JPEG, PNG, WebP ou GIF, 4 Mio au plus) : Mire la range dans ses données ; ensuite `{ id }` seul suffit pour la même
   image (pendant le même lancement, redonner `data` une fois pour la retrouver si Mire ne l'a plus). Exemple :
   `plugins/mire.tags.audio`.
+- **Tag automatique qui attend des infos** (P6-23) : la contribution `taggers` déclare `needs` (identifiants d'infos,
+  `["latitude", "longitude"]`). Elle n'est appelée que pour un élément qui les a toutes, après les autres tags
+  automatiques ; `compute` peut rendre une promesse et utiliser `ctx.http`, par lots de 16 (délai 120 s). Borner chaque
+  requête, rattraper les erreurs, garder les réponses dans `ctx.storage`. Plugin inclus ou du dépôt officiel seulement.
 - **Emplacements proposés à une source** (`SourceLocation.kinds`) : `video`, `audio`, `image` (bibliothèque), `game`
   (dossier de jeux PC), `rom` (jeux d'une console, `console`), `tv` (service de télévision choisi, `tv` : identifiant,
   nom, `portal`). Une source ne prend que les types qu'elle sait lire. Pour un emplacement `tv`, une chaîne garde la clé

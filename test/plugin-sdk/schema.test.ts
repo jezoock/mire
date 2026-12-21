@@ -11,6 +11,7 @@ import {
   INFO_TYPES,
   MANIFEST_FIELDS,
   METADATA_KINDS,
+  TAGGER_MAX_NEEDS,
   TAGGER_READS,
   PERMISSIONS,
   PLUGIN_LEVELS,
@@ -55,6 +56,7 @@ describe('schéma de mire-plugin.json', () => {
     }
     assert.deepEqual(def('metadata').properties.kinds.items.enum, [...METADATA_KINDS]);
     assert.deepEqual(def('taggers').properties.reads.items.enum, [...TAGGER_READS]);
+    assert.equal(def('taggers').properties.needs.maxItems, TAGGER_MAX_NEEDS);
   });
 
   it('décrit réglages et infos comme le validateur', () => {
