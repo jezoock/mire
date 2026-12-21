@@ -230,6 +230,8 @@ const ADDED_METHODS: Record<string, string> = {
   webToggleSite: 'web:toggleSite',
   // P6-12a : identifiants d'un emplacement de la bibliothèque, gardés par le processus principal
   librarySetCredentials: 'library:setCredentials',
+  // P6-09a : jeton d'un serveur Jellyfin, Emby ou Plex de la bibliothèque, gardé par le processus principal
+  librarySetToken: 'library:setToken',
 };
 
 // Méthodes retirées en P4-24a2 (retrait de l'interface historique) : plus aucun appelant dans l'interface.

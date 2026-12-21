@@ -17,6 +17,7 @@ import { scanLibrary, unreachable, type ScanOptions } from './scan.ts';
 import { findSubtitles, type Subtitle } from './subtitles.ts';
 import { t } from '../i18n/current.ts';
 import type { LibraryItem, RemoteSubtitle, RemoteSubtitles, ScanResult, SourceTarget } from './types.ts';
+import type { CredentialHeader } from './credentials.ts';
 
 export interface LibraryServiceDeps {
   config: { get(): Config };
@@ -41,8 +42,8 @@ export interface LibraryServiceDeps {
   pluginSubtitles?: (videoPath: string) => Promise<Subtitle[]>;
   /** Un emplacement n'a pas pu alimenter le catalogue (journal par défaut) ; l'analyse continue. */
   onCatalogError?: (err: Error) => void;
-  /** En-tête `Authorization` des identifiants de l'emplacement d'une adresse (P6-12a), pour les sous-titres en ligne. */
-  authorization?: (url: string) => string | null;
+  /** En-tête des identifiants de l'emplacement d'une adresse (P6-12a, P6-09a), pour les sous-titres en ligne. */
+  credential?: (url: string) => CredentialHeader | null;
 }
 
 const SUBTITLE = /\.(srt|vtt)$/i;
@@ -150,7 +151,7 @@ export function createLibraryService(deps: LibraryServiceDeps) {
     },
     itemFromPath: (p: unknown) => itemFromPath(p, { allowFile: access.allowFile }),
     findSubtitles: (videoPath: unknown) =>
-      findSubtitles(videoPath, { remote, isAllowed: access.isAllowed, plugins: deps.pluginSubtitles, authorization: deps.authorization }),
+      findSubtitles(videoPath, { remote, isAllowed: access.isAllowed, plugins: deps.pluginSubtitles, credential: deps.credential }),
   };
 }
 

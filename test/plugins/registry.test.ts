@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRegistry } from '../../src/main/catalog/tags/registry.ts';
 import { contributionEntries, createContributionRegistry, declaredTagsAndInfos } from '../../src/main/plugins/registry.ts';
-import { createPluginTaggers, sanitizeTaggerResult } from '../../src/main/plugins/taggers.ts';
+import { createPluginTaggers, READ_BATCH, readableFiles, sanitizeTaggerResult } from '../../src/main/plugins/taggers.ts';
 import { HOST_CSP, resolvePluginRequest } from '../../src/main/plugins/protocol.ts';
 import { normalizeState } from '../../src/main/plugins/state.ts';
 import { createLanguageService } from '../../src/main/i18n/index.ts';
@@ -118,6 +118,53 @@ describe('tags automatiques des plugins', () => {
     assert.deepEqual(c.compute(el('b', 'quatre')), { tags: ['date'], infos: { n: 6 } });
     taggers.remove('p');
     assert.equal(c.compute(els[0]), null);
+  });
+
+  it('tag qui lit des fichiers (P6-02) : petits lots ; réglage changé : tout est recalculé, l’ancien résultat d’ici là', async () => {
+    const batches: number[] = [];
+    const refreshed: string[][] = [];
+    let version = 1;
+    const taggers = createPluginTaggers({ refresh: (keys) => refreshed.push(keys), onError: () => assert.fail() });
+    taggers.add({
+      pluginId: 'p',
+      id: 't',
+      ...decl,
+      reads: true,
+      computeBatch: async (els) => (batches.push(els.length), els.map(() => ({ infos: { n: version } }))),
+    });
+    taggers.add({ pluginId: 'autre', id: 't', ...decl, computeBatch: async (els) => els.map(() => ({ infos: { n: 0 } })) });
+    const [c, other] = taggers.contributors();
+    const els = Array.from({ length: READ_BATCH + 1 }, (_, i) => ({ key: `k${i}`, name: `n${i}`, tags: [], infos: {} }) as unknown as Element);
+    for (const e of els) c.compute(e);
+    other.compute(els[0]);
+    await new Promise((r) => setTimeout(r, 10));
+    assert.deepEqual(batches, [READ_BATCH, 1]);
+    refreshed.length = 0;
+    version = 2;
+    taggers.invalidate('p');
+    assert.deepEqual(refreshed, [els.map((e) => e.key)], 'seulement les éléments du plugin dont le réglage a changé');
+    assert.deepEqual(c.compute(els[0]), { tags: [], infos: { n: 1 } });
+    await new Promise((r) => setTimeout(r, 10));
+    assert.deepEqual(c.compute(els[0]), { tags: [], infos: { n: 2 } });
+  });
+
+  it('fichiers prêtés à un lot : chemins locaux des éléments des types lus, jamais une adresse', () => {
+    const el = (p: string, tags: string[], kind = 'file') => ({ key: p, name: 'x', open: { kind, path: p }, tags, infos: {} }) as unknown as Element;
+    const local = path.resolve('/photos/a.jpg');
+    assert.deepEqual(
+      readableFiles(
+        [
+          el(local, ['image', 'local']),
+          el(local, ['image']),
+          el(path.resolve('/videos/b.mkv'), ['video']),
+          el('https://exemple.test/c.jpg', ['image']),
+          el('relatif/d.jpg', ['image']),
+          el(path.resolve('/jeux/e.iso'), ['image'], 'game'),
+        ],
+        ['image'],
+      ),
+      [local],
+    );
   });
 
   it('signale l’échec d’un lot', async () => {

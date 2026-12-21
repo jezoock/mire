@@ -130,8 +130,8 @@ function start(pending: PendingFiles): Running {
   const fresh = !fs.existsSync(files.config);
   const config = createConfigService({ file: files.config });
   const usage = createUsageService({ file: files.usage });
-  // Identifiants des emplacements de la bibliothèque (P6-12a) : gardés par le cœur, chiffrés, hors de la configuration ;
-  // ceux d'un emplacement retiré partent avec lui.
+  // Identifiants des emplacements de la bibliothèque (P6-12a) et jetons des serveurs (P6-09a) : gardés par le cœur,
+  // chiffrés, hors de la configuration ; ceux d'un emplacement retiré partent avec lui.
   const libraryLocationsOf = (c: Config) => c.library.sources.map((s) => s.location);
   const credentials = createLocationCredentials({
     file: files.libraryCredentials,
@@ -167,7 +167,7 @@ function start(pending: PendingFiles): Running {
   const rescue = createRescue({ argv: process.argv });
   const window = createMainWindow({ BrowserWindow, shell, nativeTheme, config, files: pages, web: () => web, onClosed, rescue });
   const { toUi } = window;
-  // Lecteur (P6-12a) : identifiants d'un emplacement protégé ajoutés aux requêtes de la page de l'interface.
+  // Lecteur (P6-12a, P6-09a) : identifiants ou jeton d'un emplacement protégé ajoutés aux requêtes de la page de l'interface.
   attachPlayerCredentials(session.defaultSession, {
     credentials,
     windowId: () => {
@@ -190,8 +190,8 @@ function start(pending: PendingFiles): Running {
     claimed: (k) => pluginBridges?.claimed(k) ?? false,
     pluginScans: () => pluginsStart.then(() => pluginBridges?.rescan()),
     pluginSubtitles: async (p) => (pluginBridges ? pluginBridges.subtitles(p) : []),
-    // Sous-titres d'un emplacement protégé (P6-12a) : lus avec ses identifiants.
-    authorization: (url) => credentials.authorization(url),
+    // Sous-titres d'un emplacement protégé (P6-12a, P6-09a) : lus avec ses identifiants ou son jeton.
+    credential: (url) => credentials.header(url),
     // Emplacement injoignable pour le plugin qui le lit (serveur éteint, disque débranché) : l'état de la source le dit.
     pluginFailure: (k) => pluginBridges?.failure(k) ?? null,
   });
@@ -383,18 +383,26 @@ function start(pending: PendingFiles): Running {
     languages: Object.keys(BUILTIN_CATALOGS),
     state: pluginState,
     journal: createJournal({ dir: files.pluginLogs }),
-    // Dossiers d'un plugin : ceux que l'utilisateur lui a accordés, ceux de la bibliothèque qu'il lit (P5-11a), et le
-    // dossier d'une vidéo pendant qu'il en cherche les sous-titres (P5-11b).
+    // Dossiers d'un plugin : ceux que l'utilisateur lui a accordés, ceux de la bibliothèque qu'il lit (P5-11a), le
+    // dossier d'une vidéo pendant qu'il en cherche les sous-titres (P5-11b), et les fichiers d'un lot de ses tags
+    // automatiques qui lisent des fichiers (P6-02).
     context: createContextHandler({
       pickFolder,
       folders: {
-        list: (id) => [...new Set([...pluginState.folders(id), ...(pluginBridges?.assignedFolders(id) ?? []), ...(pluginBridges?.lentFolders(id) ?? [])])],
+        list: (id) => [
+          ...new Set([
+            ...pluginState.folders(id),
+            ...(pluginBridges?.assignedFolders(id) ?? []),
+            ...(pluginBridges?.lentFolders(id) ?? []),
+            ...plugins.lentFiles(id),
+          ]),
+        ],
         add: pluginState.addFolder,
       },
       // Adresses de la bibliothèque qu'il lit (serveur web, liste en ligne, P5-12), tant qu'elles y restent.
       origins: { list: (id) => pluginBridges?.assignedUrls(id) ?? [] },
-      // Identifiants de ces emplacements (P6-12a) : ajoutés par le cœur, jamais remis au plugin.
-      credentials: { authorization: (url, within) => credentials.authorization(url, within), covers: (url) => credentials.covers(url) },
+      // Identifiants et jetons de ces emplacements (P6-12a, P6-09a) : ajoutés par le cœur, jamais remis au plugin.
+      credentials: { header: (url, within) => credentials.header(url, within), covers: (url) => credentials.covers(url) },
       storage: storages.of,
     }),
     settings: pluginSettings,

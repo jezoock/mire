@@ -71,7 +71,7 @@ export const INFO_FIELDS = ['type', 'searchable'] as const;
 export const CONTRIBUTION_FIELDS: Readonly<Record<ContributionKind, readonly string[]>> = {
   sources: ['id', 'main', 'tags', 'infos'],
   metadata: ['id', 'main', 'kinds', 'infos'],
-  taggers: ['id', 'main', 'tags', 'infos'],
+  taggers: ['id', 'main', 'reads', 'tags', 'infos'],
   search: ['id', 'main'],
   subtitles: ['id', 'main'],
   webExtensions: ['id', 'main'],
@@ -112,7 +112,16 @@ export interface MetadataContribution extends CodeContribution {
   infos?: Record<string, InfoDeclaration>;
 }
 
+/**
+ * Types de fichiers dont un tag automatique lit le contenu (`reads`, P6-02) : le cœur lui prête, le temps d'un lot, le
+ * fichier local de chaque élément du lot qui porte l'un de ces tags. Demande la permission `folders` ; seulement pour
+ * un plugin inclus ou du dépôt officiel.
+ */
+export const TAGGER_READS = ['video', 'audio', 'image'] as const;
+
 export interface TaggerContribution extends CodeContribution {
+  /** Types de fichiers lus (`TAGGER_READS`) ; `compute` peut alors rendre une promesse. */
+  reads?: (typeof TAGGER_READS)[number][];
   tags?: string[];
   infos?: Record<string, InfoDeclaration>;
 }

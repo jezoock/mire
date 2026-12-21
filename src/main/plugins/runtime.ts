@@ -11,6 +11,11 @@
  */
 import { callableMethod, ChannelError, CHANNEL_ERRORS, createChannel, type Channel, type PortLike } from './channel.ts';
 
+/** Éléments d'un lot calculés en même temps par un tag automatique asynchrone (`reads`, P6-02). */
+export const BATCH_CONCURRENCY = 4;
+
+const isThenable = (v: unknown): v is PromiseLike<unknown> => !!v && typeof (v as { then?: unknown }).then === 'function';
+
 /** Ce que le processus principal envoie pour charger un plugin (`runtime.load`). */
 export interface RuntimePlugin {
   id: string;
@@ -121,16 +126,26 @@ export function startRuntime(port: PortLike, load: ModuleLoader, local?: Map<str
     return loaded;
   }
 
-  /** Lot d'éléments pour un tag automatique : une requête pour tout le lot, annulable entre deux éléments. */
-  function computeBatch(target: string, elements: unknown[], signal: AbortSignal): unknown[] {
+  /**
+   * Lot d'éléments pour un tag automatique : une requête pour tout le lot, annulable entre deux éléments. Un tag qui lit
+   * des fichiers (`reads`, P6-02) rend des promesses : `BATCH_CONCURRENCY` éléments à la fois au plus (leurs lectures
+   * passent par le contexte, lui aussi borné). Un tag sans promesse est calculé d'un trait, comme avant.
+   */
+  async function computeBatch(target: string, elements: unknown[], signal: AbortSignal): Promise<unknown[]> {
     const instance = contributions.get(target);
     const compute = instance && callableMethod(instance, 'compute');
     if (!compute) throw new ChannelError(CHANNEL_ERRORS.notFound, `${target}.compute`);
-    const out = new Array(elements.length);
-    for (let i = 0; i < elements.length; i++) {
-      if (signal.aborted) throw new ChannelError(CHANNEL_ERRORS.cancelled, 'Batch cancelled.');
-      out[i] = compute.call(instance, elements[i]) ?? null;
+    const out = new Array<unknown>(elements.length).fill(null);
+    let next = 0;
+    async function lane(): Promise<void> {
+      while (next < elements.length) {
+        if (signal.aborted) throw new ChannelError(CHANNEL_ERRORS.cancelled, 'Batch cancelled.');
+        const i = next++;
+        const r: unknown = compute!.call(instance, elements[i]);
+        out[i] = (isThenable(r) ? await r : r) ?? null;
+      }
     }
+    await Promise.all(Array.from({ length: Math.min(BATCH_CONCURRENCY, elements.length) }, lane));
     return out;
   }
 

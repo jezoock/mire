@@ -330,6 +330,15 @@
           "$ref": "#/$defs/path",
           "description": "Fichier JavaScript de la contribution, relatif au dossier du plugin."
         },
+        "reads": {
+          "type": "array",
+          "items": {
+            "enum": ["video", "audio", "image"]
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Types de fichiers dont le tag automatique lit le contenu (le cœur lui prête ces fichiers le temps d'un lot) ; demande la permission folders."
+        },
         "tags": {
           "type": "array",
           "items": {

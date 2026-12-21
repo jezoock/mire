@@ -54,13 +54,16 @@ import { contributionEntries, createContributionRegistry, declaredTagsAndInfos, 
 import type { RuntimePlugin } from './runtime.ts';
 import type { PluginSettingsStore } from './settings.ts';
 import type { FaultCode, PluginState } from './state.ts';
-import { createPluginTaggers } from './taggers.ts';
+import { createPluginTaggers, readableFiles } from './taggers.ts';
 
 /** Racine des textes d'un plugin dans les catalogues : `pluginTexts.<id, points remplacés par _>.` */
 export const pluginTextKey = (id: string): string => id.replaceAll('.', '_');
 export const pluginTextPrefix = (id: string): string => `pluginTexts.${pluginTextKey(id)}.`;
 
 /** Options d'un appel à un plugin. */
+/** Délai d'un lot d'un tag automatique qui lit des fichiers (P6-02) : un partage réseau peut être lent. */
+export const TAGGER_READ_TIMEOUT = 60000;
+
 export interface CallOptions {
   /** Délai de la requête (ms). */
   timeout?: number;
@@ -230,6 +233,20 @@ export function createPluginService(opts: PluginServiceOptions) {
     onError: (pluginId, err) => fault(pluginId, err),
   });
 
+  /** Fichiers prêtés aux tags automatiques qui lisent des fichiers (`reads`, P6-02), le temps d'un lot : plugin → lots. */
+  const lent = new Map<string, string[][]>();
+  async function withLentFiles<T>(id: string, files: string[], task: () => Promise<T>): Promise<T> {
+    if (!files.length) return task();
+    lent.set(id, [...(lent.get(id) ?? []), files]);
+    try {
+      return await task();
+    } finally {
+      const list = (lent.get(id) ?? []).filter((l) => l !== files);
+      if (list.length) lent.set(id, list);
+      else lent.delete(id);
+    }
+  }
+
   const runners = opts.runners({
     hostGone(plugins, reason) {
       // Les plugins qui avaient une requête en cours sont désignés ; à défaut, tous ceux de l'hôte.
@@ -361,6 +378,8 @@ export function createPluginService(opts: PluginServiceOptions) {
     opts.settings.set(id, p.manifest.settings ?? [], key, value);
     const v = opts.settings.values(id, p.manifest.settings)[key];
     active.get(id)?.runner?.channel.event('settings', { key, value: v });
+    // Ses tags automatiques peuvent dépendre du réglage (position des photos, P6-02) : recalculés.
+    taggers.invalidate(id);
   }
 
   function runtimePlugin(p: CheckedPlugin, locale: string): RuntimePlugin {
@@ -420,13 +439,19 @@ export function createPluginService(opts: PluginServiceOptions) {
     registry.set(id, entries);
     const tagEntries = entries.filter((e) => e.kind === 'taggers');
     for (const e of tagEntries) {
-      const decl = e.declaration as { tags?: string[]; infos?: Record<string, { type: 'text' | 'number' | 'boolean' | 'list' }> };
+      const decl = e.declaration as { reads?: string[]; tags?: string[]; infos?: Record<string, { type: 'text' | 'number' | 'boolean' | 'list' }> };
+      // Lire des fichiers (P6-02) : seulement un plugin inclus ou du dépôt officiel qui déclare `folders`.
+      const trusted = ['bundled', 'official'].includes(trustOf(known.get(id) ?? { origin: 'installed', repository: null }));
+      const reads = decl.reads?.length && grantedPermissions(p.manifest).folders && trusted ? decl.reads : null;
+      const batch = (elements: Readonly<Element>[]) =>
+        call<unknown[]>(id, 'runtime', 'computeBatch', [`taggers/${e.id}`, elements], reads ? { timeout: TAGGER_READ_TIMEOUT } : {});
       taggers.add({
         pluginId: id,
         id: e.id,
         tags: decl.tags ?? [],
         infos: decl.infos ?? {},
-        computeBatch: (elements: Readonly<Element>[]) => call<unknown[]>(id, 'runtime', 'computeBatch', [`taggers/${e.id}`, elements]),
+        reads: !!reads,
+        computeBatch: reads ? (elements) => withLentFiles(id, readableFiles(elements, reads), () => batch(elements)) : batch,
       });
     }
     if (tagEntries.length) opts.onTaggersChange();
@@ -695,6 +720,12 @@ export function createPluginService(opts: PluginServiceOptions) {
 
     /** Tags automatiques des plugins actifs, pour le moteur de tags. */
     taggerContributors: (): Contributor[] => taggers.contributors(),
+
+    /**
+     * Fichiers prêtés à un plugin le temps d'un lot de ses tags automatiques qui lisent des fichiers (P6-02) : la
+     * politique d'accès de son contexte les ajoute à ses dossiers accordés.
+     */
+    lentFiles: (id: string): string[] => [...new Set((lent.get(id) ?? []).flat())],
 
     /** Événement de Mire transmis aux plugins actifs (`ctx.events.on`). */
     emit(name: string, payload?: unknown): void {

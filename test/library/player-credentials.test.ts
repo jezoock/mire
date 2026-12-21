@@ -11,7 +11,7 @@ const WINDOW = 7;
 
 const deps = (windowId: number | null = WINDOW): PlayerCredentialsDeps => ({
   credentials: {
-    authorization: (url) => (url.startsWith(`${DAV}/`) ? AUTH : null),
+    header: (url) => (url.startsWith(`${DAV}/`) ? { name: 'Authorization', value: AUTH, methods: ['GET', 'HEAD', 'PROPFIND'] } : null),
     isOwn: (v) => v === AUTH,
   },
   windowId: () => windowId,

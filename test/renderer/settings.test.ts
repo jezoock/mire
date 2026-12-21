@@ -263,6 +263,22 @@ describe('blocs propres aux pages (P4-20, partie 2)', () => {
     assert.deepEqual(groups[2]!.entries, [{ id: 's4', label: 'https://cloud.exemple.org/dav/Photos', sub: 'WebDAV · avec mot de passe' }]);
   });
 
+  it('sources : serveurs Jellyfin et Plex, flux de podcast (P6-09a) ; une clé d’API se dit telle, sans rien d’elle', () => {
+    const c = config();
+    c.library.sources.push(
+      { id: 's5', kind: 'image', location: 'http://192.168.1.10:8096', protocol: 'jellyfin', credentials: true },
+      { id: 's6', kind: 'image', location: 'http://192.168.1.30:32400', protocol: 'plex' },
+      { id: 's7', kind: 'image', location: 'https://flux.exemple.org/podcast.xml', protocol: 'podcast', credentials: true },
+    );
+    const groups = groupsOf(schemaPanels(sources({ config: c })), 'sources.sources');
+    assert.deepEqual(
+      groups[2]!.entries.map((e) => e.sub),
+      ['Jellyfin ou Emby · avec clé d’API', 'Plex', 'Podcast · avec mot de passe'],
+    );
+    const english = groupsOf(schemaPanels(sources({ t: en.t, config: c })), 'sources.sources');
+    assert.equal(english[2]!.entries[0]!.sub, 'Jellyfin or Emby · with API key');
+  });
+
   it('télévision : un choix parmi les services (sauf ceux dont le pack est absent) ; l’adresse de la playlist active', () => {
     const panels = schemaPanels(sources({ config: config() }));
     const [group] = groupsOf(panels, 'tv.service');
