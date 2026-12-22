@@ -247,7 +247,7 @@ sont faites.
 | P6-18 | Paroles synchronisées | M | P5-16, P4-15, P6-18a |  | en cours | |
 | P6-19 | ScreenScraper | M | P5-16 |  | faite | [mire-addons#61](https://github.com/jezoock/mire-addons/pull/61) |
 | P6-20 | IGDB, TheGamesDB, SteamGridDB | M | P5-16 |  | faite | [mire-addons#58](https://github.com/jezoock/mire-addons/pull/58) |
-| P6-21 | LaunchBox Games DB | M | P5-16 |  | à faire | |
+| P6-21 | LaunchBox Games DB | M | P5-16 |  | abandonnée (22/12 : LaunchBox écarté ; jeux couverts par P6-19, P6-20) | |
 | P6-22 | RetroAchievements | M | P5-16 |  | faite | [mire-addons#60](https://github.com/jezoock/mire-addons/pull/60) |
 | P6-23a | Tags automatiques qui attendent les infos d'un autre (cœur) | S | P6-02 |  | faite | [#157](https://github.com/jezoock/mire/pull/157), [mire-addons#82](https://github.com/jezoock/mire-addons/pull/82) |
 | P6-23 | Lieux des photos | S | P6-02, P6-23a |  | faite | [mire-addons#83](https://github.com/jezoock/mire-addons/pull/83) |

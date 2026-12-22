@@ -137,8 +137,8 @@ Règles communes :
   `docs/architecture.md`, « Paroles du morceau en cours ».
 - **P6-18** : plugin `info-paroles` (LRCLIB) dans mire-addons, sur le contrat de P6-18a (SDK à recopier) : paroles
   synchronisées, sinon simples ; un morceau instrumental rend une fiche sans `lyrics`.
-- **P6-21** : vérifier d'abord les conditions de réutilisation de la base ; la tâche s'arrête si elles ne le
-  permettent pas.
+- **P6-21** (abandonnée le 22/12) : LaunchBox Games DB écartée ; les infos des jeux viennent de ScreenScraper (P6-19)
+  et d'IGDB, TheGamesDB, SteamGridDB (P6-20).
 - **P6-23a** (cœur ; change le SDK) : un tag automatique ne voyait que les infos de la source, donc pas la position
   posée par `mire.tags.exif`. Une contribution `taggers` peut déclarer `needs` (identifiants d'infos) : elle passe après
   les autres, seulement pour un élément qui a toutes ces infos, et peut utiliser le réseau (lots de 16, délai 120 s).
