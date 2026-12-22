@@ -26,7 +26,7 @@ ne se commence pas : signale-le.
 - Langue : commentaires et documentation en français. Textes destinés à l'utilisateur : simples, sans jargon
   (voir le ton des messages existants). Tout nouveau texte destiné à l'utilisateur passe par les catalogues
   (`@mire/shared/i18n`, voir `docs/i18n.md`) et est fourni en français **et** en anglais dans la même PR
-  (décision D-11). Les textes de l'interface encore écrits en dur seront extraits par la phase 2.
+  (décision D-11).
 - Style : 2 espaces, guillemets simples, points-virgules, fonctions courtes. Commentaires seulement pour le « pourquoi ».
 - Pas de changement de comportement dans une tâche de refacto, sauf si la fiche le demande explicitement.
 - Toute logique déplacée ou dédoublonnée est couverte par un test (voir la fiche pour le runner).
@@ -40,8 +40,8 @@ ne se commence pas : signale-le.
 - `npm run i18n:check` : vérifie les catalogues de textes (mêmes clés et variables en français et en anglais, aucun texte vide).
   Après un changement de `fr.json`, `npm run lang:pack` met à jour le pack de langue française (`plugins/mire.lang.fr/`,
   P5-08) ; un test échoue s'il diverge.
-- `npm run check:actions` : chaque action d'un `ds-trigger` (et chaque `data-action` historique, par le pont) désigne une
-  méthode existante d'un contrôleur (`src/renderer/controllers/`).
+- `npm run check:actions` : chaque action d'un `ds-trigger` désigne une méthode existante d'un contrôleur
+  (`src/renderer/controllers/`) ; il refuse tout `data-action` (pont retiré en P4-24a1).
 - `npm run build` : construit `dist/` (esbuild) ; `npm run dev` : reconstruit en continu et lance Mire ;
   `npm run typecheck` : TypeScript (strict, variables et paramètres inutilisés refusés : préfixer d'un `_` un
   paramètre imposé mais inutile). L'installateur de `npm run dist` sort dans `release/`.

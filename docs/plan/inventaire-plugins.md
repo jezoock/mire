@@ -20,9 +20,14 @@ vue web, supprimer des fichiers, dessiner l'interface) : un plugin qui le demand
 est installé après l'accord explicite de l'utilisateur. Colonne « Code actuel » : où se trouve l'élément
 aujourd'hui (« à créer » pour un ajout).
 
-Bilan (P5-21, fin de la phase 5) : 216 éléments. 71 au cœur ; 25 plugins inclus (22 extraits, 2 à créer en phase 6,
-1 sans rien à extraire : `tagauto-genres`) ; 115 plugins à installer (45 publiés, 70 à créer en phase 6) ;
-5 décisions particulières (2 hors dépôt officiel, 1 retiré, 1 mis de côté, 1 avec chaque émulateur).
+Bilan (P6-31, fin de la phase 6) : 216 éléments. 71 au cœur ; 25 plugins inclus (24 plugins livrés avec Mire, et
+`tagauto-genres`, sans rien à extraire) ; 115 à installer : 112 couverts par 110 plugins publiés dans mire-addons,
+1 écarté (`info-launchbox`, P6-21), 1 reporté (`emu-vita3k`, P6-28), 1 à créer (`lang-packs`) ; 5 décisions
+particulières (2 hors dépôt officiel, 1 retiré, 1 mis de côté, `dl-video`, 1 avec chaque émulateur).
+
+Deux plugins couvrent chacun deux éléments : `mire.tmdb` (`info-tmdb`, `info-ouregarder`) et `mire.emulator.retroarch`
+(`emu-retroarch`, `emu-consoles-ra`). Aucun plugin de la phase 6 n'en couvre plusieurs. Deux thèmes avec code publiés
+dans mire-addons, `mire.theme.crt90` et `mire.theme.sumi`, sont nés hors de ce tri : ils n'ont pas de ligne ici.
 
 ## Sources de la bibliothèque
 
@@ -38,10 +43,10 @@ Ce qui remplit Vidéos, Musique et Images.
 | `src-open` | Ouvrir un fichier | Cœur | Socle | Fichiers | src/main/library/item-from-path.ts, app/lifecycle.ts |  |
 | `src-formats` | Formats reconnus | Cœur | Socle | Données seules | packages/shared/src/media-formats.ts (KIND, NATIVE, MIME, EXT) |  |
 | `src-meta` | Infos modifiées à la main | Cœur | Socle | Fichiers | src/main/catalog/overrides.ts (`catalog/overrides.json`), reprise de l'ancien `meta/meta.json` (src/main/catalog/legacy-meta.ts) |  |
-| `src-jellyfin` | Serveur Jellyfin ou Emby | À installer | Source | Internet, Réseau local ⚠ | à créer (P6-09) |  |
-| `src-plex` | Serveur Plex | À installer | Source | Internet, Réseau local ⚠ | à créer (P6-10) |  |
-| `src-dlna` | Partages DLNA de la maison | À installer | Source | Réseau local ⚠ | à créer (P6-11) |  |
-| `src-webdav` | Stockage WebDAV (Nextcloud…) | À installer | Source | Internet | à créer (P6-12) |  |
+| `src-jellyfin` | Serveur Jellyfin ou Emby | À installer | Source | Internet, Réseau local ⚠ | plugin `mire.source.jellyfin` (mire-addons, P6-09, [mire-addons#75](https://github.com/jezoock/mire-addons/pull/75)) ; cœur : genre d'emplacement `jellyfin`, clé d'API gardée et envoyée par le cœur (P6-09a, src/main/library/credentials.ts) |  |
+| `src-plex` | Serveur Plex | À installer | Source | Internet, Réseau local ⚠ | plugin `mire.source.plex` (mire-addons, P6-10, [mire-addons#74](https://github.com/jezoock/mire-addons/pull/74)) ; cœur : genre d'emplacement `plex`, jeton gardé et envoyé par le cœur (P6-09a, src/main/library/credentials.ts) |  |
+| `src-dlna` | Partages DLNA de la maison | À installer | Source | Réseau local ⚠ | plugin `mire.source.dlna` (mire-addons, P6-11, [mire-addons#72](https://github.com/jezoock/mire-addons/pull/72)) : niveau `privileged`, permission `localNetwork`, trouve les serveurs du réseau par SSDP |  |
+| `src-webdav` | Stockage WebDAV (Nextcloud…) | À installer | Source | Internet | plugin `mire.source.webdav` (mire-addons, P6-12, [mire-addons#53](https://github.com/jezoock/mire-addons/pull/53)) ; cœur : genre d'emplacement `webdav`, `PROPFIND`, identifiants gardés et envoyés par le cœur (P6-12a, src/main/library/credentials.ts) |  |
 
 ## Sources de jeux
 
@@ -98,30 +103,30 @@ Les sites proposés dans Streaming : adresse, couleur, recherche, alias pour « 
 | `svc-deezer` | Deezer | À installer | App (site) | Données seules, Vue web ⚠, Widevine | plugin `mire.web.deezer` (P5-05) |  |
 | `svc-juststream` | JustStream | Hors dépôt officiel | App (site) | Données seules, Vue web ⚠ | aucun : retiré du catalogue (P5-05) ; gardé comme site ajouté à la main | à écarter du repo officiel mais prévoir un backup sur un autre repo — Ni dans le dépôt officiel, ni dans le catalogue intégré. |
 | `svc-voiranime` | Voir-Anime | Hors dépôt officiel | App (site) | Données seules, Vue web ⚠ | aucun : retiré du catalogue (P5-05) ; gardé comme site ajouté à la main | à écarter du repo officiel mais prévoir un backup sur un autre repo — Ni dans le dépôt officiel, ni dans le catalogue intégré. |
-| `svc-arte` | ARTE | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-03) |  |
-| `svc-tf1` | TF1+ | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer (P6-03) |  |
-| `svc-m6` | M6+ | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer (P6-03) |  |
-| `svc-adn` | ADN (Anime Digital Network) | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer (P6-04) |  |
-| `svc-rakuten` | Rakuten TV | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer (P6-04) |  |
-| `svc-mubi` | MUBI | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer (P6-04) |  |
-| `svc-pluto` | Pluto TV | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-04) |  |
-| `svc-tv5` | TV5MONDEplus | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-03) |  |
-| `svc-auvio` | Auvio (RTBF) | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer (P6-03) |  |
-| `svc-rts` | Play RTS | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-03) |  |
-| `svc-toutv` | ICI TOU.TV | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer (P6-03) |  |
-| `svc-twitch` | Twitch | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-04) |  |
-| `svc-dailymotion` | Dailymotion | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-04) |  |
-| `svc-ytmusic` | YouTube Music | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-05) |  |
-| `svc-applemusic` | Apple Music | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer (P6-05) |  |
-| `svc-tidal` | Tidal | À installer | App (site) | Données seules, Vue web ⚠, Widevine | à créer (P6-05) |  |
-| `svc-qobuz` | Qobuz | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-05) |  |
-| `svc-soundcloud` | SoundCloud | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-05) |  |
-| `svc-radiofrance` | Radio France | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-05) |  |
-| `svc-radios` | Radios du monde | À installer | Source | Internet | à créer (P6-07) |  |
-| `svc-podcasts` | Podcasts | À installer | Source | Internet, Fichiers | à créer (P6-08) |  |
-| `svc-xcloud` | Xbox Cloud Gaming | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-06) |  |
-| `svc-gfn` | GeForce NOW | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-06) |  |
-| `svc-boosteroid` | Boosteroid | À installer | App (site) | Données seules, Vue web ⚠ | à créer (P6-06) |  |
+| `svc-arte` | ARTE | À installer | App (site) | Données seules, Vue web ⚠ | plugin `mire.web.arte` (mire-addons, P6-03, [mire-addons#48](https://github.com/jezoock/mire-addons/pull/48)) |  |
+| `svc-tf1` | TF1+ | À installer | App (site) | Données seules, Vue web ⚠, Widevine | plugin `mire.web.tf1` (mire-addons, P6-03, [mire-addons#48](https://github.com/jezoock/mire-addons/pull/48)) |  |
+| `svc-m6` | M6+ | À installer | App (site) | Données seules, Vue web ⚠, Widevine | plugin `mire.web.m6` (mire-addons, P6-03, [mire-addons#48](https://github.com/jezoock/mire-addons/pull/48)) |  |
+| `svc-adn` | ADN (Anime Digital Network) | À installer | App (site) | Données seules, Vue web ⚠, Widevine | plugin `mire.web.adn` (mire-addons, P6-04, [mire-addons#49](https://github.com/jezoock/mire-addons/pull/49)) |  |
+| `svc-rakuten` | Rakuten TV | À installer | App (site) | Données seules, Vue web ⚠, Widevine | plugin `mire.web.rakuten` (mire-addons, P6-04, [mire-addons#49](https://github.com/jezoock/mire-addons/pull/49)) |  |
+| `svc-mubi` | MUBI | À installer | App (site) | Données seules, Vue web ⚠, Widevine | plugin `mire.web.mubi` (mire-addons, P6-04, [mire-addons#49](https://github.com/jezoock/mire-addons/pull/49)) |  |
+| `svc-pluto` | Pluto TV | À installer | App (site) | Données seules, Vue web ⚠ | plugin `mire.web.pluto` (mire-addons, P6-04, [mire-addons#49](https://github.com/jezoock/mire-addons/pull/49)) |  |
+| `svc-tv5` | TV5MONDEplus | À installer | App (site) | Données seules, Vue web ⚠ | plugin `mire.web.tv5` (mire-addons, P6-03, [mire-addons#48](https://github.com/jezoock/mire-addons/pull/48)) |  |
+| `svc-auvio` | Auvio (RTBF) | À installer | App (site) | Données seules, Vue web ⚠, Widevine | plugin `mire.web.auvio` (mire-addons, P6-03, [mire-addons#48](https://github.com/jezoock/mire-addons/pull/48)) |  |
+| `svc-rts` | Play RTS | À installer | App (site) | Données seules, Vue web ⚠ | plugin `mire.web.rts` (mire-addons, P6-03, [mire-addons#48](https://github.com/jezoock/mire-addons/pull/48)) |  |
+| `svc-toutv` | ICI TOU.TV | À installer | App (site) | Données seules, Vue web ⚠, Widevine | plugin `mire.web.toutv` (mire-addons, P6-03, [mire-addons#48](https://github.com/jezoock/mire-addons/pull/48)) |  |
+| `svc-twitch` | Twitch | À installer | App (site) | Données seules, Vue web ⚠ | plugin `mire.web.twitch` (mire-addons, P6-04, [mire-addons#49](https://github.com/jezoock/mire-addons/pull/49)) |  |
+| `svc-dailymotion` | Dailymotion | À installer | App (site) | Données seules, Vue web ⚠ | plugin `mire.web.dailymotion` (mire-addons, P6-04, [mire-addons#49](https://github.com/jezoock/mire-addons/pull/49)) |  |
+| `svc-ytmusic` | YouTube Music | À installer | App (site) | Données seules, Vue web ⚠ | plugin `mire.web.youtube-music` (mire-addons, P6-05, [mire-addons#54](https://github.com/jezoock/mire-addons/pull/54)) |  |
+| `svc-applemusic` | Apple Music | À installer | App (site) | Données seules, Vue web ⚠, Widevine | plugin `mire.web.apple-music` (mire-addons, P6-05, [mire-addons#54](https://github.com/jezoock/mire-addons/pull/54)) |  |
+| `svc-tidal` | Tidal | À installer | App (site) | Données seules, Vue web ⚠, Widevine | plugin `mire.web.tidal` (mire-addons, P6-05, [mire-addons#54](https://github.com/jezoock/mire-addons/pull/54)) |  |
+| `svc-qobuz` | Qobuz | À installer | App (site) | Données seules, Vue web ⚠ | plugin `mire.web.qobuz` (mire-addons, P6-05, [mire-addons#54](https://github.com/jezoock/mire-addons/pull/54)) |  |
+| `svc-soundcloud` | SoundCloud | À installer | App (site) | Données seules, Vue web ⚠ | plugin `mire.web.soundcloud` (mire-addons, P6-05, [mire-addons#54](https://github.com/jezoock/mire-addons/pull/54)) |  |
+| `svc-radiofrance` | Radio France | À installer | App (site) | Données seules, Vue web ⚠ | plugin `mire.web.radio-france` (mire-addons, P6-05, [mire-addons#54](https://github.com/jezoock/mire-addons/pull/54)) |  |
+| `svc-radios` | Radios du monde | À installer | Source | Internet | plugin `mire.radios` (mire-addons, P6-07, [mire-addons#51](https://github.com/jezoock/mire-addons/pull/51)) |  |
+| `svc-podcasts` | Podcasts | À installer | Source | Internet, Fichiers | plugin `mire.podcasts` (mire-addons, P6-08, [mire-addons#62](https://github.com/jezoock/mire-addons/pull/62)) : deux sources, un flux ajouté à la bibliothèque et l'annuaire d'Apple Podcasts ; cœur : genre d'emplacement `podcast` (P6-09a) ; écoute en ligne seulement |  |
+| `svc-xcloud` | Xbox Cloud Gaming | À installer | App (site) | Données seules, Vue web ⚠ | plugin `mire.web.xcloud` (mire-addons, P6-06, [mire-addons#77](https://github.com/jezoock/mire-addons/pull/77)) ; cœur : manette transmise au site (P6-06a) |  |
+| `svc-gfn` | GeForce NOW | À installer | App (site) | Données seules, Vue web ⚠ | plugin `mire.web.gfn` (mire-addons, P6-06, [mire-addons#77](https://github.com/jezoock/mire-addons/pull/77)) ; cœur : manette transmise au site (P6-06a) |  |
+| `svc-boosteroid` | Boosteroid | À installer | App (site) | Données seules, Vue web ⚠ | plugin `mire.web.boosteroid` (mire-addons, P6-06, [mire-addons#77](https://github.com/jezoock/mire-addons/pull/77)) ; cœur : manette transmise au site (P6-06a) |  |
 | `web-perso` | Sites ajoutés par l'utilisateur | Cœur | Fonction | Vue web ⚠ | src/main/web/entries.ts |  |
 | `web-learn` | Mémoriser la recherche d'un site | Cœur | Fonction | Vue web ⚠ | src/main/web/learn-search.ts |  |
 | `web-bm` | Marque-pages de sites | Cœur | Fonction | Vue web ⚠ | src/main/web/entries.ts (bm:) |  |
@@ -138,28 +143,28 @@ Affiches, résumés, jaquettes, et « sur quel service regarder ».
 | `info-steam` | Steam | À installer | Infos en ligne | Internet | plugin `mire.steam` (mire-addons, P5-16) | Réglage « Langue des fiches » propre au plugin |
 | `info-ouregarder` | Où regarder | À installer | Infos en ligne | Internet | plugin `mire.tmdb` (mire-addons, P5-15) ; cœur : `src/main/search/watch.ts` (rapprochement des sites) | Même plugin que TMDB (même clé, même hôte) |
 | `info-moteur` | Moteur de récupération | Cœur | Socle | Fichiers | src/main/scrape/engine.ts |  |
-| `info-tvmaze` | TVmaze | À installer | Infos en ligne | Internet | à créer (P6-13) |  |
-| `info-tvdb` | TheTVDB | À installer | Infos en ligne | Internet | à créer (P6-13) |  |
-| `info-fanart` | fanart.tv | À installer | Infos en ligne | Internet | à créer (P6-14) |  |
-| `info-omdb` | OMDb | À installer | Infos en ligne | Internet | à créer (P6-14) |  |
-| `info-anilist` | AniList | À installer | Infos en ligne | Internet | à créer (P6-13) |  |
-| `info-wikidata` | Wikipédia et Wikidata | À installer | Infos en ligne | Internet | à créer (P6-14) |  |
-| `info-trakt` | Trakt | À installer | Infos en ligne | Internet | à créer (P6-15) |  |
-| `info-opensubs` | OpenSubtitles | À installer | Infos en ligne | Internet, Fichiers | à créer (P6-16) |  |
-| `info-tags-audio` | Infos des fichiers audio | Plugin inclus | Tags automatiques | Fichiers | plugin `mire.tags.audio` (P6-01, plugins/mire.tags.audio/) : tags ID3, Vorbis et MP4, pochette intégrée ; tag automatique qui lit les fichiers (`reads: ['audio']`) |  |
-| `info-lastfm` | Last.fm | À installer | Infos en ligne | Internet | à créer (P6-17) |  |
-| `info-discogs` | Discogs | À installer | Infos en ligne | Internet | à créer (P6-17) |  |
-| `info-deezerapi` | Pochettes Deezer | À installer | Infos en ligne | Internet | à créer (P6-17) |  |
-| `info-paroles` | Paroles (LRCLIB) | À installer | Infos en ligne | Internet | à créer (P6-18) ; contrat du cœur : nature `track` des infos en ligne (P6-18a) |  |
-| `info-screenscraper` | ScreenScraper | À installer | Infos en ligne | Internet | à créer (P6-19) |  |
-| `info-igdb` | IGDB | À installer | Infos en ligne | Internet | à créer (P6-20) |  |
-| `info-tgdb` | TheGamesDB | À installer | Infos en ligne | Internet | à créer (P6-20) |  |
-| `info-sgdb` | SteamGridDB | À installer | Infos en ligne | Internet | à créer (P6-20) |  |
+| `info-tvmaze` | TVmaze | À installer | Infos en ligne | Internet | plugin `mire.tvmaze` (mire-addons, P6-13, [mire-addons#50](https://github.com/jezoock/mire-addons/pull/50)) |  |
+| `info-tvdb` | TheTVDB | À installer | Infos en ligne | Internet | plugin `mire.tvdb` (mire-addons, P6-13, [mire-addons#50](https://github.com/jezoock/mire-addons/pull/50)) |  |
+| `info-fanart` | fanart.tv | À installer | Infos en ligne | Internet | plugin `mire.fanart` (mire-addons, P6-14, [mire-addons#55](https://github.com/jezoock/mire-addons/pull/55)) |  |
+| `info-omdb` | OMDb | À installer | Infos en ligne | Internet | plugin `mire.omdb` (mire-addons, P6-14, [mire-addons#55](https://github.com/jezoock/mire-addons/pull/55)) |  |
+| `info-anilist` | AniList | À installer | Infos en ligne | Internet | plugin `mire.anilist` (mire-addons, P6-13, [mire-addons#50](https://github.com/jezoock/mire-addons/pull/50)) |  |
+| `info-wikidata` | Wikipédia et Wikidata | À installer | Infos en ligne | Internet | plugin `mire.wikidata` (mire-addons, P6-14, [mire-addons#55](https://github.com/jezoock/mire-addons/pull/55)) |  |
+| `info-trakt` | Trakt | À installer | Infos en ligne | Internet | plugin `mire.trakt` (mire-addons, P6-15, [mire-addons#64](https://github.com/jezoock/mire-addons/pull/64)) : infos et titres déjà vus sur Trakt ; n'envoie rien de ce qu'on regarde dans Mire (voir les « Pistes » du BACKLOG) |  |
+| `info-opensubs` | OpenSubtitles | À installer | Infos en ligne | Internet, Fichiers | plugin `mire.opensubtitles` (mire-addons, P6-16, [mire-addons#56](https://github.com/jezoock/mire-addons/pull/56)) : contribution `subtitles` |  |
+| `info-tags-audio` | Infos des fichiers audio | Plugin inclus | Tags automatiques | Fichiers | plugin `mire.tags.audio` (mire-addons, P6-01, [mire-addons#76](https://github.com/jezoock/mire-addons/pull/76) ; copie incluse dans `plugins/`) : tags ID3, Vorbis et MP4, pochette intégrée ; tag automatique qui lit les fichiers (`reads: ['audio']`) |  |
+| `info-lastfm` | Last.fm | À installer | Infos en ligne | Internet | plugin `mire.lastfm` (mire-addons, P6-17, [mire-addons#57](https://github.com/jezoock/mire-addons/pull/57)) |  |
+| `info-discogs` | Discogs | À installer | Infos en ligne | Internet | plugin `mire.discogs` (mire-addons, P6-17, [mire-addons#57](https://github.com/jezoock/mire-addons/pull/57)) |  |
+| `info-deezerapi` | Pochettes Deezer | À installer | Infos en ligne | Internet | plugin `mire.deezer-covers` (mire-addons, P6-17, [mire-addons#57](https://github.com/jezoock/mire-addons/pull/57)) |  |
+| `info-paroles` | Paroles (LRCLIB) | À installer | Infos en ligne | Internet | plugin `mire.lrclib` (mire-addons, P6-18, [mire-addons#84](https://github.com/jezoock/mire-addons/pull/84)) ; cœur : nature `track` des infos en ligne (P6-18a, src/main/catalog/lyrics.ts) |  |
+| `info-screenscraper` | ScreenScraper | À installer | Infos en ligne | Internet | plugin `mire.screenscraper` (mire-addons, P6-19, [mire-addons#61](https://github.com/jezoock/mire-addons/pull/61)) |  |
+| `info-igdb` | IGDB | À installer | Infos en ligne | Internet | plugin `mire.igdb` (mire-addons, P6-20, [mire-addons#58](https://github.com/jezoock/mire-addons/pull/58)) |  |
+| `info-tgdb` | TheGamesDB | À installer | Infos en ligne | Internet | plugin `mire.thegamesdb` (mire-addons, P6-20, [mire-addons#58](https://github.com/jezoock/mire-addons/pull/58)) |  |
+| `info-sgdb` | SteamGridDB | À installer | Infos en ligne | Internet | plugin `mire.steamgriddb` (mire-addons, P6-20, [mire-addons#58](https://github.com/jezoock/mire-addons/pull/58)) |  |
 | `info-launchbox` | LaunchBox Games DB | À installer | Infos en ligne | Internet | écarté (P6-21 abandonnée) |  |
-| `info-ra` | RetroAchievements | À installer | Infos en ligne | Internet | à créer (P6-22) |  |
-| `info-exif` | Infos des photos | Plugin inclus | Tags automatiques | Fichiers | plugin `mire.tags.exif` (P6-02 ; copie incluse dans `plugins/`, à reporter dans mire-addons) : date de prise de vue, appareil, position seulement avec son réglage (désactivé par défaut), page « Photos par date » ; cœur : fichiers prêtés à un tag automatique qui lit des fichiers (`reads`, src/main/plugins/taggers.ts, service.ts), lecture d'une partie d'un fichier (src/main/plugins/context.ts) |  |
-| `info-lieux` | Lieux des photos | À installer | Infos en ligne | Internet | à créer (P6-23) |  |
-| `info-epg` | Programme TV | À installer | Infos en ligne | Internet | à créer (P6-24) ; contrat du cœur : nature `tv` des infos en ligne (P6-24a) |  |
+| `info-ra` | RetroAchievements | À installer | Infos en ligne | Internet | plugin `mire.retroachievements` (mire-addons, P6-22, [mire-addons#60](https://github.com/jezoock/mire-addons/pull/60)) |  |
+| `info-exif` | Infos des photos | Plugin inclus | Tags automatiques | Fichiers | plugin `mire.tags.exif` (mire-addons, P6-02, [mire-addons#73](https://github.com/jezoock/mire-addons/pull/73) ; copie incluse dans `plugins/`) : date de prise de vue, appareil, position seulement avec son réglage (désactivé par défaut), page « Photos par date » ; cœur : fichiers prêtés à un tag automatique qui lit des fichiers (`reads`, src/main/plugins/taggers.ts, service.ts), lecture d'une partie d'un fichier (src/main/plugins/context.ts) |  |
+| `info-lieux` | Lieux des photos | À installer | Infos en ligne | Internet | plugin `mire.places.osm` (mire-addons, P6-23, [mire-addons#83](https://github.com/jezoock/mire-addons/pull/83)) : tag automatique, réglage désactivé par défaut ; cœur : infos attendues (`needs`, P6-23a, src/main/plugins/taggers.ts) |  |
+| `info-epg` | Programme TV | À installer | Infos en ligne | Internet | plugin `mire.epg.xmltv` (mire-addons, P6-24, [mire-addons#78](https://github.com/jezoock/mire-addons/pull/78)) : guide XMLTV choisi par l'utilisateur ; cœur : nature `tv` des infos en ligne (P6-24a, src/main/tv/guide.ts), réglage `url` et réponse en octets (P6-24b) ; info `tvgId` posée par `mire.tv.m3u` 1.1.0 |  |
 
 ## Vues web et extensions des sites
 
@@ -203,24 +208,24 @@ La boutique d'aujourd'hui. Chaque émulateur deviendrait une app installable dep
 | `emu-melonds` | melonDS | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | plugin `mire.emulator.melonds` (P5-19b) |  |
 | `emu-azahar` | Azahar | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | plugin `mire.emulator.azahar` (P5-19b) |  |
 | `emu-cemu` | Cemu | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | plugin `mire.emulator.cemu` (P5-19b) |  |
-| `emu-mesen` | Mesen | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-25) |  |
-| `emu-snes9x` | Snes9x | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-25) |  |
-| `emu-mgba` | mGBA | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-25) |  |
-| `emu-rmg` | Rosalie's Mupen GUI | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-25) |  |
-| `emu-ares` | ares | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-26) |  |
-| `emu-blastem` | BlastEm | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-26) |  |
-| `emu-mednafen` | Mednafen | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-26) |  |
-| `emu-flycast` | Flycast | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-26) |  |
-| `emu-mame` | MAME | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-27) |  |
-| `emu-stella` | Stella | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-27) |  |
-| `emu-dosbox` | DOSBox Staging | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-27) |  |
-| `emu-scummvm` | ScummVM | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-27) |  |
-| `emu-rpcs3` | RPCS3 | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-28) |  |
-| `emu-shadps4` | shadPS4 | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-28) |  |
-| `emu-vita3k` | Vita3K | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-28) |  |
-| `emu-xemu` | xemu | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-29) |  |
-| `emu-xenia` | Xenia | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-29) |  |
-| `emu-switch` | Émulateur Switch | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | à créer (P6-29) | pas grave, on propose les plus populaires. Ca reste à l'utilisateur de choisir de se mettre hors la loi en mettant les clefs et le firmware. Nous on ne fournit que l'émulateur |
+| `emu-mesen` | Mesen | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | plugin `mire.emulator.mesen` (mire-addons, P6-25, [mire-addons#59](https://github.com/jezoock/mire-addons/pull/59)) ; WonderSwan et WonderSwan Color ajoutées par [mire-addons#66](https://github.com/jezoock/mire-addons/pull/66) (P6-25b) |  |
+| `emu-snes9x` | Snes9x | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | plugin `mire.emulator.snes9x` (mire-addons, P6-25, [mire-addons#59](https://github.com/jezoock/mire-addons/pull/59)) |  |
+| `emu-mgba` | mGBA | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | plugin `mire.emulator.mgba` (mire-addons, P6-25, [mire-addons#59](https://github.com/jezoock/mire-addons/pull/59)) |  |
+| `emu-rmg` | Rosalie's Mupen GUI | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | plugin `mire.emulator.rmg` (mire-addons, P6-25, [mire-addons#59](https://github.com/jezoock/mire-addons/pull/59)) |  |
+| `emu-ares` | ares | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | plugin `mire.emulator.ares` (mire-addons, P6-26, [mire-addons#67](https://github.com/jezoock/mire-addons/pull/67)) ; ajoute les consoles Mega-CD et 32X |  |
+| `emu-blastem` | BlastEm | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | plugin `mire.emulator.blastem` (mire-addons, P6-26, [mire-addons#67](https://github.com/jezoock/mire-addons/pull/67)) |  |
+| `emu-mednafen` | Mednafen | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | plugin `mire.emulator.mednafen` (mire-addons, P6-26, [mire-addons#67](https://github.com/jezoock/mire-addons/pull/67)) ; ajoute les consoles Lynx et Virtual Boy |  |
+| `emu-flycast` | Flycast | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | plugin `mire.emulator.flycast` (mire-addons, P6-26, [mire-addons#67](https://github.com/jezoock/mire-addons/pull/67)) ; ajoute les consoles NAOMI et Atomiswave |  |
+| `emu-mame` | MAME | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | plugin `mire.emulator.mame` (mire-addons, P6-27, [mire-addons#68](https://github.com/jezoock/mire-addons/pull/68)) ; ajoute la console Arcade ; **pas encore installable** depuis Mire (archive `.exe` qui s'extrait elle-même, voir les « Pistes » du BACKLOG) |  |
+| `emu-stella` | Stella | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | plugin `mire.emulator.stella` (mire-addons, P6-27, [mire-addons#68](https://github.com/jezoock/mire-addons/pull/68)) |  |
+| `emu-dosbox` | DOSBox Staging | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | plugin `mire.emulator.dosbox` (mire-addons, P6-27, [mire-addons#68](https://github.com/jezoock/mire-addons/pull/68)) ; ajoute la console DOS |  |
+| `emu-scummvm` | ScummVM | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | plugin `mire.emulator.scummvm` (mire-addons, P6-27, [mire-addons#68](https://github.com/jezoock/mire-addons/pull/68)) ; ajoute la console ScummVM |  |
+| `emu-rpcs3` | RPCS3 | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | plugin `mire.emulator.rpcs3` (mire-addons, P6-28, [mire-addons#69](https://github.com/jezoock/mire-addons/pull/69)) ; ajoute la console PlayStation 3 |  |
+| `emu-shadps4` | shadPS4 | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | plugin `mire.emulator.shadps4` (mire-addons, P6-28, [mire-addons#69](https://github.com/jezoock/mire-addons/pull/69)) ; ajoute la console PlayStation 4 |  |
+| `emu-vita3k` | Vita3K | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | aucun plugin : reporté (P6-28, [mire-addons#69](https://github.com/jezoock/mire-addons/pull/69)), Vita3K lance un jeu par son TITLEID et non par un fichier (voir les « Pistes » du BACKLOG) |  |
+| `emu-xemu` | xemu | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | plugin `mire.emulator.xemu` (mire-addons, P6-29, [mire-addons#71](https://github.com/jezoock/mire-addons/pull/71)) ; ajoute la console Xbox |  |
+| `emu-xenia` | Xenia | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | plugin `mire.emulator.xenia` (mire-addons, P6-29, [mire-addons#71](https://github.com/jezoock/mire-addons/pull/71)) (version Canary) ; ajoute la console Xbox 360 |  |
+| `emu-switch` | Émulateur Switch | À installer | App (programme) | Internet, Fichiers, Lance des programmes ⚠ | plugin `mire.emulator.eden` (mire-addons, P6-29, [mire-addons#71](https://github.com/jezoock/mire-addons/pull/71)) : Eden, l'émulateur retenu ; ajoute la console Switch | pas grave, on propose les plus populaires. Ca reste à l'utilisateur de choisir de se mettre hors la loi en mettant les clefs et le firmware. Nous on ne fournit que l'émulateur |
 | `emu-consoles-ra` | Consoles de RetroArch | À installer | Pack de données | Données seules | plugin `mire.emulator.retroarch` (P5-19a : consoles et cœurs dans ses données) |  |
 | `emu-bios` | Rappels des BIOS | Avec chaque émulateur | Pack de données | Données seules, Fichiers | dossier et rappel dans les données de chaque émulateur (plugins `mire.emulator.*`, P5-19a et P5-19b) ; lecture des dossiers : src/main/store/bios.ts (cœur) | oui avec chaque émulateur — Les rappels de BIOS font partie du plugin de chaque émulateur. |
 
@@ -288,9 +293,9 @@ L'explorateur montre tout, en colonnes, sans habillage : il marche toujours. Les
 | `theme-donnees` | Thèmes sans code | Cœur | Fonction | Données seules | packages/shared/src/theme.ts (format, validation) ; thème intégré Papier (src/renderer/themes/papier/) |  |
 | `theme-code` | Thèmes avec leur propre code | Cœur | Fonction | Dessine l'interface ⚠ | src/renderer/themes/code/, src/main/plugins/code-themes.ts, theme-protocol.ts (`mire-theme://`) ; API : packages/plugin-sdk/src/theme-api.ts, theme-client.ts | tu peux m'expliquer plus en détail — Tranchée : oui, avec une API large (D-23). |
 | `theme-mire` | Thème Mire | Plugin inclus | Thème | Données seules | plugin `mire.theme.mire` (mire-addons ; copie incluse dans `plugins/`) |  |
-| `theme-affiches` | Thème Mur d'affiches | À installer | Thème | Données seules | à créer (P6-30) |  |
-| `theme-salon` | Thème Salon | À installer | Thème | Données seules | à créer (P6-30) |  |
-| `theme-compact` | Thème Liste compacte | À installer | Thème | Données seules | à créer (P6-30) |  |
+| `theme-affiches` | Thème Mur d'affiches | À installer | Thème | Données seules | plugin `mire.theme.affiches` (mire-addons, P6-30, [mire-addons#65](https://github.com/jezoock/mire-addons/pull/65)) |  |
+| `theme-salon` | Thème Salon | À installer | Thème | Données seules | plugin `mire.theme.salon` (mire-addons, P6-30, [mire-addons#65](https://github.com/jezoock/mire-addons/pull/65)) |  |
+| `theme-compact` | Thème Liste compacte | À installer | Thème | Données seules | plugin `mire.theme.compact` (mire-addons, P6-30, [mire-addons#65](https://github.com/jezoock/mire-addons/pull/65)) |  |
 
 ## Couleurs, langues et manettes
 

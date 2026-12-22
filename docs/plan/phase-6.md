@@ -20,6 +20,9 @@ Règles communes :
   ses rappels de BIOS et les consoles qu'il ajoute (`systems`) ;
 - 🧑 : essai réel sur une vraie machine (service en ligne, émulateur, manette).
 
+La phase se termine par son bilan (P6-31), puis par le point d'étape **G8** : plugins publiés, manques du cœur à
+arbitrer (« Pistes » de `BACKLOG.md`) et vérifications à la main (`verifications-manuelles.md`).
+
 ## Tags automatiques inclus
 
 | Tâche | Plugin(s) | Éléments | Dépend de | Taille | 🧑 |
@@ -191,3 +194,13 @@ Règles communes :
 | Tâche | Plugin(s) | Éléments | Dépend de | Taille | 🧑 |
 | --- | --- | --- | --- | --- | --- |
 | P6-30 | Thèmes Mur d'affiches, Salon, Liste compacte (sans code ou avec code, au choix de la tâche) | `theme-affiches`, `theme-salon`, `theme-compact` | P4-25, P4-28 | M | |
+
+## Bilan
+
+| Tâche | Plugin(s) | Éléments | Dépend de | Taille | 🧑 |
+| --- | --- | --- | --- | --- | --- |
+| P6-31 | Bilan de la phase 6 (documentation de Mire, voir plus bas) | — | P6-01 à P6-30 | S | |
+
+- **P6-31** (documentation seulement) : `inventaire-plugins.md` donne le vrai plugin de chaque élément ;
+  `docs/architecture.md` décrit Mire à la fin de la phase 6 ; les manques du cœur relevés par les plugins rejoignent les
+  « Pistes » de `BACKLOG.md` ; `verifications-manuelles.md` rassemble tout ce qui reste à essayer sur une vraie machine.

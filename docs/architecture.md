@@ -1,6 +1,6 @@
 # Architecture de Mire
 
-Ce document décrit Mire tel qu'il est à la fin de la phase 5 de la refonte (point d'étape G7) : un cœur et des
+Ce document décrit Mire tel qu'il est à la fin de la phase 6 de la refonte (point d'étape G8) : un cœur et des
 plugins. Il est tenu à jour à chaque changement d'architecture. L'architecture proposée au point G2c
 (`docs/architecture-cible.md`, gardé pour l'historique) est devenue celle-ci ; ce qui n'en est pas encore fait est dit
 dans « Ce qui n'est pas encore fait ». Pour installer et lancer le projet, voir la section « Développer Mire » du
@@ -42,8 +42,9 @@ Le code partagé (types, fonctions pures, contrat IPC, textes) est dans le paque
 
 ## Le cœur et les plugins
 
-Proposé au point G2c (`docs/architecture-cible.md`, décisions D-14 à D-23), réalisé par les phases 2 à 5 ; bilan au
-point G7 (P5-21).
+Proposé au point G2c (`docs/architecture-cible.md`, décisions D-14 à D-23), réalisé par les phases 2 à 5 (bilan
+au point G7, P5-21) ; la phase 6 a ajouté les nouveaux plugins et les contrats du cœur dont ils avaient besoin (bilan
+au point G8, P6-31).
 
 - **Un cœur, des plugins.** Le cœur garde la sécurité, les données, les écrans système, les lecteurs, la vue web et
   la mécanique des plugins. Le reste est un plugin, inclus (livré avec Mire) ou à installer depuis un dépôt :
@@ -105,21 +106,31 @@ Les 71 éléments « Cœur » de l'inventaire, en résumé :
 
 ### Les plugins
 
-- **Inclus** (23, livrés avec Mire, copies dans `plugins/`, voir « Hôte de plugins ») : sources `mire.source.local`
+- **Inclus** (24, livrés avec Mire, copies dans `plugins/`, voir « Hôte de plugins ») : sources `mire.source.local`
   et `mire.source.network`, sous-titres `mire.subtitles`, jeux `mire.games.pc` et `mire.games.roms` ; tags
-  automatiques `mire.tags.series`, `mire.tags.movies`, `mire.tags.music`, `mire.tags.consoles`, `mire.tags.photos`, et
-  infos des photos `mire.tags.exif` (P6-02) ;
+  automatiques `mire.tags.series`, `mire.tags.movies`, `mire.tags.music`, `mire.tags.consoles`, `mire.tags.photos`,
+  infos des fichiers audio `mire.tags.audio` (P6-01) et des photos `mire.tags.exif` (P6-02) ;
   pages `mire.page.movies`, `mire.page.series`, `mire.page.music`, `mire.page.images`, `mire.page.streaming`,
   `mire.page.tv`, `mire.page.games` ; thème `mire.theme.mire` ; lecteurs externes `mire.players.external` ; manettes
   `mire.gamepad.xbox`, `mire.gamepad.playstation`, `mire.gamepad.nintendo`. S'y ajoute `mire.exemple.inclus`, un pack
   vide qui sert aux tests.
-- **À installer** (43, publiés dans `jezoock/mire-addons`) : sources `mire.source.http` et `mire.source.m3u` ;
-  télévision `mire.tv.m3u`, `mire.tv.web` et les packs de box `mire.tv.freebox`, `mire.tv.orange`, `mire.tv.sfr`,
-  `mire.tv.btv`, `mire.tv.molotov` ; 13 services de streaming `mire.web.*` ; infos en ligne `mire.tmdb` (avec « Où
-  regarder »), `mire.musicbrainz`, `mire.libretro`, `mire.steam` ; extensions des vues web `mire.adblock` et
-  `mire.google-signin` ; `mire.torrents` ; 8 émulateurs `mire.emulator.*` ; packs `mire.game-sites` et
-  `mire.free-games` ; palettes `mire.palette.jour`, `mire.palette.minuit`, `mire.palette.velours` ; langue
-  `mire.lang.fr`, produite depuis `packages/shared/src/i18n/locales/fr.json` (`npm run lang:pack`).
+- **À installer** (112, publiés dans `jezoock/mire-addons`) :
+  - sources : `mire.source.http`, `mire.source.m3u`, `mire.source.webdav`, `mire.source.jellyfin` (Jellyfin et Emby),
+    `mire.source.plex`, `mire.source.dlna` ; radios `mire.radios` et podcasts `mire.podcasts` ;
+  - télévision : `mire.tv.m3u`, `mire.tv.web`, les packs de box `mire.tv.freebox`, `mire.tv.orange`, `mire.tv.sfr`,
+    `mire.tv.btv`, `mire.tv.molotov`, et le programme `mire.epg.xmltv` ;
+  - 35 sites `mire.web.*` : streaming, musique, jeux dans le cloud ;
+  - infos en ligne : `mire.tmdb` (avec « Où regarder »), `mire.tvmaze`, `mire.tvdb`, `mire.anilist`, `mire.fanart`,
+    `mire.omdb`, `mire.wikidata`, `mire.trakt` ; `mire.musicbrainz`, `mire.lastfm`, `mire.discogs`,
+    `mire.deezer-covers`, paroles `mire.lrclib` ; `mire.libretro`, `mire.steam`, `mire.screenscraper`, `mire.igdb`,
+    `mire.thegamesdb`, `mire.steamgriddb`, `mire.retroachievements` ; sous-titres `mire.opensubtitles` ; lieux des
+    photos `mire.places.osm` ;
+  - extensions des vues web `mire.adblock` et `mire.google-signin` ; téléchargements `mire.torrents` ;
+  - 25 émulateurs `mire.emulator.*` ; packs `mire.game-sites` et `mire.free-games` ;
+  - thèmes sans code `mire.theme.affiches`, `mire.theme.salon`, `mire.theme.compact`, thèmes avec code
+    `mire.theme.crt90` et `mire.theme.sumi` ; palettes `mire.palette.jour`, `mire.palette.minuit`,
+    `mire.palette.velours` ;
+  - langue `mire.lang.fr`, produite depuis `packages/shared/src/i18n/locales/fr.json` (`npm run lang:pack`).
 - **Continuité** : une installation d'avant la phase 5 retrouve ses fonctions (P5-01 : plugins inclus activés,
   plugins à installer installés dès que la connexion le permet, réglages repris, récapitulatif ; voir « Dépôts de
   plugins »).
@@ -131,22 +142,40 @@ plugin, permissions, bornes) sont décrites dans « Hôte de plugins ».
 
 | Contribution | Niveau | Lue par | Plugins |
 | --- | --- | --- | --- |
-| `sources` | `code` | pont des sources (`plugins/bridges.ts`) : emplacements de la bibliothèque, dossiers de jeux, dossiers et adresses des consoles, service de télévision choisi ; clés et fichiers vérifiés | `mire.source.*`, `mire.games.*`, `mire.tv.m3u`, `mire.tv.web` |
-| `metadata` | `code` | moteur de récupération (`scrape/engine.ts`), par les ponts ; nature `tv` : programme de la télévision (`tv/guide.ts`, P6-24a) ; nature `track` : paroles du morceau lu (`catalog/lyrics.ts`, P6-18a) | `mire.tmdb`, `mire.musicbrainz`, `mire.libretro`, `mire.steam` ; `info-paroles` (P6-18) ; `info-epg` (P6-24) |
-| `taggers` | `code` | moteur de tags (`plugins/taggers.ts`) ; un tag qui lit des fichiers (`reads`, P6-02) reçoit en prêt ceux de son lot | `mire.tags.*` |
+| `sources` | `code` | pont des sources (`plugins/bridges.ts`) : emplacements de la bibliothèque, dossiers de jeux, dossiers et adresses des consoles, service de télévision choisi ; clés et fichiers vérifiés | `mire.source.*`, `mire.games.*`, `mire.tv.m3u`, `mire.tv.web`, `mire.radios`, `mire.podcasts` |
+| `metadata` | `code` | moteur de récupération (`scrape/engine.ts`), par les ponts ; nature `tv` : programme de la télévision (`tv/guide.ts`, P6-24a) ; nature `track` : paroles du morceau lu (`catalog/lyrics.ts`, P6-18a) | `mire.tmdb`, `mire.musicbrainz`, `mire.libretro`, `mire.steam` et les autres infos en ligne ; `mire.lrclib` (paroles) ; `mire.epg.xmltv` (programme) |
+| `taggers` | `code` | moteur de tags (`plugins/taggers.ts`) ; un tag qui lit des fichiers (`reads`, P6-02) reçoit en prêt ceux de son lot, un tag qui attend des infos (`needs`, P6-23a) passe après les autres | `mire.tags.*`, `mire.places.osm` |
 | `search` | `code` | « Où regarder » (`search/watch.ts`) | `mire.tmdb` |
-| `subtitles` | `code` | sous-titres d'une vidéo locale (`library/subtitles.ts`), par les ponts | `mire.subtitles` |
+| `subtitles` | `code` | sous-titres d'une vidéo locale (`library/subtitles.ts`), par les ponts | `mire.subtitles`, `mire.opensubtitles` |
 | `webExtensions` | `privileged` | relais des vues web (`web/plugin-extensions.ts`) | `mire.adblock`, `mire.google-signin` |
 | `downloaders` | `privileged` | relais des téléchargements (`downloads/providers.ts`) | `mire.torrents` |
 | `webApps` | `data` | sites de streaming (`plugins/web-apps.ts`) ; champ `gamepad` validé par le SDK (P6-06a) | `mire.web.*` |
 | `apps` | `data` | émulateurs (`plugins/emulators.ts`, `store/catalog/read.ts`) et lecteurs externes (`plugins/apps.ts`) ; c'est le cœur qui installe et lance | `mire.emulator.*`, `mire.players.external` |
 | `packs` | `data` | sites de jeux et jeux libres (`plugins/packs.ts`), services de télévision (`plugins/tv-services.ts`) | `mire.game-sites`, `mire.free-games`, packs de box |
 | `pages` | `data` | pages prêtes à l'emploi (`plugins/pages.ts`) | `mire.page.*` |
-| `themes` | `data` ; `code` pour un thème avec code (champ `entry`) | thèmes sans code (`plugins/themes.ts`), thèmes avec code (`plugins/code-themes.ts`) | `mire.theme.mire` |
-| `palettes` | `data` | `plugins/palettes.ts` | `mire.palette.*` |
+| `themes` | `data` ; `code` pour un thème avec code (champ `entry`) | thèmes sans code (`plugins/themes.ts`), thèmes avec code (`plugins/code-themes.ts`) | `mire.theme.*` |
+| `palettes` | `data` | `plugins/palettes.ts` | `mire.palette.*`, `mire.theme.affiches`, `mire.theme.salon`, `mire.theme.compact` |
 | `languages` | `data` | service de langue (`plugins/languages.ts`), installation au premier lancement (`plugins/language-install.ts`) | `mire.lang.fr` |
 | `gamepads` | `data` | profils de manettes (`plugins/gamepads.ts`) | `mire.gamepad.*` |
-| `systems` | `data` | consoles ajoutées au référentiel (`plugins/systems.ts`, P6-25a ; voir « Jeux, télévision et sites ») | plugins d'émulateurs (P6-25 à P6-29) |
+| `systems` | `data` | consoles ajoutées au référentiel (`plugins/systems.ts`, P6-25a ; voir « Jeux, télévision et sites ») | `mire.emulator.*` qui ajoutent une console (`ares`, `dosbox`, `eden`, `flycast`, `mame`, `mednafen`, `mesen`, `rpcs3`, `scummvm`, `shadps4`, `xemu`, `xenia`) |
+
+### Contrats du cœur ajoutés en phase 6
+
+Chacun a été ajouté pour un plugin de la phase 6, sans changer la liste des contributions. Le détail est dans la section
+indiquée.
+
+| Tâche | Contrat | Section |
+| --- | --- | --- |
+| P6-01 | `ctx.files.stat` (taille et date) ; pochette rendue par un tag automatique | « Contexte et permissions des plugins », « Tags et infos » |
+| P6-02 | `reads` : fichiers prêtés à un tag automatique, le temps d'un lot ; lecture d'une partie d'un fichier | « Contexte et permissions des plugins » |
+| P6-06a | `gamepad: "site"` : manette transmise au site | « Manette transmise au site » |
+| P6-09a | Genres d'emplacements `jellyfin`, `plex`, `podcast` ; jeton de serveur gardé et envoyé par le cœur | « Sources de la bibliothèque », « Identifiants des emplacements » |
+| P6-12a | Genre `webdav`, requêtes `PROPFIND`, identifiant et mot de passe d'un emplacement | « Sources de la bibliothèque », « Identifiants des emplacements » |
+| P6-18a | Nature `track` des infos en ligne : paroles du morceau lu | « Paroles du morceau en cours » |
+| P6-23a | `needs` : tag automatique qui attend les infos d'un autre | « Tags et infos » |
+| P6-24a | Nature `tv` des infos en ligne : programme de la télévision | « Jeux, télévision et sites » |
+| P6-24b | Réglage `url` accordé au plugin ; réponse HTTP en octets | « Contexte et permissions des plugins » |
+| P6-25a | `systems` : consoles ajoutées par les plugins | « Jeux, télévision et sites » |
 
 ### Ce qui n'est pas encore fait
 
@@ -156,10 +185,12 @@ plugin, permissions, bornes) sont décrites dans « Hôte de plugins ».
   (champs retirés, P5-10).
 - **Fin d'un téléchargement** : des actions fixes (décompression, programme d'installation, fichiers d'un jeu sur
   disque), pas encore des règles paramétrables.
-- **Plugins encore à créer** (phase 6) : 70 éléments à
-  installer (services, radios, podcasts, jeux dans le cloud, serveurs multimédias, infos
-  en ligne, émulateurs, thèmes ; voir `docs/plan/phase-6.md`), ainsi que les packs des autres langues.
-- 🧑 **Sandbox de l'hôte isolé** : à éprouver sur une vraie machine (point G4).
+- **Éléments sans plugin** : Vita3K (reporté, P6-28) et les packs des autres langues. LaunchBox est écarté (P6-21).
+- **Manques du cœur relevés par les plugins de la phase 6** (envoi des visionnages, épisodes de podcast hors ligne,
+  émulateurs livrés en archive `.exe` ou installés sous macOS, jeux rangés en dossier, lecture à la suite depuis un
+  serveur multimédia…) : à arbitrer, dans les « Pistes » de `docs/plan/BACKLOG.md`.
+- 🧑 **Vérifications sur une vraie machine**, dont la sandbox de l'hôte isolé (point G4) : liste dans
+  `docs/plan/verifications-manuelles.md`.
 
 ## Processus principal : les modules
 
@@ -180,7 +211,7 @@ Electron. Les tests passent donc de fausses dépendances. Tout le processus prin
 | `media-protocol/` | Protocole `media://` : sert les fichiers locaux à l'interface, avec les plages d'octets. |
 | `library/` | Bibliothèque : emplacements (dossier, partage, adresse), proposés aux sources des plugins (dossiers et partages : `mire.source.local` et `mire.source.network` ; serveurs web et listes M3U : `mire.source.http` et `mire.source.m3u`) ; analyse (état de chaque emplacement, fichiers tirés du catalogue, `from-element.ts`), sous-titres, élément d'un fichier ouvert. Le cœur ne lit lui-même aucun emplacement (P5-12). |
 | `catalog/` | Catalogue d'éléments (P2-01, P2-02, P2-04) : interface `ElementSource` (`types.ts`), clés stables (`keys.ts`), stockage en mémoire et événements (`index.ts`), un fichier par emplacement de source (`persistence.ts`) ; moteur de tags et d'infos (`tags/`), modifications faites à la main (`overrides.ts`, `legacy-meta.ts`) ; pages et regroupements (`pages/`, P2-07) ; listes (`lists/`, P2-08). Voir « Catalogue d'éléments ». |
-| `scrape/` | Récupération d'infos et d'images : moteur (`engine.ts`) ; les fournisseurs sont des plugins (`mire.tmdb`, P5-15 ; `mire.musicbrainz`, `mire.libretro`, `mire.steam`, P5-16). |
+| `scrape/` | Récupération d'infos et d'images : moteur (`engine.ts`) ; les fournisseurs sont des plugins (P5-15, P5-16, phase 6 ; voir « Les plugins »). |
 | `search/` | Recherche « où regarder » (`watch.ts`) : réponse d'un plugin `search` (comme `mire.tmdb`) vérifiée et rapprochée des sites configurés. |
 | `net/` | Client HTTP unique (`http.ts` : délais, identité, erreurs). |
 | `web/` | Vues web intégrées : gestionnaire des vues, entrées (`netflix`, `rom:`, `bm:`, `tv:`), session `persist:web`, extensions (relais des extensions des plugins, masquage d'après la page `cosmetics.ts`, repli des éléments annulés `collapse.ts`), identité, raccourcis, Widevine. |
@@ -355,7 +386,7 @@ ni dossier, ni fichier, ni hôte.
   est notée dans l'état (`bundled`), son journal le dit ; il est actif, sauf si l'utilisateur l'avait désactivé. Il
   se désactive comme les autres mais ne se désinstalle pas ; une version plus haute installée dans
   `userData/plugins/` (mise à jour par le dépôt, P3-07) passe devant, et sa désinstallation lui rend la place.
-  Aujourd'hui : les 23 plugins inclus de « Le cœur et les plugins », et `mire.exemple.inclus`, un plugin de données
+  Aujourd'hui : les 24 plugins inclus de « Le cœur et les plugins », et `mire.exemple.inclus`, un plugin de données
   neutre (un pack vide : ni chaîne, ni site, ni jeu).
 - **Ajouter un plugin inclus** (phase 5, mécanisme posé par P5-04) : la source de vérité est `jezoock/mire-addons`
   (`plugins/<id>/`, publié comme les autres) ; Mire en versionne une copie dans `plugins/<id>/`, faite par
@@ -636,7 +667,8 @@ L'interface demande une récupération groupée (`scrapeRun`), une fiche (`scrap
 5. annonce la progression (événement `scrape-progress`).
 
 Les sources d'infos en ligne sont toutes des plugins à installer (films et séries : `mire.tmdb`, P5-15 ; albums :
-`mire.musicbrainz`, jeux de console : `mire.libretro`, jeux PC : `mire.steam`, P5-16), branchés par les ponts des
+`mire.musicbrainz`, jeux de console : `mire.libretro`, jeux PC : `mire.steam`, P5-16 ; les autres viennent de la phase 6,
+voir « Les plugins »), branchés par les ponts des
 plugins (`plugins/bridges.ts`). Les jeux sont rassemblés par le cœur (`coreGames`) ; un plugin n'en reçoit que le nom,
 la console et son système, ou l'identifiant Steam, jamais le chemin (`gameForPlugin`). La langue des fiches est un
 réglage de chaque plugin (`language`, `auto` : celle de l'interface).
@@ -648,9 +680,10 @@ P6-18a. Une info `lyrics` (texte LRC, ou texte simple) sur un morceau suffit pou
 1. La durée du morceau connue (`loadedmetadata`), le lecteur appelle `catalogLyrics(chemin, durée)`
    (`main/catalog/lyrics.ts`). La réponse d'un morceau qui n'est plus en cours est ignorée.
 2. L'info `lyrics` de l'élément l'emporte (saisie par `catalogSetInfos`, ou déjà récupérée).
-3. Sinon, `ensure` du moteur demande la fiche au fournisseur de nature `track`, une fois les plugins démarrés : une seule
-   demande à la fois par morceau, rien si le dernier échec date de moins de 14 jours. Le plugin reçoit le nom du fichier,
-   le titre, l'artiste, l'album et la durée (`trackForPlugin`), jamais le chemin. Il n'est jamais appelé en groupe.
+3. Sinon, `ensure` du moteur demande la fiche au fournisseur de nature `track` (`mire.lrclib`, P6-18), une fois les
+   plugins démarrés : une seule demande à la fois par morceau, rien si le dernier échec date de moins de 14 jours. Le
+   plugin reçoit le nom du fichier, le titre, l'artiste, l'album et la durée (`trackForPlugin`), jamais le chemin. Il
+   n'est jamais appelé en groupe.
 4. La fiche est rangée sous `t:<chemin>` ; seule sa partie `lyrics` devient une info (`recordParts`), pour que le titre
    ou l'artiste du service ne déplacent pas le morceau dans ses regroupements. Ces fiches ne sont pas dans `scrapeData`,
    et l'info n'est ni cherchée ni montrée aux thèmes avec code.
@@ -765,7 +798,7 @@ reprennent. Depuis la phase 5, ce sont surtout les plugins qui les implémentent
 
 | Interface | Fichier | Ce qu'elle décrit | Implémentations |
 | --- | --- | --- | --- |
-| `MetadataProvider` | `src/main/scrape/types.ts` | Une source d'infos : natures décrites (`kinds`), famille (`group`), concurrence, `requires`, `key`, `collect`, `scrape`, `candidates`, `byId`. | plugins `mire.tmdb`, `mire.musicbrainz`, `mire.libretro`, `mire.steam`, par `bridges.ts` (le cœur n'en a plus, P5-16) |
+| `MetadataProvider` | `src/main/scrape/types.ts` | Une source d'infos : natures décrites (`kinds`), famille (`group`), concurrence, `requires`, `key`, `collect`, `scrape`, `candidates`, `byId`. | plugins d'infos en ligne (`mire.tmdb`, `mire.musicbrainz`, `mire.igdb`…), par `bridges.ts` (le cœur n'en a plus, P5-16) |
 | `SearchProvider` | `@mire/plugin-sdk` (contribution `search`) | Un catalogue interrogé par la recherche : `id`, `search(query, ctx)`. | `mire.tmdb` (« où regarder », lu par `src/main/search/watch.ts`) |
 | `WebExtension` | `src/main/web/extensions.ts` | Ce qui s'ajoute aux vues web : `attach`/`detach`, filtres réseau (`onBeforeRequest`, `onBeforeSendHeaders`, `onHeadersReceived`), `beforePageScript`, `guardNavigation`, `cosmetics` (masquage d'après la page), compteurs et `toggleSite` du bouclier. Celle d'un plugin passe par `plugin-extensions.ts` (session réduite `ExtensionSession`). | plugins `mire.adblock`, `mire.google-signin` |
 | `ElementSource` | `src/main/catalog/types.ts` | Une source d'éléments du catalogue : `id` (celui du plugin prévu), `tags` de source, `handles(emplacement)`, `instance(emplacement)`, `scan(emplacement)` → éléments. | sources des plugins, par `bridges.ts` (dossiers, partages, serveurs web, listes M3U, jeux PC et de console, télévision) ; au cœur : `jeux-pc-manuel`, `jeux-marque` (`src/main/games/element-sources.ts`), `svc-<id>`, `web-perso`, `web-bm` (`src/main/web/element-sources.ts`) |
@@ -1207,13 +1240,13 @@ reprennent les clés :
   déclaré pour plusieurs types de fichiers est une seule instance.
 - **Stockage WebDAV** (P6-12a) : une adresse que l'utilisateur déclare « Stockage WebDAV (Nextcloud…) » dans le
   formulaire est rangée avec `protocol: 'webdav'` (`LibrarySource`, gardé pour une adresse web seulement) et passée
-  ainsi aux sources (`SourceLocation.protocol`) : `src-webdav` (P6-12) la prend, `src-http` la laisse. Sans ce champ,
-  rien ne change pour les emplacements existants (aucune migration). Une adresse protégée par un mot de passe : voir
-  « Identifiants des emplacements » dans « Sécurité ».
+  ainsi aux sources (`SourceLocation.protocol`) : `mire.source.webdav` (P6-12) la prend, `mire.source.http` la laisse.
+  Sans ce champ, rien ne change pour les emplacements existants (aucune migration). Une adresse protégée par un mot de
+  passe : voir « Identifiants des emplacements » dans « Sécurité ».
 - **Serveur Jellyfin ou Emby, serveur Plex, flux de podcast** (P6-09a) : de même, `protocol: 'jellyfin'`, `'plex'` ou
-  `'podcast'`, pris par `src-jellyfin` (P6-09), `src-plex` (P6-10) et la source des podcasts (P6-08) ; `src-http`
-  laisse tout emplacement qui a un genre. Le jeton d'un serveur (clé d'API) est gardé par le cœur et ajouté par lui
-  dans l'en-tête du genre : voir « Identifiants des emplacements ».
+  `'podcast'`, pris par `mire.source.jellyfin` (P6-09), `mire.source.plex` (P6-10) et `mire.podcasts` (P6-08) ;
+  `mire.source.http` laisse tout emplacement qui a un genre. Le jeton d'un serveur (clé d'API) est gardé par le cœur et
+  ajouté par lui dans l'en-tête du genre : voir « Identifiants des emplacements ».
 - **Infos et images posées par la source** : `folder` (dossier), `server` (serveur web), `playlist` (liste M3U),
   `subtitles` (sous-titres `.srt`/`.vtt` trouvés à côté d'une vidéo, chemins ou adresses) ; affiche et fanart
   trouvés à côté du fichier (`poster`, `background`), logo d'une entrée M3U (`logo`) ; `mediaType` (`video`, `audio`,
@@ -1291,9 +1324,9 @@ déduisent de la configuration :
     boutique. Les jeux restent ; leur info `system` n'est plus reconnue, comme pour une console inconnue. Une console
     installée garde son système et se lance sans le plugin.
 - **Programme de la télévision** (P6-24a, `tv/guide.ts`) : la page Télévision montre sur la carte de chaque chaîne
-  l'émission en cours (« Maintenant », heures et progression, courte description en ligne) et la suivante
-  (« Ensuite »), quand un plugin de programme le fournit (contribution `metadata` de nature `tv`, seule dans sa
-  contribution : contrat `TvGuideProvider` du SDK). Sans un tel plugin, rien ne change.
+  l'émission en cours (« Maintenant », heures et progression, courte description en ligne) et la suivante (« Ensuite
+  »), quand un plugin de programme (`mire.epg.xmltv`, P6-24) le fournit (contribution `metadata` de nature `tv`, seule
+  dans sa contribution : contrat `TvGuideProvider` du SDK). Sans un tel plugin, rien ne change.
   - L'interface (`pages/guide.ts`) donne les clés des chaînes du niveau affiché (`tvGuide(keys)`, canal `tv:guide`,
     200 au plus), puis redemande chaque minute tant que la page est à l'écran ; la progression avance à chaque fois.
   - Le service ne garde que les chaînes du service choisi qui sont des flux, et donne au plugin, pour chacune, un
@@ -1339,7 +1372,7 @@ les règles par extension de la configuration.
   ramené à ce que la contribution déclare ; plugin désactivé : ses tags et infos disparaissent, ce qui a été saisi à la
   main reste). Quand un réglage d'un plugin change (`service.setSetting`), ses tags automatiques sont recalculés
   (`invalidate`) ; chaque élément garde son résultat d'ici là. Cinq plugins inclus ne regardent que les noms des
-  fichiers ; `mire.tags.exif` lit le début des photos (P6-02, voir plus bas) :
+  fichiers ; `mire.tags.audio` (P6-01) et `mire.tags.exif` (P6-02) lisent les fichiers (voir plus bas) :
 
   | Plugin | Éléments | Pose |
   | --- | --- | --- |
@@ -1351,7 +1384,7 @@ les règles par extension de la configuration.
   | `mire.tags.exif` | `image` (fichier local) | tag `photo` (date ou appareil connus) ; infos `taken` (« 2024-07-14T15:03:22 », heure de l'appareil, pour trier), `year`, `month` (« 2024-07 ») pour regrouper, `camera` ; `latitude` et `longitude` seulement avec le réglage `readPosition` ; page « Photos par date » (année, puis mois) |
 
   Coût sur 20 000 éléments factices : ~5 µs par élément (+100 à 150 ms par analyse complète).
-- **Tags automatiques qui attendent des infos (`needs`, P6-23)** : un tag automatique ne voit que les infos de la
+- **Tags automatiques qui attendent des infos (`needs`, P6-23a)** : un tag automatique ne voit que les infos de la
   source. Avec `needs` (identifiants d'infos, 8 au plus), il passe **après** toutes les autres contributions
   (`engine.ts`) et n'est appelé que pour un élément qui a toutes ces infos, d'où qu'elles viennent (source, tag
   automatique, infos en ligne, saisie) ; elles seules sont ajoutées à l'élément qu'il reçoit, et un autre tag qui
@@ -1398,8 +1431,9 @@ les règles par extension de la configuration.
   une donnée personnelle : le réglage `readPosition` (« Lire l'endroit où chaque photo a été prise ») est **désactivé
   par défaut**, et sans lui le répertoire GPS n'est pas ouvert ; activée, elle reste dans le catalogue de cet
   ordinateur (le plugin n'a aucun hôte, la recherche ne la lit pas, les autres tags automatiques ne voient que les
-  infos de la source, sauf ceux de `needs`). Le plugin de lieux des photos (P6-23, `needs`) en fait un nom de lieu, s'il est installé et activé. Les résultats ne sont gardés qu'en mémoire : chaque démarrage
-  relit le début de chaque photo, en arrière-plan.
+  infos de la source, sauf ceux de `needs`). Le plugin de lieux des photos (`mire.places.osm`, P6-23) en fait un nom de
+  lieu, s'il est installé et activé. Les résultats ne sont gardés qu'en mémoire : chaque démarrage relit le début de
+  chaque photo, en arrière-plan.
 - **Règles par extension** : celles des formats reconnus ; seules les extensions changées sont gardées dans la
   configuration (`catalog.fileTags` : `{ ".ts": ["audio"], ".mkv": [] }`). La section est absente tant que rien n'y a
   été changé : la version de la configuration ne change pas.
