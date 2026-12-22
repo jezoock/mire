@@ -262,6 +262,8 @@ sont faites.
 | P6-28 | RPCS3, shadPS4, Vita3K | M | P5-19, P6-25a | 🧑 | faite | [mire-addons#69](https://github.com/jezoock/mire-addons/pull/69) (Vita3K reporté : lancement par TITLEID) |
 | P6-29 | xemu, Xenia, émulateur Switch | M | P5-19, P6-25a | 🧑 | faite | [mire-addons#71](https://github.com/jezoock/mire-addons/pull/71) |
 | P6-30 | Thèmes Mur d'affiches, Salon, Liste compacte | M | P4-25, P4-28 |  | faite | [mire-addons#65](https://github.com/jezoock/mire-addons/pull/65) |
+| P6-31 | Bilan de la phase 6 | S | P6-01…P6-30 |  | en cours | |
+| **G8** | **Point d'étape : fin de la phase 6** (bilan des plugins, manques du cœur, vérifications à la main) — à valider | | P6-01…P6-31 | | | |
 
 ## Pistes repérées en cours de route
 

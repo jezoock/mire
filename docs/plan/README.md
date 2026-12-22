@@ -17,7 +17,8 @@ dans une conversation indépendante. L'analyse qui justifie ce plan est dans `do
 
 L'architecture issue de ce plan est décrite dans `docs/architecture.md` (proposée au point G2c dans
 `docs/architecture-cible.md`, gardé pour l'historique), et le tri de tous les éléments de Mire dans
-`inventaire-plugins.md`. Les phases 2 et 3 d'origine (« Frontend avec dot-stash » et « Addons ») ont été remplacées
+`inventaire-plugins.md`. Tout ce qui reste à essayer sur une vraie machine est dans
+[`verifications-manuelles.md`](verifications-manuelles.md). Les phases 2 et 3 d'origine (« Frontend avec dot-stash » et « Addons ») ont été remplacées
 au point G2c ; leurs fiches restent dans l'historique git, et la correspondance est donnée plus bas.
 
 Les phases 2 et 4 peuvent avancer en parallèle : P4-01 à P4-04 ne dépendent pas des phases 2 et 3. Les tâches de la
@@ -38,6 +39,7 @@ On ne commence pas une phase sans avoir fait le point. Chaque point d'étape est
 | **G5** | ✅ 17/11/2026 | Intégration de dot-stash, palettes, navigation et contrôleurs validées ; ADR 0001 acceptée (pas de Vitest, contrôleurs par écran dans `src/renderer/controllers/`) ; parcours manette de P4-03 à faire à la main |
 | **G6** | ✅ 22/12/2026 | Interface complète (P4-29, audits P4-24b), interface historique retirée (P4-24a1, P4-24a2), thèmes avec code (P4-27a à P4-28) ; 🧑 vérifications à la main des tâches de la phase 4 encore à faire |
 | **G7** | ✅ 22/12/2026 | Bilan du cœur validé tel que P5-21 l'a fait : il ne contient plus que les éléments « Cœur » de l'inventaire (anciennes sources retirées par P5-22) ; restent les fichiers des thèmes sans code venus d'un plugin, les règles de fin de téléchargement et 🧑 les vérifications à la main des tâches de la phase 5 |
+| **G8** | Fin de la phase 6 | Bilan des plugins de la phase 6, manques du cœur, vérifications à la main (`verifications-manuelles.md`) |
 
 Les fiches des phases 2 à 6 sont volontairement un peu moins détaillées que celles des phases 0 et 1 : elles
 seront affinées au point d'étape qui les précède, avec ce que la phase précédente aura appris.
