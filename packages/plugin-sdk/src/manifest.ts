@@ -75,7 +75,7 @@ export const INFO_FIELDS = ['type', 'searchable'] as const;
 export const CONTRIBUTION_FIELDS: Readonly<Record<ContributionKind, readonly string[]>> = {
   sources: ['id', 'main', 'tags', 'infos'],
   metadata: ['id', 'main', 'kinds', 'infos'],
-  taggers: ['id', 'main', 'reads', 'tags', 'infos'],
+  taggers: ['id', 'main', 'reads', 'needs', 'tags', 'infos'],
   search: ['id', 'main'],
   subtitles: ['id', 'main'],
   webExtensions: ['id', 'main'],
@@ -124,9 +124,18 @@ export interface MetadataContribution extends CodeContribution {
  */
 export const TAGGER_READS = ['video', 'audio', 'image'] as const;
 
+/**
+ * Infos qu'un tag automatique attend d'un autre (`needs`, P6-23) : il n'est calculé qu'une fois ces infos connues
+ * (position d'une photo, lue par un autre tag automatique, par exemple) et peut alors utiliser le réseau. Ce sont
+ * parfois des données personnelles : seulement pour un plugin inclus ou du dépôt officiel.
+ */
+export const TAGGER_MAX_NEEDS = 8;
+
 export interface TaggerContribution extends CodeContribution {
   /** Types de fichiers lus (`TAGGER_READS`) ; `compute` peut alors rendre une promesse. */
   reads?: (typeof TAGGER_READS)[number][];
+  /** Infos attendues (identifiants, `TAGGER_MAX_NEEDS` au plus) ; ne se combine pas avec `reads`. */
+  needs?: string[];
   tags?: string[];
   infos?: Record<string, InfoDeclaration>;
 }

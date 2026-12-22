@@ -14,6 +14,7 @@ import {
   INFO_TYPES,
   MANIFEST_FIELDS,
   METADATA_KINDS,
+  TAGGER_MAX_NEEDS,
   TAGGER_READS,
   PERMISSIONS,
   PLUGIN_LEVELS,
@@ -172,6 +173,7 @@ function checkEntry(c: Checker, kind: ContributionKind, e: unknown, path: string
     c.add('invalid-value', `${path}.kinds`, 'kinds : la nature « track » (paroles d’un morceau) est seule dans sa contribution.');
   if (e.reads !== undefined) c.stringList(e.reads, `${path}.reads`, new RegExp(`^(?:${TAGGER_READS.join('|')})$`), 'reads');
   if (Array.isArray(e.reads) && e.reads.length === 0) c.add('invalid-value', `${path}.reads`, 'reads : au moins un type de fichier.');
+  if (e.needs !== undefined) checkNeeds(c, e, path);
   if (e.infos !== undefined) checkInfos(c, e.infos, `${path}.infos`);
   if (kind === 'themes' && e.entry !== undefined) checkThemeEntry(c, e.entry, `${path}.entry`, level);
   if (kind === 'languages') checkLanguageEntry(c, e, path, level);
@@ -183,6 +185,16 @@ function checkEntry(c: Checker, kind: ContributionKind, e: unknown, path: string
   else if (LEVEL_RANK[level] < LEVEL_RANK[CONTRIBUTION_LEVEL[kind]]) {
     c.add('level-too-low', path, `Une contribution « ${kind} » demande le niveau « ${CONTRIBUTION_LEVEL[kind]} ».`);
   }
+}
+
+/** Infos attendues par un tag automatique (`needs`, P6-23) : celles d'un autre, jamais les siennes. */
+function checkNeeds(c: Checker, e: Obj, path: string): void {
+  const needs = c.stringList(e.needs, `${path}.needs`, INFO_ID_RE, 'needs');
+  if (Array.isArray(e.needs) && (e.needs.length === 0 || e.needs.length > TAGGER_MAX_NEEDS))
+    c.add('invalid-value', `${path}.needs`, `needs : de 1 à ${TAGGER_MAX_NEEDS} infos.`);
+  if (isObj(e.infos) && needs.some((id) => Object.hasOwn(e.infos as Obj, id)))
+    c.add('invalid-value', `${path}.needs`, 'needs : un tag automatique n’attend pas une info qu’il déclare lui-même.');
+  if (e.reads !== undefined) c.add('invalid-value', `${path}.needs`, 'needs et reads ne se combinent pas.');
 }
 
 /** Page d'entrée d'un thème avec code (P4-27) : un fichier `.html` du plugin, au niveau `code` au moins. */

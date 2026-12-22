@@ -22,6 +22,13 @@ export interface Contributor {
   id: string;
   origin: 'tagger' | 'metadata';
   compute(element: Readonly<Element>): Omit<Layer, 'origin'> | null;
+  /**
+   * Infos attendues (`needs` d'un tag automatique, P6-23) : la contribution passe après les autres, seulement pour un
+   * élément qui les a toutes, ajoutées à ses infos.
+   */
+  needs?: readonly string[];
+  /** Élément auquel il manque une info attendue : il ne doit plus être calculé. */
+  skip?(key: ElementKey): void;
 }
 
 /** Images qu'un élément peut avoir. */
@@ -54,11 +61,31 @@ export function createTagEngine({ catalog, overrides, registry, rules, contribut
     ];
     // Les contributions voient les tags du type de fichier et de la source (`video`, `local`…).
     const seen = contributors.length && file.tags.length ? { ...e, tags: [...file.tags, ...e.tags] } : e;
+    const later: Contributor[] = [];
     for (const c of contributors) {
-      const layer = c.compute(seen);
-      if (layer) layers.push({ ...layer, origin: c.origin });
+      if (c.needs) later.push(c);
+      else add(layers, c, seen);
     }
-    return mergeLayers(layers, overrides.get(e.key));
+    const override = overrides.get(e.key);
+    if (later.length) {
+      // Toutes voient les mêmes infos : celles des couches précédentes, jamais celles d'une autre qui attend.
+      const known = mergeLayers(layers, override).infos;
+      for (const c of later) {
+        if (c.needs!.every((id) => Object.hasOwn(known, id))) add(layers, c, withInfos(seen, known, c.needs!));
+        else c.skip?.(e.key);
+      }
+    }
+    return mergeLayers(layers, override);
+  }
+
+  function add(layers: Layer[], c: Contributor, seen: Readonly<Element>): void {
+    const layer = c.compute(seen);
+    if (layer) layers.push({ ...layer, origin: c.origin });
+  }
+
+  /** L'élément avec, en plus des infos de sa source, les seules infos attendues. */
+  function withInfos(e: Readonly<Element>, known: Readonly<Record<string, InfoValue>>, ids: readonly string[]): Element {
+    return { ...e, infos: { ...e.infos, ...Object.fromEntries(ids.map((id) => [id, known[id]])) } };
   }
 
   /** Recalcule un élément et met l'index à jour. */

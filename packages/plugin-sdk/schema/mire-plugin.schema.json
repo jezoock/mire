@@ -340,6 +340,17 @@
           "uniqueItems": true,
           "description": "Types de fichiers dont le tag automatique lit le contenu (le cœur lui prête ces fichiers le temps d'un lot) ; demande la permission folders."
         },
+        "needs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9]{0,63}$"
+          },
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true,
+          "description": "Infos attendues d'un autre tag automatique, de la source ou de l'utilisateur : le tag automatique n'est calculé qu'une fois ces infos connues et peut alors utiliser le réseau (plugin inclus ou du dépôt officiel seulement) ; ne se combine pas avec reads."
+        },
         "tags": {
           "type": "array",
           "items": {

@@ -1334,7 +1334,7 @@ les règles par extension de la configuration.
   après une nouvelle analyse. Infos et images : à la main, puis infos en ligne (le premier fournisseur l'emporte),
   puis tags automatiques, puis source, puis type de fichier.
 - **Tags automatiques** : interface `Tagger` du SDK (reçoit l'élément avec les tags du type de fichier et de la source,
-  rend des tags et des infos ; rapide, sans réseau). Depuis P5-09, le cœur n'en a plus : ce sont des plugins (niveau
+  rend des tags et des infos ; rapide, sans réseau, sauf avec `needs`, voir plus bas). Depuis P5-09, le cœur n'en a plus : ce sont des plugins (niveau
   `code`, hôte isolé), branchés sur le moteur par le pont `src/main/plugins/taggers.ts` (calcul par lots, résultat
   ramené à ce que la contribution déclare ; plugin désactivé : ses tags et infos disparaissent, ce qui a été saisi à la
   main reste). Quand un réglage d'un plugin change (`service.setSetting`), ses tags automatiques sont recalculés
@@ -1351,6 +1351,14 @@ les règles par extension de la configuration.
   | `mire.tags.exif` | `image` (fichier local) | tag `photo` (date ou appareil connus) ; infos `taken` (« 2024-07-14T15:03:22 », heure de l'appareil, pour trier), `year`, `month` (« 2024-07 ») pour regrouper, `camera` ; `latitude` et `longitude` seulement avec le réglage `readPosition` ; page « Photos par date » (année, puis mois) |
 
   Coût sur 20 000 éléments factices : ~5 µs par élément (+100 à 150 ms par analyse complète).
+- **Tags automatiques qui attendent des infos (`needs`, P6-23)** : un tag automatique ne voit que les infos de la
+  source. Avec `needs` (identifiants d'infos, 8 au plus), il passe **après** toutes les autres contributions
+  (`engine.ts`) et n'est appelé que pour un élément qui a toutes ces infos, d'où qu'elles viennent (source, tag
+  automatique, infos en ligne, saisie) ; elles seules sont ajoutées à l'élément qu'il reçoit, et un autre tag qui
+  attend ne les complète pas. Il peut utiliser le réseau (ses hôtes déclarés) : lots de 16, délai de 120 s
+  (`TAGGER_NEEDS_TIMEOUT`), résultats gardés en mémoire seulement. Un élément qui perd une info attendue quitte la
+  file avant d'être donné au plugin. Réservé, comme `reads`, aux plugins inclus ou du dépôt officiel (une position est
+  une donnée personnelle) ; `needs` et `reads` ne se combinent pas.
 - **Tags automatiques qui lisent les fichiers : ce qu'y ajoute P6-01** (même mécanisme `reads`, voir « Fichiers
   prêtés à un tag automatique ») : ils passent **avant** les autres tags automatiques (`taggers.ts`, `contributors`) :
   sur une même info, ce qui est lu dans le fichier l'emporte sur ce qui est deviné du nom (le moteur garde la première
@@ -1390,7 +1398,7 @@ les règles par extension de la configuration.
   une donnée personnelle : le réglage `readPosition` (« Lire l'endroit où chaque photo a été prise ») est **désactivé
   par défaut**, et sans lui le répertoire GPS n'est pas ouvert ; activée, elle reste dans le catalogue de cet
   ordinateur (le plugin n'a aucun hôte, la recherche ne la lit pas, les autres tags automatiques ne voient que les
-  infos de la source). P6-23 en fera un nom de lieu. Les résultats ne sont gardés qu'en mémoire : chaque démarrage
+  infos de la source, sauf ceux de `needs`). Le plugin de lieux des photos (P6-23, `needs`) en fait un nom de lieu, s'il est installé et activé. Les résultats ne sont gardés qu'en mémoire : chaque démarrage
   relit le début de chaque photo, en arrière-plan.
 - **Règles par extension** : celles des formats reconnus ; seules les extensions changées sont gardées dans la
   configuration (`catalog.fileTags` : `{ ".ts": ["audio"], ".mkv": [] }`). La section est absente tant que rien n'y a
