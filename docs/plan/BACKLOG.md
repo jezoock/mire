@@ -155,7 +155,7 @@ Fiches dans `phase-4.md`. P4-01 à P4-04 ne dépendent pas des phases 2 et 3.
 | P4-27b | Thèmes avec leur propre code : actions, entrées, ressources, hôtes affichés | M | P4-27a | 🧑 | faite | [#132](https://github.com/jezoock/mire/pull/132), [#134](https://github.com/jezoock/mire/pull/134) |
 | P4-28 | Thème d'exemple avec code et guide | M | P4-27b, P4-25 |  | faite | [#136](https://github.com/jezoock/mire/pull/136) |
 | P4-29 | Fonctions manquantes de la nouvelle interface | M | P4-17, P4-13, P4-21 |  | faite | [#120](https://github.com/jezoock/mire/pull/120) |
-| **G6** | **Point d'étape : fin de la phase 4** | | P4-01…P4-28 | | | |
+| **G6** | **Point d'étape : fin de la phase 4** — ✅ validé le 22/12/2026 (🧑 vérifications à la main encore à faire) | | P4-01…P4-28 | | | |
 
 ### Dans dot-stash (dépôt `jezoock/dot-stash`)
 
@@ -214,7 +214,7 @@ Fiches dans `phase-5.md`. Chaque tâche publie un ou plusieurs plugins dans `jez
 | P5-20 | Lecteurs externes mpv et VLC | S | P5-01 |  | faite | |
 | P5-21 | Bilan du cœur | S | P5-02…P5-20 |  | faite | [#145](https://github.com/jezoock/mire/pull/145) |
 | P5-22 | Retrait des anciennes sources de la bibliothèque | S | P5-21 |  | faite | [#146](https://github.com/jezoock/mire/pull/146) |
-| **G7** | **Point d'étape : fin de la phase 5, bilan du cœur** | | P5-01…P5-22 | | | |
+| **G7** | **Point d'étape : fin de la phase 5, bilan du cœur** — ✅ validé le 22/12/2026 (🧑 vérifications à la main encore à faire) | | P5-01…P5-22 | | | |
 
 ## Phase 6 — Nouveaux plugins
 

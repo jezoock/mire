@@ -36,8 +36,8 @@ On ne commence pas une phase sans avoir fait le point. Chaque point d'étape est
 | **G3** | ✅ 17/11/2026 | Modèle d'éléments, tags et pages, contrat IPC et mesures sur 20 000 éléments validés tels quels ; finitions confiées à P2-12 (modèle) et P4-03b (renderer et test de fumée) |
 | **G4** | ✅ 19/11/2026 | Prototype de l'hôte isolé (mesures, choix), SDK, chaîne de publication de `mire-addons` ; 🧑 vérification de la sandbox de l'hôte isolé sur une vraie machine encore à faire |
 | **G5** | ✅ 17/11/2026 | Intégration de dot-stash, palettes, navigation et contrôleurs validées ; ADR 0001 acceptée (pas de Vitest, contrôleurs par écran dans `src/renderer/controllers/`) ; parcours manette de P4-03 à faire à la main |
-| **G6** | Fin de la phase 4 | Interface complète, interface historique retirée, thèmes avec code |
-| **G7** | Fin de la phase 5 | Bilan du cœur : il ne contient plus que les éléments « Cœur » de l'inventaire |
+| **G6** | ✅ 22/12/2026 | Interface complète (P4-29, audits P4-24b), interface historique retirée (P4-24a1, P4-24a2), thèmes avec code (P4-27a à P4-28) ; 🧑 vérifications à la main des tâches de la phase 4 encore à faire |
+| **G7** | ✅ 22/12/2026 | Bilan du cœur validé tel que P5-21 l'a fait : il ne contient plus que les éléments « Cœur » de l'inventaire (anciennes sources retirées par P5-22) ; restent les fichiers des thèmes sans code venus d'un plugin, les règles de fin de téléchargement et 🧑 les vérifications à la main des tâches de la phase 5 |
 
 Les fiches des phases 2 à 6 sont volontairement un peu moins détaillées que celles des phases 0 et 1 : elles
 seront affinées au point d'étape qui les précède, avec ce que la phase précédente aura appris.
