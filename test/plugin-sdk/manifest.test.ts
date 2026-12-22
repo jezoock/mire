@@ -87,6 +87,15 @@ describe('manifeste de plugin', () => {
     assert.ok(codes(base({ ...tagger('image'), permissions: { folders: true } })).length);
   });
 
+  it('un tag automatique peut attendre des infos d’un autre, sans lire de fichiers (P6-23)', () => {
+    const tagger = (extra: Record<string, unknown>) => ({ level: 'code', contributes: { taggers: [{ id: 'lieux', main: 'index.js', ...extra }] } });
+    assert.deepEqual(codes(base({ ...tagger({ needs: ['latitude', 'longitude'], infos: { city: { type: 'text' } } }) })), []);
+    for (const needs of [[], 'latitude', ['Pas une info'], Array.from({ length: 9 }, (_, i) => `info${i}`)])
+      assert.ok(codes(base(tagger({ needs }))).length, JSON.stringify(needs));
+    assert.deepEqual(codes(base(tagger({ needs: ['city'], infos: { city: { type: 'text' } } }))), ['invalid-value']);
+    assert.deepEqual(codes(base({ ...tagger({ needs: ['latitude'], reads: ['image'] }), permissions: { folders: true } })), ['invalid-value']);
+  });
+
   it('accepte la page d’entrée d’un thème avec code au niveau « code », la refuse en dessous ou mal formée (P4-27)', () => {
     const theme = (level: string, entry: unknown) =>
       base({

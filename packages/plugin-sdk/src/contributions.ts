@@ -145,13 +145,21 @@ export interface TaggerResult {
 
 /**
  * Tag automatique (contribution `taggers`) : reçoit un élément (avec les tags du type de fichier et de la source) et
- * rend des tags et des infos, ou `null`. Rapide et sans réseau : il est appelé pour chaque élément nouveau ou changé,
- * et de nouveau quand un réglage du plugin change.
+ * rend des tags et des infos, ou `null`. Rapide et sans réseau (sauf avec `needs`) : il est appelé pour chaque élément
+ * nouveau ou changé, et de nouveau quand un réglage du plugin change.
  *
  * Un tag automatique qui lit le contenu des fichiers (`reads` dans le manifeste, P6-02) peut rendre une promesse : le
  * fichier local de chaque élément du lot qui porte l'un des types déclarés lui est prêté le temps du lot (lu par
  * `ctx.files`, de préférence seulement en partie : `ReadOptions.length`). Les lots sont alors plus petits et leur délai
  * plus long ; une erreur rendue (fichier absent, malformé) désactive le plugin : à rattraper et rendre `null`.
+ *
+ * Un tag automatique qui attend des infos (`needs` dans le manifeste, P6-23) passe après les autres : il n'est appelé
+ * que pour un élément qui a toutes ces infos (posées par la source, un autre tag automatique, des infos en ligne ou à
+ * la main), ajoutées à `element.infos`. Il peut alors rendre une promesse et utiliser le réseau (`ctx.http`). Les lots
+ * sont petits et leur délai long (120 s pour 16 éléments, calculés 4 à la fois) : borner chaque requête, rattraper
+ * toutes les erreurs et arrêter de demander quand le service ne répond pas. Ses résultats ne sont gardés qu'en
+ * mémoire : ce qui vient du réseau se garde dans `ctx.storage`. Plugin inclus ou du dépôt officiel seulement ;
+ * ailleurs, `needs` est ignoré et les infos attendues ne sont jamais données.
  * Ses infos l'emportent sur celles des tags automatiques qui ne lisent pas les fichiers (P6-01), et il peut rendre une
  * pochette (`TaggerResult.images`).
  */
@@ -174,8 +182,27 @@ export interface InfoDeclaration {
 // ---------------------------------------------------------------------------------------------------------------
 // Infos en ligne (`metadata`)
 
-/** Nature d'un élément à décrire ; `tv` : programme des chaînes (P6-24a, `TvGuideProvider`), pas une fiche. */
-export type MetadataKind = 'video' | 'album' | 'rom' | 'pc' | 'tv';
+/**
+ * Nature d'un élément à décrire : vidéo, album (dossier de morceaux), jeu de console, jeu PC, morceau (`track`,
+ * P6-18a : un fichier audio, décrit pendant sa lecture ; voir `MetadataTrack`), ou `tv` : programme des chaînes
+ * (P6-24a, `TvGuideProvider`), pas une fiche.
+ */
+export type MetadataKind = 'video' | 'album' | 'rom' | 'pc' | 'tv' | 'track';
+
+/**
+ * Ce qu'un fournisseur de nature `track` reçoit d'un morceau (P6-18a), tiré des infos de son élément : jamais son
+ * chemin ni son adresse. Il n'est interrogé que pendant la lecture du morceau, pas par une récupération groupée.
+ */
+export interface MetadataTrack {
+  /** Nom du fichier, sans dossier. */
+  name: string;
+  /** Titre du morceau (info `title`, sinon le nom du fichier sans numéro ni extension). */
+  title: string;
+  artist?: string;
+  album?: string;
+  /** Durée en secondes, quand le lecteur la connaît. */
+  duration?: number;
+}
 
 /** Famille de la récupération groupée : chaque fournisseur appartient à l'une d'elles. */
 export type MetadataGroup = 'videos' | 'music' | 'games';
@@ -195,6 +222,12 @@ export interface MetadataFacts {
   /** Image de fond, comme `image`. */
   backdrop?: string | null;
   series?: boolean;
+  /**
+   * Paroles d'un morceau (nature `track`, P6-18a) : texte LRC (`[mm:ss.xx]` en tête de chaque ligne : synchronisées) ou
+   * texte simple (non synchronisées). Du texte, jamais du HTML ; vérifié par `cleanLyrics` (au plus
+   * `LYRICS_LIMITS.chars` caractères et `LYRICS_LIMITS.lines` lignes, sinon écarté). Devient l'info `lyrics`.
+   */
+  lyrics?: string;
   source: string;
   /** Fiche choisie par l'utilisateur dans la liste des candidats. */
   picked?: boolean;

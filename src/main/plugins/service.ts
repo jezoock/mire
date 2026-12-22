@@ -63,6 +63,8 @@ export const pluginTextPrefix = (id: string): string => `pluginTexts.${pluginTex
 /** Options d'un appel à un plugin. */
 /** Délai d'un lot d'un tag automatique qui lit des fichiers (P6-02) : un partage réseau peut être lent. */
 export const TAGGER_READ_TIMEOUT = 60000;
+/** Lot d'un tag automatique qui attend des infos (`needs`, P6-23) : il peut interroger un service en ligne. */
+export const TAGGER_NEEDS_TIMEOUT = 120000;
 
 export interface CallOptions {
   /** Délai de la requête (ms). */
@@ -448,18 +450,27 @@ export function createPluginService(opts: PluginServiceOptions) {
     registry.set(id, entries);
     const tagEntries = entries.filter((e) => e.kind === 'taggers');
     for (const e of tagEntries) {
-      const decl = e.declaration as { reads?: string[]; tags?: string[]; infos?: Record<string, { type: 'text' | 'number' | 'boolean' | 'list' }> };
+      const decl = e.declaration as {
+        reads?: string[];
+        needs?: string[];
+        tags?: string[];
+        infos?: Record<string, { type: 'text' | 'number' | 'boolean' | 'list' }>;
+      };
       // Lire des fichiers (P6-02) : seulement un plugin inclus ou du dépôt officiel qui déclare `folders`.
       const trusted = ['bundled', 'official'].includes(trustOf(known.get(id) ?? { origin: 'installed', repository: null }));
       const reads = decl.reads?.length && grantedPermissions(p.manifest).folders && trusted ? decl.reads : null;
+      // Attendre les infos des autres (P6-23, la position d'une photo par exemple) : même confiance que lire des fichiers.
+      const needs = decl.needs?.length && trusted ? decl.needs : undefined;
+      const timeout = needs ? TAGGER_NEEDS_TIMEOUT : reads ? TAGGER_READ_TIMEOUT : undefined;
       const batch = (elements: Readonly<Element>[]) =>
-        call<unknown[]>(id, 'runtime', 'computeBatch', [`taggers/${e.id}`, elements], reads ? { timeout: TAGGER_READ_TIMEOUT } : {});
+        call<unknown[]>(id, 'runtime', 'computeBatch', [`taggers/${e.id}`, elements], timeout ? { timeout } : {});
       taggers.add({
         pluginId: id,
         id: e.id,
         tags: decl.tags ?? [],
         infos: decl.infos ?? {},
         reads: !!reads,
+        needs,
         computeBatch: reads ? (elements) => withLentFiles(id, readableFiles(elements, reads), () => batch(elements)) : batch,
       });
     }

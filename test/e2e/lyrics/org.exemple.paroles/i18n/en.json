@@ -1,0 +1,4 @@
+{
+  "meta": { "code": "en", "name": "English", "app": "1.0.0" },
+  "messages": { "plugin": { "name": "Test lyrics", "description": "Fake lyrics for the end-to-end test." } }
+}

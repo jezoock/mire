@@ -108,8 +108,11 @@ export interface PortLike {
   close(): void;
 }
 
-/** Infos jamais montrées à un thème : elles révèlent un dossier, un serveur, une liste ou des fichiers. */
-export const HIDDEN_INFOS: ReadonlySet<string> = new Set(['folder', 'server', 'playlist', 'subtitles']);
+/**
+ * Infos jamais montrées à un thème : elles révèlent un dossier, un serveur, une liste ou des fichiers ; les paroles
+ * (P6-18a), longues, ne servent qu'au lecteur de musique.
+ */
+export const HIDDEN_INFOS: ReadonlySet<string> = new Set(['folder', 'server', 'playlist', 'subtitles', 'lyrics']);
 // Une valeur qui ressemble à un chemin ou à une adresse est retirée, quelle que soit l'info (plugins compris).
 const PATH_LIKE = /^(?:[A-Za-z]:[\\/]|\\\\|\/|~\/|[a-z][a-z0-9+.-]*:\/\/|file:|smb:)/i;
 /** Identifiants opaques gardés, au plus (au-delà, les plus anciens ne répondent plus : `null`). */

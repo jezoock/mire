@@ -779,6 +779,7 @@
         "track": "Track",
         "system": "Console",
         "category": "Category",
+        "lyrics": "Lyrics",
         "channel": "Channel",
         "tvgId": "Programme guide ID"
       }
@@ -2097,6 +2098,8 @@
         "seek": "Position in the track",
         "volume": "Volume",
         "stop": "Stop the music",
+        "lyrics": "Lyrics",
+        "lyricsUnsynced": "These lyrics don’t follow the music: scroll to read them.",
         "position": "{folder}, {index} of {count}",
         "unsupported": "{name}: this format can’t be played by the built-in player, opening it in the external player",
         "unsupportedNoExternal": "{name}: format not supported by the built-in player"

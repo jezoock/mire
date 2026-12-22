@@ -35,6 +35,8 @@ export interface MusicUi {
   stop(): void;
   /** Avance (secondes positives) ou recule dans le morceau. */
   seek(seconds: number): void;
+  /** Ouvre ou ferme la zone des paroles (P6-18a) ; sans effet si le morceau n'en a pas. */
+  toggleLyrics(): void;
 }
 
 /** Visionneuse d'images (`src/renderer/players/images.ts`, P4-15) : ce que ses commandes font. */

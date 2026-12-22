@@ -51,7 +51,7 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import type { ContributionKind, ElementInput, InfoValue, MetadataFacts, MetadataKind, OpenSpec, PluginLevel, SourceLocation } from '@mire/plugin-sdk';
-import { fold, guessSystem, type ElementSourceRef } from '@mire/shared';
+import { cleanLyrics, fold, guessSystem, type ElementSourceRef } from '@mire/shared';
 import { joinKey, localFileKey, m3uEntryKey, normalizeLocation, normalizePath, remoteFileKey, romKey, tvChannelKey } from '../catalog/keys.ts';
 import type { KeyedLocation } from '../library/locations.ts';
 import type { GuideSource } from '../tv/guide.ts';
@@ -504,10 +504,27 @@ const field = (item: unknown, k: string): string => {
 export function factsKey(kind: FactsKind, item: unknown): string | null {
   const v = kind === 'album' ? field(item, 'dir') : kind === 'pc' ? fold(field(item, 'name')) : field(item, 'path');
   if (!v) return null;
-  return `${{ video: 'v', album: 'a', rom: 'r', pc: 'g' }[kind]}:${v}`;
+  return `${{ video: 'v', album: 'a', rom: 'r', pc: 'g', track: 't' }[kind]}:${v}`;
 }
 
-const GROUPS: Record<FactsKind, ScrapeGroup> = { video: 'videos', album: 'music', rom: 'games', pc: 'games' };
+const GROUPS: Record<FactsKind, ScrapeGroup> = { video: 'videos', album: 'music', rom: 'games', pc: 'games', track: 'music' };
+
+/**
+ * Ce qu'un plugin reçoit d'un morceau (P6-18a, `MetadataTrack`) : nom du fichier sans dossier, titre, artiste, album
+ * et durée ; jamais son chemin ni son adresse (la clé de la fiche, `t:<chemin>`, est calculée par le cœur).
+ */
+export function trackForPlugin(item: unknown): unknown {
+  const cut = (k: string) => field(item, k).slice(0, BRIDGE_LIMITS.text);
+  const name = path.win32.basename(path.posix.basename(field(item, 'name') || field(item, 'path'))).slice(0, BRIDGE_LIMITS.text);
+  const duration = isObject(item) ? item.duration : undefined;
+  return {
+    name,
+    title: cut('title') || name,
+    ...(cut('artist') ? { artist: cut('artist') } : {}),
+    ...(cut('album') ? { album: cut('album') } : {}),
+    ...(typeof duration === 'number' && Number.isFinite(duration) && duration > 0 ? { duration: Math.round(duration) } : {}),
+  };
+}
 
 /**
  * Jeux que le cœur rassemble lui-même pour un fournisseur d'infos (P5-16) : jeux PC de l'interface, sinon ceux de la
@@ -565,6 +582,9 @@ export function checkFacts(source: string, raw: unknown): MetadataFacts | null |
     if (typeof raw[k] === 'string') out[k] = (raw[k] as string).slice(0, BRIDGE_LIMITS.text * 4);
   if (isWebUrl(raw.backdrop)) out.backdrop = raw.backdrop;
   if (typeof raw.series === 'boolean') out.series = raw.series;
+  // Paroles (P6-18a) : du texte seulement, borné ; ce qui ne passe pas `cleanLyrics` est écarté.
+  const lyrics = cleanLyrics(raw.lyrics);
+  if (lyrics) out.lyrics = lyrics;
   if (raw.picked === true) out.picked = true;
   return out;
 }
@@ -988,7 +1008,8 @@ export function createPluginBridges({
     const kinds = ((e.declaration.kinds as MetadataKind[] | undefined) ?? []).filter((k): k is FactsKind => Object.hasOwn(GROUPS, k));
     const source = `${e.pluginId}/${e.id}`;
     const kind = kinds[0] ?? 'video';
-    const forPlugin = (item: unknown, ctx: ProviderContext) => (kind === 'pc' || kind === 'rom' ? gameForPlugin(kind, item, ctx.getConfig()) : item);
+    const forPlugin = (item: unknown, ctx: ProviderContext) =>
+      kind === 'track' ? trackForPlugin(item) : kind === 'pc' || kind === 'rom' ? gameForPlugin(kind, item, ctx.getConfig()) : item;
     const call = (method: string, args: unknown[]) => service.call(e.pluginId, 'metadata', e.id, method, args, { timeout: BRIDGE_LIMITS.metadataTimeout });
     // Échec rendu par le plugin (clé refusée, service injoignable) : un message pour l'utilisateur.
     const ask = async (method: string, args: unknown[]): Promise<unknown> => {
@@ -1008,8 +1029,10 @@ export function createPluginBridges({
       // aucun élément, mais reste gardée).
       key: (item) =>
         factsKey(kinds[0] ?? 'video', item) ?? `plugin:${source}|${String((item as { key?: unknown })?.key ?? (item as { path?: unknown })?.path ?? '')}`,
-      // Jeux : rassemblés par le cœur (`coreGames`) ; le reste, par le plugin.
+      // Jeux : rassemblés par le cœur (`coreGames`) ; morceaux : jamais en groupe, seulement pendant leur lecture
+      // (P6-18a) ; le reste, par le plugin.
       collect: async (opts, ctx) => {
+        if (kind === 'track') return [];
         const games = await coreGames(kind, opts ?? {}, ctx);
         if (games) return games.slice(0, BRIDGE_LIMITS.elements);
         const items = await call('collect', [opts ?? {}]);

@@ -10,6 +10,9 @@
  * prête des fichiers et attend leur lecture (délai : `service.ts`). Quand un réglage d'un plugin change, ses éléments
  * sont recalculés (`invalidate`) ; ils gardent leur résultat d'ici là.
  *
+ * Un tag automatique qui attend des infos (`needs`, P6-23) passe après les autres (`catalog/tags/engine.ts`) : petits
+ * lots aussi, car il peut utiliser le réseau ; un élément qui perd une info attendue quitte sa file.
+ *
  * Ce qu'il lit dans le fichier l'emporte sur ce que les autres devinent des noms : il passe avant eux (P6-01). Il peut
  * aussi rendre une pochette : rangée par le cœur (`saveImage`), elle devient l'image `poster` de l'élément.
  */
@@ -28,6 +31,8 @@ export interface PluginTagger {
   infos: Readonly<Record<string, InfoDeclaration>>;
   /** Lit des fichiers (`reads` déclaré et accordé) : petits lots. */
   reads?: boolean;
+  /** Infos attendues (`needs` déclaré et accordé) : petits lots. */
+  needs?: readonly string[];
   /** Calcule un lot dans l'hôte (`runtime.computeBatch`). */
   computeBatch(elements: Readonly<Element>[]): Promise<unknown[]>;
 }
@@ -47,7 +52,7 @@ export interface PluginTaggersOptions {
 
 type Result = Omit<Layer, 'origin'>;
 
-/** Taille d'un lot d'un tag automatique qui lit des fichiers. */
+/** Taille d'un lot d'un tag automatique qui lit des fichiers ou attend des infos. */
 export const READ_BATCH = 16;
 
 interface Cached {
@@ -116,7 +121,8 @@ export function createPluginTaggers({ refresh, onError, saveImage, batchSize = 5
     entry.running = true;
     try {
       while (entry.queue.size && taggers.get(id) === entry) {
-        const batch = [...entry.queue.entries()].slice(0, entry.tagger.reads ? Math.min(batchSize, READ_BATCH) : batchSize);
+        const small = entry.tagger.reads || entry.tagger.needs;
+        const batch = [...entry.queue.entries()].slice(0, small ? Math.min(batchSize, READ_BATCH) : batchSize);
         for (const [key, e] of batch) {
           entry.queue.delete(key);
           entry.inflight.set(key, JSON.stringify(e));
@@ -160,9 +166,11 @@ export function createPluginTaggers({ refresh, onError, saveImage, batchSize = 5
   }
 
   function contributor(id: string): Contributor {
+    const needs = taggers.get(id)?.tagger.needs;
     return {
       id,
       origin: 'tagger',
+      ...(needs ? { needs, skip: (key: ElementKey) => void taggers.get(id)?.queue.delete(key) } : {}),
       compute(e) {
         const entry = taggers.get(id);
         if (!entry) return null;

@@ -15,7 +15,8 @@ import type { Controllers } from '../controllers/index.ts';
 import type { MusicUi } from '../controllers/types.ts';
 import { focusFirst } from '../nav/focus.ts';
 import { audio, setVolume } from './volume.ts';
-import { stepInQueue, trackSubheading } from './music-model.ts';
+import type { Lyrics } from '@mire/shared';
+import { currentLine, stepInQueue, trackLyrics, trackSubheading } from './music-model.ts';
 import { playedRatio } from './video-model.ts';
 
 export { audio };
@@ -34,24 +35,61 @@ type MiniEl = HTMLElement & {
   playing: boolean;
   labels: string;
   icons: string;
+  lyrics: string;
+  lyricsLine: number;
+  lyricsOpen: boolean;
 };
 
 let ctrl: AudioControllers;
 const viewEl = $('#view') as HTMLElement;
 const mini = $('mire-mini-player') as MiniEl;
 let seeking = false;
+let lyrics: Lyrics | null = null;
 
 const current = () => Q.list[Q.i] as Playable | undefined;
 
 function labels(): string {
   const k = (key: string) => t(`player.music.${key}`);
-  return JSON.stringify({ prev: k('prev'), play: k('play'), next: k('next'), seek: k('seek'), volume: k('volume'), stop: k('stop') });
+  return JSON.stringify({
+    prev: k('prev'),
+    play: k('play'),
+    next: k('next'),
+    seek: k('seek'),
+    volume: k('volume'),
+    stop: k('stop'),
+    lyrics: k('lyrics'),
+    lyricsUnsynced: k('lyricsUnsynced'),
+  });
 }
 
 /** Sous-titre du mini-lecteur, rédigé dans la langue de l'interface. */
 function showSubheading(): void {
   const tr = current();
   if (tr) mini.subheading = trackSubheading(folderText(tr) as string, Q.i, Q.list.length, t);
+}
+
+const inLyrics = () => mini.contains(document.activeElement) && !!document.activeElement?.closest('#mire-lyrics, [action="toggleLyrics"]');
+const buttonOf = (action: string) => $(`ds-trigger[action="${action}"] button`, mini) as HTMLElement | null;
+
+/** Paroles montrées (P6-18a) ; `null` les retire, sans perdre le focus s'il était sur elles. */
+function setLyrics(next: Lyrics | null): void {
+  if (!next && inLyrics()) buttonOf('togglePlay')?.focus();
+  lyrics = next;
+  mini.lyricsLine = currentLine(lyrics, audio.currentTime);
+  mini.lyrics = lyrics ? JSON.stringify(lyrics) : '';
+}
+
+/** Demande les paroles du morceau, une fois sa durée connue ; une réponse arrivée après un autre morceau est ignorée. */
+async function loadLyrics(): Promise<void> {
+  const tr = current();
+  if (!tr) return;
+  const text = await api.catalogLyrics(tr.path, Number.isFinite(audio.duration) ? audio.duration : undefined);
+  if (current() === tr && !mini.hidden) setLyrics(trackLyrics(typeof text === 'string' ? text : null));
+}
+
+function closeLyrics(): void {
+  if (inLyrics()) buttonOf('toggleLyrics')?.focus();
+  mini.lyricsOpen = false;
 }
 
 export function playQueue(list: MediaItem[], i: number): void {
@@ -67,6 +105,7 @@ function loadTrack(): void {
     ctrl.player.openExternal({ path: tr.path, name: tr.name });
     return;
   }
+  setLyrics(null);
   audio.src = mediaUrl(tr.path);
   audio.play().catch(() => {
     /* lecture bloquée */
@@ -106,6 +145,8 @@ export function stopMusic(): void {
   audio.pause();
   audio.removeAttribute('src');
   audio.load();
+  setLyrics(null);
+  mini.lyricsOpen = false;
   Q.list = [];
   Q.i = -1;
   mini.hidden = true;
@@ -126,6 +167,10 @@ export const musicUi: MusicUi = {
   togglePlay: toggleAudio,
   step: stepTrack,
   stop: stopMusic,
+  toggleLyrics() {
+    if (mini.lyricsOpen) closeLyrics();
+    else if (lyrics) mini.lyricsOpen = true;
+  },
   seek(s) {
     if (!audio.getAttribute('src') || !Number.isFinite(audio.duration)) return;
     audio.currentTime = Math.min(Math.max(audio.currentTime + s, 0), Math.max(audio.duration - 0.5, 0));
@@ -156,7 +201,10 @@ export function initAudio(controllers: AudioControllers): void {
   audio.addEventListener('ended', () => stepTrack(1));
   audio.addEventListener('play', () => (mini.playing = true));
   audio.addEventListener('pause', () => (mini.playing = false));
+  audio.addEventListener('loadedmetadata', () => void loadLyrics());
+  mini.addEventListener('mireLyricsClose', closeLyrics);
   audio.addEventListener('timeupdate', () => {
+    mini.lyricsLine = currentLine(lyrics, audio.currentTime);
     if (seeking) return;
     mini.position = playedRatio(audio.currentTime, audio.duration);
     mini.current = fmtTime(audio.currentTime);

@@ -132,7 +132,7 @@ plugin, permissions, bornes) sont décrites dans « Hôte de plugins ».
 | Contribution | Niveau | Lue par | Plugins |
 | --- | --- | --- | --- |
 | `sources` | `code` | pont des sources (`plugins/bridges.ts`) : emplacements de la bibliothèque, dossiers de jeux, dossiers et adresses des consoles, service de télévision choisi ; clés et fichiers vérifiés | `mire.source.*`, `mire.games.*`, `mire.tv.m3u`, `mire.tv.web` |
-| `metadata` | `code` | moteur de récupération (`scrape/engine.ts`), par les ponts ; nature `tv` : programme de la télévision (`tv/guide.ts`, P6-24a) | `mire.tmdb`, `mire.musicbrainz`, `mire.libretro`, `mire.steam` ; `info-epg` (P6-24) |
+| `metadata` | `code` | moteur de récupération (`scrape/engine.ts`), par les ponts ; nature `tv` : programme de la télévision (`tv/guide.ts`, P6-24a) ; nature `track` : paroles du morceau lu (`catalog/lyrics.ts`, P6-18a) | `mire.tmdb`, `mire.musicbrainz`, `mire.libretro`, `mire.steam` ; `info-paroles` (P6-18) ; `info-epg` (P6-24) |
 | `taggers` | `code` | moteur de tags (`plugins/taggers.ts`) ; un tag qui lit des fichiers (`reads`, P6-02) reçoit en prêt ceux de son lot | `mire.tags.*` |
 | `search` | `code` | « Où regarder » (`search/watch.ts`) | `mire.tmdb` |
 | `subtitles` | `code` | sous-titres d'une vidéo locale (`library/subtitles.ts`), par les ponts | `mire.subtitles` |
@@ -275,7 +275,7 @@ composants `ds-*` de dot-stash (`vendor/dot-stash/`), et la feuille de `@mire/ui
 | `api/` | Seul accès à `window.api` (`api`), typé par le contrat IPC. |
 | `domain/` | Logique sans DOM ni état : ordre alphabétique, sites et arguments saisis en texte, états des téléchargements. Les fonctions reçoivent leurs données en paramètre ; elles sont testées sous Node. Ce qui ne servait qu'aux vues historiques (vidéos et séries, jeux, recherche, infos fusionnées) est retiré (P4-24a2). |
 | `nav/` | Navigation : choix du voisin à l'écran (`spatial.ts`, `pickNeighbor`), service de focus sur les composants `ds-*` / `mire-*` (`focus.ts`, règles sans DOM dans `targets.ts`, P4-03 ; voir l'ADR 0001, § 10), clavier et télécommande (`keyboard.ts`), manette (`gamepad.ts` et ses données `gamepad-data.ts`). |
-| `players/` | Lecteurs intégrés : vidéo (`video.ts`, qui pilote `mire-video-player` ; règles sans DOM dans `video-model.ts`, P4-14), musique (`audio.ts`, qui pilote `mire-mini-player` ; règles dans `music-model.ts`, P4-15), visionneuse d'images (`images.ts`, qui pilote `mire-image-viewer` ; règles dans `images-model.ts`, P4-15), volume commun (`volume.ts`). |
+| `players/` | Lecteurs intégrés : vidéo (`video.ts`, qui pilote `mire-video-player` ; règles sans DOM dans `video-model.ts`, P4-14), musique (`audio.ts`, qui pilote `mire-mini-player` ; règles dans `music-model.ts`, P4-15 ; paroles, P6-18a), visionneuse d'images (`images.ts`, qui pilote `mire-image-viewer` ; règles dans `images-model.ts`, P4-15), volume commun (`volume.ts`). |
 | `ui/` | `toast.ts` : message bref en bas de l'écran (`#toast` de la coquille), avec un bouton d'action ; `dialogs.ts` : boîtes sur `ds-modal` (P4-06). |
 | `demo/` | Page de démonstration interne des composants, cachée (adresse `#demo`). |
 | `fonts/` | Police Archivo. Les styles sont ceux de `@mire/ui` (`ui/mire-ui.css`) : la feuille historique `styles.css` est retirée (P4-24a1), ses règles encore employées sont dans les feuilles de la coquille, du menu, de l'en-tête et de l'aide de la manette. |
@@ -299,6 +299,7 @@ principal, aux preloads, à l'interface et aux scripts. esbuild l'intègre aux b
 | `@mire/shared` | Fonctions pures et référentiels : texte (`fold`, noms de fichiers, épisodes), adresses (`hostOf`, `isHttpUrl`), identifiants (`newId`), formats de fichiers (`KIND`, `NATIVE`, `MIME`, `EXT`), systèmes de jeu (`guessSystem`, alias, noms) ; types de la configuration (`Config`, `WebSite`, `TvService`, `Emulator`…). |
 | `@mire/shared` (`element.ts`) | Types du catalogue d'éléments, réexportés de `@mire/plugin-sdk` (P3-01) : `Element`, `ElementKey`, `ElementSourceRef`, `OpenSpec` (fichier, site, jeu, programme, flux), `InfoValue`, `ValueOrigin` (origine d'un tag ou d'une info : `file`, `source`, `tagger`, `metadata`, `user`). |
 | `@mire/shared` (`targets.ts`) | Cibles (P2-12), réexportées de `@mire/plugin-sdk` (P3-01) : ce qu'une rangée de l'accueil, puis un plugin ou un thème, peut ouvrir, écrit en un texte : une page par son identifiant (`movies` ; un identifiant de page n'a jamais de `:`, `PAGE_ID_RE`), une liste par `list:<id>` (`LIST_PAGE_PREFIX`, comme `catalogPage`), un écran du cœur par `screen:<nom>` (`CORE_SCREENS`, liste fermée : `home`, `search`, `center`, `settings`, `explorer` ; ni la coquille ni les lecteurs). `parseTarget` lit (`null` si invalide), `isTarget` reconnaît, `formatTarget` écrit (lève `RangeError` pour une cible invalide). La normalisation de la configuration retire des rangées de l'accueil une cible invalide. |
+| `@mire/shared` (`lyrics.ts`) | Paroles d'un morceau (P6-18a), réexportées de `@mire/plugin-sdk` : `cleanLyrics` (vérification), `parseLyrics` (LRC ou texte simple), `lyricLineAt` (ligne à un moment du morceau). |
 | `@mire/shared/ipc` | Contrat IPC : tables des méthodes et des événements, leurs types, `createApi`. |
 | `@mire/shared/settings/schema` | Schéma des réglages (voir `docs/settings-schema.md`). |
 | `@mire/shared/i18n` | Moteur de traduction, formats, choix de la langue, catalogue intégré `en` (le français est le pack `mire.lang.fr`, P5-08), vérification des catalogues (voir `docs/i18n.md`). |
@@ -639,6 +640,30 @@ Les sources d'infos en ligne sont toutes des plugins à installer (films et sér
 plugins (`plugins/bridges.ts`). Les jeux sont rassemblés par le cœur (`coreGames`) ; un plugin n'en reçoit que le nom,
 la console et son système, ou l'identifiant Steam, jamais le chemin (`gameForPlugin`). La langue des fiches est un
 réglage de chaque plugin (`language`, `auto` : celle de l'interface).
+
+### Paroles du morceau en cours
+
+P6-18a. Une info `lyrics` (texte LRC, ou texte simple) sur un morceau suffit pour que le lecteur de musique les montre.
+
+1. La durée du morceau connue (`loadedmetadata`), le lecteur appelle `catalogLyrics(chemin, durée)`
+   (`main/catalog/lyrics.ts`). La réponse d'un morceau qui n'est plus en cours est ignorée.
+2. L'info `lyrics` de l'élément l'emporte (saisie par `catalogSetInfos`, ou déjà récupérée).
+3. Sinon, `ensure` du moteur demande la fiche au fournisseur de nature `track`, une fois les plugins démarrés : une seule
+   demande à la fois par morceau, rien si le dernier échec date de moins de 14 jours. Le plugin reçoit le nom du fichier,
+   le titre, l'artiste, l'album et la durée (`trackForPlugin`), jamais le chemin. Il n'est jamais appelé en groupe.
+4. La fiche est rangée sous `t:<chemin>` ; seule sa partie `lyrics` devient une info (`recordParts`), pour que le titre
+   ou l'artiste du service ne déplacent pas le morceau dans ses regroupements. Ces fiches ne sont pas dans `scrapeData`,
+   et l'info n'est ni cherchée ni montrée aux thèmes avec code.
+5. L'interface découpe le texte (`parseLyrics`) et `mire-mini-player` montre un bouton et une zone. À chaque `timeupdate`,
+   `lyricLineAt` donne la ligne en cours, mise en avant et ramenée au milieu de la zone, sauf dans les 4 s qui suivent un
+   défilement à la main.
+
+Sécurité : le texte est vérifié par `cleanLyrics` du SDK (texte seulement, borné, sans caractère de contrôle) à la
+réception de la fiche, à la lecture de la base et à la réponse IPC ; il n'est jamais interprété comme du HTML.
+
+Accessibilité : la zone est une région nommée qui prend le focus ; les flèches et Page la font défiler (au bout, la flèche
+en sort), Échap ou B la ferme et rend le focus au bouton (`aria-expanded`). La ligne en cours porte `aria-current` ; les
+lignes ne sont pas annoncées une à une, elles couvriraient la musique.
 
 ### Télécharger un jeu, puis l'annoncer
 
@@ -1302,14 +1327,14 @@ les règles par extension de la configuration.
   | Type de fichier (`tags/file-rules.ts`) | `video`, `audio`, `image` d'après l'extension du fichier ou de l'adresse (formats de `EXT`) ; sans extension reconnue, l'info `mediaType` posée par la source (entrée M3U) | `extension` (`mkv`) |
   | Source | tags de la source (`local`, `network`, `remote`, `game`, `tv`, `stream`) | `folder`, `server`, `playlist`, `subtitles`, `mediaType`, `system`, `category`, `season`, `episode`, images trouvées à côté, jaquette, logo |
   | Tags automatiques (plugins `taggers`, `plugins/taggers.ts`) | `series`, `movie` (plugins inclus `mire.tags.*`) | `series`, `season`, `episode`, `title`, `year`, `artist`, `album`, `track`, `system`, `folder` (détail ci-dessous) |
-  | Infos en ligne (`catalog/metadata.ts`) | | `title`, `year`, `genres`, `overview`, `artist` ; images `poster`, `background` (un `Contributor` d'origine `metadata` par fournisseur) |
+  | Infos en ligne (`catalog/metadata.ts`) | | `title`, `year`, `genres`, `overview`, `artist`, `lyrics` (P6-18a) ; images `poster`, `background` (un `Contributor` d'origine `metadata` par fournisseur) |
   | À la main (`overrides.json`) | ajout (`true`) ou **retrait** (`false`) | toute info, images |
 
   Tags : réunion des origines automatiques, puis les ajouts et les retraits faits à la main, qui l'emportent même
   après une nouvelle analyse. Infos et images : à la main, puis infos en ligne (le premier fournisseur l'emporte),
   puis tags automatiques, puis source, puis type de fichier.
 - **Tags automatiques** : interface `Tagger` du SDK (reçoit l'élément avec les tags du type de fichier et de la source,
-  rend des tags et des infos ; rapide, sans réseau). Depuis P5-09, le cœur n'en a plus : ce sont des plugins (niveau
+  rend des tags et des infos ; rapide, sans réseau, sauf avec `needs`, voir plus bas). Depuis P5-09, le cœur n'en a plus : ce sont des plugins (niveau
   `code`, hôte isolé), branchés sur le moteur par le pont `src/main/plugins/taggers.ts` (calcul par lots, résultat
   ramené à ce que la contribution déclare ; plugin désactivé : ses tags et infos disparaissent, ce qui a été saisi à la
   main reste). Quand un réglage d'un plugin change (`service.setSetting`), ses tags automatiques sont recalculés
@@ -1326,6 +1351,14 @@ les règles par extension de la configuration.
   | `mire.tags.exif` | `image` (fichier local) | tag `photo` (date ou appareil connus) ; infos `taken` (« 2024-07-14T15:03:22 », heure de l'appareil, pour trier), `year`, `month` (« 2024-07 ») pour regrouper, `camera` ; `latitude` et `longitude` seulement avec le réglage `readPosition` ; page « Photos par date » (année, puis mois) |
 
   Coût sur 20 000 éléments factices : ~5 µs par élément (+100 à 150 ms par analyse complète).
+- **Tags automatiques qui attendent des infos (`needs`, P6-23)** : un tag automatique ne voit que les infos de la
+  source. Avec `needs` (identifiants d'infos, 8 au plus), il passe **après** toutes les autres contributions
+  (`engine.ts`) et n'est appelé que pour un élément qui a toutes ces infos, d'où qu'elles viennent (source, tag
+  automatique, infos en ligne, saisie) ; elles seules sont ajoutées à l'élément qu'il reçoit, et un autre tag qui
+  attend ne les complète pas. Il peut utiliser le réseau (ses hôtes déclarés) : lots de 16, délai de 120 s
+  (`TAGGER_NEEDS_TIMEOUT`), résultats gardés en mémoire seulement. Un élément qui perd une info attendue quitte la
+  file avant d'être donné au plugin. Réservé, comme `reads`, aux plugins inclus ou du dépôt officiel (une position est
+  une donnée personnelle) ; `needs` et `reads` ne se combinent pas.
 - **Tags automatiques qui lisent les fichiers : ce qu'y ajoute P6-01** (même mécanisme `reads`, voir « Fichiers
   prêtés à un tag automatique ») : ils passent **avant** les autres tags automatiques (`taggers.ts`, `contributors`) :
   sur une même info, ce qui est lu dans le fichier l'emporte sur ce qui est deviné du nom (le moteur garde la première
@@ -1365,7 +1398,7 @@ les règles par extension de la configuration.
   une donnée personnelle : le réglage `readPosition` (« Lire l'endroit où chaque photo a été prise ») est **désactivé
   par défaut**, et sans lui le répertoire GPS n'est pas ouvert ; activée, elle reste dans le catalogue de cet
   ordinateur (le plugin n'a aucun hôte, la recherche ne la lit pas, les autres tags automatiques ne voient que les
-  infos de la source). P6-23 en fera un nom de lieu. Les résultats ne sont gardés qu'en mémoire : chaque démarrage
+  infos de la source, sauf ceux de `needs`). Le plugin de lieux des photos (P6-23, `needs`) en fait un nom de lieu, s'il est installé et activé. Les résultats ne sont gardés qu'en mémoire : chaque démarrage
   relit le début de chaque photo, en arrière-plan.
 - **Règles par extension** : celles des formats reconnus ; seules les extensions changées sont gardées dans la
   configuration (`catalog.fileTags` : `{ ".ts": ["audio"], ".mkv": [] }`). La section est absente tant que rien n'y a

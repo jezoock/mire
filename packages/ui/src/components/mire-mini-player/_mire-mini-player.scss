@@ -113,8 +113,58 @@
     }
   }
 
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
   &__trigger {
     display: contents;
+  }
+
+  // Paroles (P6-18a) : zone au-dessus de la bande, lisible de loin ; elle défile, la ligne en cours ressort.
+  &__lyrics {
+    position: absolute;
+    right: 28px;
+    bottom: calc(100% + 12px);
+    box-sizing: border-box;
+    width: min(560px, calc(100% - 56px));
+    max-height: min(56vh, 620px);
+    padding: 20px 28px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  &__lyrics-note {
+    margin: 0 0 14px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  &__line {
+    min-height: 1.4em;
+    margin: 0;
+    padding: 5px 0;
+    font-size: 20px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+
+    .mire-mini-player__lyrics--synced & {
+      color: var(--muted);
+    }
+
+    .mire-mini-player__lyrics--synced &--current {
+      color: var(--text);
+      font-weight: 700;
+    }
   }
 
   &__icon {
@@ -136,6 +186,10 @@
     svg {
       width: 22px;
       height: 22px;
+    }
+
+    &--on {
+      background: color-mix(in srgb, var(--text) 18%, transparent);
     }
 
     &--big {

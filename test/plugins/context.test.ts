@@ -15,6 +15,7 @@ import {
   createPluginBridges,
   factsKey,
   gameForPlugin,
+  trackForPlugin,
   imageAllowed,
   type BridgeService,
 } from '../../src/main/plugins/bridges.ts';
@@ -852,6 +853,37 @@ describe('ponts', () => {
       ['candidates', [{ item: { name: '', emu: 'snes', system: 'Nintendo - Super Nintendo Entertainment System' }, query: 'mario' }]],
     ]);
     assert.ok(!JSON.stringify(calls).includes('/r/'));
+  });
+
+  it('paroles (P6-18a) : le plugin reçoit le morceau sans son chemin, jamais en groupe ; ses paroles sont vérifiées', async () => {
+    const calls: [string, unknown[]][] = [];
+    let lyrics: unknown = '[00:01.00]Un\r\n[00:02.00]Deux\u0000';
+    const service: BridgeService = {
+      contributions: (kind) =>
+        (kind === 'metadata' ? [{ pluginId: 'org.exemple.p', kind: 'metadata', id: 'paroles', declaration: { kinds: ['track'] } }] : []) as never,
+      onContributionsChange: () => () => {},
+      call: async (_p, _k, _id, method, args) => {
+        calls.push([method, args ?? []]);
+        return { title: 'Aube', image: null, lyrics };
+      },
+      levelOf: () => 'code',
+      folders: () => [],
+      hosts: () => [],
+      sourceRights: () => ({ trusted: false, folders: false }),
+    };
+    const [provider] = createPluginBridges({ service, catalog: { setSource: () => {}, removeSource: () => {} }, log: () => {} }).metadataProviders();
+    assert.equal(provider.group, 'music');
+    const item = { path: '/prive/musique/01 - Aube.mp3', name: '01 - Aube.mp3', title: 'Aube', artist: 'Untel', album: undefined, duration: 201.6 };
+    assert.equal(provider.key(item), 't:/prive/musique/01 - Aube.mp3');
+    assert.deepEqual(await provider.collect({ albums: [{ dir: '/prive' }] }, {} as never), []);
+    assert.equal((await provider.scrape(item, undefined, { key: 'k' } as never))?.lyrics, '[00:01.00]Un\n[00:02.00]Deux');
+    assert.deepEqual(calls, [['scrape', [{ name: '01 - Aube.mp3', title: 'Aube', artist: 'Untel', duration: 202 }, null]]]);
+    // Sans titre ni nom : la fin du chemin seulement.
+    assert.deepEqual(trackForPlugin({ path: 'C:\\Prive\\a.mp3' }), { name: 'a.mp3', title: 'a.mp3' });
+    for (lyrics of [42, ['Un'], ' ', 'a'.repeat(70000)]) {
+      const facts = await provider.scrape(item, undefined, { key: 'k' } as never);
+      assert.ok(facts && !('lyrics' in facts));
+    }
   });
 
   it('requires absent ou en panne : la source est interrogée', async () => {

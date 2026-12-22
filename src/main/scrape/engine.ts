@@ -48,6 +48,8 @@ export interface ScrapeEngineDeps {
   providers: MetadataProvider[];
   /** Fournisseurs des plugins actifs (contribution `metadata`, P3-04), après les autres ; relus à chaque usage. */
   extraProviders?: () => MetadataProvider[];
+  /** Les plugins ont démarré : `ensure` l'attend (morceau ouvert avec Mire, lu avant eux). */
+  ready?: () => Promise<void>;
   /** Fetch des fournisseurs (tests) ; par défaut le fetch global. */
   fetch?: FetchLike;
   /** Horloge (tests). */
@@ -221,6 +223,34 @@ export function createScrapeEngine(deps: ScrapeEngineDeps) {
     return { ok: true, total, ...stats, cancelled };
   }
 
+  // Récupérations à la demande en cours, par clé : un morceau relancé n'interroge pas deux fois le fournisseur.
+  const pending = new Map<string, Promise<ScrapeFacts | null>>();
+
+  /**
+   * Fiche d'un élément demandée pendant son usage (paroles du morceau en cours de lecture, P6-18a) : celle déjà
+   * enregistrée, sinon une récupération si elle est voulue (jamais essayée, ou échec de plus de 14 jours). `null` sans
+   * fournisseur pour cette nature, sans fiche ou en cas d'erreur (un nouvel essai à la prochaine demande).
+   */
+  async function ensure({ kind, item }: Pick<OneJob, 'kind' | 'item'>): Promise<ScrapeFacts | null> {
+    await deps.ready?.();
+    const provider = providerFor(kind);
+    if (!provider) return null;
+    const key = provider.key(item);
+    if (!wanted(key)) return db.get(key) ?? null;
+    let job = pending.get(key);
+    if (!job) {
+      job = (async () => {
+        if (await provider.requires?.(ctx)) return null;
+        await scrapeOne(provider, item, undefined, key);
+        return db.get(key) ?? null;
+      })()
+        .catch(() => null)
+        .finally(() => pending.delete(key));
+      pending.set(key, job);
+    }
+    return job;
+  }
+
   async function one({ kind, item, override, key }: OneJob): Promise<{ ok: boolean; error?: string }> {
     const provider = providerFor(kind);
     if (!provider) return { ok: false };
@@ -266,9 +296,11 @@ export function createScrapeEngine(deps: ScrapeEngineDeps) {
 
   return {
     imgDir,
-    data: () => db.all(),
+    /** Fiches lues par l'interface ; celles des morceaux (paroles, P6-18a) se demandent une à une (`catalogLyrics`). */
+    data: () => Object.fromEntries(Object.entries(db.all()).filter(([key]) => !key.startsWith('t:'))),
     run,
     one,
+    ensure,
     lookup,
     candidates,
     cancel: () => {
