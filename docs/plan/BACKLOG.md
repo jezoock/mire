@@ -244,13 +244,13 @@ sont faites.
 | P6-16 | OpenSubtitles | M | P5-11 |  | faite | [mire-addons#56](https://github.com/jezoock/mire-addons/pull/56) |
 | P6-17 | Last.fm, Discogs, pochettes Deezer | M | P5-16 |  | faite | [mire-addons#57](https://github.com/jezoock/mire-addons/pull/57) |
 | P6-18a | Paroles synchronisées dans le lecteur de musique (cœur) | M | P5-16, P4-15 |  | faite | [#150](https://github.com/jezoock/mire/pull/150), [mire-addons#80](https://github.com/jezoock/mire-addons/pull/80) |
-| P6-18 | Paroles synchronisées | M | P5-16, P4-15, P6-18a |  | à faire | |
+| P6-18 | Paroles synchronisées | M | P5-16, P4-15, P6-18a |  | en cours | |
 | P6-19 | ScreenScraper | M | P5-16 |  | faite | [mire-addons#61](https://github.com/jezoock/mire-addons/pull/61) |
 | P6-20 | IGDB, TheGamesDB, SteamGridDB | M | P5-16 |  | faite | [mire-addons#58](https://github.com/jezoock/mire-addons/pull/58) |
 | P6-21 | LaunchBox Games DB | M | P5-16 |  | à faire | |
 | P6-22 | RetroAchievements | M | P5-16 |  | faite | [mire-addons#60](https://github.com/jezoock/mire-addons/pull/60) |
 | P6-23a | Tags automatiques qui attendent les infos d'un autre (cœur) | S | P6-02 |  | faite | [#157](https://github.com/jezoock/mire/pull/157), [mire-addons#82](https://github.com/jezoock/mire-addons/pull/82) |
-| P6-23 | Lieux des photos | S | P6-02, P6-23a |  | à faire | |
+| P6-23 | Lieux des photos | S | P6-02, P6-23a |  | faite | [mire-addons#83](https://github.com/jezoock/mire-addons/pull/83) |
 | P6-24a | Programme TV : maintenant et ensuite (cœur) | M | P5-06 |  | faite | [#153](https://github.com/jezoock/mire/pull/153), [mire-addons#73](https://github.com/jezoock/mire-addons/pull/73) |
 | P6-24b | Réglage « adresse » accordé au plugin et réponse HTTP en octets (cœur) | S | P6-24a |  | faite | [#156](https://github.com/jezoock/mire/pull/156), [mire-addons#79](https://github.com/jezoock/mire-addons/pull/79) |
 | P6-24 | Programme TV | M | P5-06, P6-24a, P6-24b |  | faite | [mire-addons#78](https://github.com/jezoock/mire-addons/pull/78) |
