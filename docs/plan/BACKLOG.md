@@ -244,7 +244,7 @@ sont faites.
 | P6-16 | OpenSubtitles | M | P5-11 |  | faite | [mire-addons#56](https://github.com/jezoock/mire-addons/pull/56) |
 | P6-17 | Last.fm, Discogs, pochettes Deezer | M | P5-16 |  | faite | [mire-addons#57](https://github.com/jezoock/mire-addons/pull/57) |
 | P6-18a | Paroles synchronisées dans le lecteur de musique (cœur) | M | P5-16, P4-15 |  | faite | [#150](https://github.com/jezoock/mire/pull/150), [mire-addons#80](https://github.com/jezoock/mire-addons/pull/80) |
-| P6-18 | Paroles synchronisées | M | P5-16, P4-15, P6-18a |  | en cours | |
+| P6-18 | Paroles synchronisées | M | P5-16, P4-15, P6-18a |  | faite | [mire-addons#84](https://github.com/jezoock/mire-addons/pull/84) |
 | P6-19 | ScreenScraper | M | P5-16 |  | faite | [mire-addons#61](https://github.com/jezoock/mire-addons/pull/61) |
 | P6-20 | IGDB, TheGamesDB, SteamGridDB | M | P5-16 |  | faite | [mire-addons#58](https://github.com/jezoock/mire-addons/pull/58) |
 | P6-21 | LaunchBox Games DB | M | P5-16 |  | abandonnée (22/12 : LaunchBox écarté ; jeux couverts par P6-19, P6-20) | |
@@ -313,3 +313,4 @@ Améliorations notées dans les PR, à arbitrer (une piste retenue devient une t
 | Deux clients TMDB sont créés avec la même clé : celui du moteur de récupération (`scrape/index.ts`) et celui de la recherche « où regarder » (`index.js`) | P1-17 ([#37](https://github.com/jezoock/mire/pull/37)) | Un seul client TMDB, prêté aux deux services quand le câblage de `index.js` sera regroupé |
 | L'en-tête de `packages/shared/src/ipc.ts` cite les canaux synchrones `mire:scriptlets` et `mire:signin-ua`, remplacés par `mire:before-page` (`src/main/web/session.ts`) ; le type de l'événement `onWebAdblocked` (`{ host }`) ne dit pas que `id` est aussi envoyé | P1-27 ([#44](https://github.com/jezoock/mire/pull/44)) | Corriger le commentaire et le type (petite tâche, ou avec la prochaine modification du contrat) |
 | `.prettierignore` liste encore des fichiers qui n'existent plus (`src/main/store.js`, `src/main/downloads.js`, `src/main/discfiles.js`) | P1-27 ([#44](https://github.com/jezoock/mire/pull/44)) | Retirer ces lignes (petite tâche) |
+| Les infos en ligne de nature `track` (`MetadataTrack`) ne reçoivent pas l'artiste du morceau (`trackArtist`) : sur une compilation (« Various Artists »), `mire.lrclib` ne trouve pas de paroles | P6-18 ([mire-addons#84](https://github.com/jezoock/mire-addons/pull/84)) | Tâche de cœur : passer l'artiste du morceau quand il diffère de celui de l'album (SDK, puis nouvelle version du plugin) |
