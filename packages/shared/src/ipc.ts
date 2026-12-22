@@ -445,7 +445,7 @@ export interface PluginMetadataProvider {
   plugin: string;
   /** Nom du plugin (textes du plugin), ou son identifiant. */
   name: string;
-  /** Natures d'éléments décrites (`video`, `album`, `rom`, `pc`). */
+  /** Natures d'éléments décrites (`video`, `album`, `rom`, `pc`, `track`). */
   kinds: string[];
 }
 
@@ -644,6 +644,12 @@ export interface IpcMethods {
 
   // Catalogue d'éléments (P2-01) : `catalog.element(key)` de l'architecture cible
   catalogElement(key: string): Element | null;
+  /**
+   * Paroles du morceau lu par ce chemin ou cette adresse (P6-18a) : son info `lyrics`, sinon celles du fournisseur
+   * d'infos de nature `track` (demandées une fois) ; texte LRC ou simple, vérifié par `cleanLyrics`, ou `null`.
+   * `duration` : durée du morceau en secondes, quand le lecteur la connaît.
+   */
+  catalogLyrics(path: string, duration?: number): string | null;
   // Moteur de tags et d'infos (P2-04) : `catalog.setTags`, `catalog.setInfos`, `tags.list`. Rendent l'élément
   // modifié (ou `null` s'il n'est pas dans le catalogue : la modification est gardée).
   catalogSetTags(key: string, changes: TagChanges): Element | null;
@@ -877,6 +883,7 @@ export const IPC_METHODS = {
   i18nGet: 'i18n:get',
 
   catalogElement: 'catalog:element',
+  catalogLyrics: 'catalog:lyrics',
   catalogSetTags: 'catalog:setTags',
   catalogSetInfos: 'catalog:setInfos',
   catalogPickImage: 'catalog:pickImage',

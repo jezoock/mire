@@ -228,6 +228,8 @@ const ADDED_METHODS: Record<string, string> = {
   themesImages: 'themes:images',
   // P5-17b : bouclier de la barre du site, pour les extensions des vues web des plugins
   webToggleSite: 'web:toggleSite',
+  // P6-18a : paroles du morceau lu par le lecteur de musique
+  catalogLyrics: 'catalog:lyrics',
   // P6-12a : identifiants d'un emplacement de la bibliothèque, gardés par le processus principal
   librarySetCredentials: 'library:setCredentials',
   // P6-09a : jeton d'un serveur Jellyfin, Emby ou Plex de la bibliothèque, gardé par le processus principal

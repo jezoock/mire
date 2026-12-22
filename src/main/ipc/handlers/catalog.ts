@@ -9,6 +9,7 @@ import { listIdOfPage } from '@mire/shared';
 import type { MainContext } from '../context.ts';
 import { editGroup, groupFacts, groupOf, setGroupImages } from '../../catalog/groups.ts';
 import { IMAGE_FIELDS } from '../../catalog/tags/engine.ts';
+import { createLyrics } from '../../catalog/lyrics.ts';
 import { t } from '../../i18n/current.ts';
 import type { IpcImplementations } from '../register.ts';
 
@@ -28,9 +29,12 @@ async function pickImageFile(ctx: MainContext, title?: string) {
 }
 
 export function catalogHandlers(ctx: MainContext) {
+  // Paroles du morceau lu (P6-18a) : info `lyrics` de l'élément, sinon fiche du fournisseur de nature `track`.
+  const lyrics = createLyrics({ element: (key) => ctx.tags.element(key), ensure: (job) => ctx.scraper.ensure(job) });
   return {
     // L'élément avec ses tags, infos et images effectifs.
     catalogElement: (key) => ctx.tags.element(key),
+    catalogLyrics: (target, duration) => lyrics(target, duration),
     catalogSetTags: (key, changes) => ctx.tags.setTags(key, changes),
     catalogSetInfos: (key, changes) => ctx.tags.setInfos(key, changes),
     tagsList: () => ctx.tags.tagsList(),

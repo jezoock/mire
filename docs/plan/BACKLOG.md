@@ -243,7 +243,8 @@ sont faites.
 | P6-15 | Trakt | M | P5-15 |  | à faire | |
 | P6-16 | OpenSubtitles | M | P5-11 |  | à faire | |
 | P6-17 | Last.fm, Discogs, pochettes Deezer | M | P5-16 |  | à faire | |
-| P6-18 | Paroles synchronisées | M | P5-16, P4-15 |  | à faire | |
+| P6-18a | Paroles synchronisées dans le lecteur de musique (cœur) | M | P5-16, P4-15 |  | faite | [#150](https://github.com/jezoock/mire/pull/150) |
+| P6-18 | Paroles synchronisées | M | P5-16, P4-15, P6-18a |  | à faire | |
 | P6-19 | ScreenScraper | M | P5-16 |  | à faire | |
 | P6-20 | IGDB, TheGamesDB, SteamGridDB | M | P5-16 |  | à faire | |
 | P6-21 | LaunchBox Games DB | M | P5-16 |  | à faire | |

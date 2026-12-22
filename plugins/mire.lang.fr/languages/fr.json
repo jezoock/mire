@@ -779,6 +779,7 @@
         "track": "Piste",
         "system": "Console",
         "category": "Catégorie",
+        "lyrics": "Paroles",
         "channel": "Chaîne",
         "tvgId": "Identifiant du guide des programmes"
       }
@@ -2097,6 +2098,8 @@
         "seek": "Position dans le morceau",
         "volume": "Volume",
         "stop": "Arrêter la musique",
+        "lyrics": "Paroles",
+        "lyricsUnsynced": "Ces paroles ne suivent pas la musique : faites-les défiler.",
         "position": "{folder}, {index} sur {count}",
         "unsupported": "{name} : format non lu par le lecteur intégré, ouverture dans le lecteur externe",
         "unsupportedNoExternal": "{name} : format non lu par le lecteur intégré"

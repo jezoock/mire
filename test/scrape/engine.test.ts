@@ -236,3 +236,61 @@ test('copy, forget, clear', async (t) => {
   await sc.flush();
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'scrape', 'db.json'), 'utf8')), { items: {}, misses: {} });
 });
+
+test('ensure (paroles, P6-18a) : une seule demande à la fois, fiche gardée, nouvel essai après 14 jours', async (t) => {
+  let now = 1_000_000;
+  let found = false;
+  const { provider, log } = fakeProvider({
+    kind: 'track',
+    group: 'music',
+    result: () => (found ? { title: 'Aube', image: null, source: 'Faux', lyrics: 'Un' } : null),
+  });
+  provider.key = (item) => `t:${item.path}`;
+  const sc = engine(tempDir(t), [provider], { now: () => now });
+  const ask = () => sc.ensure({ kind: 'track', item: { path: '/m/a.mp3' } });
+  assert.deepEqual(await Promise.all([ask(), ask()]), [null, null]);
+  assert.equal(log.scraped.length, 1);
+  // Échec récent : pas de nouvelle demande.
+  found = true;
+  assert.equal(await ask(), null);
+  assert.equal(log.scraped.length, 1);
+  now += 15 * DAY;
+  assert.equal((await ask())?.lyrics, 'Un');
+  assert.equal((await ask())?.lyrics, 'Un');
+  assert.equal(log.scraped.length, 2);
+  // Les fiches des morceaux ne partent pas toutes ensemble vers l'interface.
+  assert.deepEqual(sc.data(), {});
+});
+
+test('ensure : attend le démarrage des plugins (morceau ouvert avec Mire)', async (t) => {
+  const { provider } = fakeProvider({ kind: 'track' });
+  let start = () => {};
+  const started = new Promise<void>((resolve) => (start = resolve));
+  let active: MetadataProvider[] = [];
+  const sc = createScrapeEngine({
+    dataDir: tempDir(t),
+    getConfig: () => ({ games: [], emulators: [] }),
+    listRoms: async () => ({ ok: true, roms: [] }),
+    onProgress: () => {},
+    providers: [],
+    extraProviders: () => active,
+    ready: () => started,
+  });
+  const asked = sc.ensure({ kind: 'track', item: { path: '/m/a.mp3' } });
+  active = [provider];
+  start();
+  assert.equal((await asked)?.title, 'Titre /m/a.mp3');
+});
+
+test('ensure : `null` sans fournisseur, quand il manque quelque chose, ou en cas d’erreur (nouvel essai ensuite)', async (t) => {
+  const item = { path: '/m/a.mp3' };
+  assert.equal(await engine(tempDir(t), []).ensure({ kind: 'track', item }), null);
+  const missing = fakeProvider({ kind: 'track', requires: () => ({ skipped: 'clé', error: 'clé' }) });
+  assert.equal(await engine(tempDir(t), [missing.provider]).ensure({ kind: 'track', item }), null);
+  assert.equal(missing.log.scraped.length, 0);
+  const broken = fakeProvider({ kind: 'track', result: () => new Error('hors ligne') });
+  const sc = engine(tempDir(t), [broken.provider]);
+  assert.equal(await sc.ensure({ kind: 'track', item }), null);
+  assert.equal(await sc.ensure({ kind: 'track', item }), null);
+  assert.equal(broken.log.scraped.length, 2);
+});

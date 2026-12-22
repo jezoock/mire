@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as shared from '@mire/shared';
 
 describe('@mire/shared', () => {
-  it('expose les utilitaires de texte, de dossier, d’adresse et d’identifiant, les formats, les systèmes, les palettes, les thèmes, les pages, les listes, les cibles, le mode secours et le programme TV', () => {
+  it('expose les utilitaires de texte, de dossier, d’adresse et d’identifiant, les formats, les systèmes, les palettes, les thèmes, les pages, les listes, les cibles, le mode secours, le programme TV et les paroles', () => {
     const exported: string[] = Object.keys(shared).sort();
     assert.deepEqual(exported, [
       'ART_RE',
@@ -23,6 +23,7 @@ describe('@mire/shared', () => {
       'KIND',
       'LIST_PAGE_PREFIX',
       'LOCATION_PROTOCOLS',
+      'LYRICS_LIMITS',
       'MAX_TOKEN_PX',
       'MEDIA_KINDS',
       'MIME',
@@ -57,6 +58,7 @@ describe('@mire/shared', () => {
       'aliasPattern',
       'allSystems',
       'checkPaletteToken',
+      'cleanLyrics',
       'cleanRomName',
       'cleanTitle',
       'cleanTrack',
@@ -84,9 +86,11 @@ describe('@mire/shared', () => {
       'isUrlTarget',
       'listIdOfPage',
       'listPageId',
+      'lyricLineAt',
       'newId',
       'nowNext',
       'parseEpisode',
+      'parseLyrics',
       'parsePaletteData',
       'parsePaletteMeta',
       'parseTarget',
