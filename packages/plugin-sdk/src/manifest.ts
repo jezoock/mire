@@ -93,7 +93,8 @@ export const CONTRIBUTION_FIELDS: Readonly<Record<ContributionKind, readonly str
 
 /**
  * Natures d'éléments qu'une contribution `metadata` peut décrire (`MetadataKind`) ; `tv` : programme des chaînes de
- * télévision (P6-24a, `tv-guide.ts`), seule nature de sa contribution ; `track` : morceau en cours de lecture (P6-18a).
+ * télévision (P6-24a, `tv-guide.ts`), seule nature de sa contribution ; `track` : morceau en cours de lecture (P6-18a), seule elle
+ * aussi.
  */
 export const METADATA_KINDS = ['video', 'album', 'rom', 'pc', 'tv', 'track'] as const;
 

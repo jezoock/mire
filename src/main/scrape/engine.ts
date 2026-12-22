@@ -48,6 +48,8 @@ export interface ScrapeEngineDeps {
   providers: MetadataProvider[];
   /** Fournisseurs des plugins actifs (contribution `metadata`, P3-04), après les autres ; relus à chaque usage. */
   extraProviders?: () => MetadataProvider[];
+  /** Les plugins ont démarré : `ensure` l'attend (morceau ouvert avec Mire, lu avant eux). */
+  ready?: () => Promise<void>;
   /** Fetch des fournisseurs (tests) ; par défaut le fetch global. */
   fetch?: FetchLike;
   /** Horloge (tests). */
@@ -230,6 +232,7 @@ export function createScrapeEngine(deps: ScrapeEngineDeps) {
    * fournisseur pour cette nature, sans fiche ou en cas d'erreur (un nouvel essai à la prochaine demande).
    */
   async function ensure({ kind, item }: Pick<OneJob, 'kind' | 'item'>): Promise<ScrapeFacts | null> {
+    await deps.ready?.();
     const provider = providerFor(kind);
     if (!provider) return null;
     const key = provider.key(item);

@@ -262,6 +262,26 @@ test('ensure (paroles, P6-18a) : une seule demande à la fois, fiche gardée, no
   assert.deepEqual(sc.data(), {});
 });
 
+test('ensure : attend le démarrage des plugins (morceau ouvert avec Mire)', async (t) => {
+  const { provider } = fakeProvider({ kind: 'track' });
+  let start = () => {};
+  const started = new Promise<void>((resolve) => (start = resolve));
+  let active: MetadataProvider[] = [];
+  const sc = createScrapeEngine({
+    dataDir: tempDir(t),
+    getConfig: () => ({ games: [], emulators: [] }),
+    listRoms: async () => ({ ok: true, roms: [] }),
+    onProgress: () => {},
+    providers: [],
+    extraProviders: () => active,
+    ready: () => started,
+  });
+  const asked = sc.ensure({ kind: 'track', item: { path: '/m/a.mp3' } });
+  active = [provider];
+  start();
+  assert.equal((await asked)?.title, 'Titre /m/a.mp3');
+});
+
 test('ensure : `null` sans fournisseur, quand il manque quelque chose, ou en cas d’erreur (nouvel essai ensuite)', async (t) => {
   const item = { path: '/m/a.mp3' };
   assert.equal(await engine(tempDir(t), []).ensure({ kind: 'track', item }), null);

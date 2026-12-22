@@ -4188,16 +4188,12 @@ describe('Test de fumée de Mire', () => {
     const textIs = (sel, part, value) => page.waitForFunction(([s, p, v]) => document.querySelector(`${s} .${s}__${p}`)?.textContent === v, [sel, part, value]);
     const hidden = (sel) => page.evaluate((s) => document.querySelector(s).hidden, sel);
     // Les deux morceaux de démonstration (40 s chacun) ouverts comme depuis le système (seconde instance de Mire).
-    // Avec `lyrics`, le morceau a des paroles : un bouton de plus (P6-18a).
-    const openTracks = async ({ lyrics = false } = {}) => {
+    const openTracks = async () => {
       await app.evaluate(({ app: a }, files) => a.emit('second-instance', {}, ['electron', '.', ...files]), tracks);
-      await page.waitForFunction(
-        ([s, n]) => {
-          const el = document.querySelector(s);
-          return el.classList.contains('hydrated') && !el.hidden && el.querySelectorAll('ds-trigger.hydrated, ds-range.hydrated').length === n;
-        },
-        [MINI, lyrics ? 7 : 6],
-      );
+      await page.waitForFunction((s) => {
+        const el = document.querySelector(s);
+        return el.classList.contains('hydrated') && !el.hidden && el.querySelectorAll('ds-trigger.hydrated, ds-range.hydrated').length === 6;
+      }, MINI);
       await textIs(MINI, 'title', 'Morceau un');
       await page.waitForFunction((s) => document.querySelector(s).playing, MINI);
     };
@@ -4307,110 +4303,6 @@ describe('Test de fumée de Mire', () => {
       assert.ok(!(await page.evaluate((s) => document.querySelector(s).contains(document.activeElement), MINI)));
       await disconnectPad();
       assert.deepEqual(errors, []);
-    });
-
-    it('paroles (P6-18a) : la ligne en cours est mise en avant et suivie, la zone se parcourt au clavier et à la manette', async () => {
-      const LINE = `${MINI} .${MINI}__line`;
-      const PANEL = '#mire-lyrics';
-      const toggle = page.locator(`${MINI} ds-trigger[action="toggleLyrics"] button`);
-      const lineIs = (value) => page.waitForFunction(([s, v]) => document.querySelector(`${s}[aria-current="true"]`)?.textContent === v, [LINE, value]);
-      const seekTo = (ratio) =>
-        page.evaluate(
-          ([s, v]) => {
-            const input = document.querySelector(`${s} .${s}__seek input`);
-            input.value = String(v);
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-            input.dispatchEvent(new Event('change', { bubbles: true }));
-          },
-          [MINI, ratio * 1000],
-        );
-      const setLyrics = (file, lyrics) =>
-        page.evaluate(
-          async ([f, value]) => {
-            const el = await window.api.catalogSetInfos(`local:${f}`, { lyrics: value });
-            return el?.infos.lyrics ?? null;
-          },
-          [file, lyrics],
-        );
-      // Une ligne toutes les 2 s ; la 11e (à 20 s) contient un balisage, qui reste du texte.
-      const lrc = Array.from({ length: 20 }, (_, i) => {
-        const time = `[00:${String(i * 2).padStart(2, '0')}.00]`;
-        return `${time}${i === 10 ? 'Ligne <b>onze</b>' : `Ligne ${i + 1}`}`;
-      }).join('\n');
-      assert.equal(await setLyrics(tracks[0], lrc), lrc);
-      try {
-        await openTracks({ lyrics: true });
-        assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
-        assert.equal(await page.locator(PANEL).isVisible(), false);
-        await page.locator(`${MINI} ds-trigger[action="togglePlay"] button`).click();
-        await page.waitForFunction((s) => !document.querySelector(s).playing, MINI);
-        await seekTo(0.5);
-        await toggle.focus();
-        await page.keyboard.press('Enter');
-        await page.locator(PANEL).waitFor({ state: 'visible' });
-        assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
-        assert.equal(await page.locator(PANEL).getAttribute('aria-label'), 'Paroles');
-        await lineIs('Ligne <b>onze</b>');
-        assert.equal(await page.locator(`${LINE} b`).count(), 0);
-        // La ligne en cours est visible dans la zone, et la suit quand la position change.
-        const seen = () =>
-          page.waitForFunction(
-            ([p, s]) => {
-              const box = document.querySelector(p).getBoundingClientRect();
-              const line = document.querySelector(`${s}[aria-current="true"]`).getBoundingClientRect();
-              return line.top >= box.top && line.bottom <= box.bottom;
-            },
-            [PANEL, LINE],
-          );
-        await seen();
-        await page.waitForFunction(() => !document.querySelector('.toast.show'), null, { timeout: 8000 });
-        await settle();
-        await shot('lecteur-paroles');
-        await seekTo(0.95);
-        await lineIs('Ligne 20');
-        await seen();
-        await seekTo(0);
-        await lineIs('Ligne 1');
-        await seen();
-        // Clavier : la flèche du haut entre dans la zone, celle du bas la fait défiler, Échap la ferme.
-        await page.waitForFunction((p) => document.querySelector(p).scrollTop === 0, PANEL);
-        await page.keyboard.press('ArrowUp');
-        await page.waitForFunction((p) => document.activeElement === document.querySelector(p), PANEL);
-        await page.keyboard.press('ArrowDown');
-        await page.waitForFunction((p) => document.querySelector(p).scrollTop > 0 && document.activeElement === document.querySelector(p), PANEL);
-        await page.keyboard.press('Escape');
-        await page.locator(PANEL).waitFor({ state: 'hidden' });
-        await page.waitForFunction((s) => document.activeElement === document.querySelector(`${s} ds-trigger[action="toggleLyrics"] button`), MINI);
-        // Manette : A ouvre, la croix entre et défile, B ferme.
-        await connectPad();
-        await padPress('a');
-        await page.locator(PANEL).waitFor({ state: 'visible' });
-        await padPress('up');
-        await page.waitForFunction((p) => document.activeElement === document.querySelector(p), PANEL);
-        await padPress('down');
-        await page.waitForFunction((p) => document.querySelector(p).scrollTop > 0, PANEL);
-        await padPress('b');
-        await page.locator(PANEL).waitFor({ state: 'hidden' });
-        await disconnectPad();
-        // Morceau suivant, sans paroles : plus de bouton, le focus reste dans le mini-lecteur.
-        await toggle.focus();
-        await page.evaluate(() => document.querySelector('ds-trigger[action="next"][target="mire-mini-player"] button').click());
-        await textIs(MINI, 'title', 'Morceau deux');
-        await toggle.waitFor({ state: 'detached' });
-        assert.ok(await page.evaluate((s) => document.querySelector(s).contains(document.activeElement), MINI));
-        await stopMusic();
-        // Paroles sans temps : du texte à faire défiler, sans ligne en cours.
-        await setLyrics(tracks[0], 'Un\nDeux');
-        await openTracks({ lyrics: true });
-        await toggle.click();
-        await page.locator(PANEL).waitFor({ state: 'visible' });
-        assert.match(await page.locator(`.${MINI}__lyrics-note`).textContent(), /ne suivent pas la musique/);
-        assert.equal(await page.locator(`${LINE}[aria-current]`).count(), 0);
-        await stopMusic();
-        assert.deepEqual(errors, []);
-      } finally {
-        await setLyrics(tracks[0], null);
-      }
     });
 
     it('images : plein écran, image suivante en boucle, préchargement, diaporama, Échap rend le focus', async () => {

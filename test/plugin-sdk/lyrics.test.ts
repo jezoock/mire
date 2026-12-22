@@ -2,6 +2,7 @@
 // simple) et ligne à mettre en avant pendant la lecture.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { validateManifest } from '../../packages/plugin-sdk/src/validate.ts';
 import { LYRICS_LIMITS, cleanLyrics, lyricLineAt, parseLyrics } from '../../packages/plugin-sdk/src/lyrics.ts';
 
 const times = (text: string) => parseLyrics(text).lines.map((l) => [l.time, l.text]);
@@ -112,5 +113,21 @@ describe('lyricLineAt', () => {
     assert.equal(lyricLineAt(parseLyrics('Une\nDeux').lines, 5), -1);
     assert.equal(lyricLineAt([], 5), -1);
     assert.equal(lyricLineAt(lines, Number.NaN), -1);
+  });
+});
+
+describe('nature « track » du manifeste', () => {
+  const issues = (kinds: string[]) =>
+    validateManifest({
+      id: 'org.exemple.paroles',
+      version: '1.0.0',
+      engines: { mire: '^1.0.0' },
+      level: 'code',
+      contributes: { metadata: [{ id: 'paroles', main: 'paroles.js', kinds }] },
+    }).issues.filter((i) => /kinds/.test(i.path));
+
+  it('acceptée seule, refusée avec une autre nature', () => {
+    assert.deepEqual(issues(['track']), []);
+    assert.equal(issues(['album', 'track'])[0]?.code, 'invalid-value');
   });
 });

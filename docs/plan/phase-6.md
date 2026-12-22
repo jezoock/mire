@@ -117,7 +117,8 @@ Règles communes :
 | P6-15 | Trakt (synchronisation de ce qu'on a vu, à activer explicitement) | `info-trakt` | P5-15 | M | |
 | P6-16 | OpenSubtitles | `info-opensubs` | P5-11 | M | |
 | P6-17 | Last.fm, Discogs, pochettes Deezer | `info-lastfm`, `info-discogs`, `info-deezerapi` | P5-16 | M | |
-| P6-18 | Paroles synchronisées (LRCLIB) | `info-paroles` | P5-16, P4-15 | M | |
+| P6-18a | Paroles synchronisées dans le lecteur de musique (cœur, voir plus bas) | cœur | P5-16, P4-15 | M | |
+| P6-18 | Paroles synchronisées (LRCLIB) | `info-paroles` | P5-16, P4-15, P6-18a | M | |
 | P6-19 | ScreenScraper | `info-screenscraper` | P5-16 | M | |
 | P6-20 | IGDB, TheGamesDB, SteamGridDB | `info-igdb`, `info-tgdb`, `info-sgdb` | P5-16 | M | |
 | P6-21 | LaunchBox Games DB (base téléchargée, hors ligne) | `info-launchbox` | P5-16 | M | |
@@ -127,7 +128,14 @@ Règles communes :
 | P6-24b | Réglage « adresse » accordé au plugin et réponse HTTP en octets (cœur, voir plus bas) | cœur | P6-24a | S | |
 | P6-24 | Programme TV (guide XMLTV) | `info-epg` | P5-06, P6-24a, P6-24b | M | |
 
-- **P6-18** : change le cœur : le lecteur de musique affiche des paroles synchronisées quand une info `lyrics` existe.
+- **P6-18a** (faite, cœur ; change le SDK) : nature `track` d'une contribution `metadata` (seule dans sa contribution). Le
+  plugin reçoit le nom, le titre, l'artiste, l'album et la durée du morceau lu, jamais son chemin, et rend `lyrics` : un
+  texte LRC (synchronisé) ou simple, vérifié par `cleanLyrics` du SDK. Demandé une fois pendant la lecture
+  (`catalogLyrics`), jamais en récupération groupée ; gardé comme info `lyrics`. Le mini-lecteur gagne alors un bouton
+  « Paroles » et une zone qui suit la ligne en cours (clavier et manette). Sans paroles, rien ne change. Détails :
+  `docs/architecture.md`, « Paroles du morceau en cours ».
+- **P6-18** : plugin `info-paroles` (LRCLIB) dans mire-addons, sur le contrat de P6-18a (SDK à recopier) : paroles
+  synchronisées, sinon simples ; un morceau instrumental rend une fiche sans `lyrics`.
 - **P6-21** : vérifier d'abord les conditions de réutilisation de la base ; la tâche s'arrête si elles ne le
   permettent pas.
 - **P6-24a** (faite, cœur ; change le SDK) : nature `tv` d'une contribution `metadata` (seule dans sa contribution),
