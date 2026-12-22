@@ -14,7 +14,7 @@ import { ActionSpec, Candidate, Field, FormLabels, FormValues, Tab } from "./uti
 import { DialogEventDetail } from "./components/mire-form/mire-form";
 import { PageGroup } from "@mire/shared";
 import { HomeLabels, HomeSection } from "./utils/home";
-import { ImageViewerIcons, ImageViewerLabels, MiniPlayerIcons, MiniPlayerLabels } from "./utils/music";
+import { ImageViewerIcons, ImageViewerLabels, MiniPlayerIcons, MiniPlayerLabels, MiniPlayerLyrics } from "./utils/music";
 import { PadHint, RailEntry, RailLabels, RailSession } from "./utils/shell";
 import { PageCrumb, PageViewGroup, PageViewLabels } from "./utils/page-view";
 import { RescueLabels, RescueTheme } from "./components/mire-rescue-view/mire-rescue-view";
@@ -31,7 +31,7 @@ export { ActionSpec, Candidate, Field, FormLabels, FormValues, Tab } from "./uti
 export { DialogEventDetail } from "./components/mire-form/mire-form";
 export { PageGroup } from "@mire/shared";
 export { HomeLabels, HomeSection } from "./utils/home";
-export { ImageViewerIcons, ImageViewerLabels, MiniPlayerIcons, MiniPlayerLabels } from "./utils/music";
+export { ImageViewerIcons, ImageViewerLabels, MiniPlayerIcons, MiniPlayerLabels, MiniPlayerLyrics } from "./utils/music";
 export { PadHint, RailEntry, RailLabels, RailSession } from "./utils/shell";
 export { PageCrumb, PageViewGroup, PageViewLabels } from "./utils/page-view";
 export { RescueLabels, RescueTheme } from "./components/mire-rescue-view/mire-rescue-view";
@@ -698,6 +698,10 @@ export namespace Components {
      * audio, lui donne ce qu'il affiche, déjà rédigé, et reçoit les réglettes (`mireMusicSeek`, `mireMusicVolume`). Comme
      * dans l'interface historique, les réglettes se règlent à la souris : les flèches et la manette passent d'un bouton à
      * l'autre sans s'y arrêter.
+     * Paroles (P6-18a) : quand le morceau en a (`lyrics`), un bouton de plus ouvre une zone au-dessus de la bande. La ligne
+     * en cours (`lyricsLine`) y est mise en avant et suivie ; la zone prend le focus et défile aux flèches, Échap la ferme.
+     * Un lecteur d'écran lit le bouton (ouvert ou fermé), le nom de la zone et `aria-current` ; les lignes ne sont pas
+     * annoncées une à une, elles couvriraient la musique.
      */
     interface MireMiniPlayer {
         /**
@@ -728,6 +732,19 @@ export namespace Components {
           * @default ''
          */
         "labels": MiniPlayerLabels | string;
+        /**
+          * Paroles du morceau, en JSON ou en objet ; vide : ni bouton ni zone. Ligne en cours (-1 : aucune), zone ouverte.
+          * @default ''
+         */
+        "lyrics": MiniPlayerLyrics | string;
+        /**
+          * @default -1
+         */
+        "lyricsLine": number;
+        /**
+          * @default false
+         */
+        "lyricsOpen": boolean;
         /**
           * Le morceau joue (le bouton montre « pause »).
           * @default false
@@ -1630,6 +1647,7 @@ declare global {
     interface HTMLMireMiniPlayerElementEventMap {
         "mireMusicSeek": { ratio: number; commit: boolean };
         "mireMusicVolume": { value: number; commit: boolean };
+        "mireLyricsClose": void;
     }
     /**
      * Mini-lecteur de musique (P4-15), en bas de l'écran : le morceau en cours (pochette, titre, dossier et place dans la
@@ -1640,6 +1658,10 @@ declare global {
      * audio, lui donne ce qu'il affiche, déjà rédigé, et reçoit les réglettes (`mireMusicSeek`, `mireMusicVolume`). Comme
      * dans l'interface historique, les réglettes se règlent à la souris : les flèches et la manette passent d'un bouton à
      * l'autre sans s'y arrêter.
+     * Paroles (P6-18a) : quand le morceau en a (`lyrics`), un bouton de plus ouvre une zone au-dessus de la bande. La ligne
+     * en cours (`lyricsLine`) y est mise en avant et suivie ; la zone prend le focus et défile aux flèches, Échap la ferme.
+     * Un lecteur d'écran lit le bouton (ouvert ou fermé), le nom de la zone et `aria-current` ; les lignes ne sont pas
+     * annoncées une à une, elles couvriraient la musique.
      */
     interface HTMLMireMiniPlayerElement extends Components.MireMiniPlayer, HTMLStencilElement {
         addEventListener<K extends keyof HTMLMireMiniPlayerElementEventMap>(type: K, listener: (this: HTMLMireMiniPlayerElement, ev: MireMiniPlayerCustomEvent<HTMLMireMiniPlayerElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
@@ -2645,6 +2667,10 @@ declare namespace LocalJSX {
      * audio, lui donne ce qu'il affiche, déjà rédigé, et reçoit les réglettes (`mireMusicSeek`, `mireMusicVolume`). Comme
      * dans l'interface historique, les réglettes se règlent à la souris : les flèches et la manette passent d'un bouton à
      * l'autre sans s'y arrêter.
+     * Paroles (P6-18a) : quand le morceau en a (`lyrics`), un bouton de plus ouvre une zone au-dessus de la bande. La ligne
+     * en cours (`lyricsLine`) y est mise en avant et suivie ; la zone prend le focus et défile aux flèches, Échap la ferme.
+     * Un lecteur d'écran lit le bouton (ouvert ou fermé), le nom de la zone et `aria-current` ; les lignes ne sont pas
+     * annoncées une à une, elles couvriraient la musique.
      */
     interface MireMiniPlayer {
         /**
@@ -2675,6 +2701,23 @@ declare namespace LocalJSX {
           * @default ''
          */
         "labels"?: MiniPlayerLabels | string;
+        /**
+          * Paroles du morceau, en JSON ou en objet ; vide : ni bouton ni zone. Ligne en cours (-1 : aucune), zone ouverte.
+          * @default ''
+         */
+        "lyrics"?: MiniPlayerLyrics | string;
+        /**
+          * @default -1
+         */
+        "lyricsLine"?: number;
+        /**
+          * @default false
+         */
+        "lyricsOpen"?: boolean;
+        /**
+          * Échap (B à la manette) dans la zone des paroles : à fermer.
+         */
+        "onMireLyricsClose"?: (event: MireMiniPlayerCustomEvent<void>) => void;
         /**
           * La réglette de position bouge (`commit` faux) ou est lâchée (`commit` vrai) : proportion de 0 à 1.
          */
@@ -3367,6 +3410,9 @@ declare namespace LocalJSX {
         "position": number;
         "volume": number;
         "playing": boolean;
+        "lyrics": MiniPlayerLyrics | string;
+        "lyricsLine": number;
+        "lyricsOpen": boolean;
         "labels": MiniPlayerLabels | string;
         "icons": MiniPlayerIcons | string;
     }
@@ -3686,6 +3732,10 @@ declare module "@stencil/core" {
              * audio, lui donne ce qu'il affiche, déjà rédigé, et reçoit les réglettes (`mireMusicSeek`, `mireMusicVolume`). Comme
              * dans l'interface historique, les réglettes se règlent à la souris : les flèches et la manette passent d'un bouton à
              * l'autre sans s'y arrêter.
+             * Paroles (P6-18a) : quand le morceau en a (`lyrics`), un bouton de plus ouvre une zone au-dessus de la bande. La ligne
+             * en cours (`lyricsLine`) y est mise en avant et suivie ; la zone prend le focus et défile aux flèches, Échap la ferme.
+             * Un lecteur d'écran lit le bouton (ouvert ou fermé), le nom de la zone et `aria-current` ; les lignes ne sont pas
+             * annoncées une à une, elles couvriraient la musique.
              */
             "mire-mini-player": LocalJSX.IntrinsicElements["mire-mini-player"] & JSXBase.HTMLAttributes<HTMLMireMiniPlayerElement>;
             /**

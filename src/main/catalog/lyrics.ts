@@ -9,7 +9,7 @@
  * Rien pour ce qui n'est pas un morceau (élément sans tag `audio`, fichier d'un autre format).
  */
 import path from 'node:path';
-import { KIND, cleanLyrics, type Element, type ElementKey } from '@mire/shared';
+import { KIND, cleanLyrics, cleanTrack, type Element, type ElementKey } from '@mire/shared';
 import type { ScrapeFacts, ScrapeItem } from '../scrape/types.ts';
 import { usageKey } from '../usage/rules.ts';
 
@@ -40,11 +40,7 @@ function fileName(target: string): string {
 }
 
 /** Titre tiré du nom du fichier : sans extension ni numéro de piste en tête (« 03 - Titre.mp3 » → « Titre »). */
-const titleOf = (name: string): string =>
-  path
-    .parse(name)
-    .name.replace(/^\d{1,3}\s*[-._)]?\s*/, '')
-    .trim() || path.parse(name).name;
+const titleOf = (name: string): string => cleanTrack(path.parse(name).name);
 
 /** Morceau décrit au fournisseur d'infos (le cœur garde le chemin, pour la clé de la fiche). */
 export function trackItem(target: string, el: Readonly<Element> | null, duration: unknown): ScrapeItem {

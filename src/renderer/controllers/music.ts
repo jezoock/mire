@@ -25,6 +25,11 @@ export class MusicController extends Controller {
     if (Number.isFinite(seconds)) this.ctx.ui.music.seek(seconds);
   }
 
+  /** Montre ou cache les paroles du morceau (P6-18a). */
+  toggleLyrics(): void {
+    this.ctx.ui.music.toggleLyrics();
+  }
+
   /** Arrête la musique et ferme le mini-lecteur. */
   stop(): void {
     this.ctx.ui.music.stop();

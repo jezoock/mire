@@ -293,7 +293,8 @@ export function createScrapeEngine(deps: ScrapeEngineDeps) {
 
   return {
     imgDir,
-    data: () => db.all(),
+    /** Fiches lues par l'interface ; celles des morceaux (paroles, P6-18a) se demandent une à une (`catalogLyrics`). */
+    data: () => Object.fromEntries(Object.entries(db.all()).filter(([key]) => !key.startsWith('t:'))),
     run,
     one,
     ensure,
