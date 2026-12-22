@@ -1431,8 +1431,8 @@ les règles par extension de la configuration.
   une donnée personnelle : le réglage `readPosition` (« Lire l'endroit où chaque photo a été prise ») est **désactivé
   par défaut**, et sans lui le répertoire GPS n'est pas ouvert ; activée, elle reste dans le catalogue de cet
   ordinateur (le plugin n'a aucun hôte, la recherche ne la lit pas, les autres tags automatiques ne voient que les
-  infos de la source, sauf ceux de `needs`). Le plugin de lieux des photos (`mire.places.osm`, P6-23, `needs`) en fait un nom
-  de lieu, s'il est installé et activé. Les résultats ne sont gardés qu'en mémoire : chaque démarrage relit le début de
+  infos de la source, sauf ceux de `needs`). Le plugin de lieux des photos (`mire.places.osm`, P6-23) en fait un nom de
+  lieu, s'il est installé et activé. Les résultats ne sont gardés qu'en mémoire : chaque démarrage relit le début de
   chaque photo, en arrière-plan.
 - **Règles par extension** : celles des formats reconnus ; seules les extensions changées sont gardées dans la
   configuration (`catalog.fileTags` : `{ ".ts": ["audio"], ".mkv": [] }`). La section est absente tant que rien n'y a
