@@ -110,7 +110,9 @@ NAS et serveurs multimédias de la maison.
 
 ## Essais demandés par d'autres PR
 
-Ces tâches ne sont pas marquées 🧑, mais la description de leur PR demande aussi un essai réel. Moins pressé.
+Ces tâches ne sont pas marquées 🧑, mais la description de leur PR demande aussi un essai réel. Moins pressé. Les
+services en ligne de la phase 6 ont été testés avec des réponses écrites d'après leur documentation : c'est surtout la
+forme de leurs vraies réponses qui reste à confirmer. Il faut une clé ou un compte pour la plupart.
 
 | Tâche | Quoi essayer | Système | D'où ça vient | Fait |
 | --- | --- | --- | --- | --- |
@@ -124,8 +126,20 @@ Ces tâches ne sont pas marquées 🧑, mais la description de leur PR demande a
 | P5-14a, P5-14b | Dossiers de jeux sur un disque et sur un partage ; source en ligne d'une console ; favoris et temps de jeu d'une installation existante. | Windows | [#116](https://github.com/jezoock/mire/pull/116), [#124](https://github.com/jezoock/mire/pull/124) |  |
 | P5-15, P5-16 | Infos en ligne après la mise à jour d'une installation existante : plugins installés, clé reprise et chiffrée, fiches gardées ; « Où regarder ». | Windows, macOS | [#101](https://github.com/jezoock/mire/pull/101), [#112](https://github.com/jezoock/mire/pull/112) |  |
 | P6-01 | Vraie bibliothèque MP3, FLAC, M4A : artiste de l'album, pochettes, pas de relecture au second lancement. | Tous | [#155](https://github.com/jezoock/mire/pull/155) |  |
+| P6-07 | Radios : les stations apparaissent avec pays et langue, se lisent dans le lecteur de musique ; changer de pays ou de genre ; réseau coupé, la dernière liste reste. | Tous | [mire-addons#51](https://github.com/jezoock/mire-addons/pull/51) |  |
 | P6-08 | Vrai flux RSS pris par `mire.podcasts`, podcast suivi par nom, lien et numéro, épisode derrière plusieurs redirections, épisode vidéo. | Tous | [mire-addons#62](https://github.com/jezoock/mire-addons/pull/62) |  |
+| P6-12 | `mire.source.webdav` : dossier avec accents et espaces, dossier de milliers de fichiers, autre serveur que Nextcloud ; une page d'index reste lue par « Serveur web ». Se fait avec P6-12a. | Tous | [mire-addons#53](https://github.com/jezoock/mire-addons/pull/53) |  |
+| P6-13 | TVmaze sur une vraie bibliothèque de séries ; TheTVDB (clé, puis PIN) : titres et résumés en français ; AniList : une série et un film, images. Fausse clé : message clair. | Tous | [mire-addons#50](https://github.com/jezoock/mire-addons/pull/50) |  |
+| P6-14 | OMDb et fanart.tv avec une vraie clé, puis une fausse ; Wikipédia et Wikidata : un film, une série, un film sans article français. | Tous | [mire-addons#55](https://github.com/jezoock/mire-addons/pull/55) |  |
 | P6-15 | Application Trakt, code à saisir, compte relié puis délié, titres déjà vus, renouvellement du jeton. | Tous | [mire-addons#64](https://github.com/jezoock/mire-addons/pull/64) |  |
+| P6-16 | OpenSubtitles avec un vrai compte : un film et un épisode, sous-titres affichés avec les bons accents ; mauvais mot de passe, limite du jour ; aucun secret dans le journal. | Tous | [mire-addons#56](https://github.com/jezoock/mire-addons/pull/56) |  |
+| P6-17 | Pochettes Deezer ; Last.fm et Discogs avec une vraie clé, puis une fausse ; choix d'une fiche à la main. | Tous | [mire-addons#57](https://github.com/jezoock/mire-addons/pull/57) |  |
 | P6-18a, P6-18 | Paroles : la ligne suit la voix, aussi après une avance ; morceau sans paroles ou instrumental, sans bouton ni erreur ; à la manette sur un téléviseur ; au lecteur d'écran. | Tous | [#150](https://github.com/jezoock/mire/pull/150), [mire-addons#84](https://github.com/jezoock/mire-addons/pull/84) |  |
+| P6-19 | ScreenScraper avec de vrais identifiants : un jeu de chaque console courante, en français et en anglais ; récupération groupée ; limite du jour. | Tous | [mire-addons#61](https://github.com/jezoock/mire-addons/pull/61) |  |
+| P6-20 | IGDB, TheGamesDB, SteamGridDB avec de vraies clés : jeux PC et de console, jaquettes, choix de la fiche ; fausse clé ; ordre des fournisseurs. | Tous | [mire-addons#58](https://github.com/jezoock/mire-addons/pull/58) |  |
+| P6-22 | RetroAchievements avec un vrai compte : jaquette, fond, résumé, progression conforme au site, aussi après une partie. | Tous | [mire-addons#60](https://github.com/jezoock/mire-addons/pull/60) |  |
+| P6-23 | Lieux des photos : les deux réglages activés, ville et pays justes, aussi pour une photo prise à l'étranger ; au relancement, pas de nouvelle demande. | Tous | [mire-addons#83](https://github.com/jezoock/mire-addons/pull/83) |  |
 | P6-24b | Avec `mire.epg.xmltv` : un guide `.xml.gz` en `https:`, un guide `http:` de la maison, une adresse refusée ; champ vidé, plugin réinstallé. | Tous | [#156](https://github.com/jezoock/mire/pull/156) |  |
+| P6-24 | Vrai guide `.xml`, puis `.xml.gz` : « Maintenant » et « Ensuite » aux bonnes heures, avec les chaînes d'une vraie box ; très gros guide ; fausse adresse, le plugin reste actif. | Tous | [mire-addons#78](https://github.com/jezoock/mire-addons/pull/78) |  |
 | P6-25a | Console ajoutée par un plugin : elle apparaît, ses jeux sont bien rangés, son rappel de BIOS est visible ; plugin désactivé, les jeux restent. Se fait avec P6-25b. | Windows | [#148](https://github.com/jezoock/mire/pull/148) |  |
+| P6-30 | Thèmes Mur d'affiches, Salon (sur une télé, à trois mètres, à la manette) et Liste compacte ; textes anglais. | Tous | [mire-addons#65](https://github.com/jezoock/mire-addons/pull/65) |  |
