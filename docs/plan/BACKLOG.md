@@ -249,7 +249,7 @@ sont faites.
 | P6-20 | IGDB, TheGamesDB, SteamGridDB | M | P5-16 |  | à faire | |
 | P6-21 | LaunchBox Games DB | M | P5-16 |  | à faire | |
 | P6-22 | RetroAchievements | M | P5-16 |  | à faire | |
-| P6-23a | Tags automatiques qui attendent les infos d'un autre (cœur) | S | P6-02 |  | en revue | |
+| P6-23a | Tags automatiques qui attendent les infos d'un autre (cœur) | S | P6-02 |  | en revue | [#157](https://github.com/jezoock/mire/pull/157) |
 | P6-23 | Lieux des photos | S | P6-02, P6-23a |  | à faire | |
 | P6-24a | Programme TV : maintenant et ensuite (cœur) | M | P5-06 |  | faite | [#153](https://github.com/jezoock/mire/pull/153) |
 | P6-24b | Réglage « adresse » accordé au plugin et réponse HTTP en octets (cœur) | S | P6-24a |  | faite | [#156](https://github.com/jezoock/mire/pull/156) |
