@@ -254,6 +254,31 @@ describe('blocs propres aux pages (P4-20, partie 2)', () => {
     assert.equal(english[0]!.entries[0]!.sub, 'Folder · 1 video');
   });
 
+  it('sources : stockage WebDAV et adresse avec mot de passe (P6-12a), sans rien des identifiants', () => {
+    const c = config();
+    c.library.sources.push({ id: 's4', kind: 'image', location: 'https://cloud.exemple.org/dav/Photos', protocol: 'webdav', credentials: true });
+    c.library.sources[2]!.credentials = true;
+    const groups = groupsOf(schemaPanels(sources({ config: c })), 'sources.sources');
+    assert.equal(groups[1]!.entries[0]!.sub, 'Web · avec mot de passe');
+    assert.deepEqual(groups[2]!.entries, [{ id: 's4', label: 'https://cloud.exemple.org/dav/Photos', sub: 'WebDAV · avec mot de passe' }]);
+  });
+
+  it('sources : serveurs Jellyfin et Plex, flux de podcast (P6-09a) ; une clé d’API se dit telle, sans rien d’elle', () => {
+    const c = config();
+    c.library.sources.push(
+      { id: 's5', kind: 'image', location: 'http://192.168.1.10:8096', protocol: 'jellyfin', credentials: true },
+      { id: 's6', kind: 'image', location: 'http://192.168.1.30:32400', protocol: 'plex' },
+      { id: 's7', kind: 'image', location: 'https://flux.exemple.org/podcast.xml', protocol: 'podcast', credentials: true },
+    );
+    const groups = groupsOf(schemaPanels(sources({ config: c })), 'sources.sources');
+    assert.deepEqual(
+      groups[2]!.entries.map((e) => e.sub),
+      ['Jellyfin ou Emby · avec clé d’API', 'Plex', 'Podcast · avec mot de passe'],
+    );
+    const english = groupsOf(schemaPanels(sources({ t: en.t, config: c })), 'sources.sources');
+    assert.equal(english[2]!.entries[0]!.sub, 'Jellyfin or Emby · with API key');
+  });
+
   it('télévision : un choix parmi les services (sauf ceux dont le pack est absent) ; l’adresse de la playlist active', () => {
     const panels = schemaPanels(sources({ config: config() }));
     const [group] = groupsOf(panels, 'tv.service');
@@ -364,6 +389,21 @@ describe('réglages d’un plugin depuis son manifeste', () => {
     assert.equal(f.folder!.kind, 'path');
     // Sans texte, le libellé est la clé du réglage.
     assert.equal(f.sansTexte!.label, 'sansTexte');
+  });
+
+  it('adresse (P6-24b) : champ prérempli, qui dit ce que la saisir permet, après l’aide du plugin', () => {
+    const guide = { ...plugin, settings: [{ key: 'guide', type: 'url' as const }], values: { guide: 'https://a.example/tv.xml' } };
+    const field = (tr: typeof t) => pluginPanels([guide], tr)[0]!.fields[0]!;
+    const notice = fr.t('settingsView.plugin.urlHelp');
+    assert.deepEqual(field(t), {
+      key: 'plugin:org.exemple.radios:guide',
+      kind: 'url',
+      label: 'guide',
+      help: notice,
+      value: 'https://a.example/tv.xml',
+    });
+    const withHelp = (key: string) => (key.endsWith('settings.guide.help') ? 'Adresse du guide.' : t(key));
+    assert.equal(field(withHelp).help, `Adresse du guide. ${notice}`);
   });
 
   it('jamais la valeur d’un secret ; les panneaux des plugins suivent ceux du cœur', () => {

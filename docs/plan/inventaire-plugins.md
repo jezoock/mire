@@ -60,7 +60,7 @@ Ce qui remplit la section Jeux.
 | `jeux-systemes` | Référentiel des systèmes de jeu | Cœur | Socle | Données seules | packages/shared/src/systems.ts (`guessSystem`) |  |
 | `jeux-consoles` | Consoles créées à la main | Cœur | Fonction | Fichiers, Lance des programmes ⚠ | src/main/store/consoles.ts, `config.emulators` (src/main/config/) |  |
 | `jeux-choix-emu` | Émulateur choisi pour une console | Cœur | Fonction | Données seules | src/main/games/consoles.ts (`emulatorChoices`, `launcherOf`) |  |
-| `jeux-systemes-plugins` | Consoles ajoutées par les plugins | Cœur | Socle | Données seules | packages/shared/src/systems.ts (`SYSTEMS`) ; contribution `systems` déclarée par le SDK mais pas encore lue par le cœur (référentiel à ouvrir : P6-25 à P6-29 ajoutent des consoles) |  |
+| `jeux-systemes-plugins` | Consoles ajoutées par les plugins | Cœur | Socle | Données seules | packages/shared/src/systems.ts (`SYSTEMS`, référentiel ouvert) ; contribution `systems` lue par le cœur (`src/main/plugins/systems.ts`, P6-25a) : P6-25 à P6-29 ajoutent des consoles |  |
 
 ## Télévision
 
@@ -146,7 +146,7 @@ Affiches, résumés, jaquettes, et « sur quel service regarder ».
 | `info-wikidata` | Wikipédia et Wikidata | À installer | Infos en ligne | Internet | à créer (P6-14) |  |
 | `info-trakt` | Trakt | À installer | Infos en ligne | Internet | à créer (P6-15) |  |
 | `info-opensubs` | OpenSubtitles | À installer | Infos en ligne | Internet, Fichiers | à créer (P6-16) |  |
-| `info-tags-audio` | Infos des fichiers audio | Plugin inclus | Tags automatiques | Fichiers | à créer (P6-01) |  |
+| `info-tags-audio` | Infos des fichiers audio | Plugin inclus | Tags automatiques | Fichiers | plugin `mire.tags.audio` (P6-01, plugins/mire.tags.audio/) : tags ID3, Vorbis et MP4, pochette intégrée ; tag automatique qui lit les fichiers (`reads: ['audio']`) |  |
 | `info-lastfm` | Last.fm | À installer | Infos en ligne | Internet | à créer (P6-17) |  |
 | `info-discogs` | Discogs | À installer | Infos en ligne | Internet | à créer (P6-17) |  |
 | `info-deezerapi` | Pochettes Deezer | À installer | Infos en ligne | Internet | à créer (P6-17) |  |
@@ -157,9 +157,9 @@ Affiches, résumés, jaquettes, et « sur quel service regarder ».
 | `info-sgdb` | SteamGridDB | À installer | Infos en ligne | Internet | à créer (P6-20) |  |
 | `info-launchbox` | LaunchBox Games DB | À installer | Infos en ligne | Internet | à créer (P6-21) |  |
 | `info-ra` | RetroAchievements | À installer | Infos en ligne | Internet | à créer (P6-22) |  |
-| `info-exif` | Infos des photos | Plugin inclus | Tags automatiques | Fichiers | à créer (P6-02) |  |
+| `info-exif` | Infos des photos | Plugin inclus | Tags automatiques | Fichiers | plugin `mire.tags.exif` (P6-02 ; copie incluse dans `plugins/`, à reporter dans mire-addons) : date de prise de vue, appareil, position seulement avec son réglage (désactivé par défaut), page « Photos par date » ; cœur : fichiers prêtés à un tag automatique qui lit des fichiers (`reads`, src/main/plugins/taggers.ts, service.ts), lecture d'une partie d'un fichier (src/main/plugins/context.ts) |  |
 | `info-lieux` | Lieux des photos | À installer | Infos en ligne | Internet | à créer (P6-23) |  |
-| `info-epg` | Programme TV | À installer | Infos en ligne | Internet | à créer (P6-24) |  |
+| `info-epg` | Programme TV | À installer | Infos en ligne | Internet | à créer (P6-24) ; contrat du cœur : nature `tv` des infos en ligne (P6-24a) |  |
 
 ## Vues web et extensions des sites
 

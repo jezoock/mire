@@ -48,7 +48,7 @@ export interface OrderListView {
   toggle: boolean;
 }
 
-export type SettingsFieldKind = 'text' | 'secret' | 'choice' | 'segmented' | 'toggle' | 'path' | 'list' | 'themes' | 'order' | 'entries' | 'link';
+export type SettingsFieldKind = 'text' | 'secret' | 'choice' | 'segmented' | 'toggle' | 'path' | 'url' | 'list' | 'themes' | 'order' | 'entries' | 'link';
 
 /** Ligne d'une liste d'éléments (source, site, jeu, service) ; `sub` : détail, `error` s'il signale un problème. */
 export interface SettingsEntryView {

@@ -77,6 +77,16 @@ describe('manifeste de plugin', () => {
     assert.deepEqual(codes(base({ ...ext, permissions: { webViews: true } })), []);
   });
 
+  it('un tag automatique qui lit des fichiers déclare leurs types et la permission « folders » (P6-02)', () => {
+    const tagger = (reads: unknown) => ({ level: 'code', contributes: { taggers: [{ id: 'exif', main: 'index.js', reads }] } });
+    assert.deepEqual(codes(base({ ...tagger(['image']), permissions: { folders: true } })), []);
+    assert.deepEqual(codes(base({ ...tagger(['image', 'audio']), permissions: undefined })), ['missing-permission']);
+    assert.deepEqual(codes(base({ ...tagger(['image']), permissions: { folders: false } })), ['missing-permission']);
+    assert.ok(codes(base({ ...tagger(['document']), permissions: { folders: true } })).length);
+    assert.ok(codes(base({ ...tagger([]), permissions: { folders: true } })).includes('invalid-value'));
+    assert.ok(codes(base({ ...tagger('image'), permissions: { folders: true } })).length);
+  });
+
   it('accepte la page d’entrée d’un thème avec code au niveau « code », la refuse en dessous ou mal formée (P4-27)', () => {
     const theme = (level: string, entry: unknown) =>
       base({
@@ -150,6 +160,9 @@ describe('manifeste de plugin', () => {
     assert.deepEqual(codes(base({ permissions: { hosts: ['http://a.com', 'a.com', 'a.com'] } })), ['invalid-value', 'duplicate-value']);
     assert.deepEqual(codes(base({ contributes: { taggers: [{ id: 't', main: 't.js', infos: { piste: { type: 'date' } } }] } })), ['invalid-info']);
     assert.deepEqual(codes(base({ settings: [{ key: 'apiKey', type: 'secret', default: 'abc' }] })), ['invalid-setting']);
+    // Une adresse est saisie par l'utilisateur, jamais donnée par le plugin (P6-24b).
+    assert.deepEqual(codes(base({ settings: [{ key: 'guide', type: 'url' }] })), []);
+    assert.deepEqual(codes(base({ settings: [{ key: 'guide', type: 'url', default: 'https://a.com/' }] })), ['invalid-setting']);
     assert.deepEqual(codes(base({ settings: [{ key: 'q', type: 'choice', options: ['a'], default: 'b' }] })), ['invalid-setting']);
     assert.deepEqual(codes(base({ settings: [{ key: 'q', type: 'color' }] })), ['invalid-setting']);
     assert.deepEqual(

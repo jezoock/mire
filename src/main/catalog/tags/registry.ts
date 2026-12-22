@@ -56,6 +56,9 @@ export const CORE_INFOS: Readonly<Record<string, InfoDeclaration>> = {
   channel: NUMBER,
   // Paroles d'un morceau (P6-18a) : texte LRC ou texte simple, d'un fournisseur d'infos ou saisi ; pas cherchées.
   lyrics: text(false),
+  // Source des chaînes (P6-24a) : identifiant de la chaîne dans les guides (`tvg-id` d'une liste M3U), donné aux
+  // plugins de programme ; technique, il n'est pas cherché.
+  tvgId: text(false),
 };
 
 /**

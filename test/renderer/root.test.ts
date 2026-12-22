@@ -128,6 +128,20 @@ describe('bibliothèque et sources', () => {
     assert.deepEqual(withSource(cfg, 'game', '/autres')!.gameSources.at(-1), { location: '/autres' });
   });
 
+  test('stockage WebDAV (P6-12a) : son genre est gardé avec l’adresse', () => {
+    const dav = 'https://cloud.exemple.org/remote.php/dav/files/moi/Films';
+    assert.deepEqual(withSource(config(), 'video', dav, 'webdav')!.library.sources.at(-1), { kind: 'video', location: dav, protocol: 'webdav' });
+  });
+
+  test('serveur Jellyfin ou Plex, flux de podcast (P6-09a) : son genre est gardé avec l’adresse', () => {
+    for (const protocol of ['jellyfin', 'plex', 'podcast'] as const)
+      assert.deepEqual(withSource(config(), 'video', 'http://192.168.1.10:8096', protocol)!.library.sources.at(-1), {
+        kind: 'video',
+        location: 'http://192.168.1.10:8096',
+        protocol,
+      });
+  });
+
   test('retrait d’une source par son identifiant', () => {
     const cfg = config();
     assert.equal(withoutSource(cfg, 'video', 's1').library.sources.length, 0);

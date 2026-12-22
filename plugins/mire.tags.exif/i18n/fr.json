@@ -1,0 +1,32 @@
+{
+  "meta": {
+    "code": "fr",
+    "name": "Français",
+    "app": "1.0.0"
+  },
+  "messages": {
+    "plugin": {
+      "name": "Infos des photos",
+      "description": "Lit dans vos photos la date de prise de vue et l’appareil, pour les ranger par année et par mois. La position n’est lue que si vous l’activez, et reste sur cet ordinateur."
+    },
+    "tags": {
+      "photo": "Photos"
+    },
+    "infos": {
+      "taken": "Prise le",
+      "year": "Année",
+      "month": "Mois",
+      "camera": "Appareil",
+      "latitude": "Latitude",
+      "longitude": "Longitude"
+    },
+    "pages": {
+      "photosByDate": "Photos par date"
+    },
+    "settings": {
+      "readPosition": {
+        "label": "Lire l’endroit où chaque photo a été prise (il reste sur cet ordinateur)"
+      }
+    }
+  }
+}

@@ -106,6 +106,48 @@ test.describe('normalizeConfig', () => {
     assert.deepEqual(c.ui.home.services, ['yt']);
   });
 
+  test('stockage WebDAV (P6-12a) : genre gardé pour une adresse web ; « credentials » de l’interface jamais enregistré', () => {
+    const dav = 'https://cloud.exemple.org/remote.php/dav/files/moi/Films';
+    const c = normalizeConfig({
+      library: {
+        sources: [
+          { id: 'a', kind: 'video', location: ` ${dav} `, protocol: 'webdav', credentials: true },
+          { id: 'b', kind: 'video', location: '/films', protocol: 'webdav' },
+          { id: 'c', kind: 'audio', location: 'https://nas/musique/', protocol: 'ftp' },
+        ],
+      },
+    });
+    assert.deepEqual(c.library.sources, [
+      { id: 'a', kind: 'video', location: dav, protocol: 'webdav' },
+      { id: 'b', kind: 'video', location: '/films' },
+      { id: 'c', kind: 'audio', location: 'https://nas/musique/' },
+    ]);
+    // Configuration d'avant P6-12a : inchangée, aucune migration.
+    const old = { library: { sources: [{ id: 's1', kind: 'video', location: 'http://192.168.1.10/films/' }] } };
+    assert.deepEqual(normalizeConfig(old).library.sources, old.library.sources);
+  });
+
+  test('serveurs Jellyfin et Plex, flux de podcast (P6-09a) : genres gardés pour une adresse web seulement', () => {
+    const c = normalizeConfig({
+      library: {
+        sources: [
+          { id: 'j', kind: 'video', location: 'http://192.168.1.10:8096/', protocol: 'jellyfin', credentials: true },
+          { id: 'p', kind: 'video', location: 'https://10-0-0-5.abc.plex.direct:32400', protocol: 'plex' },
+          { id: 'f', kind: 'audio', location: 'https://flux.exemple.org/podcast.xml', protocol: 'podcast' },
+          { id: 'd', kind: 'video', location: 'smb://nas/films', protocol: 'jellyfin' },
+          { id: 'x', kind: 'video', location: 'https://nas/films/', protocol: 'emby' },
+        ],
+      },
+    });
+    assert.deepEqual(c.library.sources, [
+      { id: 'j', kind: 'video', location: 'http://192.168.1.10:8096/', protocol: 'jellyfin' },
+      { id: 'p', kind: 'video', location: 'https://10-0-0-5.abc.plex.direct:32400', protocol: 'plex' },
+      { id: 'f', kind: 'audio', location: 'https://flux.exemple.org/podcast.xml', protocol: 'podcast' },
+      { id: 'd', kind: 'video', location: 'smb://nas/films' },
+      { id: 'x', kind: 'video', location: 'https://nas/films/' },
+    ]);
+  });
+
   test('sources sans emplacement ou de type inconnu retirées, identifiant ajouté', () => {
     const c = normalizeConfig({
       library: {

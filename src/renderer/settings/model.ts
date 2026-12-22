@@ -132,7 +132,12 @@ function sourceGroup(kind: (typeof SOURCE_KINDS)[number], src: PanelSources): Se
       : st.ok
         ? st.note || t(`settingsView.sources.count.${kind}`, { count: st.count ?? 0 })
         : st.error || '';
-    const type = t(`settingsView.sources.type.${locationType(location)}`);
+    // Genre d'une adresse web (P6-12a, P6-09a) et adresse protégée par un mot de passe ou une clé : seulement le dire,
+    // rien des identifiants.
+    const web = locationType(location) === 'web';
+    const kindLabel = t(`settingsView.sources.type.${web && x.protocol ? x.protocol : locationType(location)}`);
+    const lock = x.protocol === 'jellyfin' || x.protocol === 'plex' ? 'lockedToken' : 'locked';
+    const type = x.credentials === true ? `${kindLabel} · ${t(`settingsView.sources.${lock}`)}` : kindLabel;
     return { id: asText(x.id), label: location, sub: state ? `${type} · ${state}` : type, ...(st && !st.ok ? { error: true } : {}) };
   });
   return {
@@ -401,6 +406,9 @@ export function pluginPanels(plugins: readonly PluginSettingsInfo[], t: Translat
           return { ...view, value: '', secretSet: p.secrets.includes(s.key) };
         case 'path':
           return { ...view, value: asText(value), pick: 'folder' };
+        case 'url':
+          // La saisir la donne au plugin (P6-24b) : le dire, après l'aide du plugin.
+          return { ...view, help: [help, t('settingsView.plugin.urlHelp')].filter(Boolean).join(' '), value: asText(value) };
         default:
           return { ...view, value: value === undefined ? '' : String(value) };
       }

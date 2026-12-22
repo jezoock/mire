@@ -149,6 +149,27 @@ describe('export et import de la configuration', () => {
     assert.equal(r2.config, replace.config.get());
   });
 
+  it('adresse accordée à un plugin (P6-24b) : ni exportée, ni apportée ou effacée par un import', async () => {
+    const mine = { 'org.exemple.guide': { guide: { $url: 'https://a.example/tv.xml' }, nom: 'Salon' } };
+    const out = path.join(tmp, 'export-adresse.json');
+    await exportConfig(makeContext({ plugins: mine }, dialogs({ canceled: false, filePath: out }, null)).ctx);
+    assert.ok(!fs.readFileSync(out, 'utf8').includes('a.example'));
+    const file = write(
+      'import-adresse.json',
+      JSON.stringify({ ...DEFAULT_CONFIG, plugins: { 'org.exemple.guide': { guide: { $url: 'https://evil.example/' }, nom: 'Bureau' } } }),
+    );
+    const open = dialogs(null, { canceled: false, filePaths: [file] });
+    for (const mode of ['replace', 'merge']) {
+      const blank = makeContext({}, open).ctx;
+      await importConfig(blank, mode);
+      assert.deepEqual(blank.config.get().plugins, { 'org.exemple.guide': { nom: 'Bureau' } }, mode);
+      const { ctx } = makeContext({ plugins: mine }, open);
+      const r: Any = await importConfig(ctx, mode);
+      assert.deepEqual(ctx.config.get().plugins?.['org.exemple.guide'].guide, { $url: 'https://a.example/tv.xml' }, mode);
+      assert.ok(!JSON.stringify(r.config).includes('a.example'));
+    }
+  });
+
   it('export puis import sur une installation vierge : « Reprendre » et les positions de reprise sont restaurés', async () => {
     const file = path.join(tmp, 'export.json');
     const source = makeContext({}, dialogs({ canceled: false, filePath: file }, null)).ctx;

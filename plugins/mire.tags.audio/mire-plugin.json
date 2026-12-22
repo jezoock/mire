@@ -1,0 +1,51 @@
+{
+  "$schema": "../../sdk/schema/mire-plugin.schema.json",
+  "id": "mire.tags.audio",
+  "version": "1.0.0",
+  "engines": {
+    "mire": "^1.0.0"
+  },
+  "level": "code",
+  "contributes": {
+    "taggers": [
+      {
+        "id": "audio",
+        "main": "src/tagger.mjs",
+        "reads": ["audio"],
+        "infos": {
+          "title": {
+            "type": "text"
+          },
+          "artist": {
+            "type": "text"
+          },
+          "trackArtist": {
+            "type": "text"
+          },
+          "album": {
+            "type": "text"
+          },
+          "track": {
+            "type": "number"
+          },
+          "disc": {
+            "type": "number"
+          },
+          "year": {
+            "type": "number"
+          },
+          "genres": {
+            "type": "list"
+          },
+          "duration": {
+            "type": "number"
+          }
+        }
+      }
+    ]
+  },
+  "permissions": {
+    "folders": true
+  },
+  "i18n": "i18n/"
+}

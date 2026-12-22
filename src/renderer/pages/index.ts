@@ -4,7 +4,7 @@
  * l'hôte dans la vue des écrans quand une page est affichée (section `page`) ; il garde son contenu entre deux
  * affichages.
  */
-import type { InfoScalar, PageDefinition, PagePath, PagesChange } from '@mire/shared';
+import type { InfoScalar, PageDefinition, PagePath, PagesChange, TvGuideResult } from '@mire/shared';
 import { groupsAsRows, pageLayout, parentPath } from '@mire/ui/utils';
 import type { Router } from '../shell/index.ts';
 import { legacySectionOf } from '../shell/index.ts';
@@ -13,6 +13,7 @@ import type { ThemeEngine, ThemeEntry } from '../themes/index.ts';
 import { parseTarget } from '@mire/shared';
 import { createPageModel, pageName } from './model.ts';
 import type { LevelSource, PageModel, PageViewData } from './model.ts';
+import { createGuideView } from './guide.ts';
 
 export { createPageModel, groupFormatter, pageName, ROW_SIZE } from './model.ts';
 export type { PageViewData } from './model.ts';
@@ -40,6 +41,12 @@ export interface PagesOptions {
    * cartes du niveau précédent ont été retirées).
    */
   onLoaded(): void;
+  /**
+   * Programme des chaînes affichées (P6-24a, `api.tvGuide`) et heure d'une émission dans la langue de l'interface ;
+   * sans eux, les cartes des chaînes n'en montrent pas.
+   */
+  tvGuide?(keys: string[]): Promise<TvGuideResult | null>;
+  time?(ms: number): string;
 }
 
 export interface Pages {
@@ -105,7 +112,21 @@ export function createPages(opts: PagesOptions, doc: Document = document): Pages
     };
   }
 
+  // Programme des chaînes (P6-24a) : seulement pour les chaînes du niveau affiché, quand un plugin le fournit.
+  const guide = opts.tvGuide
+    ? createGuideView({
+        fetch: opts.tvGuide,
+        t,
+        time: opts.time ?? ((ms) => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })),
+        onChange: (guides) => Object.assign(view, { guides: guides ?? '' }),
+        active: () => host.isConnected,
+      })
+    : null;
+  const channelKeys = (data: PageViewData): string[] =>
+    [...data.elements, ...data.groups.flatMap((g) => g.elements ?? [])].filter((e) => e.tags?.includes('tv')).map((e) => e.key);
+
   function render(data: PageViewData) {
+    guide?.show(channelKeys(data));
     Object.assign(view, {
       crumbs: data.crumbs,
       kind: data.kind,

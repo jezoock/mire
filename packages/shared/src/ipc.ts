@@ -9,7 +9,7 @@
  * Les canaux synchrones du preload des sites (`mire:scriptlets`, `mire:signin-ua`) ne passent pas par ce contrat.
  */
 
-import type { Bookmark, Config, ConsoleRef, GameBookmark, LinkSite } from './config.ts';
+import type { Bookmark, Config, ConsoleRef, GameBookmark, LinkSite, TokenProtocol } from './config.ts';
 import type { Element, ElementImages, InfoChanges, TagChanges, TagSummary } from './element.ts';
 import type { TagLookChanges, TagOverview } from './tags.ts';
 import type {
@@ -30,6 +30,7 @@ import type { CatalogSources, FolderLevel } from './browse.ts';
 import type { Catalog, CatalogMeta } from './i18n/types.ts';
 import type { RescueRequest } from './rescue.ts';
 import type { ThemeDefinition } from './theme.ts';
+import type { TvGuideResult } from './tv-guide.ts';
 
 // Types de la configuration, exposés aussi par le contrat sous leurs noms d'origine.
 export type { Bookmark, ConsoleRef, GameBookmark };
@@ -64,6 +65,8 @@ export type Outcome<T extends object = object> = ({ ok: true } & T) | Failure;
 export interface GameSystemInfo {
   id: string;
   name: string;
+  /** Console ajoutée par un plugin actif (P6-25a) : identifiant du plugin. */
+  plugin?: string;
 }
 
 /** Jeu à supprimer (bouton « Supprimer » d'une fiche de jeu). */
@@ -381,7 +384,7 @@ export interface PluginSettingsInfo {
   /** Réglages déclarés ; libellés : `settings.<key>.label` dans les textes du plugin. */
   settings: {
     key: string;
-    type: 'text' | 'secret' | 'choice' | 'toggle' | 'path' | 'list';
+    type: 'text' | 'secret' | 'choice' | 'toggle' | 'path' | 'list' | 'url';
     default?: string | number | boolean | string[];
     options?: string[];
   }[];
@@ -515,6 +518,17 @@ export interface IpcMethods {
   fromPaths(paths: string[]): MediaItem[];
   takePendingFiles(): MediaItem[];
   checkLocation(location: string): { ok: boolean; error?: string | null };
+  /**
+   * Identifiants d'une adresse de la bibliothèque (P6-12a), rangés par le processus principal avant l'ajout de
+   * l'emplacement (identifiant et mot de passe vides : retirés). Ils ne reviennent jamais : la configuration rendue dit
+   * seulement qu'un emplacement en a (`LibrarySource.credentials`). `error` : message affichable d'un refus.
+   */
+  librarySetCredentials(location: string, user: string, password: string): { ok: boolean; error?: string };
+  /**
+   * Jeton (clé d'API) d'un serveur Jellyfin, Emby ou Plex de la bibliothèque (P6-09a), rangé comme les identifiants
+   * (jeton vide : retiré) et envoyé par le processus principal dans l'en-tête du genre. Il ne revient jamais.
+   */
+  librarySetToken(location: string, protocol: TokenProtocol, token: string): { ok: boolean; error?: string };
   pickFolder(): string | null;
   pickFile(kind?: string): string | null;
 
@@ -525,6 +539,11 @@ export interface IpcMethods {
   tvChannels(): Outcome<Record<string, unknown>>;
   /** Regarde une chaîne du service choisi, désignée par sa clé d'élément : la variante est choisie par le service. */
   tvWatch(key: string): Outcome;
+  /**
+   * Programme des chaînes affichées (P6-24a), désignées par leurs clés (200 au plus) : émissions à venir de chacune,
+   * données par un plugin de programme ; `available` faux sans plugin.
+   */
+  tvGuide(keys: string[]): TvGuideResult;
   tvSetActive(id: string): MireConfig;
 
   // Vues web
@@ -542,7 +561,7 @@ export interface IpcMethods {
   // Sites de jeux et marque-pages
   romSites(console: ConsoleRef): { sites: unknown[]; custom: boolean; defaults: unknown[] };
   romDownload(console: string, url: string): Outcome<{ count: number; total?: number }>;
-  /** Systèmes de jeu connus (référentiel de @mire/shared), pour le choix du système d'une console. */
+  /** Systèmes de jeu connus (référentiel ouvert de @mire/shared : cœur, puis plugins actifs), pour le choix du système d'une console. */
   gameSystems(): GameSystemInfo[];
   bookmarkAdd(data: BookmarkInput): Outcome<{ bookmark: Bookmark; scraped: boolean; config: MireConfig }>;
   bookmarkOpen(id: string): unknown;
@@ -773,6 +792,7 @@ export const IPC_METHODS = {
   playExternal: 'player:external',
   externalPlayers: 'player:externalList',
   tvChannels: 'tv:channels',
+  tvGuide: 'tv:guide',
 
   webOpen: 'web:open',
   webShow: 'web:show',
@@ -921,6 +941,8 @@ export const IPC_METHODS = {
   pluginsUninstall: 'plugins:uninstall',
   pluginsContinuity: 'plugins:continuity',
   pluginsContinuitySeen: 'plugins:continuitySeen',
+  librarySetCredentials: 'library:setCredentials',
+  librarySetToken: 'library:setToken',
 } as const satisfies Record<IpcMethodName, string>;
 
 export type IpcChannel = (typeof IPC_METHODS)[IpcMethodName];

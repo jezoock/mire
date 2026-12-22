@@ -26,6 +26,8 @@ export interface DataPaths {
   metaDir: string;
   meta: string;
   metaImg: string;
+  /** Pochettes intégrées aux fichiers audio, rangées par le cœur pour les tags automatiques (P6-01). */
+  tagImg: string;
   /** Infos récupérées en ligne (films, séries, jeux) et leurs images. */
   scrapeDir: string;
   scrapeDb: string;
@@ -59,6 +61,8 @@ export interface DataPaths {
   repoCache: string;
   /** Dépôts tiers ajoutés par l'utilisateur et accords pour leurs plugins de code sensible (P3-08). */
   repoTrust: string;
+  /** Identifiants des emplacements de la bibliothèque (P6-12a), chiffrés, hors de la configuration. */
+  libraryCredentials: string;
 }
 
 export function dataPaths(root: string): DataPaths {
@@ -76,6 +80,7 @@ export function dataPaths(root: string): DataPaths {
     metaDir: at('meta'),
     meta: at('meta', 'meta.json'),
     metaImg: at('meta', 'img'),
+    tagImg: at('meta', 'img', 'tags'),
     scrapeDir: at('scrape'),
     scrapeDb: at('scrape', 'db.json'),
     scrapeImg: at('scrape', 'img'),
@@ -96,5 +101,6 @@ export function dataPaths(root: string): DataPaths {
     pluginData: at('plugin-data'),
     repoCache: at('repos'),
     repoTrust: at('repos', 'trust.json'),
+    libraryCredentials: at('library-credentials.json'),
   };
 }

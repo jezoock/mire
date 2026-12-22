@@ -5,9 +5,12 @@
  *
  * - `http.*` : client HTTP du cœur (`net/http.ts`) ; tout hôte absent de `permissions.hosts` est refusé, à chaque
  *   redirection comme à la première adresse ; le réseau local et les adresses IP demandent `localNetwork`. Sauf
- *   les adresses accordées par la configuration (`origins`, P5-12) : un serveur web ou une liste en ligne de la
- *   bibliothèque pris par ce plugin, sa seule origine et sous son chemin (`urlGranted`), réseau local compris ; une
- *   redirection n'est suivie que vers une adresse accordée ou permise par le manifeste.
+ *   les adresses accordées par la configuration : un serveur web ou une liste en ligne de la bibliothèque pris par ce
+ *   plugin (`origins`, P5-12), ou l'adresse saisie dans l'un de ses réglages `url` (`entered`, P6-24b), sa seule origine et sous son chemin (`urlGranted`), réseau local compris ; une
+ *   redirection n'est suivie que vers une adresse accordée ou permise par le manifeste. `PROPFIND` (WebDAV, P6-12a)
+ *   suit les mêmes règles. Identifiants d'un emplacement (P6-12a, P6-09a) : le cœur ajoute lui-même leur en-tête
+ *   (`Authorization`, `X-Emby-Token` ou `X-Plex-Token`) pour une adresse de l'emplacement que ce plugin lit, en lecture
+ *   seulement, à chaque saut ; ces en-têtes posés par le plugin y sont ignorés.
  * - `files.*` : dossiers accordés par l'utilisateur à ce plugin seulement (`requestFolder`), vérifiés par la
  *   politique d'accès (`security/access-policy.ts`, une instance par plugin : celle de l'interface n'est jamais
  *   élargie), puis une seconde fois sur le chemin réel (liens symboliques). `walk` parcourt ici, sans suivre les liens.
@@ -20,12 +23,13 @@ import dns from 'node:dns';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import type { FileEntry, FilePath, HttpRequestOptions, HttpResponse, WalkOptions } from '@mire/plugin-sdk';
+import type { FileEntry, FilePath, HttpBytesResponse, HttpRequestOptions, HttpResponse, WalkOptions } from '@mire/plugin-sdk';
 import { HttpError, request, type FetchLike } from '../net/http.ts';
 import { createAccessPolicy } from '../security/access-policy.ts';
 import { CHANNEL_ERRORS, ChannelError } from './channel.ts';
 import { grantedPermissions, isLocalHost, urlGranted, urlRefusal, type Granted } from './permissions.ts';
 import type { PluginStorage } from './plugin-storage.ts';
+import { CREDENTIAL_HEADERS, type CredentialHeader } from '../library/credentials.ts';
 
 /** Bornes du contexte, par plugin. */
 export const LIMITS = Object.freeze({
@@ -56,7 +60,8 @@ export const LIMITS = Object.freeze({
   purpose: 200,
 });
 
-const METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD']);
+// PROPFIND (P6-12a) : lister un dossier WebDAV ; mêmes règles d'hôtes que les autres verbes.
+const METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'PROPFIND']);
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 
 export interface ContextDeps {
@@ -73,6 +78,18 @@ export interface ContextDeps {
    * qu'il lit, tant qu'ils y restent. Rien n'est mémorisé.
    */
   origins?: { list(pluginId: string): string[] };
+  /**
+   * Adresses saisies par l'utilisateur dans les réglages `url` de chaque plugin (P6-24b), accordées selon la même règle.
+   * À part d'`origins` : elles ne donnent jamais droit aux identifiants d'un emplacement de la bibliothèque.
+   */
+  entered?: { list(pluginId: string): string[] };
+  /**
+   * Identifiants des emplacements de la bibliothèque (P6-12a, P6-09a), gardés par le cœur : l'en-tête à ajouter pour une
+   * adresse sous l'un des emplacements donnés, avec les verbes qui le reçoivent (`null` sinon), et si une adresse est
+   * sous un emplacement qui en a (les en-têtes d'identifiants du plugin y sont alors ignorés). Le plugin ne les reçoit
+   * jamais.
+   */
+  credentials?: { header(url: URL, within: readonly string[]): CredentialHeader | null; covers(url: URL): boolean };
   storage(pluginId: string): PluginStorage;
   platform?: NodeJS.Platform;
 }
@@ -143,6 +160,13 @@ async function readLimited(res: Response, max: number): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
+/** Forme demandée du corps d'une réponse (`responseType`, P6-24b). */
+function wantsBytes(raw: unknown): boolean {
+  const type = raw && typeof raw === 'object' ? (raw as { responseType?: unknown }).responseType : undefined;
+  if (type !== undefined && type !== 'text' && type !== 'bytes') throw new ChannelError(CHANNEL_ERRORS.plugin, 'responseType: "text" or "bytes" is expected.');
+  return type === 'bytes';
+}
+
 function httpOptions(raw: unknown): { method: string; headers: Record<string, string>; body?: string; timeout: number } {
   const o = (raw && typeof raw === 'object' ? raw : {}) as HttpRequestOptions;
   const method = String(o.method ?? 'GET').toUpperCase();
@@ -167,6 +191,40 @@ function httpOptions(raw: unknown): { method: string; headers: Record<string, st
 }
 
 /** Taille permise d'une réponse ou d'un fichier : `maxBytes` des options, borné par `LIMITS.responseMax`. */
+/**
+ * Partie d'un fichier à lire (`offset`, `length` de `ReadOptions`, P6-02) : `null` sans `length` (fichier entier).
+ * Entiers positifs ; `length` ne dépasse pas `max` (`maxBytes`).
+ */
+export function rangeOf(raw: unknown, max: number): { offset: number; length: number } | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const { offset = 0, length } = raw as { offset?: unknown; length?: unknown };
+  if (length === undefined) {
+    if (offset !== 0) throw new ChannelError(CHANNEL_ERRORS.plugin, 'offset: only with length.');
+    return null;
+  }
+  if (!Number.isSafeInteger(offset) || (offset as number) < 0) throw new ChannelError(CHANNEL_ERRORS.plugin, 'offset: a positive integer is expected.');
+  if (!Number.isSafeInteger(length) || (length as number) <= 0) throw new ChannelError(CHANNEL_ERRORS.plugin, 'length: a positive integer is expected.');
+  if ((length as number) > max) throw tooLarge('Requested part', max);
+  return { offset: offset as number, length: length as number };
+}
+
+/** Lit `length` octets au plus à partir de `offset` (moins à la fin du fichier). */
+async function readRange(file: string, { offset, length }: { offset: number; length: number }): Promise<Buffer> {
+  const handle = await fsp.open(file, 'r');
+  try {
+    const buf = Buffer.alloc(length);
+    let read = 0;
+    while (read < length) {
+      const { bytesRead } = await handle.read(buf, read, length - read, offset + read);
+      if (!bytesRead) break;
+      read += bytesRead;
+    }
+    return read < length ? buf.subarray(0, read) : buf;
+  } finally {
+    await handle.close();
+  }
+}
+
 export function maxBytesOf(raw: unknown): number {
   const n = raw && typeof raw === 'object' ? Number((raw as { maxBytes?: unknown }).maxBytes) : NaN;
   return Number.isInteger(n) && n > 0 ? Math.min(n, LIMITS.responseMax) : LIMITS.response;
@@ -221,6 +279,20 @@ export function createContextHandler(deps: ContextDeps) {
         throw refused(`${host} leads to the local network: the "localNetwork" permission is needed (privileged plugins only).`);
     }
 
+    /**
+     * En-têtes d'un saut (P6-12a, P6-09a) : sous un emplacement qui a des identifiants, ceux du plugin (`Authorization`,
+     * `X-Emby-Token`, `X-Plex-Token`) sont ignorés ; celui du cœur est ajouté pour une adresse d'un emplacement que ce
+     * plugin lit, pour les verbes de sa forme (lire seulement). Recalculé à chaque redirection : jamais envoyé à une
+     * autre origine ni au-dessus du chemin de l'emplacement.
+     */
+    function withCredentials(given: Record<string, string>, target: URL, assigned: readonly string[], method: string): Record<string, string> {
+      const c = deps.credentials;
+      if (!c?.covers(target)) return given;
+      const headers = Object.fromEntries(Object.entries(given).filter(([k]) => !CREDENTIAL_HEADERS.includes(k)));
+      const own = assigned.length ? c.header(target, assigned) : null;
+      return own?.methods.includes(method) ? { ...headers, [own.name.toLowerCase()]: own.value } : headers;
+    }
+
     async function fetchChecked(url: string, raw: unknown, signal: AbortSignal): Promise<{ res: Response; url: string }> {
       let target: URL;
       try {
@@ -232,16 +304,17 @@ export function createContextHandler(deps: ContextDeps) {
       let { method, body } = o;
       for (let hop = 0; ; hop++) {
         // Adresse saisie par l'utilisateur et prise par ce plugin : ni hôte du manifeste, ni `localNetwork` demandés.
-        if (!urlGranted(target, deps.origins?.list(id) ?? [])) {
+        const assigned = deps.origins?.list(id) ?? [];
+        const own = urlGranted(target, assigned);
+        if (!own && !urlGranted(target, deps.entered?.list(id) ?? [])) {
           const why = urlRefusal(granted, target);
           if (why) throw refused(why);
           if (!granted.localNetwork) await checkResolved(target.hostname);
         }
-        const res = await request(target.href, { method, headers: o.headers, body, timeout: o.timeout, signal, redirect: 'manual', fetch: deps.fetch }).catch(
-          (err) => {
-            throw httpFailure(err);
-          },
-        );
+        const headers = withCredentials(o.headers, target, own ? assigned : [], method);
+        const res = await request(target.href, { method, headers, body, timeout: o.timeout, signal, redirect: 'manual', fetch: deps.fetch }).catch((err) => {
+          throw httpFailure(err);
+        });
         const location = res.headers.get('location');
         if (!REDIRECTS.has(res.status) || !location) return { res, url: target.href };
         await res.body?.cancel().catch(() => {});
@@ -254,24 +327,30 @@ export function createContextHandler(deps: ContextDeps) {
       }
     }
 
-    function httpRequest(url: string, raw: unknown, signal: AbortSignal): Promise<HttpResponse> {
+    function fetchBody(url: string, raw: unknown, signal: AbortSignal): Promise<{ status: number; headers: Record<string, string>; body: Buffer }> {
       const max = maxBytesOf(raw);
       return sized(
         max,
         async () => {
           const { res } = await fetchChecked(url, raw, signal);
-          const text = (await readLimited(res, max).catch((e) => Promise.reject(httpFailure(e)))).toString('utf8');
-          return { status: res.status, headers: responseHeaders(res), text };
+          const body = await readLimited(res, max).catch((e) => Promise.reject(httpFailure(e)));
+          return { status: res.status, headers: responseHeaders(res), body };
         },
         signal,
       );
     }
 
+    async function httpRequest(url: string, raw: unknown, signal: AbortSignal): Promise<HttpResponse | HttpBytesResponse> {
+      const bytes = wantsBytes(raw);
+      const { body, ...head } = await fetchBody(url, raw, signal);
+      return bytes ? { ...head, bytes: new Uint8Array(body) } : { ...head, text: body.toString('utf8') };
+    }
+
     async function httpBody(url: string, raw: unknown, signal: AbortSignal): Promise<string | null> {
-      const r = await httpRequest(url, raw, signal);
+      const r = await fetchBody(url, raw, signal);
       if (r.status === 404) return null;
       if (r.status < 200 || r.status > 299) throw new ChannelError(CHANNEL_ERRORS.http, `${new URL(url).hostname} answered with status ${r.status}.`);
-      return r.text;
+      return r.body.toString('utf8');
     }
 
     // -----------------------------------------------------------------------------------------------------------
@@ -307,12 +386,21 @@ export function createContextHandler(deps: ContextDeps) {
 
     async function readFile(p: unknown, raw: unknown, signal: AbortSignal): Promise<Buffer> {
       const max = maxBytesOf(raw);
+      const range = rangeOf(raw, max);
       const real = await checkedPath(p);
       if (!real) throw new ChannelError(CHANNEL_ERRORS.io, 'File not found.');
       const st = await fsp.stat(real);
       if (!st.isFile()) throw new ChannelError(CHANNEL_ERRORS.io, 'Not a file.');
+      if (range) return sized(range.length, () => readRange(real, range), signal);
       if (st.size > max) throw tooLarge('File', max);
       return sized(max, () => fsp.readFile(real), signal);
+    }
+
+    async function statFile(p: unknown): Promise<FileEntry | null> {
+      const real = await checkedPath(p);
+      if (!real) return null;
+      const st = await fsp.stat(real).catch(() => null);
+      return st?.isFile() ? { path: String(p), size: st.size, modified: st.mtimeMs } : null;
     }
 
     async function walk(rootArg: unknown, raw: unknown, signal: AbortSignal): Promise<FileEntry[] | FilePath[]> {
@@ -399,6 +487,7 @@ export function createContextHandler(deps: ContextDeps) {
       'files.readText': async ([p, o], s) => (await readFile(p, o, s)).toString('utf8'),
       'files.readBytes': async ([p, o], s) => new Uint8Array(await readFile(p, o, s)),
       'files.exists': async ([p]) => (await checkedPath(p)) !== null,
+      'files.stat': ([p]) => statFile(p),
       'files.walk': ([root, o], s) => walk(root, o, s),
       'storage.get': async ([key]) => storage().get(key),
       'storage.set': async ([key, value]) => storage().set(key, value),

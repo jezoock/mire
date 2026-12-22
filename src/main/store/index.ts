@@ -21,6 +21,7 @@ import { download, type InstallContext } from './installers/files.ts';
 import { installRetroArch } from './installers/retroarch.ts';
 import { installStandalone } from './installers/standalone.ts';
 import { t } from '../i18n/current.ts';
+import { biosReminders } from '../plugins/systems.ts';
 
 export { githubLatest } from './installers/github-release.ts';
 
@@ -133,7 +134,13 @@ export function createStore({
     } catch {
       /* dossier pas encore créé */
     }
-    return { dir, hint: t(emu.texts.bios), files };
+    // Consoles ajoutées par des plugins (P6-25a) : leurs rappels s'ajoutent à celui de l'émulateur (noms et textes).
+    const more = biosReminders(
+      emu.systems.map((s) => s.libretro),
+      (key) => t(key),
+    );
+    const hint = [t(emu.texts.bios), ...more.hints].filter(Boolean).join(' ');
+    return { dir, hint, files, ...(more.expected.length ? { expected: more.expected } : {}) };
   }
 
   // Copie les fichiers choisis dans le dossier des BIOS de l'émulateur.

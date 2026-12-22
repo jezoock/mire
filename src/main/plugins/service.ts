@@ -10,7 +10,7 @@
  */
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import type { ContributionKind } from '@mire/plugin-sdk';
+import type { ContributionKind, TaggerImage } from '@mire/plugin-sdk';
 import { CODE_CONTRIBUTIONS } from '../../../packages/plugin-sdk/src/manifest.ts';
 import type { Element, PageDefinition } from '@mire/shared';
 import type { GamepadProfile, PluginMetadataProvider, PluginPalettes, PluginSettingsInfo, PluginSummary, PluginTheme } from '@mire/shared/ipc';
@@ -28,6 +28,8 @@ import { readPluginPalettes } from './palettes.ts';
 import { readCodeThemes } from './code-themes.ts';
 import { themeEntryUrl, type CodeTheme } from './theme-protocol.ts';
 import { readPluginThemes } from './themes.ts';
+import { readPluginSystems, systemsPrint } from './systems.ts';
+import { pluginSystems, setPluginSystems } from '@mire/shared';
 import type { Messages } from '@mire/shared/i18n';
 import type { Contributor } from '../catalog/tags/engine.ts';
 import type { Registry } from '../catalog/tags/registry.ts';
@@ -52,13 +54,16 @@ import { contributionEntries, createContributionRegistry, declaredTagsAndInfos, 
 import type { RuntimePlugin } from './runtime.ts';
 import type { PluginSettingsStore } from './settings.ts';
 import type { FaultCode, PluginState } from './state.ts';
-import { createPluginTaggers } from './taggers.ts';
+import { createPluginTaggers, readableFiles } from './taggers.ts';
 
 /** Racine des textes d'un plugin dans les catalogues : `pluginTexts.<id, points remplacés par _>.` */
 export const pluginTextKey = (id: string): string => id.replaceAll('.', '_');
 export const pluginTextPrefix = (id: string): string => `pluginTexts.${pluginTextKey(id)}.`;
 
 /** Options d'un appel à un plugin. */
+/** Délai d'un lot d'un tag automatique qui lit des fichiers (P6-02) : un partage réseau peut être lent. */
+export const TAGGER_READ_TIMEOUT = 60000;
+
 export interface CallOptions {
   /** Délai de la requête (ms). */
   timeout?: number;
@@ -128,6 +133,8 @@ export interface PluginServiceOptions {
   onTaggersChange(): void;
   /** Éléments à recalculer après un lot de tags automatiques. */
   refresh(keys: string[]): void;
+  /** Pochette d'un tag automatique qui lit les fichiers (P6-01), rangée par le cœur (`plugins/tagger-images.ts`). */
+  saveTaggerImage?(pluginId: string, image: TaggerImage): Promise<string | null>;
   /** Contexte des plugins (`ctx.http`, `ctx.files`, `ctx.storage`), P3-04 ; sans lui, ces appels sont refusés. */
   context?: ReturnType<typeof createContextHandler>;
   /** Réglages des plugins (`plugins.<id>` de la configuration) ; sans eux, les valeurs par défaut du manifeste. */
@@ -191,6 +198,7 @@ export function createPluginService(opts: PluginServiceOptions) {
   let themes: PluginTheme[] | null = null;
   registry.onChange((kinds) => {
     if (kinds.includes('themes')) themes = null;
+    if (kinds.includes('systems')) refreshSystems();
   });
   const pluginThemes = (): PluginTheme[] => (themes ??= withEntries(readPluginThemes(registry.list('themes'))));
   // Thèmes avec leur propre code (P4-27) : seuls ceux que la lecture des thèmes a gardés sont servis.
@@ -207,10 +215,40 @@ export function createPluginService(opts: PluginServiceOptions) {
     });
   }
 
+  // Consoles des plugins (P6-25a) : relues quand les contributions `systems` changent, posées dans le référentiel
+  // partagé ; les plugins de code en sont prévenus (événement `systems`) et les jeux sont de nouveau tagués.
+  let systemsSeen = systemsPrint(pluginSystems());
+  const systemsEvent = () => ({ name: 'systems', payload: { systems: pluginSystems().map((s) => ({ id: s.id, extensions: [...s.extensions] })) } });
+  function refreshSystems(): void {
+    const isTrusted = (id: string) => ['bundled', 'official'].includes(trustOf(known.get(id) ?? { origin: 'installed', repository: null }));
+    const list = readPluginSystems(registry.list('systems'), { trusted: isTrusted, log: (id, message) => log(id, 'warn', message) });
+    const print = systemsPrint(list);
+    if (print === systemsSeen) return;
+    systemsSeen = print;
+    setPluginSystems(list);
+    for (const a of active.values()) a.runner?.channel.event('event', systemsEvent());
+    taggers.refreshGames();
+  }
+
   const taggers = createPluginTaggers({
     refresh: (keys) => opts.refresh(keys),
     onError: (pluginId, err) => fault(pluginId, err),
+    saveImage: opts.saveTaggerImage,
   });
+
+  /** Fichiers prêtés aux tags automatiques qui lisent des fichiers (`reads`, P6-02), le temps d'un lot : plugin → lots. */
+  const lent = new Map<string, string[][]>();
+  async function withLentFiles<T>(id: string, files: string[], task: () => Promise<T>): Promise<T> {
+    if (!files.length) return task();
+    lent.set(id, [...(lent.get(id) ?? []), files]);
+    try {
+      return await task();
+    } finally {
+      const list = (lent.get(id) ?? []).filter((l) => l !== files);
+      if (list.length) lent.set(id, list);
+      else lent.delete(id);
+    }
+  }
 
   const runners = opts.runners({
     hostGone(plugins, reason) {
@@ -330,10 +368,16 @@ export function createPluginService(opts: PluginServiceOptions) {
     };
   }
 
-  /** `ctx.settings.set(key, value)` : réglage déclaré du plugin lui-même (`null` : valeur par défaut), vérifié par `setSetting`. */
+  /**
+   * `ctx.settings.set(key, value)` : réglage déclaré du plugin lui-même (`null` : valeur par défaut), vérifié par
+   * `setSetting`. Jamais un réglage `url` (P6-24b) : sa valeur est accordée au plugin, qui s'ouvrirait sinon n'importe
+   * quelle adresse.
+   */
   async function setOwnSetting(id: string, args: unknown[]): Promise<void> {
     const [key, value] = Array.isArray(args) ? args : [];
     if (typeof key !== 'string' || !key) throw new ChannelError(CHANNEL_ERRORS.plugin, 'settings.set expects a setting key.');
+    if (known.get(id)?.plugin?.manifest.settings?.some((s) => s.key === key && s.type === 'url'))
+      throw new ChannelError(CHANNEL_ERRORS.refused, `Setting "${key}": only the user can change an address.`);
     setSetting(id, key, value === undefined ? null : value);
   }
 
@@ -343,6 +387,8 @@ export function createPluginService(opts: PluginServiceOptions) {
     opts.settings.set(id, p.manifest.settings ?? [], key, value);
     const v = opts.settings.values(id, p.manifest.settings)[key];
     active.get(id)?.runner?.channel.event('settings', { key, value: v });
+    // Ses tags automatiques peuvent dépendre du réglage (position des photos, P6-02) : recalculés.
+    taggers.invalidate(id);
   }
 
   function runtimePlugin(p: CheckedPlugin, locale: string): RuntimePlugin {
@@ -395,18 +441,26 @@ export function createPluginService(opts: PluginServiceOptions) {
         a.runner?.stop();
         return;
       }
+      // Consoles des plugins déjà connues (P6-25a), avant tout appel à ses contributions.
+      if (pluginSystems().length) a.runner?.channel.event('event', systemsEvent());
     }
     const entries = contributionEntries(p.manifest, p.dir, p.data, path.join);
     registry.set(id, entries);
     const tagEntries = entries.filter((e) => e.kind === 'taggers');
     for (const e of tagEntries) {
-      const decl = e.declaration as { tags?: string[]; infos?: Record<string, { type: 'text' | 'number' | 'boolean' | 'list' }> };
+      const decl = e.declaration as { reads?: string[]; tags?: string[]; infos?: Record<string, { type: 'text' | 'number' | 'boolean' | 'list' }> };
+      // Lire des fichiers (P6-02) : seulement un plugin inclus ou du dépôt officiel qui déclare `folders`.
+      const trusted = ['bundled', 'official'].includes(trustOf(known.get(id) ?? { origin: 'installed', repository: null }));
+      const reads = decl.reads?.length && grantedPermissions(p.manifest).folders && trusted ? decl.reads : null;
+      const batch = (elements: Readonly<Element>[]) =>
+        call<unknown[]>(id, 'runtime', 'computeBatch', [`taggers/${e.id}`, elements], reads ? { timeout: TAGGER_READ_TIMEOUT } : {});
       taggers.add({
         pluginId: id,
         id: e.id,
         tags: decl.tags ?? [],
         infos: decl.infos ?? {},
-        computeBatch: (elements: Readonly<Element>[]) => call<unknown[]>(id, 'runtime', 'computeBatch', [`taggers/${e.id}`, elements]),
+        reads: !!reads,
+        computeBatch: reads ? (elements) => withLentFiles(id, readableFiles(elements, reads), () => batch(elements)) : batch,
       });
     }
     if (tagEntries.length) opts.onTaggersChange();
@@ -587,6 +641,7 @@ export function createPluginService(opts: PluginServiceOptions) {
       const bundled = discoverPlugins(opts.roots).candidates.find((c) => c.id === id);
       if (!bundled) {
         state.forget(id);
+        opts.settings?.forgetUrls(id);
         return { ok: true, keptData: keepData, restored: null };
       }
       // La version incluse garde l'état voulu (actif ou non) ; l'erreur éventuelle de la version retirée est oubliée.
@@ -676,6 +731,21 @@ export function createPluginService(opts: PluginServiceOptions) {
     /** Tags automatiques des plugins actifs, pour le moteur de tags. */
     taggerContributors: (): Contributor[] => taggers.contributors(),
 
+    /**
+     * Fichiers prêtés à un plugin le temps d'un lot de ses tags automatiques qui lisent des fichiers (P6-02) : la
+     * politique d'accès de son contexte les ajoute à ses dossiers accordés.
+     */
+    lentFiles: (id: string): string[] => [...new Set((lent.get(id) ?? []).flat())],
+
+    /**
+     * Adresses que l'utilisateur a saisies dans les réglages `url` d'un plugin présent (P6-24b), accordées à son
+     * contexte `http` tant qu'elles y restent.
+     */
+    settingUrls(id: string): string[] {
+      const p = known.get(id)?.plugin;
+      return p ? (opts.settings?.urls(id, p.manifest.settings) ?? []) : [];
+    },
+
     /** Événement de Mire transmis aux plugins actifs (`ctx.events.on`). */
     emit(name: string, payload?: unknown): void {
       for (const a of active.values()) a.runner?.channel.event('event', { name, payload });
@@ -705,12 +775,17 @@ export function createPluginService(opts: PluginServiceOptions) {
      * identifiant `<plugin>/<contribution>` en minuscules, comme la source de leurs fiches.
      */
     metadataProviders(): PluginMetadataProvider[] {
-      return registry.list('metadata').map((e) => ({
-        id: `${e.pluginId}/${e.id}`.toLowerCase(),
-        plugin: e.pluginId,
-        name: nameOf(e.pluginId),
-        kinds: Array.isArray(e.declaration.kinds) ? e.declaration.kinds.filter((k): k is string => typeof k === 'string') : [],
-      }));
+      // Programme de la télévision (nature `tv`, P6-24a) : pas de fiches, hors de l'ordre des fournisseurs.
+      const tvGuide = (e: { declaration: { kinds?: unknown } }) => Array.isArray(e.declaration.kinds) && e.declaration.kinds.includes('tv');
+      return registry
+        .list('metadata')
+        .filter((e) => !tvGuide(e))
+        .map((e) => ({
+          id: `${e.pluginId}/${e.id}`.toLowerCase(),
+          plugin: e.pluginId,
+          name: nameOf(e.pluginId),
+          kinds: Array.isArray(e.declaration.kinds) ? e.declaration.kinds.filter((k): k is string => typeof k === 'string') : [],
+        }));
     },
 
     /** Hôtes Internet déclarés par un plugin actif (`permissions.hosts`) : les ponts n'en copient des images que d'eux. */

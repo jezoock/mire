@@ -8,10 +8,17 @@
  * système le permet ; sinon gardé tel quel avec `encrypted: false`. Dans les deux cas, il n'est jamais rendu à
  * l'interface ni exporté (`withoutSecrets`), un import ne l'efface pas (`keepSecrets`), et il n'apparaît dans aucun
  * journal ni message d'erreur. Seul le plugin le reçoit, dans son contexte.
+ *
+ * Réglage `url` (P6-24b) : une adresse que l'utilisateur saisit dans les Réglages, accordée au plugin (`urls`, contexte
+ * `http`). Elle est rangée sous la forme `{ "$url": "…" }`, que seul `set` écrit et que `service.ts` refuse au plugin
+ * (`ctx.settings.set`) : un texte posé autrement (par le plugin sous un autre type de réglage changé depuis, par la
+ * continuité) n'est ni rendu ni accordé. Comme un secret, elle n'est pas exportée (elle porte souvent une clé
+ * personnelle) et un import ne l'apporte pas (`withoutUrls`) ni ne l'efface ; l'écran Réglages, lui, la montre.
  */
 import type { PluginSetting, SettingValue } from '@mire/plugin-sdk';
-import type { Config, PluginSettingsSection, StoredPluginSetting, StoredSecret } from '@mire/shared';
+import type { Config, PluginSettingsSection, StoredPluginSetting, StoredSecret, StoredUrl } from '@mire/shared';
 import { CHANNEL_ERRORS, ChannelError } from './channel.ts';
+import { isGrantableUrl } from './permissions.ts';
 
 /** Chiffrement des secrets (`safeStorage` d'Electron ; un faux dans les tests). */
 export interface SecretBox {
@@ -25,13 +32,16 @@ export const SETTING_LIMITS = Object.freeze({ text: 4096, list: 1000 });
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 export const isStoredSecret = (v: unknown): v is StoredSecret => isObject(v) && typeof v.$secret === 'string';
+const isStoredUrl = (v: unknown): v is StoredUrl => isObject(v) && typeof v.$url === 'string';
+/** Valeur qui reste dans la configuration de cet ordinateur : ni exportée, ni remplacée par un import. */
+const isKept = (v: unknown): v is StoredSecret | StoredUrl => isStoredSecret(v) || isStoredUrl(v);
 
 const isValue = (v: unknown): v is StoredPluginSetting =>
   typeof v === 'string' ||
   typeof v === 'boolean' ||
   (typeof v === 'number' && Number.isFinite(v)) ||
   (Array.isArray(v) && v.every((x) => typeof x === 'string')) ||
-  isStoredSecret(v);
+  isKept(v);
 
 /** Normalisation de `plugins` dans la configuration : un objet par plugin, des valeurs de réglage reconnues. */
 export function normalizePluginSettings(raw: unknown): PluginSettingsSection {
@@ -42,31 +52,36 @@ export function normalizePluginSettings(raw: unknown): PluginSettingsSection {
     const kept: Record<string, StoredPluginSetting> = {};
     for (const [key, v] of Object.entries(values)) {
       if (!isValue(v)) continue;
-      kept[key] = isStoredSecret(v) ? { $secret: v.$secret, encrypted: v.encrypted === true } : v;
+      kept[key] = isStoredSecret(v) ? { $secret: v.$secret, encrypted: v.encrypted === true } : isStoredUrl(v) ? { $url: v.$url } : v;
     }
     out[id] = kept;
   }
   return out;
 }
 
-/** Configuration sans les réglages secrets des plugins (export, interface). */
+/** Configuration sans les réglages secrets des plugins ni leurs adresses (export, interface). */
 export function withoutSecrets<T extends Partial<Pick<Config, 'plugins'>>>(config: T): T {
   if (!config.plugins) return config;
   const plugins: PluginSettingsSection = {};
   for (const [id, values] of Object.entries(config.plugins)) {
-    plugins[id] = Object.fromEntries(Object.entries(values).filter(([, v]) => !isStoredSecret(v)));
+    plugins[id] = Object.fromEntries(Object.entries(values).filter(([, v]) => !isKept(v)));
   }
   return { ...config, plugins };
 }
 
-/** Section `plugins` d'un import : les secrets en place sont gardés (un export n'en contient jamais). */
+/** Section `plugins` d'un fichier importé, sans adresse accordée : seul l'utilisateur en donne, dans les Réglages. */
+export function withoutUrls(section: PluginSettingsSection): PluginSettingsSection {
+  return Object.fromEntries(Object.entries(section).map(([id, values]) => [id, Object.fromEntries(Object.entries(values).filter(([, v]) => !isStoredUrl(v)))]));
+}
+
+/** Section `plugins` d'un import : les secrets et les adresses en place sont gardés (un export n'en contient jamais). */
 export function keepSecrets(imported: unknown, current: PluginSettingsSection | undefined): PluginSettingsSection | undefined {
   const next = imported === undefined ? undefined : normalizePluginSettings(imported);
   if (!current) return next;
   const out: PluginSettingsSection = { ...(next ?? {}) };
   for (const [id, values] of Object.entries(current)) {
     for (const [key, v] of Object.entries(values)) {
-      if (!isStoredSecret(v)) continue;
+      if (!isKept(v)) continue;
       out[id] = { ...(out[id] ?? {}), [key]: v };
     }
   }
@@ -100,6 +115,11 @@ export function checkSettingValue(decl: PluginSetting, value: unknown): SettingV
       if (!Array.isArray(value) || value.length > SETTING_LIMITS.list || !value.every((x) => typeof x === 'string' && x.length <= SETTING_LIMITS.text))
         throw invalid(decl.key, 'a list of texts is expected.');
       return [...value];
+    case 'url': {
+      const address = text().trim();
+      if (!isGrantableUrl(address)) throw invalid(decl.key, 'an https address (or http on the local network), without user name or password, is expected.');
+      return address;
+    }
     default:
       return text();
   }
@@ -138,7 +158,11 @@ export function createPluginSettings({ read, write, box, log = (m) => console.er
           if (s !== undefined) out[decl.key] = s;
           continue;
         }
-        if (v !== undefined && !isStoredSecret(v)) {
+        if (decl.type === 'url') {
+          if (isStoredUrl(v) && isGrantableUrl(v.$url)) out[decl.key] = v.$url;
+          continue;
+        }
+        if (v !== undefined && !isKept(v)) {
           try {
             out[decl.key] = checkSettingValue(decl, v);
             continue;
@@ -168,6 +192,22 @@ export function createPluginSettings({ read, write, box, log = (m) => console.er
       return { values, secrets };
     },
 
+    /** Adresses accordées à un plugin : celles de ses réglages `url`, saisies par l'utilisateur (P6-24b). */
+    urls(id: string, declared: readonly PluginSetting[] = []): string[] {
+      const values = this.values(
+        id,
+        declared.filter((d) => d.type === 'url'),
+      );
+      return Object.values(values) as string[];
+    },
+
+    /** Oublie les adresses saisies pour un plugin désinstallé : réinstallé, il ne les retrouve pas. */
+    forgetUrls(id: string): void {
+      const stored = read()?.[id];
+      if (!stored || !Object.values(stored).some(isStoredUrl)) return;
+      write(id, withoutUrls({ [id]: stored })[id]);
+    },
+
     /**
      * Chiffre les secrets d'un plugin gardés en clair (déplacés par la continuité, P5-01) quand le système le permet ;
      * rend leur nombre. Rien n'est écrit si tout est déjà chiffré ou si le système ne chiffre pas.
@@ -187,12 +227,16 @@ export function createPluginSettings({ read, write, box, log = (m) => console.er
       return sealed;
     },
 
-    /** Change un réglage déclaré ; `null` le remet à sa valeur par défaut. Rend la valeur vue par le plugin. */
+    /**
+     * Change un réglage déclaré ; `null` le remet à sa valeur par défaut (une adresse vidée aussi : plus rien n'est
+     * accordé). Rend la valeur vue par le plugin.
+     */
     set(id: string, declared: readonly PluginSetting[], key: string, value: unknown): SettingValue | undefined {
       const decl = declared.find((d) => d.key === key);
       if (!decl) throw invalid(key, 'not declared in the manifest.');
       const next: Record<string, StoredPluginSetting> = { ...(read()?.[id] ?? {}) };
-      if (value === null || value === undefined) {
+      const cleared = decl.type === 'url' && typeof value === 'string' && !value.trim();
+      if (value === null || value === undefined || cleared) {
         delete next[key];
         write(id, next);
         return decl.type === 'secret' ? undefined : structuredClone(decl.default);
@@ -201,7 +245,7 @@ export function createPluginSettings({ read, write, box, log = (m) => console.er
       if (decl.type === 'secret') {
         const plain = checked as string;
         next[key] = box.available() ? { $secret: box.encrypt(plain), encrypted: true } : { $secret: plain, encrypted: false };
-      } else next[key] = checked;
+      } else next[key] = decl.type === 'url' ? { $url: checked as string } : checked;
       write(id, next);
       return checked;
     },

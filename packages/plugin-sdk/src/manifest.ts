@@ -52,8 +52,12 @@ export const PERMISSIONS = ['hosts', 'folders', 'localNetwork', 'launch', 'webVi
 export type PermissionName = (typeof PERMISSIONS)[number];
 export const PRIVILEGED_PERMISSIONS = ['localNetwork', 'launch', 'webViews', 'deleteFiles'] as const satisfies readonly PermissionName[];
 
-/** Types de réglage d'un plugin : ceux du schéma des réglages de Mire (P1-26), sans les composants du cœur. */
-export const SETTING_TYPES = ['text', 'secret', 'choice', 'toggle', 'path', 'list'] as const;
+/**
+ * Types de réglage d'un plugin : ceux du schéma des réglages de Mire (P1-26), sans les composants du cœur, et `url`
+ * (P6-24b) : une adresse que l'utilisateur saisit dans les Réglages, et que `ctx.http` peut alors joindre sans que son
+ * hôte soit dans `permissions.hosts`. Le plugin la lit mais ne la change pas ; elle n'a pas de valeur par défaut.
+ */
+export const SETTING_TYPES = ['text', 'secret', 'choice', 'toggle', 'path', 'list', 'url'] as const;
 export type PluginSettingType = (typeof SETTING_TYPES)[number];
 
 /** Champs d'un réglage, liste fermée. */
@@ -71,7 +75,7 @@ export const INFO_FIELDS = ['type', 'searchable'] as const;
 export const CONTRIBUTION_FIELDS: Readonly<Record<ContributionKind, readonly string[]>> = {
   sources: ['id', 'main', 'tags', 'infos'],
   metadata: ['id', 'main', 'kinds', 'infos'],
-  taggers: ['id', 'main', 'tags', 'infos'],
+  taggers: ['id', 'main', 'reads', 'tags', 'infos'],
   search: ['id', 'main'],
   subtitles: ['id', 'main'],
   webExtensions: ['id', 'main'],
@@ -87,8 +91,11 @@ export const CONTRIBUTION_FIELDS: Readonly<Record<ContributionKind, readonly str
   gamepads: ['id', 'file'],
 };
 
-/** Natures d'éléments qu'une contribution `metadata` peut décrire (`MetadataKind`). */
-export const METADATA_KINDS = ['video', 'album', 'rom', 'pc', 'track'] as const;
+/**
+ * Natures d'éléments qu'une contribution `metadata` peut décrire (`MetadataKind`) ; `tv` : programme des chaînes de
+ * télévision (P6-24a, `tv-guide.ts`), seule nature de sa contribution ; `track` : morceau en cours de lecture (P6-18a).
+ */
+export const METADATA_KINDS = ['video', 'album', 'rom', 'pc', 'tv', 'track'] as const;
 
 /** Entrée d'une contribution de code. */
 export interface CodeContribution {
@@ -109,7 +116,16 @@ export interface MetadataContribution extends CodeContribution {
   infos?: Record<string, InfoDeclaration>;
 }
 
+/**
+ * Types de fichiers dont un tag automatique lit le contenu (`reads`, P6-02) : le cœur lui prête, le temps d'un lot, le
+ * fichier local de chaque élément du lot qui porte l'un de ces tags. Demande la permission `folders` ; seulement pour
+ * un plugin inclus ou du dépôt officiel.
+ */
+export const TAGGER_READS = ['video', 'audio', 'image'] as const;
+
 export interface TaggerContribution extends CodeContribution {
+  /** Types de fichiers lus (`TAGGER_READS`) ; `compute` peut alors rendre une promesse. */
+  reads?: (typeof TAGGER_READS)[number][];
   tags?: string[];
   infos?: Record<string, InfoDeclaration>;
 }

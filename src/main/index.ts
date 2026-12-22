@@ -52,6 +52,8 @@ import { t } from './i18n/current.ts';
 import { registerIpc } from './ipc/handlers/index.ts';
 import { mainContext } from './ipc/main-context.ts';
 import { createLibraryService } from './library/service.ts';
+import { createLocationCredentials } from './library/credentials.ts';
+import { attachPlayerCredentials } from './library/player-credentials.ts';
 import { libraryLocations } from './library/locations.ts';
 import type { PluginBridges } from './plugins/bridges.ts';
 import { catalogFollow } from './files/follow.ts';
@@ -87,12 +89,13 @@ import { createTrustStore, toConfig } from './repos/trust.ts';
 import { createLauncher, createPlayers, type ExternalPlayerSpec } from './platform/index.ts';
 import { createScraper, guessSystem } from './scrape/index.ts';
 import { createWatchSearch } from './search/watch.ts';
+import { createTaggerImages } from './plugins/tagger-images.ts';
 import { createAccessPolicy } from './security/access-policy.ts';
 import { allowedFiles, allowedRoots } from './security/allowed.ts';
 import { flushWithin } from './storage/json-store.ts';
 import { dataPaths } from './storage/paths.ts';
 import { createStore } from './store/index.ts';
-import { createTv, tvLocations } from './tv/index.ts';
+import { createTv, createTvGuide, tvLocationKey, tvLocations } from './tv/index.ts';
 import { tvConfigFeed } from './tv/element-sources.ts';
 import { withTvServices } from './plugins/tv-services.ts';
 import { siteConfigFeed } from './web/element-sources.ts';
@@ -128,6 +131,17 @@ function start(pending: PendingFiles): Running {
   const fresh = !fs.existsSync(files.config);
   const config = createConfigService({ file: files.config });
   const usage = createUsageService({ file: files.usage });
+  // Identifiants des emplacements de la bibliothèque (P6-12a) et jetons des serveurs (P6-09a) : gardés par le cœur,
+  // chiffrés, hors de la configuration ; ceux d'un emplacement retiré partent avec lui.
+  const libraryLocationsOf = (c: Config) => c.library.sources.map((s) => s.location);
+  const credentials = createLocationCredentials({
+    file: files.libraryCredentials,
+    box: safeStorageBox(safeStorage),
+    locations: () => libraryLocationsOf(config.get()),
+  });
+  config.onChange((next, prev) => {
+    if (JSON.stringify(libraryLocationsOf(next)) !== JSON.stringify(libraryLocationsOf(prev))) credentials.prune(libraryLocationsOf(prev));
+  });
   // Catalogue d'éléments : alimenté par les analyses de la bibliothèque ; l'interface historique ne s'en sert pas.
   const catalog = createCatalog({ dir: files.catalogSources });
   // Modifications faites à la main (tags, infos, images), qui reprennent l'ancien meta/meta.json.
@@ -154,6 +168,14 @@ function start(pending: PendingFiles): Running {
   const rescue = createRescue({ argv: process.argv });
   const window = createMainWindow({ BrowserWindow, shell, nativeTheme, config, files: pages, web: () => web, onClosed, rescue });
   const { toUi } = window;
+  // Lecteur (P6-12a, P6-09a) : identifiants ou jeton d'un emplacement protégé ajoutés aux requêtes de la page de l'interface.
+  attachPlayerCredentials(session.defaultSession, {
+    credentials,
+    windowId: () => {
+      const w = window.get();
+      return w && !w.isDestroyed() ? w.webContents.id : null;
+    },
+  });
 
   // Chaque analyse de la bibliothèque alimente aussi le catalogue d'éléments ; un emplacement lu par un plugin
   // (P5-11a, sources des plugins plus bas) est laissé à ce plugin.
@@ -169,6 +191,8 @@ function start(pending: PendingFiles): Running {
     claimed: (k) => pluginBridges?.claimed(k) ?? false,
     pluginScans: () => pluginsStart.then(() => pluginBridges?.rescan()),
     pluginSubtitles: async (p) => (pluginBridges ? pluginBridges.subtitles(p) : []),
+    // Sous-titres d'un emplacement protégé (P6-12a, P6-09a) : lus avec ses identifiants ou son jeton.
+    credential: (url) => credentials.header(url),
     // Emplacement injoignable pour le plugin qui le lit (serveur éteint, disque débranché) : l'état de la source le dit.
     pluginFailure: (k) => pluginBridges?.failure(k) ?? null,
   });
@@ -184,6 +208,17 @@ function start(pending: PendingFiles): Running {
       rescan: (keys) => pluginBridges?.rescanLocations(keys) ?? Promise.resolve(),
       failure: (key) => pluginBridges?.failure(key) ?? null,
     },
+  });
+
+  // Programme des chaînes (P6-24a) : demandé aux plugins de programme (pont créé plus bas), chaînes de la liste ouverte.
+  const tvGuide = createTvGuide({
+    element: (key) => catalog.element(key),
+    location: () => {
+      const svc = tv.active();
+      return svc ? tvLocationKey(svc.id) : null;
+    },
+    sources: () => pluginBridges?.tvGuideProviders() ?? [],
+    log: (message) => console.warn(message),
   });
 
   // Lancement de programmes (jeux, émulateurs, lecteur externe) ; « réduire pendant le jeu ».
@@ -245,6 +280,9 @@ function start(pending: PendingFiles): Running {
 
   // Lecture des données, puis services qui en dépendent.
   config.load();
+  // Après la configuration : ceux d'un emplacement qui n'y est plus partent.
+  credentials.load();
+  credentials.prune();
   usage.load();
   catalog.load();
   // Après le catalogue : les fiches de l'ancien meta.json se rangent sous la clé de leur élément.
@@ -337,6 +375,7 @@ function start(pending: PendingFiles): Running {
     write: (id, values) => config.update((d) => void (d.plugins = { ...(d.plugins ?? {}), [id]: values })),
     box: safeStorageBox(safeStorage),
   });
+  const taggerImages = createTaggerImages({ dir: files.tagImg });
   const plugins = createPluginService({
     roots: {
       bundled: app.isPackaged ? path.join(process.resourcesPath, 'plugins') : path.join(__dirname, '..', '..', 'resources', 'plugins'),
@@ -346,16 +385,28 @@ function start(pending: PendingFiles): Running {
     languages: Object.keys(BUILTIN_CATALOGS),
     state: pluginState,
     journal: createJournal({ dir: files.pluginLogs }),
-    // Dossiers d'un plugin : ceux que l'utilisateur lui a accordés, ceux de la bibliothèque qu'il lit (P5-11a), et le
-    // dossier d'une vidéo pendant qu'il en cherche les sous-titres (P5-11b).
+    // Dossiers d'un plugin : ceux que l'utilisateur lui a accordés, ceux de la bibliothèque qu'il lit (P5-11a), le
+    // dossier d'une vidéo pendant qu'il en cherche les sous-titres (P5-11b), et les fichiers d'un lot de ses tags
+    // automatiques qui lisent des fichiers (P6-02).
     context: createContextHandler({
       pickFolder,
       folders: {
-        list: (id) => [...new Set([...pluginState.folders(id), ...(pluginBridges?.assignedFolders(id) ?? []), ...(pluginBridges?.lentFolders(id) ?? [])])],
+        list: (id) => [
+          ...new Set([
+            ...pluginState.folders(id),
+            ...(pluginBridges?.assignedFolders(id) ?? []),
+            ...(pluginBridges?.lentFolders(id) ?? []),
+            ...plugins.lentFiles(id),
+          ]),
+        ],
         add: pluginState.addFolder,
       },
       // Adresses de la bibliothèque qu'il lit (serveur web, liste en ligne, P5-12), tant qu'elles y restent.
       origins: { list: (id) => pluginBridges?.assignedUrls(id) ?? [] },
+      // Adresses saisies dans ses réglages `url` (P6-24b).
+      entered: { list: (id) => plugins.settingUrls(id) },
+      // Identifiants et jetons de ces emplacements (P6-12a, P6-09a) : ajoutés par le cœur, jamais remis au plugin.
+      credentials: { header: (url, within) => credentials.header(url, within), covers: (url) => credentials.covers(url) },
       storage: storages.of,
     }),
     settings: pluginSettings,
@@ -369,6 +420,8 @@ function start(pending: PendingFiles): Running {
     consented: (c) => trust.consented(c),
     onTaggersChange: () => tags.setContributors(contributors()),
     refresh: (keys) => tags.refresh(keys),
+    // Pochette d'un tag automatique qui lit les fichiers (P6-01) : rangée avec les images du catalogue.
+    saveTaggerImage: (id, image) => taggerImages.save(id, image),
   });
   // Client des dépôts (P3-07) : index du dépôt officiel (clé intégrée, `repos/official.ts`) et des dépôts tiers
   // (P3-08) gardés en cache pour le hors ligne ; aucun accès réseau tant que l'interface ne demande pas de mise à jour
@@ -576,6 +629,7 @@ function start(pending: PendingFiles): Running {
     scraper,
     store,
     downloads,
+    credentials,
   };
   // « Où regarder » : recherche d'un plugin (P5-15), rapprochée des sites configurés.
   const searchStreaming = createWatchSearch({
@@ -584,7 +638,20 @@ function start(pending: PendingFiles): Running {
   });
   // Assistant du premier lancement (P4-23) : ouvert au démarrage d'une nouvelle installation, jusqu'à la fin ou « Passer ».
   const assistant = createAssistant({ file: files.assistant, fresh, systemLanguages: () => app.getPreferredSystemLanguages() });
-  registerIpc(ipcMain, mainContext({ ...services, electron: { app, dialog, shell }, players, tv, drm, games, searchStreaming, rescue, assistant }));
+  registerIpc(
+    ipcMain,
+    mainContext({
+      ...services,
+      electron: { app, dialog, shell },
+      players,
+      tv: { ...tv, guide: tvGuide.request },
+      drm,
+      games,
+      searchStreaming,
+      rescue,
+      assistant,
+    }),
+  );
   window.open();
   // Après la fenêtre : la découverte et le démarrage des plugins ne retardent pas l'affichage.
   // Code sensible des plugins inclus ou officiels (P3-05, P5-17, P5-18) : extensions des vues web et fournisseurs de

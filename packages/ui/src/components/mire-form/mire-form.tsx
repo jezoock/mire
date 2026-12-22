@@ -1,7 +1,7 @@
 import { Component, Element, Event, Host, Method, Prop, State, h } from '@stencil/core';
 import type { EventEmitter } from '@stencil/core';
 import { readJson } from '../../utils/elements.ts';
-import type { ActionSpec, Field, FormLabels, FormValues, Tab } from '../../utils/forms.ts';
+import { fieldShown, type ActionSpec, type Field, type FormLabels, type FormValues, type Tab } from '../../utils/forms.ts';
 import { mediaUrl } from '../../utils/media.ts';
 
 /** Détail des événements d'une boîte : sa clé, et pour une saisie le champ et sa valeur (ou le brouillon d'une liste). */
@@ -20,7 +20,7 @@ const act = (args: Record<string, string>) => JSON.stringify([args]);
 
 /**
  * Formulaire dans une fenêtre de dialogue (P4-06), équivalent d'`openForm` de l'interface historique : champs texte
- * (avec propositions et bouton « Parcourir »), liste, zone de texte, image, interrupteur, liste de sources, panneau à
+ * (avec propositions et bouton « Parcourir »), mot de passe (masqué), liste, zone de texte, image, interrupteur, liste de sources, panneau à
  * onglets (`ds-panel-group`) et boutons d'action. Elle n'agit pas elle-même : chaque bouton appelle l'action `act` du
  * contrôleur `mire-dialogs` avec la clé de la boîte, et chaque saisie est signalée (`mireDialogInput`) au service des
  * boîtes, qui tient les valeurs. Elle s'ouvre une fois rendue (`modalOpen` de `ds-modal`) ; fermée par Échap, B ou un
@@ -170,11 +170,13 @@ export class MireForm {
           <div class={{ ...cls, 'mire-form__row': !!f.browse }}>
             <ds-field label={f.label} labels={fieldLabels} messages={messages}>
               <input
-                type="text"
+                type={f.type === 'password' ? 'password' : 'text'}
                 name={f.id}
                 value={String(v)}
                 placeholder={f.placeholder}
                 required={f.required}
+                autocomplete={f.type === 'password' ? 'off' : undefined}
+                spellcheck={f.type === 'password' ? false : undefined}
                 list={f.options.length ? `${this.dialog}-${f.id}-options` : undefined}
                 onInput={onInput}
               />
@@ -244,7 +246,8 @@ export class MireForm {
   }
 
   private renderFields(fields: Field[], values: FormValues, labels: FormLabels) {
-    return <div class="mire-form__fields">{fields.map((f) => this.renderField(f, values, labels))}</div>;
+    // Champs selon un choix (P6-09a) : seuls ceux dont la condition est remplie sont rendus.
+    return <div class="mire-form__fields">{fields.filter((f) => fieldShown(f, values)).map((f) => this.renderField(f, values, labels))}</div>;
   }
 
   render() {

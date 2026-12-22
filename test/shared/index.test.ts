@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as shared from '@mire/shared';
 
 describe('@mire/shared', () => {
-  it('expose les utilitaires de texte, de dossier, d’adresse et d’identifiant, les formats, les systèmes, les palettes, les thèmes, les pages, les listes, les cibles et le mode secours', () => {
+  it('expose les utilitaires de texte, de dossier, d’adresse et d’identifiant, les formats, les systèmes, les palettes, les thèmes, les pages, les listes, les cibles, le mode secours, le programme TV et les paroles', () => {
     const exported: string[] = Object.keys(shared).sort();
     assert.deepEqual(exported, [
       'ART_RE',
@@ -22,6 +22,8 @@ describe('@mire/shared', () => {
       'GENERIC_DIR',
       'KIND',
       'LIST_PAGE_PREFIX',
+      'LOCATION_PROTOCOLS',
+      'LYRICS_LIMITS',
       'MAX_TOKEN_PX',
       'MEDIA_KINDS',
       'MIME',
@@ -34,6 +36,7 @@ describe('@mire/shared', () => {
       'PALETTE_AUTO',
       'PALETTE_OPTIONAL_TOKENS',
       'PALETTE_TOKENS',
+      'PLUGIN_ALIAS_PRIORITY',
       'RESCUE_ARGS',
       'RESCUE_PAD_BUTTONS',
       'RESCUE_REASONS',
@@ -51,7 +54,11 @@ describe('@mire/shared', () => {
       'THEME_MENU_POSITIONS',
       'THEME_SCHEMA',
       'THEME_SIZES',
+      'TOKEN_PROTOCOLS',
+      'aliasPattern',
+      'allSystems',
       'checkPaletteToken',
+      'cleanLyrics',
       'cleanRomName',
       'cleanTitle',
       'cleanTrack',
@@ -62,6 +69,7 @@ describe('@mire/shared', () => {
       'guessSystem',
       'hostOf',
       'isCorePalette',
+      'isCoreSystem',
       'isHttpUrl',
       'isListName',
       'isPaletteId',
@@ -78,16 +86,22 @@ describe('@mire/shared', () => {
       'isUrlTarget',
       'listIdOfPage',
       'listPageId',
+      'lyricLineAt',
       'newId',
+      'nowNext',
       'parseEpisode',
+      'parseLyrics',
       'parsePaletteData',
       'parsePaletteMeta',
       'parseTarget',
       'parseTheme',
+      'pluginSystems',
       'resolvePalette',
       'resolveTheme',
       'safeDecode',
       'safeFileName',
+      'setPluginSystems',
+      'siteGetsGamepad',
       'siteOf',
       'slug',
       'stripTags',

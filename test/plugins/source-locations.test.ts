@@ -198,6 +198,27 @@ describe('sources des plugins : emplacements de la bibliothèque', () => {
     assert.deepEqual(libraryLocations([{ id: 'r', kind: 'video', location: 'relatif/films' }]), []);
   });
 
+  it('stockage WebDAV (P6-12a) : son genre va à la source, sans rien des identifiants', () => {
+    const dav = 'https://cloud.exemple.org/remote.php/dav/files/moi/Films';
+    const [l] = libraryLocations([
+      { id: 'a', kind: 'video', location: dav, credentials: true },
+      { id: 'b', kind: 'image', location: dav, protocol: 'webdav' },
+    ]);
+    assert.deepEqual(l.location, { location: dav, url: dav, network: false, kinds: ['video', 'image'], protocol: 'webdav' });
+    assert.equal(locations[1].location.protocol, undefined);
+  });
+
+  it('serveur Jellyfin ou Plex, flux de podcast (P6-09a) : le genre va à la source, sans le jeton', () => {
+    const jf = 'http://192.168.1.10:8096';
+    const [j, f] = libraryLocations([
+      { id: 'a', kind: 'video', location: jf, protocol: 'jellyfin', credentials: true },
+      { id: 'b', kind: 'audio', location: jf },
+      { id: 'c', kind: 'audio', location: 'https://flux.exemple.org/podcast.xml', protocol: 'podcast' },
+    ]);
+    assert.deepEqual(j.location, { location: jf, url: jf, network: false, kinds: ['video', 'audio'], protocol: 'jellyfin' });
+    assert.equal(f.location.protocol, 'podcast');
+  });
+
   it('un dossier accepté est analysé, accordé au plugin et pris au cœur ; ses clés et affiches locales restent', async () => {
     const { service, calls } = fakeService();
     const catalog = fakeCatalog();

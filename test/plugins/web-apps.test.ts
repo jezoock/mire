@@ -37,6 +37,7 @@ describe('lecture des services des plugins', () => {
       providers: ['netflix'],
       background: false,
       category: 'video',
+      gamepad: false,
     });
     const music = readWebApp(
       entry({ name: 'Spotify', url: 'https://open.spotify.com', color: '#1ED760', background: true, category: 'music' }, 'mire.web.spotify', 'spotify'),

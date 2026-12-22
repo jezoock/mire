@@ -23,6 +23,7 @@ describe('barre d’un site', () => {
       hasSearch: false,
       adblock: null,
       rom: null,
+      gamepad: null,
     });
   });
 

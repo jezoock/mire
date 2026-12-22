@@ -6,6 +6,8 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { readLanguageCatalog } from './languages.ts';
 import { MANIFEST_FILE, type PluginManifest } from './manifest.ts';
+import { readSystemData } from './systems.ts';
+import { readWebAppGamepad } from './web-apps.ts';
 import { declaredFiles, requiredTexts, validateManifest, type ValidateOptions, type ValidationIssue, type ValidationResult } from './validate.ts';
 
 const isFile = async (p: string): Promise<boolean> => (await stat(p).catch(() => null))?.isFile() ?? false;
@@ -69,6 +71,43 @@ async function checkLanguagePack(dir: string, e: { id: string; file: string }, w
   if (!report.issues.length && !report.translated) issues.push({ code: 'empty-language', path: e.file, message: `${where} : aucun texte traduit.` });
 }
 
+/** Consoles (P6-25a) : chaque fichier lu en validation stricte, et pas deux fois la même console dans le plugin. */
+async function checkSystems(dir: string, m: PluginManifest, issues: ValidationIssue[]): Promise<void> {
+  const seen = new Map<string, string>();
+  for (const e of m.contributes.systems ?? []) {
+    const read = await readJson(path.join(dir, e.file));
+    if (!read.ok) {
+      if (read.error !== 'absent') issues.push({ code: 'invalid-json', path: e.file, message: `Console illisible (${read.error}).` });
+      continue;
+    }
+    const { system, issues: found } = readSystemData(read.value);
+    for (const i of found) issues.push({ ...i, path: `${e.file}#${i.path}` });
+    if (!system) continue;
+    const key = system.libretro.toLowerCase();
+    const other = seen.get(key);
+    if (other) issues.push({ code: 'duplicate-system', path: `${e.file}#libretro`, message: `Console déjà déclarée par la contribution « ${other} ».` });
+    else seen.set(key, e.id);
+  }
+}
+
+/**
+ * Services de streaming (P6-06a) : le champ `gamepad` de chaque fichier. Le reste du fichier est lu par le cœur, qui
+ * écarte une valeur facultative mal formée.
+ */
+async function checkWebApps(dir: string, m: PluginManifest, issues: ValidationIssue[]): Promise<void> {
+  for (const e of m.contributes.webApps ?? []) {
+    const read = await readJson(path.join(dir, e.file));
+    if (!read.ok) {
+      if (read.error !== 'absent') issues.push({ code: 'invalid-json', path: e.file, message: `Site illisible (${read.error}).` });
+      continue;
+    }
+    const data = read.value;
+    const gamepad = data && typeof data === 'object' && !Array.isArray(data) ? (data as Record<string, unknown>).gamepad : undefined;
+    const { issue } = readWebAppGamepad(gamepad);
+    if (issue) issues.push({ ...issue, path: `${e.file}#${issue.path}` });
+  }
+}
+
 /**
  * Vérifie un dossier de plugin : manifeste, cohérence entre niveau et contributions, fichiers déclarés présents,
  * textes anglais (et français pour le dépôt officiel) présents.
@@ -88,6 +127,8 @@ export async function validatePluginDir(dir: string, opts: ValidateOptions = {})
     if (!(await isFile(path.join(dir, file)))) issues.push({ code: 'missing-file', path: where, message: `Fichier déclaré absent : ${file}.` });
   }
   for (const [i, e] of (m.contributes.languages ?? []).entries()) await checkLanguagePack(dir, e, `contributes.languages[${i}]`, issues);
+  await checkSystems(dir, m, issues);
+  await checkWebApps(dir, m, issues);
   await checkCatalog(dir, m, 'en', issues);
   if (opts.official) await checkCatalog(dir, m, 'fr', issues);
   return { ok: issues.length === 0, issues };
