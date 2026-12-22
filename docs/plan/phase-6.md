@@ -122,7 +122,8 @@ Règles communes :
 | P6-20 | IGDB, TheGamesDB, SteamGridDB | `info-igdb`, `info-tgdb`, `info-sgdb` | P5-16 | M | |
 | P6-21 | LaunchBox Games DB (base téléchargée, hors ligne) | `info-launchbox` | P5-16 | M | |
 | P6-22 | RetroAchievements | `info-ra` | P5-16 | M | |
-| P6-23 | Lieux des photos (OpenStreetMap, à activer explicitement) | `info-lieux` | P6-02 | S | |
+| P6-23a | Tags automatiques qui attendent les infos d'un autre (cœur, voir plus bas) | cœur | P6-02 | S | |
+| P6-23 | Lieux des photos (OpenStreetMap, à activer explicitement) | `info-lieux` | P6-02, P6-23a | S | |
 | P6-24a | Programme TV : maintenant et ensuite (cœur, voir plus bas) | cœur | P5-06 | M | |
 | P6-24b | Réglage « adresse » accordé au plugin et réponse HTTP en octets (cœur, voir plus bas) | cœur | P6-24a | S | |
 | P6-24 | Programme TV (guide XMLTV) | `info-epg` | P5-06, P6-24a, P6-24b | M | |
@@ -130,6 +131,13 @@ Règles communes :
 - **P6-18** : change le cœur : le lecteur de musique affiche des paroles synchronisées quand une info `lyrics` existe.
 - **P6-21** : vérifier d'abord les conditions de réutilisation de la base ; la tâche s'arrête si elles ne le
   permettent pas.
+- **P6-23a** (cœur ; change le SDK) : un tag automatique ne voyait que les infos de la source, donc pas la position
+  posée par `mire.tags.exif`. Une contribution `taggers` peut déclarer `needs` (identifiants d'infos) : elle passe après
+  les autres, seulement pour un élément qui a toutes ces infos, et peut utiliser le réseau (lots de 16, délai 120 s).
+  Réservé aux plugins inclus ou du dépôt officiel. Détails : `docs/architecture.md`, « Tags et infos ».
+- **P6-23** : plugin `code` avec `needs: ["latitude", "longitude"]`, réglage désactivé par défaut, coordonnées
+  arrondies (environ 1 km), une requête par seconde au plus, nombre de requêtes borné et réponses gardées dans
+  `ctx.storage` (politique d'usage de Nominatim) ; SDK à recopier dans `mire-addons`.
 - **P6-24a** (faite, cœur ; change le SDK) : nature `tv` d'une contribution `metadata` (seule dans sa contribution),
   contrat `TvGuideProvider.guide(channels)` : le plugin reçoit, par chaîne affichée, un repère, son `tvg-id` (info du
   cœur `tvgId`) et son nom, jamais l'adresse du flux ni rien de l'utilisateur ; il rend quelques émissions (titre,
