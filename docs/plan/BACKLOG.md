@@ -223,44 +223,45 @@ sont faites.
 
 | ID | Tâche | Taille | Dépend de | 🧑 | Statut | PR |
 | --- | --- | --- | --- | --- | --- | --- |
-| P6-01 | Infos des fichiers audio | M | P5-09 |  | faite | [#155](https://github.com/jezoock/mire/pull/155) |
-| P6-02 | Infos des photos | S | P5-09 |  | faite | [#154](https://github.com/jezoock/mire/pull/154) |
-| P6-03 | ARTE, TF1+, M6+, TV5MONDEplus, Auvio, Play RTS, ICI TOU.TV | S | P5-05 | 🧑 | à faire | |
-| P6-04 | ADN, Rakuten TV, MUBI, Pluto TV, Twitch, Dailymotion | S | P5-05 | 🧑 | à faire | |
-| P6-05 | YouTube Music, Apple Music, Tidal, Qobuz, SoundCloud, Radio France | S | P5-05 | 🧑 | à faire | |
-| P6-06a | Manette transmise au site (cœur) | M | P5-05 | 🧑 | faite | [#152](https://github.com/jezoock/mire/pull/152) |
-| P6-06 | Xbox Cloud Gaming, GeForce NOW, Boosteroid | M | P5-05, P6-06a | 🧑 | à faire | |
-| P6-07 | Radios du monde | M | P5-11 |  | à faire | |
-| P6-08 | Podcasts | M | P5-11, P6-09a |  | à faire | |
-| P6-09a | Genres d'emplacements (Jellyfin/Emby, Plex, flux de podcast) et jeton de serveur (cœur) | M | P5-12, P6-12a | 🧑 | faite | [#149](https://github.com/jezoock/mire/pull/149) |
-| P6-09 | Serveur Jellyfin ou Emby | M | P5-12, P6-09a | 🧑 | à faire | |
-| P6-10 | Serveur Plex | M | P5-12, P6-09a | 🧑 | à faire | |
-| P6-11 | Partages DLNA | M | P5-12 | 🧑 | à faire | |
+| P6-01 | Infos des fichiers audio | M | P5-09 |  | faite | [#155](https://github.com/jezoock/mire/pull/155), [mire-addons#76](https://github.com/jezoock/mire-addons/pull/76) |
+| P6-02 | Infos des photos | S | P5-09 |  | faite | [#154](https://github.com/jezoock/mire/pull/154), [mire-addons#73](https://github.com/jezoock/mire-addons/pull/73) |
+| P6-03 | ARTE, TF1+, M6+, TV5MONDEplus, Auvio, Play RTS, ICI TOU.TV | S | P5-05 | 🧑 | faite | [mire-addons#48](https://github.com/jezoock/mire-addons/pull/48) |
+| P6-04 | ADN, Rakuten TV, MUBI, Pluto TV, Twitch, Dailymotion | S | P5-05 | 🧑 | faite | [mire-addons#49](https://github.com/jezoock/mire-addons/pull/49) |
+| P6-05 | YouTube Music, Apple Music, Tidal, Qobuz, SoundCloud, Radio France | S | P5-05 | 🧑 | faite | [mire-addons#54](https://github.com/jezoock/mire-addons/pull/54) |
+| P6-06a | Manette transmise au site (cœur) | M | P5-05 | 🧑 | faite | [#152](https://github.com/jezoock/mire/pull/152), [mire-addons#73](https://github.com/jezoock/mire-addons/pull/73) |
+| P6-06 | Xbox Cloud Gaming, GeForce NOW, Boosteroid | M | P5-05, P6-06a | 🧑 | faite | [mire-addons#77](https://github.com/jezoock/mire-addons/pull/77) |
+| P6-07 | Radios du monde | M | P5-11 |  | faite | [mire-addons#51](https://github.com/jezoock/mire-addons/pull/51) |
+| P6-08 | Podcasts | M | P5-11, P6-09a |  | faite | [mire-addons#62](https://github.com/jezoock/mire-addons/pull/62) (écoute en ligne ; hors ligne à décider) |
+| P6-09a | Genres d'emplacements (Jellyfin/Emby, Plex, flux de podcast) et jeton de serveur (cœur) | M | P5-12, P6-12a | 🧑 | faite | [#149](https://github.com/jezoock/mire/pull/149), [mire-addons#70](https://github.com/jezoock/mire-addons/pull/70) |
+| P6-09 | Serveur Jellyfin ou Emby | M | P5-12, P6-09a | 🧑 | faite | [mire-addons#75](https://github.com/jezoock/mire-addons/pull/75) |
+| P6-10 | Serveur Plex | M | P5-12, P6-09a | 🧑 | faite | [mire-addons#74](https://github.com/jezoock/mire-addons/pull/74) |
+| P6-11 | Partages DLNA | M | P5-12 | 🧑 | faite | [mire-addons#72](https://github.com/jezoock/mire-addons/pull/72) |
 | P6-12a | Accès WebDAV : requêtes PROPFIND et identifiants d'un emplacement (cœur) | M | P5-12 | 🧑 | faite | [#147](https://github.com/jezoock/mire/pull/147) |
-| P6-12 | Stockage WebDAV | S | P5-12, P6-12a |  | à faire | |
-| P6-13 | TVmaze, TheTVDB, AniList | M | P5-15 |  | à faire | |
-| P6-14 | fanart.tv, OMDb, Wikipédia et Wikidata | M | P5-15 |  | à faire | |
-| P6-15 | Trakt | M | P5-15 |  | à faire | |
-| P6-16 | OpenSubtitles | M | P5-11 |  | à faire | |
-| P6-17 | Last.fm, Discogs, pochettes Deezer | M | P5-16 |  | à faire | |
-| P6-18a | Paroles synchronisées dans le lecteur de musique (cœur) | M | P5-16, P4-15 |  | faite | [#150](https://github.com/jezoock/mire/pull/150) |
-| P6-18 | Paroles synchronisées | M | P5-16, P4-15, P6-18a |  | à faire | |
-| P6-19 | ScreenScraper | M | P5-16 |  | à faire | |
-| P6-20 | IGDB, TheGamesDB, SteamGridDB | M | P5-16 |  | à faire | |
-| P6-21 | LaunchBox Games DB | M | P5-16 |  | à faire | |
-| P6-22 | RetroAchievements | M | P5-16 |  | à faire | |
-| P6-23a | Tags automatiques qui attendent les infos d'un autre (cœur) | S | P6-02 |  | en revue | [#157](https://github.com/jezoock/mire/pull/157) |
-| P6-23 | Lieux des photos | S | P6-02, P6-23a |  | à faire | |
-| P6-24a | Programme TV : maintenant et ensuite (cœur) | M | P5-06 |  | faite | [#153](https://github.com/jezoock/mire/pull/153) |
-| P6-24b | Réglage « adresse » accordé au plugin et réponse HTTP en octets (cœur) | S | P6-24a |  | faite | [#156](https://github.com/jezoock/mire/pull/156) |
-| P6-24 | Programme TV | M | P5-06, P6-24a, P6-24b |  | à faire | |
-| P6-25a | Consoles ajoutées par les plugins : le cœur lit la contribution `systems` (cœur) | M | P5-19 |  | faite | [#148](https://github.com/jezoock/mire/pull/148) |
-| P6-25 | Mesen, Snes9x, mGBA, Rosalie's Mupen GUI | M | P5-19, P6-25a | 🧑 | à faire | |
-| P6-26 | ares, BlastEm, Mednafen, Flycast | M | P5-19, P6-25a | 🧑 | à faire | |
-| P6-27 | MAME, Stella, DOSBox Staging, ScummVM | M | P5-19, P6-25a | 🧑 | à faire | |
-| P6-28 | RPCS3, shadPS4, Vita3K | M | P5-19, P6-25a | 🧑 | à faire | |
-| P6-29 | xemu, Xenia, émulateur Switch | M | P5-19, P6-25a | 🧑 | à faire | |
-| P6-30 | Thèmes Mur d'affiches, Salon, Liste compacte | M | P4-25, P4-28 |  | à faire | |
+| P6-12 | Stockage WebDAV | S | P5-12, P6-12a |  | faite | [mire-addons#53](https://github.com/jezoock/mire-addons/pull/53) |
+| P6-13 | TVmaze, TheTVDB, AniList | M | P5-15 |  | faite | [mire-addons#50](https://github.com/jezoock/mire-addons/pull/50) |
+| P6-14 | fanart.tv, OMDb, Wikipédia et Wikidata | M | P5-15 |  | faite | [mire-addons#55](https://github.com/jezoock/mire-addons/pull/55) |
+| P6-15 | Trakt | M | P5-15 |  | faite | [mire-addons#64](https://github.com/jezoock/mire-addons/pull/64) (envoi des visionnages : tâche de cœur à décider) |
+| P6-16 | OpenSubtitles | M | P5-11 |  | faite | [mire-addons#56](https://github.com/jezoock/mire-addons/pull/56) |
+| P6-17 | Last.fm, Discogs, pochettes Deezer | M | P5-16 |  | faite | [mire-addons#57](https://github.com/jezoock/mire-addons/pull/57) |
+| P6-18a | Paroles synchronisées dans le lecteur de musique (cœur) | M | P5-16, P4-15 |  | faite | [#150](https://github.com/jezoock/mire/pull/150), [mire-addons#80](https://github.com/jezoock/mire-addons/pull/80) |
+| P6-18 | Paroles synchronisées | M | P5-16, P4-15, P6-18a |  | faite | [mire-addons#84](https://github.com/jezoock/mire-addons/pull/84) |
+| P6-19 | ScreenScraper | M | P5-16 |  | faite | [mire-addons#61](https://github.com/jezoock/mire-addons/pull/61) |
+| P6-20 | IGDB, TheGamesDB, SteamGridDB | M | P5-16 |  | faite | [mire-addons#58](https://github.com/jezoock/mire-addons/pull/58) |
+| P6-21 | LaunchBox Games DB | M | P5-16 |  | abandonnée (22/12 : LaunchBox écarté ; jeux couverts par P6-19, P6-20) | |
+| P6-22 | RetroAchievements | M | P5-16 |  | faite | [mire-addons#60](https://github.com/jezoock/mire-addons/pull/60) |
+| P6-23a | Tags automatiques qui attendent les infos d'un autre (cœur) | S | P6-02 |  | faite | [#157](https://github.com/jezoock/mire/pull/157), [mire-addons#82](https://github.com/jezoock/mire-addons/pull/82) |
+| P6-23 | Lieux des photos | S | P6-02, P6-23a |  | faite | [mire-addons#83](https://github.com/jezoock/mire-addons/pull/83) |
+| P6-24a | Programme TV : maintenant et ensuite (cœur) | M | P5-06 |  | faite | [#153](https://github.com/jezoock/mire/pull/153), [mire-addons#73](https://github.com/jezoock/mire-addons/pull/73) |
+| P6-24b | Réglage « adresse » accordé au plugin et réponse HTTP en octets (cœur) | S | P6-24a |  | faite | [#156](https://github.com/jezoock/mire/pull/156), [mire-addons#79](https://github.com/jezoock/mire-addons/pull/79) |
+| P6-24 | Programme TV | M | P5-06, P6-24a, P6-24b |  | faite | [mire-addons#78](https://github.com/jezoock/mire-addons/pull/78) |
+| P6-25a | Consoles ajoutées par les plugins : le cœur lit la contribution `systems` (cœur) | M | P5-19 |  | faite | [#148](https://github.com/jezoock/mire/pull/148), [mire-addons#63](https://github.com/jezoock/mire-addons/pull/63) |
+| P6-25 | Mesen, Snes9x, mGBA, Rosalie's Mupen GUI | M | P5-19, P6-25a | 🧑 | faite | [mire-addons#59](https://github.com/jezoock/mire-addons/pull/59) |
+| P6-25b | Mesen : WonderSwan et WonderSwan Color | S | P6-25, P6-25a | 🧑 | faite | [mire-addons#66](https://github.com/jezoock/mire-addons/pull/66) |
+| P6-26 | ares, BlastEm, Mednafen, Flycast | M | P5-19, P6-25a | 🧑 | faite | [mire-addons#67](https://github.com/jezoock/mire-addons/pull/67) |
+| P6-27 | MAME, Stella, DOSBox Staging, ScummVM | M | P5-19, P6-25a | 🧑 | faite | [mire-addons#68](https://github.com/jezoock/mire-addons/pull/68) (MAME non installable : tâche de cœur à décider) |
+| P6-28 | RPCS3, shadPS4, Vita3K | M | P5-19, P6-25a | 🧑 | faite | [mire-addons#69](https://github.com/jezoock/mire-addons/pull/69) (Vita3K reporté : lancement par TITLEID) |
+| P6-29 | xemu, Xenia, émulateur Switch | M | P5-19, P6-25a | 🧑 | faite | [mire-addons#71](https://github.com/jezoock/mire-addons/pull/71) |
+| P6-30 | Thèmes Mur d'affiches, Salon, Liste compacte | M | P4-25, P4-28 |  | faite | [mire-addons#65](https://github.com/jezoock/mire-addons/pull/65) |
 
 ## Pistes repérées en cours de route
 
@@ -312,3 +313,4 @@ Améliorations notées dans les PR, à arbitrer (une piste retenue devient une t
 | Deux clients TMDB sont créés avec la même clé : celui du moteur de récupération (`scrape/index.ts`) et celui de la recherche « où regarder » (`index.js`) | P1-17 ([#37](https://github.com/jezoock/mire/pull/37)) | Un seul client TMDB, prêté aux deux services quand le câblage de `index.js` sera regroupé |
 | L'en-tête de `packages/shared/src/ipc.ts` cite les canaux synchrones `mire:scriptlets` et `mire:signin-ua`, remplacés par `mire:before-page` (`src/main/web/session.ts`) ; le type de l'événement `onWebAdblocked` (`{ host }`) ne dit pas que `id` est aussi envoyé | P1-27 ([#44](https://github.com/jezoock/mire/pull/44)) | Corriger le commentaire et le type (petite tâche, ou avec la prochaine modification du contrat) |
 | `.prettierignore` liste encore des fichiers qui n'existent plus (`src/main/store.js`, `src/main/downloads.js`, `src/main/discfiles.js`) | P1-27 ([#44](https://github.com/jezoock/mire/pull/44)) | Retirer ces lignes (petite tâche) |
+| Les infos en ligne de nature `track` (`MetadataTrack`) ne reçoivent pas l'artiste du morceau (`trackArtist`) : sur une compilation (« Various Artists »), `mire.lrclib` ne trouve pas de paroles | P6-18 ([mire-addons#84](https://github.com/jezoock/mire-addons/pull/84)) | Tâche de cœur : passer l'artiste du morceau quand il diffère de celui de l'album (SDK, puis nouvelle version du plugin) |
