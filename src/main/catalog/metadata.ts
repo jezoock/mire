@@ -12,7 +12,7 @@
  *   `metadata` (`metadataContributors`) : une contribution par fournisseur, dans l'ordre de la configuration.
  */
 import fs from 'node:fs';
-import type { CatalogSettings, Element, ElementKey, OpenKind } from '@mire/shared';
+import { cleanLyrics, type CatalogSettings, type Element, type ElementKey, type OpenKind } from '@mire/shared';
 import type { ScrapeDb, ScrapeRecord, ScrapeStore } from '../scrape/types.ts';
 import { corruptReason, createJsonStore, readJsonFile } from '../storage/json-store.ts';
 import { providerRenames } from '../config/migrations/continuity.ts';
@@ -63,8 +63,16 @@ const empty = (): MetadataFile => ({ version: METADATA_VERSION, elements: {}, un
 const isObject = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
 const isRecord = (v: unknown): v is ScrapeRecord => isObject(v);
 
-/** Infos et images tirées d'une fiche (mêmes champs et mêmes conversions que les infos modifiées à la main). */
-export function recordParts(r: Readonly<ScrapeRecord>): Parts {
+/**
+ * Infos et images tirées d'une fiche (mêmes champs et mêmes conversions que les infos modifiées à la main). La fiche
+ * d'un morceau (clé `t:`, P6-18a) ne donne que ses paroles (info `lyrics`, vérifiée par `cleanLyrics`) : son titre ou
+ * son artiste ne remplacent pas ceux des tags automatiques, qui rangent le morceau dans ses regroupements.
+ */
+export function recordParts(r: Readonly<ScrapeRecord>, legacyKey = ''): Parts {
+  if (legacyKey.startsWith('t:')) {
+    const lyrics = cleanLyrics(r.lyrics);
+    return { infos: lyrics ? { lyrics } : {}, images: {} };
+  }
   const { title, year, genre, overview, artist, image, backdrop } = r;
   const fields = Object.fromEntries(Object.entries({ title, year, genre, overview, artist, image, backdrop }).filter(([, v]) => v != null));
   return metaToOverride(fields);
@@ -225,11 +233,11 @@ export function createMetadataStore({ file, legacyFile, platform = process.platf
         // Deux fiches du même fournisseur (même fichier écrit autrement) : la première l'emporte ; une fiche du
         // plugin l'emporte sur celle de l'ancien fournisseur qu'il reprend.
         const old = new Map<string, Parts>();
-        for (const r of Object.values(recs)) {
+        for (const [legacyKey, r] of Object.entries(recs)) {
           const source = String(r.source ?? '').toLowerCase();
           const provider = Object.hasOwn(renamed, source) ? renamed[source] : source;
           const target = provider === source ? found : old;
-          if (!target.has(provider)) target.set(provider, recordParts(r));
+          if (!target.has(provider)) target.set(provider, recordParts(r, legacyKey));
         }
         for (const [provider, parts] of old) if (!found.has(provider)) found.set(provider, parts);
         parts.set(key, found);

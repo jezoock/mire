@@ -307,7 +307,7 @@
         "kinds": {
           "type": "array",
           "items": {
-            "enum": ["video", "album", "rom", "pc"]
+            "enum": ["video", "album", "rom", "pc", "track"]
           },
           "minItems": 1,
           "uniqueItems": true,

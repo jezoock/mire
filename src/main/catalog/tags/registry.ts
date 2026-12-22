@@ -54,6 +54,8 @@ export const CORE_INFOS: Readonly<Record<string, InfoDeclaration>> = {
   category: text(),
   // Source des chaînes (P2-07) : numéro de la chaîne, pour le tri de la page Télévision.
   channel: NUMBER,
+  // Paroles d'un morceau (P6-18a) : texte LRC ou texte simple, d'un fournisseur d'infos ou saisi ; pas cherchées.
+  lyrics: text(false),
 };
 
 /**
