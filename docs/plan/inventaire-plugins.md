@@ -146,7 +146,7 @@ Affiches, résumés, jaquettes, et « sur quel service regarder ».
 | `info-wikidata` | Wikipédia et Wikidata | À installer | Infos en ligne | Internet | à créer (P6-14) |  |
 | `info-trakt` | Trakt | À installer | Infos en ligne | Internet | à créer (P6-15) |  |
 | `info-opensubs` | OpenSubtitles | À installer | Infos en ligne | Internet, Fichiers | à créer (P6-16) |  |
-| `info-tags-audio` | Infos des fichiers audio | Plugin inclus | Tags automatiques | Fichiers | à créer (P6-01) |  |
+| `info-tags-audio` | Infos des fichiers audio | Plugin inclus | Tags automatiques | Fichiers | plugin `mire.tags.audio` (P6-01, plugins/mire.tags.audio/) : tags ID3, Vorbis et MP4, pochette intégrée ; tag automatique qui lit les fichiers (`reads: ['audio']`) |  |
 | `info-lastfm` | Last.fm | À installer | Infos en ligne | Internet | à créer (P6-17) |  |
 | `info-discogs` | Discogs | À installer | Infos en ligne | Internet | à créer (P6-17) |  |
 | `info-deezerapi` | Pochettes Deezer | À installer | Infos en ligne | Internet | à créer (P6-17) |  |

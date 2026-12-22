@@ -27,8 +27,13 @@ Règles communes :
 | P6-01 | Infos des fichiers audio : artiste, album, piste, pochette (ID3, Vorbis, MP4) | `info-tags-audio` | P5-09 | M | |
 | P6-02 | Infos des photos : date, appareil, position (EXIF) | `info-exif` | P5-09 | S | |
 
-- **P6-01** : demande une bibliothèque de lecture des tags, à justifier (D-03) ; regroupement par artiste et album
-  d'après les tags, plus seulement d'après les dossiers.
+- **P6-01** (faite ; change le cœur et le SDK) : plugin inclus `mire.tags.audio` (`code` + `folders`, `reads:
+  ['audio']`), lecteur écrit dans le plugin, sans dépendance (ID3v2/ID3v1, commentaires Vorbis de FLAC, Ogg et Opus,
+  atomes MP4/M4A), borné. Socle : reprend celui de P6-02 (`reads`, fichiers prêtés le temps du lot, lecture partielle)
+  et y ajoute : les tags automatiques qui lisent les fichiers passent avant ceux des noms ; ils peuvent rendre une
+  pochette (`TaggerResult.images`), rangée par le cœur dans `meta/img/tags/` ; `ctx.files.stat`. `artist` est l'artiste
+  de l'album (à défaut, du morceau), `trackArtist` celui du morceau ; la page Musique trie par disque puis piste
+  (`mire.page.music` 1.1.0). Une info absente des tags vient toujours des dossiers (`mire.tags.music`).
 - **P6-02** (faite ; change le cœur et le SDK) : plugin inclus `mire.tags.exif` (`code`, `folders`, aucun hôte), lecteur
   EXIF écrit à la main sans dépendance (JPEG, TIFF, HEIF ; PNG et WebP non lus), lecture bornée ; tag `photo`, infos
   `taken`, `year`, `month`, `camera`, et `latitude`, `longitude` seulement avec le réglage `readPosition`, **désactivé
@@ -119,7 +124,8 @@ Règles communes :
 | P6-22 | RetroAchievements | `info-ra` | P5-16 | M | |
 | P6-23 | Lieux des photos (OpenStreetMap, à activer explicitement) | `info-lieux` | P6-02 | S | |
 | P6-24a | Programme TV : maintenant et ensuite (cœur, voir plus bas) | cœur | P5-06 | M | |
-| P6-24 | Programme TV (guide XMLTV) | `info-epg` | P5-06, P6-24a | M | |
+| P6-24b | Réglage « adresse » accordé au plugin et réponse HTTP en octets (cœur, voir plus bas) | cœur | P6-24a | S | |
+| P6-24 | Programme TV (guide XMLTV) | `info-epg` | P5-06, P6-24a, P6-24b | M | |
 
 - **P6-18** : change le cœur : le lecteur de musique affiche des paroles synchronisées quand une info `lyrics` existe.
 - **P6-21** : vérifier d'abord les conditions de réutilisation de la base ; la tâche s'arrête si elles ne le
@@ -131,6 +137,12 @@ Règles communes :
   demande que les chaînes affichées, garde 15 minutes en cache ; la carte de la chaîne montre « Maintenant » (heures,
   progression) et « Ensuite ». Sans plugin, rien ne change. Le lecteur des chaînes (lecteur externe) ne le montre pas.
   Détails : `docs/architecture.md`, « Jeux, télévision et sites ».
+- **P6-24b** (faite, décision du 21/12/2026 ; change le cœur et le SDK) : type de réglage `url` : l'adresse que
+  l'utilisateur saisit dans les Réglages est accordée à `ctx.http` du plugin qui la déclare, comme une adresse de la
+  bibliothèque (`urlGranted`) ; `https:`, ou `http:` vers le réseau local. Le plugin la lit mais ne la pose pas
+  (`ctx.settings.set` refusé), un import ne l'apporte pas, et elle part avec le plugin désinstallé.
+  `ctx.http.request(…, { responseType: 'bytes' })` rend le corps en octets (guide `.xml.gz`). Détails :
+  `docs/architecture.md`, permissions du contexte.
 - **P6-24** : plugin `info-epg` (lit un guide XMLTV choisi par l'utilisateur, `matchTvChannels` et `xmltvTime` du SDK,
   SDK à recopier dans `mire-addons`) ; dans la même PR de mire-addons, `mire.tv.m3u` pose l'info `tvgId` d'après
   l'attribut `tvg-id` de la liste (aujourd'hui il ne le garde pas : sans lui, seuls les noms des chaînes servent).

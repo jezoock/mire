@@ -124,10 +124,23 @@ export interface ElementSource<Location = unknown> {
 // ---------------------------------------------------------------------------------------------------------------
 // Tags automatiques (`taggers`) et déclaration des infos
 
+/**
+ * Image rendue par un tag automatique qui lit les fichiers (`reads`, P6-01) : la pochette intégrée à un fichier
+ * audio. `id` la désigne pour ce plugin (empreinte de son contenu : lettres, chiffres, `-` et `_`, 64 au plus) ; les
+ * octets (`data` : JPEG, PNG, WebP ou GIF, 4 Mio au plus) ne sont utiles que la première fois : Mire range l'image
+ * dans ses données et la retrouve ensuite par `id`. Sans `data`, une image que Mire n'a pas n'est pas posée.
+ */
+export interface TaggerImage {
+  id: string;
+  data?: Uint8Array;
+}
+
 /** Ce qu'un tag automatique pose sur un élément. */
 export interface TaggerResult {
   tags?: string[];
   infos?: Record<string, InfoValue>;
+  /** Pochette (`poster`), seulement d'un tag automatique qui lit les fichiers (`reads`). */
+  images?: { poster?: TaggerImage };
 }
 
 /**
@@ -139,6 +152,8 @@ export interface TaggerResult {
  * fichier local de chaque élément du lot qui porte l'un des types déclarés lui est prêté le temps du lot (lu par
  * `ctx.files`, de préférence seulement en partie : `ReadOptions.length`). Les lots sont alors plus petits et leur délai
  * plus long ; une erreur rendue (fichier absent, malformé) désactive le plugin : à rattraper et rendre `null`.
+ * Ses infos l'emportent sur celles des tags automatiques qui ne lisent pas les fichiers (P6-01), et il peut rendre une
+ * pochette (`TaggerResult.images`).
  */
 export interface Tagger {
   id: string;

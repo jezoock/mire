@@ -10,7 +10,7 @@
  */
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import type { ContributionKind } from '@mire/plugin-sdk';
+import type { ContributionKind, TaggerImage } from '@mire/plugin-sdk';
 import { CODE_CONTRIBUTIONS } from '../../../packages/plugin-sdk/src/manifest.ts';
 import type { Element, PageDefinition } from '@mire/shared';
 import type { GamepadProfile, PluginMetadataProvider, PluginPalettes, PluginSettingsInfo, PluginSummary, PluginTheme } from '@mire/shared/ipc';
@@ -133,6 +133,8 @@ export interface PluginServiceOptions {
   onTaggersChange(): void;
   /** Éléments à recalculer après un lot de tags automatiques. */
   refresh(keys: string[]): void;
+  /** Pochette d'un tag automatique qui lit les fichiers (P6-01), rangée par le cœur (`plugins/tagger-images.ts`). */
+  saveTaggerImage?(pluginId: string, image: TaggerImage): Promise<string | null>;
   /** Contexte des plugins (`ctx.http`, `ctx.files`, `ctx.storage`), P3-04 ; sans lui, ces appels sont refusés. */
   context?: ReturnType<typeof createContextHandler>;
   /** Réglages des plugins (`plugins.<id>` de la configuration) ; sans eux, les valeurs par défaut du manifeste. */
@@ -231,6 +233,7 @@ export function createPluginService(opts: PluginServiceOptions) {
   const taggers = createPluginTaggers({
     refresh: (keys) => opts.refresh(keys),
     onError: (pluginId, err) => fault(pluginId, err),
+    saveImage: opts.saveTaggerImage,
   });
 
   /** Fichiers prêtés aux tags automatiques qui lisent des fichiers (`reads`, P6-02), le temps d'un lot : plugin → lots. */
@@ -365,10 +368,16 @@ export function createPluginService(opts: PluginServiceOptions) {
     };
   }
 
-  /** `ctx.settings.set(key, value)` : réglage déclaré du plugin lui-même (`null` : valeur par défaut), vérifié par `setSetting`. */
+  /**
+   * `ctx.settings.set(key, value)` : réglage déclaré du plugin lui-même (`null` : valeur par défaut), vérifié par
+   * `setSetting`. Jamais un réglage `url` (P6-24b) : sa valeur est accordée au plugin, qui s'ouvrirait sinon n'importe
+   * quelle adresse.
+   */
   async function setOwnSetting(id: string, args: unknown[]): Promise<void> {
     const [key, value] = Array.isArray(args) ? args : [];
     if (typeof key !== 'string' || !key) throw new ChannelError(CHANNEL_ERRORS.plugin, 'settings.set expects a setting key.');
+    if (known.get(id)?.plugin?.manifest.settings?.some((s) => s.key === key && s.type === 'url'))
+      throw new ChannelError(CHANNEL_ERRORS.refused, `Setting "${key}": only the user can change an address.`);
     setSetting(id, key, value === undefined ? null : value);
   }
 
@@ -632,6 +641,7 @@ export function createPluginService(opts: PluginServiceOptions) {
       const bundled = discoverPlugins(opts.roots).candidates.find((c) => c.id === id);
       if (!bundled) {
         state.forget(id);
+        opts.settings?.forgetUrls(id);
         return { ok: true, keptData: keepData, restored: null };
       }
       // La version incluse garde l'état voulu (actif ou non) ; l'erreur éventuelle de la version retirée est oubliée.
@@ -726,6 +736,15 @@ export function createPluginService(opts: PluginServiceOptions) {
      * politique d'accès de son contexte les ajoute à ses dossiers accordés.
      */
     lentFiles: (id: string): string[] => [...new Set((lent.get(id) ?? []).flat())],
+
+    /**
+     * Adresses que l'utilisateur a saisies dans les réglages `url` d'un plugin présent (P6-24b), accordées à son
+     * contexte `http` tant qu'elles y restent.
+     */
+    settingUrls(id: string): string[] {
+      const p = known.get(id)?.plugin;
+      return p ? (opts.settings?.urls(id, p.manifest.settings) ?? []) : [];
+    },
 
     /** Événement de Mire transmis aux plugins actifs (`ctx.events.on`). */
     emit(name: string, payload?: unknown): void {

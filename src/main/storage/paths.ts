@@ -26,6 +26,8 @@ export interface DataPaths {
   metaDir: string;
   meta: string;
   metaImg: string;
+  /** Pochettes intégrées aux fichiers audio, rangées par le cœur pour les tags automatiques (P6-01). */
+  tagImg: string;
   /** Infos récupérées en ligne (films, séries, jeux) et leurs images. */
   scrapeDir: string;
   scrapeDb: string;
@@ -78,6 +80,7 @@ export function dataPaths(root: string): DataPaths {
     metaDir: at('meta'),
     meta: at('meta', 'meta.json'),
     metaImg: at('meta', 'img'),
+    tagImg: at('meta', 'img', 'tags'),
     scrapeDir: at('scrape'),
     scrapeDb: at('scrape', 'db.json'),
     scrapeImg: at('scrape', 'img'),

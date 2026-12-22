@@ -91,12 +91,33 @@ export function urlRefusal(g: Granted, url: URL): string | null {
   return hostDeclared(g.hosts, host) ? null : `${host} is not declared in permissions.hosts.`;
 }
 
+/**
+ * Adresse saisie par l'utilisateur, d'un transport permis : `https:`, ou `http:` vers le réseau local seulement (sur
+ * Internet, tout passerait en clair) ; sans identifiants dedans.
+ */
+export function transportAllowed(url: URL): boolean {
+  if (url.username || url.password) return false;
+  if (url.protocol === 'https:') return true;
+  return url.protocol === 'http:' && isLocalHost(url.hostname);
+}
+
 /** Barre oblique ou contre-oblique encodée : un serveur pourrait la décoder et sortir du chemin accordé. */
 const ENCODED_SEPARATOR = /%2f|%5c/i;
 
+/** Adresse qu'un réglage `url` peut garder (P6-24b) : complète, d'un transport permis, et que `urlGranted` accordera. */
+export function isGrantableUrl(text: string): boolean {
+  if (!/^https?:\/\//i.test(text)) return false;
+  try {
+    const url = new URL(text);
+    return transportAllowed(url) && urlGranted(url, [text]);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Adresse accordée par la configuration (P5-12) : un serveur web ou une liste en ligne de la bibliothèque, saisis par
- * l'utilisateur et pris par ce plugin. Accord étroit : même origine exacte (schéma, hôte, port, `http:` compris) que
+ * l'utilisateur et pris par ce plugin, ou l'adresse saisie dans l'un de ses réglages `url` (P6-24b). Accord étroit : même origine exacte (schéma, hôte, port, `http:` compris) que
  * l'une des adresses accordées, et chemin égal au sien ou en dessous (`/films` accorde `/films` et `/films/…`, pas
  * `/films-2`). Ni identifiants dans l'adresse, ni séparateur encodé. Le réseau local et les adresses IP sont permis
  * pour cette origine seule (l'utilisateur l'a saisie lui-même).

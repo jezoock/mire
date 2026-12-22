@@ -267,8 +267,16 @@ export interface StoredSecret {
   encrypted: boolean;
 }
 
+/**
+ * Adresse saisie par l'utilisateur pour un réglage `url` d'un plugin (P6-24b). Cette forme n'est écrite que par les
+ * Réglages : une valeur posée autrement (texte simple) n'est jamais accordée au plugin.
+ */
+export interface StoredUrl {
+  $url: string;
+}
+
 /** Valeur rangée d'un réglage de plugin. */
-export type StoredPluginSetting = string | number | boolean | string[] | StoredSecret;
+export type StoredPluginSetting = string | number | boolean | string[] | StoredSecret | StoredUrl;
 
 /** Section `plugins` de la configuration : identifiant du plugin → clé du réglage → valeur. */
 export type PluginSettingsSection = Record<string, Record<string, StoredPluginSetting>>;

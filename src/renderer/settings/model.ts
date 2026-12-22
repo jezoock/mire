@@ -406,6 +406,9 @@ export function pluginPanels(plugins: readonly PluginSettingsInfo[], t: Translat
           return { ...view, value: '', secretSet: p.secrets.includes(s.key) };
         case 'path':
           return { ...view, value: asText(value), pick: 'folder' };
+        case 'url':
+          // La saisir la donne au plugin (P6-24b) : le dire, après l'aide du plugin.
+          return { ...view, help: [help, t('settingsView.plugin.urlHelp')].filter(Boolean).join(' '), value: asText(value) };
         default:
           return { ...view, value: value === undefined ? '' : String(value) };
       }

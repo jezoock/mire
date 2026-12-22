@@ -5,8 +5,8 @@
  *
  * - `http.*` : client HTTP du cœur (`net/http.ts`) ; tout hôte absent de `permissions.hosts` est refusé, à chaque
  *   redirection comme à la première adresse ; le réseau local et les adresses IP demandent `localNetwork`. Sauf
- *   les adresses accordées par la configuration (`origins`, P5-12) : un serveur web ou une liste en ligne de la
- *   bibliothèque pris par ce plugin, sa seule origine et sous son chemin (`urlGranted`), réseau local compris ; une
+ *   les adresses accordées par la configuration : un serveur web ou une liste en ligne de la bibliothèque pris par ce
+ *   plugin (`origins`, P5-12), ou l'adresse saisie dans l'un de ses réglages `url` (`entered`, P6-24b), sa seule origine et sous son chemin (`urlGranted`), réseau local compris ; une
  *   redirection n'est suivie que vers une adresse accordée ou permise par le manifeste. `PROPFIND` (WebDAV, P6-12a)
  *   suit les mêmes règles. Identifiants d'un emplacement (P6-12a, P6-09a) : le cœur ajoute lui-même leur en-tête
  *   (`Authorization`, `X-Emby-Token` ou `X-Plex-Token`) pour une adresse de l'emplacement que ce plugin lit, en lecture
@@ -23,7 +23,7 @@ import dns from 'node:dns';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import type { FileEntry, FilePath, HttpRequestOptions, HttpResponse, WalkOptions } from '@mire/plugin-sdk';
+import type { FileEntry, FilePath, HttpBytesResponse, HttpRequestOptions, HttpResponse, WalkOptions } from '@mire/plugin-sdk';
 import { HttpError, request, type FetchLike } from '../net/http.ts';
 import { createAccessPolicy } from '../security/access-policy.ts';
 import { CHANNEL_ERRORS, ChannelError } from './channel.ts';
@@ -78,6 +78,11 @@ export interface ContextDeps {
    * qu'il lit, tant qu'ils y restent. Rien n'est mémorisé.
    */
   origins?: { list(pluginId: string): string[] };
+  /**
+   * Adresses saisies par l'utilisateur dans les réglages `url` de chaque plugin (P6-24b), accordées selon la même règle.
+   * À part d'`origins` : elles ne donnent jamais droit aux identifiants d'un emplacement de la bibliothèque.
+   */
+  entered?: { list(pluginId: string): string[] };
   /**
    * Identifiants des emplacements de la bibliothèque (P6-12a, P6-09a), gardés par le cœur : l'en-tête à ajouter pour une
    * adresse sous l'un des emplacements donnés, avec les verbes qui le reçoivent (`null` sinon), et si une adresse est
@@ -153,6 +158,13 @@ async function readLimited(res: Response, max: number): Promise<Buffer> {
     chunks.push(value);
   }
   return Buffer.concat(chunks);
+}
+
+/** Forme demandée du corps d'une réponse (`responseType`, P6-24b). */
+function wantsBytes(raw: unknown): boolean {
+  const type = raw && typeof raw === 'object' ? (raw as { responseType?: unknown }).responseType : undefined;
+  if (type !== undefined && type !== 'text' && type !== 'bytes') throw new ChannelError(CHANNEL_ERRORS.plugin, 'responseType: "text" or "bytes" is expected.');
+  return type === 'bytes';
 }
 
 function httpOptions(raw: unknown): { method: string; headers: Record<string, string>; body?: string; timeout: number } {
@@ -294,7 +306,7 @@ export function createContextHandler(deps: ContextDeps) {
         // Adresse saisie par l'utilisateur et prise par ce plugin : ni hôte du manifeste, ni `localNetwork` demandés.
         const assigned = deps.origins?.list(id) ?? [];
         const own = urlGranted(target, assigned);
-        if (!own) {
+        if (!own && !urlGranted(target, deps.entered?.list(id) ?? [])) {
           const why = urlRefusal(granted, target);
           if (why) throw refused(why);
           if (!granted.localNetwork) await checkResolved(target.hostname);
@@ -315,24 +327,30 @@ export function createContextHandler(deps: ContextDeps) {
       }
     }
 
-    function httpRequest(url: string, raw: unknown, signal: AbortSignal): Promise<HttpResponse> {
+    function fetchBody(url: string, raw: unknown, signal: AbortSignal): Promise<{ status: number; headers: Record<string, string>; body: Buffer }> {
       const max = maxBytesOf(raw);
       return sized(
         max,
         async () => {
           const { res } = await fetchChecked(url, raw, signal);
-          const text = (await readLimited(res, max).catch((e) => Promise.reject(httpFailure(e)))).toString('utf8');
-          return { status: res.status, headers: responseHeaders(res), text };
+          const body = await readLimited(res, max).catch((e) => Promise.reject(httpFailure(e)));
+          return { status: res.status, headers: responseHeaders(res), body };
         },
         signal,
       );
     }
 
+    async function httpRequest(url: string, raw: unknown, signal: AbortSignal): Promise<HttpResponse | HttpBytesResponse> {
+      const bytes = wantsBytes(raw);
+      const { body, ...head } = await fetchBody(url, raw, signal);
+      return bytes ? { ...head, bytes: new Uint8Array(body) } : { ...head, text: body.toString('utf8') };
+    }
+
     async function httpBody(url: string, raw: unknown, signal: AbortSignal): Promise<string | null> {
-      const r = await httpRequest(url, raw, signal);
+      const r = await fetchBody(url, raw, signal);
       if (r.status === 404) return null;
       if (r.status < 200 || r.status > 299) throw new ChannelError(CHANNEL_ERRORS.http, `${new URL(url).hostname} answered with status ${r.status}.`);
-      return r.text;
+      return r.body.toString('utf8');
     }
 
     // -----------------------------------------------------------------------------------------------------------
@@ -376,6 +394,13 @@ export function createContextHandler(deps: ContextDeps) {
       if (range) return sized(range.length, () => readRange(real, range), signal);
       if (st.size > max) throw tooLarge('File', max);
       return sized(max, () => fsp.readFile(real), signal);
+    }
+
+    async function statFile(p: unknown): Promise<FileEntry | null> {
+      const real = await checkedPath(p);
+      if (!real) return null;
+      const st = await fsp.stat(real).catch(() => null);
+      return st?.isFile() ? { path: String(p), size: st.size, modified: st.mtimeMs } : null;
     }
 
     async function walk(rootArg: unknown, raw: unknown, signal: AbortSignal): Promise<FileEntry[] | FilePath[]> {
@@ -462,6 +487,7 @@ export function createContextHandler(deps: ContextDeps) {
       'files.readText': async ([p, o], s) => (await readFile(p, o, s)).toString('utf8'),
       'files.readBytes': async ([p, o], s) => new Uint8Array(await readFile(p, o, s)),
       'files.exists': async ([p]) => (await checkedPath(p)) !== null,
+      'files.stat': ([p]) => statFile(p),
       'files.walk': ([root, o], s) => walk(root, o, s),
       'storage.get': async ([key]) => storage().get(key),
       'storage.set': async ([key, value]) => storage().set(key, value),

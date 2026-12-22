@@ -384,7 +384,7 @@ export interface PluginSettingsInfo {
   /** Réglages déclarés ; libellés : `settings.<key>.label` dans les textes du plugin. */
   settings: {
     key: string;
-    type: 'text' | 'secret' | 'choice' | 'toggle' | 'path' | 'list';
+    type: 'text' | 'secret' | 'choice' | 'toggle' | 'path' | 'list' | 'url';
     default?: string | number | boolean | string[];
     options?: string[];
   }[];

@@ -331,6 +331,8 @@ function defaultFits(type: unknown, v: unknown, options: string[]): boolean {
   if (type === 'list') return Array.isArray(v) && v.every((x) => typeof x === 'string');
   // Une clé d'API par défaut serait publique : un réglage secret n'en a pas.
   if (type === 'secret') return false;
+  // Une adresse n'est accordée que si l'utilisateur la saisit (P6-24b) ; une adresse fixe va dans `permissions.hosts`.
+  if (type === 'url') return false;
   if (type === 'choice') return options.includes(v as string);
   return typeof v === 'string';
 }

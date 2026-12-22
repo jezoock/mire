@@ -26,6 +26,18 @@ npm install --save-dev https://github.com/jezoock/mire/releases/download/<versio
 - **Taille des réponses** : `ctx.http.*` et `ctx.files.readText` / `readBytes` rendent au plus 8 Mio par défaut. Une
   grande liste (de chaînes, par exemple) demande plus avec l'option `maxBytes`, 64 Mio au plus (une valeur plus grande
   est ramenée à 64 Mio) ; Mire ne fait qu'une telle lecture à la fois par plugin.
+- **Réponse en octets** (P6-24b) : `ctx.http.request(url, { responseType: 'bytes' })` rend `bytes` (`Uint8Array`) à la
+  place de `text`, avec les mêmes bornes. Pour un fichier compressé servi tel quel (`.xml.gz` sans `Content-Encoding`) :
+  `new Blob([r.bytes]).stream().pipeThrough(new DecompressionStream('gzip'))` ; borner aussi la taille décompressée.
+  `getText` et `getJson` rendent toujours du texte.
+- **Adresse saisie par l'utilisateur** (P6-24b) : un réglage de type `url` (`{ "key": "guide", "type": "url" }`, sans
+  valeur par défaut) affiche un champ d'adresse dans les Réglages. Une fois remplie, `ctx.http` peut lire cette adresse
+  et ce qui se trouve en dessous (même origine, chemin égal ou en dessous), sans `permissions.hosts` ni `localNetwork` ;
+  une redirection vers une autre origine est refusée, sauf vers un hôte déclaré. Mire accepte `https:`, ou `http:` vers
+  le réseau local, sans nom d'utilisateur ni mot de passe. `ctx.settings.get('guide')` la rend (`undefined` tant
+  qu'elle est vide) et `onChange` prévient ; `ctx.settings.set` est refusé (`refused`), même pour la vider. Elle porte
+  souvent une clé personnelle : ne pas l'écrire dans le journal ni dans un message d'erreur. Un thème avec code ne la
+  voit pas. Une version de Mire qui ne connaît pas ce type refuse le manifeste.
 - **Lire une partie d'un fichier** (P6-02) : `readText` et `readBytes` acceptent `offset` et `length` : `length`
   octets au plus à partir de `offset` (moins à la fin du fichier), sans limite sur la taille du fichier.
 - **Tag automatique qui lit des fichiers** (P6-02) : la contribution `taggers` déclare `reads` (`video`, `audio`,
@@ -33,6 +45,13 @@ npm install --save-dev https://github.com/jezoock/mire/releases/download/<versio
   le fichier local de chaque élément du lot qui porte l'un de ces types (plugin inclus ou du dépôt officiel seulement).
   Une erreur rendue désactive le plugin : rattraper celles d'un fichier absent ou malformé et rendre `null`. Quand un
   réglage du plugin change, ses éléments sont recalculés.
+- **Taille et date d'un fichier** (P6-01) : `ctx.files.stat(chemin)` (`null` si ce n'est pas un fichier), mêmes
+  règles que les lectures.
+- **Pochette et priorité d'un tag automatique qui lit des fichiers** (P6-01) : ses infos l'emportent sur celles des
+  tags automatiques qui ne lisent pas les fichiers. Il peut rendre une pochette, `images: { poster: { id, data } }`
+  (JPEG, PNG, WebP ou GIF, 4 Mio au plus) : Mire la range dans ses données ; ensuite `{ id }` seul suffit pour la même
+  image (pendant le même lancement, redonner `data` une fois pour la retrouver si Mire ne l'a plus). Exemple :
+  `plugins/mire.tags.audio`.
 - **Emplacements proposés à une source** (`SourceLocation.kinds`) : `video`, `audio`, `image` (bibliothèque), `game`
   (dossier de jeux PC), `rom` (jeux d'une console, `console`), `tv` (service de télévision choisi, `tv` : identifiant,
   nom, `portal`). Une source ne prend que les types qu'elle sait lire. Pour un emplacement `tv`, une chaîne garde la clé

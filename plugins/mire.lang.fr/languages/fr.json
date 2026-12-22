@@ -842,7 +842,8 @@
         "bundled": "« {name} » est livré avec Mire : on peut le désactiver, pas le désinstaller."
       },
       "settings": {
-        "refused": "{name} n’accepte pas cette valeur."
+        "refused": "{name} n’accepte pas cette valeur.",
+        "refusedUrl": "Cette adresse n’a pas été enregistrée. Il faut une adresse complète en https:// (ou en http:// pour un appareil de la maison), sans nom d’utilisateur ni mot de passe."
       }
     },
     "repos": {
@@ -1557,7 +1558,8 @@
         "plugin": "{name} (plugin)"
       },
       "plugin": {
-        "help": "Réglages de ce plugin. Ils s’appliquent tout de suite."
+        "help": "Réglages de ce plugin. Ils s’appliquent tout de suite.",
+        "urlHelp": "Ce plugin pourra lire cette adresse et ce qui se trouve en dessous. Videz le champ pour ne plus l’autoriser."
       },
       "drm": {
         "title": "Lecture protégée",

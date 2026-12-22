@@ -195,7 +195,8 @@
             "description": "Clé ; libellé : settings.<key>.label dans les textes du plugin."
           },
           "type": {
-            "enum": ["text", "secret", "choice", "toggle", "path", "list"]
+            "enum": ["text", "secret", "choice", "toggle", "path", "list", "url"],
+            "description": "url : adresse saisie par l'utilisateur, que le plugin peut alors joindre ; sans valeur par défaut."
           },
           "default": {
             "type": ["string", "boolean", "array"],

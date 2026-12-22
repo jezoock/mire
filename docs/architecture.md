@@ -156,7 +156,7 @@ plugin, permissions, bornes) sont décrites dans « Hôte de plugins ».
   (champs retirés, P5-10).
 - **Fin d'un téléchargement** : des actions fixes (décompression, programme d'installation, fichiers d'un jeu sur
   disque), pas encore des règles paramétrables.
-- **Plugins encore à créer** (phase 6) : le plugin inclus des infos des fichiers audio (P6-01), et 70 éléments à
+- **Plugins encore à créer** (phase 6) : 70 éléments à
   installer (services, radios, podcasts, jeux dans le cloud, serveurs multimédias, infos
   en ligne, émulateurs, thèmes ; voir `docs/plan/phase-6.md`), ainsi que les packs des autres langues.
 - 🧑 **Sandbox de l'hôte isolé** : à éprouver sur une vraie machine (point G4).
@@ -444,7 +444,7 @@ ni dossier, ni fichier, ni hôte.
   (`pageUrl` d'une vue web de Mire, `nativeUserAgent`), des détails de requête copiés champ par champ, et ce qu'il rend
   est vérifié (redirection `http:`, `https:` ou `data:`, en-têtes faits de textes, script d'avant-page de 1 Mio au
   plus, CSS de masquage de 256 Kio au plus) ; désactivé, il n'est plus appelé. Un plugin change ses propres réglages
-  déclarés par `ctx.settings.set` (valeur vérifiée d'après le type déclaré, P5-17b).
+  déclarés par `ctx.settings.set` (valeur vérifiée d'après le type déclaré, P5-17b ; jamais un réglage `url`, P6-24b).
   Les fournisseurs de téléchargements (P5-18) passent par un relais (`downloads/providers.ts`), remis à jour à chaque
   changement des plugins actifs (`downloads.setProviders`) : le manifeste déclare ce que la contribution prend
   (`schemes` comme `magnet`, `fileTypes` comme `.torrent` ; jamais `http`, `https`, `file`…), ses fiches portent la
@@ -501,7 +501,8 @@ ni dossier, ni fichier, ni hôte.
 - **IPC** : `pluginsList()` (canal `plugins:list`) et `pluginsSetEnabled(id, enabled)` (`plugins:setEnabled`)
   rendent des `PluginSummary` (identifiant, version, origine, niveau, nom, état, message, contributions).
 - **Réglages des plugins** (P4-20) : `pluginsSettings()` (`plugins:settings`) rend, pour chaque plugin qui en déclare,
-  ses réglages (manifeste) et leurs valeurs, sans celles des secrets (seulement la liste des secrets saisis) ;
+  ses réglages (manifeste) et leurs valeurs, sans celles des secrets (seulement la liste des secrets saisis) ; la
+  valeur d'un réglage `url` (P6-24b) y est, avec une aide qui dit que la saisir laisse le plugin lire cette adresse ;
   `pluginsSetSetting(id, key, value)` (`plugins:setSetting`) en change un (`null` : valeur par défaut) et rend les
   réglages du plugin, ou le message d'un refus, qui ne cite jamais la valeur. L'écran Réglages en tire un panneau par
   plugin, avec ses textes (`pluginTexts.<id>.settings.<clé>.label`).
@@ -893,8 +894,8 @@ Un thème sans page d'entrée reste un thème de données (P5-10).
   JSON simples seulement (objets ordinaires, nombres finis, profondeur 32) ; clé de 128 caractères au plus ; quota :
   512 Kio et 1 000 clés (`quota` au-delà) ; contenu illisible : il repart vide.
 - **Réglages d'un thème** : ceux que déclare le manifeste de son plugin (`settings`, P4-20), modifiés dans les Réglages
-  de Mire, lus par `settings.get` (méthode existante `pluginsSettings`), sans les secrets ni les chemins. Le thème les
-  relit quand il redevient visible (`view.changed`).
+  de Mire, lus par `settings.get` (méthode existante `pluginsSettings`), sans les secrets, les chemins ni les
+  adresses (`url`, P6-24b). Le thème les relit quand il redevient visible (`view.changed`).
 - **Hôtes déclarés** : la fiche du Centre d'un plugin proposé montre ses hôtes (`permissions.hosts`) avant
   l'installation, comme pour tout plugin ; les thèmes d'un plugin de niveau `code` y sont dits « thèmes qui ont leur
   propre code ».
@@ -918,6 +919,19 @@ port est attribué. Aucune vérification n'est laissée à l'hôte.
   IP, noms et adresses du réseau local refusés sans `localNetwork`. Les redirections sont suivies à la main (5 au
   plus), chacune vérifiée de même. `set-cookie` n'est pas rendu. Verbes : `GET`, `POST`, `PUT`, `PATCH`, `DELETE`,
   `HEAD` et `PROPFIND` (WebDAV, P6-12a : corps XML en texte, en-tête `Depth`), tous avec les mêmes règles d'hôtes.
+  `request` rend le corps en texte, ou en octets (`Uint8Array`) avec `responseType: 'bytes'` (P6-24b : guide compressé
+  servi sans `Content-Encoding`), mêmes bornes ; le plugin décompresse lui-même, dans son hôte.
+- **Adresse saisie dans un réglage `url`** (P6-24b) : accordée au plugin qui déclare ce réglage (`service.settingUrls`,
+  `entered` du contexte) selon la règle des adresses de la bibliothèque (`urlGranted` : origine exacte, chemin égal ou
+  en dessous, réseau local compris, redirection suivie seulement vers une adresse permise), relue à chaque requête et à
+  chaque saut. Adresse acceptée (`isGrantableUrl`) : complète, `https:`, ou `http:` vers le réseau local seulement ; ni
+  identifiants, ni séparateur encodé dans le chemin. Valable pour tout plugin de code, dépôt tiers compris : c'est
+  l'utilisateur qui la donne, dans le panneau de ce plugin. **Jamais une valeur venue d'ailleurs** : seul le réglage fait
+  dans les Réglages l'écrit, sous la forme `{ "$url": "…" }` ; `ctx.settings.set` est refusé au plugin pour ce réglage
+  (même pour le vider), un texte simple sous cette clé (réglage `text` devenu `url` à une mise à jour, continuité) n'est
+  ni rendu ni accordé, un import n'en apporte pas, et le manifeste ne peut pas donner de valeur par défaut. Vidée, ou
+  plugin désinstallé (même en gardant ses données) : l'accès part avec elle. Elle ne donne jamais droit aux
+  identifiants d'un emplacement de la bibliothèque qui a la même adresse.
 - **Identifiants d'un emplacement** (P6-12a, P6-09a) : voir « Identifiants des emplacements » plus bas ; le plugin ne
   les reçoit jamais, le cœur ajoute leur en-tête à ses requêtes de lecture (`Authorization` pour `GET`, `HEAD`,
   `PROPFIND` ; `X-Emby-Token` ou `X-Plex-Token` pour `GET`, `HEAD`) sous l'adresse d'un emplacement qu'il lit, à chaque
@@ -927,7 +941,8 @@ port est attribué. Aucune vérification n'est laissée à l'hôte.
   propre au plugin (`createAccessPolicy` sur ses seuls dossiers : celle de l'interface n'est jamais élargie), puis une
   seconde fois une fois les liens résolus. `walk` parcourt dans le processus principal sans suivre les liens.
   `readText` et `readBytes` lisent aussi une partie d'un fichier (P6-02) : `length` octets au plus à partir de
-  `offset` (entiers positifs, `length` borné par `maxBytes`), quelle que soit la taille du fichier.
+  `offset` (entiers positifs, `length` borné par `maxBytes`), quelle que soit la taille du fichier. `stat`
+  rend taille et date d'un fichier (`null` s'il n'en est pas un ; P6-01).
 - **Fichiers prêtés à un tag automatique** (P6-02) : une contribution `taggers` qui déclare `reads` (types de fichiers
   lus : `video`, `audio`, `image`), d'un plugin inclus ou du dépôt officiel qui a `folders`, reçoit en prêt, le temps
   d'un lot, le chemin local de chaque élément du lot ouvert comme fichier qui porte l'un de ces types
@@ -939,7 +954,8 @@ port est attribué. Aucune vérification n'est laissée à l'hôte.
 - **`settings`** : `plugins.<id>` de la configuration, d'après le `settings` du manifeste (`settings.ts`). Un réglage
   `secret` est rangé `{ "$secret", "encrypted" }`, chiffré par `safeStorage` quand le système le permet ; il n'est
   jamais rendu à l'interface (`getConfig`, `saveConfig`), ni exporté, ni effacé par un import, ni écrit dans un
-  journal ou un message d'erreur. L'interface ne peut pas écrire `plugins` (ce qu'elle renvoie est ignoré).
+  journal ou un message d'erreur. Un réglage `url` (P6-24b) est rangé `{ "$url" }` : ni exporté (il porte souvent une
+  clé personnelle), ni apporté ou effacé par un import ; seul l'écran Réglages le reçoit. L'interface ne peut pas écrire `plugins` (ce qu'elle renvoie est ignoré).
   `service.setSetting` change un réglage (pour P4-20).
 - **Bornes** (`LIMITS`) : requête du plugin 1 Mio (en JSON) ; corps HTTP ou fichier relayé 8 Mio, jusqu'à 64 Mio
   sur demande (`maxBytes`, P5-06 : grandes listes de chaînes ; une telle lecture à la fois par plugin) ; 8 requêtes du
@@ -1024,6 +1040,8 @@ dans le catalogue, « Reprendre » et `usage.json` ; elle est gardée exactement
   collé dans l'interface n'est jamais un chemin (`addLink`), et le contexte venu de l'interface se réduit à la console ;
 - les identifiants et jetons des emplacements (P6-12a, P6-09a) : gardés par le cœur, jamais rendus à l'interface ni à
   un plugin, envoyés seulement sous l'adresse de leur emplacement, en lecture, en `https:` ou vers le réseau local ;
+- les adresses accordées par un réglage `url` (P6-24b) : seulement celles que l'utilisateur saisit dans les Réglages,
+  jamais une valeur posée par le plugin, un import ou une mise à jour ;
 - les extensions des vues web des plugins (P5-17) : permission `webViews` exigée ; branchées seulement sur la session
   des vues web, jamais sur la fenêtre de Mire ; elles ne reçoivent ni la session d'Electron ni de page, ne posent aucun
   préchargement (seul `web-preload.js` du cœur, qui leur demande le script d'avant-page), ne voient l'adresse que d'une
@@ -1076,6 +1094,7 @@ reçoivent le dossier de données (`dataDir`) et en tirent leurs chemins par cet
 | `catalog/overrides.json` | Modifications faites à la main : tags ajoutés ou retirés, infos et images, par clé d'élément ; tags créés par l'utilisateur ; fiches de l'ancien `meta.json` sans élément (`{ version, tags, elements, unmatched }`) | `src/main/catalog/overrides.ts`, stockage JSON |
 | `meta/meta.json` | Ancien fichier des infos modifiées à la main : repris dans `catalog/overrides.json` au premier démarrage, puis laissé en place sans être écrit | `src/main/catalog/overrides.ts` (`legacy-meta.ts`) |
 | `meta/img/` | Images choisies à la main (élément, regroupement) | `src/main/ipc/handlers/catalog.ts` (`pickImageFile`) |
+| `meta/img/tags/` | Pochettes intégrées aux fichiers audio (P6-01), rendues par un tag automatique qui lit les fichiers : une par plugin et par identifiant d'image (`<sha1(plugin\|id)>.jpg`, `.png`, `.webp` ou `.gif`) ; jamais effacées par « Effacer les infos en ligne » | `src/main/plugins/tagger-images.ts` |
 | `catalog/metadata.json` | Infos récupérées en ligne (films, séries, albums, jeux), par clé d'élément puis clé du fournisseur ; fiches sans élément ; titres introuvables (`{ version, elements, unmatched, misses }`) | `src/main/catalog/metadata.ts`, stockage JSON |
 | `catalog/pages.json` | Pages créées ou modifiées par l'utilisateur, par identifiant, et pages prêtes à l'emploi supprimées (`{ version, pages, removed }`) ; absent tant que rien n'a changé | `src/main/catalog/pages/`, stockage JSON (écriture immédiate) |
 | `catalog/lists.json` | Listes faites à la main, dans l'ordre de création ; pour chaque élément, sa clé et de quoi l'afficher s'il disparaît (`{ version, lists: [{ id, name, items: [{ key, name, source, open, added, poster? }] }] }`) ; absent tant qu'aucune liste n'a été créée | `src/main/catalog/lists/`, stockage JSON (écriture immédiate) |
@@ -1307,6 +1326,35 @@ les règles par extension de la configuration.
   | `mire.tags.exif` | `image` (fichier local) | tag `photo` (date ou appareil connus) ; infos `taken` (« 2024-07-14T15:03:22 », heure de l'appareil, pour trier), `year`, `month` (« 2024-07 ») pour regrouper, `camera` ; `latitude` et `longitude` seulement avec le réglage `readPosition` ; page « Photos par date » (année, puis mois) |
 
   Coût sur 20 000 éléments factices : ~5 µs par élément (+100 à 150 ms par analyse complète).
+- **Tags automatiques qui lisent les fichiers : ce qu'y ajoute P6-01** (même mécanisme `reads`, voir « Fichiers
+  prêtés à un tag automatique ») : ils passent **avant** les autres tags automatiques (`taggers.ts`, `contributors`) :
+  sur une même info, ce qui est lu dans le fichier l'emporte sur ce qui est deviné du nom (le moteur garde la première
+  couche de même origine). Ils peuvent rendre une pochette (`images.poster` : `{ id, data? }`) : `tagger-images.ts`
+  vérifie ses premiers octets (JPEG, PNG, WebP, GIF), sa taille (4 Mio au plus) et l'identifiant
+  (`[A-Za-z0-9_-]{1,64}`), l'écrit une fois dans `meta/img/tags/` (nom tiré du plugin et de l'identifiant : un plugin ne
+  désigne jamais l'image d'un autre), et la pose comme image `poster` de l'élément ; une image désignée sans octets
+  n'est posée que si elle est déjà rangée. L'interface l'affiche par `media://` (racine `meta/img` déjà autorisée) ;
+  rien n'est écrit dans les dossiers de l'utilisateur. Un élément déjà dans le lot en cours n'est pas remis en file
+  s'il n'a pas changé (un autre tag automatique peut le faire recalculer entre-temps).
+- **Infos des fichiers audio** (`mire.tags.audio`, P6-01 ; inclus, `code` + `folders`, `reads: ['audio']`) : lit les
+  fichiers `audio` locaux (`.mp3`, `.mp2`, `.aac`, `.flac`, `.ogg`, `.oga`, `.opus`, `.m4a`, `.m4b`, `.mp4`) :
+
+  | Format | Lu |
+  | --- | --- |
+  | ID3v2.2, 2.3, 2.4 (et ID3v1 en complément) | cadres texte (Latin-1, UTF-16 avec ou sans marque, UTF-8 ; valeurs multiples), `TXXX:ALBUMARTIST`, `APIC`/`PIC` (face d'abord) ; désynchronisation défaite, cadres compressés ou chiffrés laissés |
+  | FLAC | `STREAMINFO` (durée), `VORBIS_COMMENT`, `PICTURE` |
+  | Ogg Vorbis, Opus | paquet de commentaires (sur plusieurs pages), `METADATA_BLOCK_PICTURE` en base64, durée par la dernière page |
+  | MP4, M4A | `moov/mvhd` (durée), `moov/udta/meta/ilst` : `©nam`, `©ART`, `aART`, `©alb`, `trkn`, `disk`, `©day`, `©gen`, `gnre`, `covr` |
+
+  Infos : `title`, `artist` (**artiste de l'album**, à défaut celui du morceau : c'est lui qui range la page Musique,
+  pour qu'une compilation reste entière), `trackArtist` (artiste du morceau quand il diffère), `album`, `track`,
+  `disc`, `year`, `genres`, `duration` (secondes). Une info absente des tags vient de `mire.tags.music` (dossiers) :
+  une bibliothèque sans tags est rangée comme avant. Lecture bornée (`reader.mjs`) : 64 Kio lus d'abord, 48 lectures
+  et 12 Mio par fichier, tag de 6 Mio, pochette de 4 Mio, 512 cadres, 64 blocs FLAC, 512 pages Ogg, valeurs de 300
+  caractères ; un fichier malformé ne donne rien, sans erreur. Ce qui a été lu est gardé dans son `ctx.storage`
+  (taille et date du fichier ; 20 000 fichiers, 5 Mio) : un fichier inchangé n'est pas relu au lancement suivant, sauf
+  une fois par pochette (pour la redonner au cœur, qui la retrouve alors par son identifiant). Lecteur écrit dans le
+  plugin, sans dépendance (P6-01 : un code court et borné suffit).
 - **Infos des photos** (`mire.tags.exif`, P6-02) : niveau `code`, permission `folders` seule, aucun hôte. Lecteur EXIF
   écrit à la main, sans dépendance (`src/exif.mjs`) : JPEG (segment APP1 « Exif »), TIFF (infos au début du fichier),
   HEIF (HEIC, AVIF : élément `Exif` de la boîte `meta`, rangé dans le fichier) ; PNG et WebP ne sont pas lus. Lecture
@@ -1403,7 +1451,7 @@ sur plusieurs niveaux (`groupBy`, une info par niveau). Le service (`catalog/pag
   | --- | --- | --- | --- |
   | `movies` (Films) | `video`, `movie` | `genres` | `title`, `year` |
   | `series` (Séries) | `video`, `series` | `series`, `season` | `episode` |
-  | `music` (Musique) | `audio` | `artist`, `album` | `track` |
+  | `music` (Musique) | `audio` | `artist`, `album` | `disc`, `track` (P6-01) |
   | `images` (Images) | `image` | `folder` | nom |
   | `streaming` (Streaming) | `stream` | `category` | nom |
   | `tv` (Télévision) | `tv` | — | `channel` (numéro de la chaîne, posé par `tv-m3u`) |
