@@ -16,7 +16,7 @@ npm install --save-dev https://github.com/jezoock/mire/releases/download/<versio
 
 | Import | Contenu |
 | --- | --- |
-| `@mire/plugin-sdk` | Types : `Element`, `OpenSpec`, `InfoValue`… ; contributions de code (`ElementSource`, `Tagger`, `InfoDeclaration`, `MetadataProvider`, `SearchProvider`, `SubtitleProvider`, `WebExtension`, `DownloadProvider`) ; contexte d'un plugin (`PluginContext` : `http`, `files`, `storage`, `settings`, `log`, `events`) ; manifeste (`PluginManifest`). Fonctions : cibles (`parseTarget`, `formatTarget`, `CORE_SCREENS`), `validateManifest`, packs de langue (`readLanguageCatalog`, `emptyLanguageCatalog`), consoles (`readSystemData`), programme de la télévision (`TvGuideProvider`, `readTvGuide`, `matchTvChannels`, `xmltvTime`). |
+| `@mire/plugin-sdk` | Types : `Element`, `OpenSpec`, `InfoValue`… ; contributions de code (`ElementSource`, `Tagger`, `InfoDeclaration`, `MetadataProvider`, `SearchProvider`, `SubtitleProvider`, `WebExtension`, `DownloadProvider`) ; contexte d'un plugin (`PluginContext` : `http`, `files`, `storage`, `settings`, `log`, `events`) ; manifeste (`PluginManifest`). Fonctions : cibles (`parseTarget`, `formatTarget`, `CORE_SCREENS`), `validateManifest`, packs de langue (`readLanguageCatalog`, `emptyLanguageCatalog`), consoles (`readSystemData`), programme de la télévision (`TvGuideProvider`, `readTvGuide`, `matchTvChannels`, `xmltvTime`), paroles (`cleanLyrics`, `parseLyrics`, `lyricLineAt`, `LYRICS_LIMITS`). |
 | `@mire/plugin-sdk/validate` | `validatePluginDir(dossier, { official })` (Node). |
 | `@mire/plugin-sdk/mire-plugin.schema.json` | Schéma JSON du manifeste, pour les éditeurs (`"$schema"`). |
 | `@mire/plugin-sdk/theme` | Client de l'API des thèmes avec code (`connect`, sans dépendance), version de l'API (`THEME_API_VERSION`) et types de ce que voit un thème. |
@@ -186,6 +186,46 @@ disparaît ; les jeux restent, sans console reconnue.
 
 Un plugin de code reçoit les consoles des plugins par l'événement `systems` (`ctx.events.on('systems', …)`,
 `{ systems: [{ id, extensions }] }`), à son démarrage quand il y en a, puis à chaque changement.
+
+## Paroles d'un morceau
+
+P6-18a. Un plugin d'infos en ligne fournit les paroles avec une contribution `metadata` de nature `track`, seule dans sa
+contribution (`"kinds": ["track"]`). Mire appelle `scrape(track)` pendant la lecture d'un morceau qui n'a pas encore de
+paroles, jamais pour toute la musique d'un coup (`collect` n'est pas appelé), et garde la fiche.
+
+```js
+export default (ctx) => ({
+  id: 'paroles',
+  kinds: ['track'],
+  group: 'music',
+  concurrency: 1,
+  key: () => '', // Mire calcule la clé lui-même
+  collect: () => [],
+  async scrape(track) {
+    // track (MetadataTrack) : { name: '01 - Aube.mp3', title: 'Aube', artist: 'Untel', album: 'Jour', duration: 201 }
+    const found = await chercher(ctx, track); // { synced: '[00:12.30]Première ligne\n…', plain: 'Première ligne\n…' }
+    if (!found) return null; // rien trouvé : redemandé au bout de 14 jours
+    return { title: track.title, image: null, lyrics: found.synced || found.plain };
+  },
+  byId: async () => undefined,
+  candidates: async () => [],
+});
+```
+
+- **Ce que reçoit le plugin** : `artist`, `album` et `duration` (secondes entières) seulement quand Mire les connaît ;
+  jamais le chemin ni l'adresse du fichier.
+- **`lyrics` est un texte brut**, dans l'un de ces formats :
+  - LRC, pour des paroles synchronisées : `[mm:ss.xx]` en tête de chaque ligne (plusieurs temps possibles), et
+    éventuellement `[offset:±ms]` (positif : plus tôt). Une ligne vide avec un temps est une pause. Étiquettes (`[ar:…]`),
+    lignes sans temps et temps mal formés sont ignorés ;
+  - texte simple, sans aucun temps : montré tel quel, à faire défiler.
+- **Bornes** (`LYRICS_LIMITS`) : 65 536 caractères et 2 000 lignes ; au-delà, les paroles sont écartées, pas coupées.
+  `cleanLyrics` fait la même vérification que Mire. Un balisage HTML s'affiche comme du texte.
+- **Morceau sans paroles** (instrumental) : rendre une fiche sans `lyrics`, qui n'est plus redemandée ; `null` si le
+  service ne connaît pas le morceau. Une erreur levée désactive le plugin : rendre `{ failure: 'message' }` pour un service
+  injoignable (nouvel essai à la prochaine lecture).
+- De la fiche, Mire ne garde que les paroles : son titre et son artiste ne changent pas le rangement de la musique. Les
+  paroles deviennent l'info `lyrics` du morceau ; celles que l'utilisateur aurait saisies l'emportent.
 
 ## Programme de la télévision
 

@@ -259,3 +259,24 @@ describe('ordre des fournisseurs', () => {
     assert.equal(plain.scrapeStore.get('x')?.title, 'T');
   });
 });
+
+describe('paroles d’un morceau (P6-18a)', () => {
+  const MUSIC: ElementSourceRef = { plugin: 'src-local', instance: '/musique' };
+  const key = localFileKey('/musique/01 - Aube.mp3', 'linux');
+
+  it('la fiche `t:` rejoint le morceau et n’en donne que l’info `lyrics`', () => {
+    const { catalog, metadata } = setup(null);
+    catalog.setSource(MUSIC, [local('/musique/01 - Aube.mp3')]);
+    const facts = rec({ title: 'Aube (Live)', artist: 'Autre artiste', year: '1999', image: '/s/x.jpg', source: 'LRCLIB', lyrics: '[00:01.00]Un' });
+    metadata.scrapeStore.set('t:/musique/01 - Aube.mp3', facts);
+    assert.deepEqual(metadata.forElement(key)?.get('lrclib'), { infos: { lyrics: '[00:01.00]Un' }, images: {} });
+    assert.deepEqual(metadata.unmatched(), []);
+  });
+
+  it('paroles absentes ou invalides : aucune info', () => {
+    for (const lyrics of [undefined, '', 42, 'a'.repeat(70000)])
+      assert.deepEqual(recordParts(rec({ title: 'X', lyrics: lyrics as never }), 't:/x.mp3'), { infos: {}, images: {} });
+    // Une fiche d'une autre nature n'en donne pas.
+    assert.deepEqual(recordParts(rec({ title: 'X', lyrics: 'Un' }), 'a:/x').infos, { title: 'X' });
+  });
+});

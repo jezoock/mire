@@ -150,7 +150,7 @@ Affiches, résumés, jaquettes, et « sur quel service regarder ».
 | `info-lastfm` | Last.fm | À installer | Infos en ligne | Internet | à créer (P6-17) |  |
 | `info-discogs` | Discogs | À installer | Infos en ligne | Internet | à créer (P6-17) |  |
 | `info-deezerapi` | Pochettes Deezer | À installer | Infos en ligne | Internet | à créer (P6-17) |  |
-| `info-paroles` | Paroles (LRCLIB) | À installer | Infos en ligne | Internet | à créer (P6-18) |  |
+| `info-paroles` | Paroles (LRCLIB) | À installer | Infos en ligne | Internet | à créer (P6-18) ; contrat du cœur : nature `track` des infos en ligne (P6-18a) |  |
 | `info-screenscraper` | ScreenScraper | À installer | Infos en ligne | Internet | à créer (P6-19) |  |
 | `info-igdb` | IGDB | À installer | Infos en ligne | Internet | à créer (P6-20) |  |
 | `info-tgdb` | TheGamesDB | À installer | Infos en ligne | Internet | à créer (P6-20) |  |

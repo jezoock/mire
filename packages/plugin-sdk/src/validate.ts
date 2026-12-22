@@ -167,6 +167,9 @@ function checkEntry(c: Checker, kind: ContributionKind, e: unknown, path: string
   // Le programme de la télévision (P6-24a) n'est pas une fiche : sa contribution n'a que cette nature.
   if (Array.isArray(e.kinds) && e.kinds.includes('tv') && e.kinds.length > 1)
     c.add('invalid-value', `${path}.kinds`, 'kinds : la nature « tv » (programme de la télévision) est seule dans sa contribution.');
+  // Un morceau (P6-18a) n'est décrit que pendant sa lecture, jamais en groupe : sa contribution n'a que cette nature.
+  else if (Array.isArray(e.kinds) && e.kinds.includes('track') && e.kinds.length > 1)
+    c.add('invalid-value', `${path}.kinds`, 'kinds : la nature « track » (paroles d’un morceau) est seule dans sa contribution.');
   if (e.reads !== undefined) c.stringList(e.reads, `${path}.reads`, new RegExp(`^(?:${TAGGER_READS.join('|')})$`), 'reads');
   if (Array.isArray(e.reads) && e.reads.length === 0) c.add('invalid-value', `${path}.reads`, 'reads : au moins un type de fichier.');
   if (e.infos !== undefined) checkInfos(c, e.infos, `${path}.infos`);

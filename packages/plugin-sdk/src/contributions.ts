@@ -174,8 +174,27 @@ export interface InfoDeclaration {
 // ---------------------------------------------------------------------------------------------------------------
 // Infos en ligne (`metadata`)
 
-/** Nature d'un élément à décrire ; `tv` : programme des chaînes (P6-24a, `TvGuideProvider`), pas une fiche. */
-export type MetadataKind = 'video' | 'album' | 'rom' | 'pc' | 'tv';
+/**
+ * Nature d'un élément à décrire : vidéo, album (dossier de morceaux), jeu de console, jeu PC, morceau (`track`,
+ * P6-18a : un fichier audio, décrit pendant sa lecture ; voir `MetadataTrack`), ou `tv` : programme des chaînes
+ * (P6-24a, `TvGuideProvider`), pas une fiche.
+ */
+export type MetadataKind = 'video' | 'album' | 'rom' | 'pc' | 'tv' | 'track';
+
+/**
+ * Ce qu'un fournisseur de nature `track` reçoit d'un morceau (P6-18a), tiré des infos de son élément : jamais son
+ * chemin ni son adresse. Il n'est interrogé que pendant la lecture du morceau, pas par une récupération groupée.
+ */
+export interface MetadataTrack {
+  /** Nom du fichier, sans dossier. */
+  name: string;
+  /** Titre du morceau (info `title`, sinon le nom du fichier sans numéro ni extension). */
+  title: string;
+  artist?: string;
+  album?: string;
+  /** Durée en secondes, quand le lecteur la connaît. */
+  duration?: number;
+}
 
 /** Famille de la récupération groupée : chaque fournisseur appartient à l'une d'elles. */
 export type MetadataGroup = 'videos' | 'music' | 'games';
@@ -195,6 +214,12 @@ export interface MetadataFacts {
   /** Image de fond, comme `image`. */
   backdrop?: string | null;
   series?: boolean;
+  /**
+   * Paroles d'un morceau (nature `track`, P6-18a) : texte LRC (`[mm:ss.xx]` en tête de chaque ligne : synchronisées) ou
+   * texte simple (non synchronisées). Du texte, jamais du HTML ; vérifié par `cleanLyrics` (au plus
+   * `LYRICS_LIMITS.chars` caractères et `LYRICS_LIMITS.lines` lignes, sinon écarté). Devient l'info `lyrics`.
+   */
+  lyrics?: string;
   source: string;
   /** Fiche choisie par l'utilisateur dans la liste des candidats. */
   picked?: boolean;

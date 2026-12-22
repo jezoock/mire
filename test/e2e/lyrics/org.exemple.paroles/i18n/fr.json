@@ -1,0 +1,4 @@
+{
+  "meta": { "code": "fr", "name": "Français", "app": "1.0.0" },
+  "messages": { "plugin": { "name": "Paroles d’essai", "description": "Paroles factices du test de bout en bout." } }
+}

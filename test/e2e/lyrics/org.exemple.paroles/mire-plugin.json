@@ -1,0 +1,18 @@
+{
+  "id": "org.exemple.paroles",
+  "version": "1.0.0",
+  "engines": {
+    "mire": "^1.0.0"
+  },
+  "level": "code",
+  "contributes": {
+    "metadata": [
+      {
+        "id": "paroles",
+        "main": "paroles.mjs",
+        "kinds": ["track"]
+      }
+    ]
+  },
+  "i18n": "i18n/"
+}
