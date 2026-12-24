@@ -5,9 +5,10 @@ frontend de streaming, télévision et jeux, pilotable au clavier, à la souris 
 
 ## Où en est le projet
 
-Le projet est en cours de refonte. La phase 1 (refacto modulaire) est terminée. Les phases suivantes sont
-re-planifiées depuis le point G2c (D-22) : éléments, tags et pages ; socle des plugins ; interface avec la librairie
-de composants dot-stash (`jezoock/dot-stash`), explorateur et thèmes ; extraction en plugins ; nouveaux plugins.
+Le projet est en cours de refonte. Les phases 0 à 6 sont terminées (point G8, 24/12/2026) : refacto modulaire ;
+éléments, tags et pages ; socle des plugins ; interface avec la librairie de composants dot-stash
+(`jezoock/dot-stash`), explorateur et thèmes ; extraction en plugins ; nouveaux plugins. La phase 7 (finitions du
+cœur) reprend les manques du cœur retenus au point G8.
 
 - Architecture (cœur et plugins, modules, flux, contrat IPC, sécurité) : `docs/architecture.md` ; tri de tous les
   éléments de Mire : `docs/plan/inventaire-plugins.md`
@@ -15,7 +16,7 @@ de composants dot-stash (`jezoock/dot-stash`), explorateur et thèmes ; extracti
 - Analyse du code existant : `docs/analyse/ANALYSE.md`
 - Mode d'emploi du plan (phases, points d'étape, lancer une tâche) : `docs/plan/README.md`
 - Tableau de suivi de toutes les tâches : `docs/plan/BACKLOG.md`
-- Fiches des tâches : `docs/plan/phase-0.md` à `docs/plan/phase-6.md`
+- Fiches des tâches : `docs/plan/phase-0.md` à `docs/plan/phase-7.md`
 
 Quand on te demande de « réaliser la tâche Px-yy », lis d'abord `docs/plan/README.md`, puis la fiche de la tâche,
 et reste strictement dans son périmètre. Une tâche dont une dépendance n'est pas « faite » dans `BACKLOG.md`
