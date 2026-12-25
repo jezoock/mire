@@ -329,7 +329,7 @@ describe('Hôte de plugins', () => {
     await watch();
     const [first, ...others] = await until('fin de lecture reçue', async () => (received().length ? received() : null));
     assert.deepEqual(others, [], 'rien de la lecture faite avant l’accord');
-    assert.deepEqual(first, { key, kind: 'episode', title: first.title, series: 'Démo', season: 1, episode: 2, position: 45, duration: 360 });
+    assert.deepEqual(first, { key, kind: 'episode', title: 'Démo S01E02', series: 'Démo', season: 1, episode: 2, position: 45, duration: 360 });
 
     // Retiré dans les Réglages.
     await page.evaluate(() => document.querySelector('mire-app').open({ target: 'screen:settings' }));
