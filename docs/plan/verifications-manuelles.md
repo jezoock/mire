@@ -60,6 +60,7 @@ La lecture protégée ne se vérifie que sous Windows ou macOS, avec un compte s
 | G4 | Reste du point d'étape : la sandbox de l'hôte isolé. `npx electron spikes/hote-isole/main.mjs --seulement=verifications`, **sans** `--no-sandbox` : code de sortie 0. Puis, dans Mire, un plugin de code d'un dépôt tiers tourne dans une page à part. | Windows, macOS | `docs/adr/0002-hote-isole.md`, [#67](https://github.com/jezoock/mire/pull/67), [#69](https://github.com/jezoock/mire/pull/69), [#97](https://github.com/jezoock/mire/pull/97) |  |
 | P3-06 | La clé privée de signature est dans les secrets de mire-addons ; après une fusion, la CI publie le paquet et un index signé que Mire accepte (se voit avec P4-19). | GitHub | `phase-3.md`, [mire-addons#1](https://github.com/jezoock/mire-addons/pull/1) |  |
 | P4-19 | Dépôt officiel réel : rechercher des mises à jour, installer, désactiver, désinstaller un plugin. Dépôt tiers d'essai : adresse `http:` refusée, empreinte à comparer, badge « Tiers », avertissement renforcé pour un plugin sensible, retrait du dépôt avec et sans ses plugins. À la manette aussi. | Windows, macOS | [#99](https://github.com/jezoock/mire/pull/99) |  |
+| P7-02 | Films, musique et images d'un dossier de la bibliothèque donné par un lecteur `subst`, un lecteur réseau, une jonction, un dossier lié vers un autre disque : vignettes, lecture et avance rapide marchent. Un lien ou une jonction placés **dans** le dossier et menant ailleurs ne se lisent pas. | Windows | [#163](https://github.com/jezoock/mire/pull/163) |  |
 
 ## Jeux et émulateurs
 

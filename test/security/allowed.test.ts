@@ -1,7 +1,7 @@
 // Racines et fichiers autorisés par la configuration (reprise de allowedRoots / allowedFiles de l'ancien index.js).
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { allowedFiles, allowedRoots } from '../../src/main/security/allowed.ts';
+import { allowedFiles, allowedRoots, libraryFolders } from '../../src/main/security/allowed.ts';
 
 const cfg = (over: Record<string, unknown> = {}) =>
   ({
@@ -17,6 +17,14 @@ const cfg = (over: Record<string, unknown> = {}) =>
     ],
     ...over,
   }) as never;
+
+describe('libraryFolders', () => {
+  it('dossiers de la bibliothèque seulement ; le dossier d’une liste de lecture locale ; aucune adresse', () => {
+    const sources = ['/films', '/musique/liste.m3u8', 'https://exemple.org/liste.m3u'].map((location) => ({ location }));
+    const c = { library: { sources }, gameSources: [{ location: '/jeux' }], emulators: [{ id: 'x', romsDir: '/roms' }] };
+    assert.deepEqual(libraryFolders(c as unknown as Parameters<typeof libraryFolders>[0]), ['/films', '/musique']);
+  });
+});
 
 describe('allowedRoots', () => {
   it('dossiers des sources, des jeux et des consoles, puis les dossiers de données, dans cet ordre', () => {

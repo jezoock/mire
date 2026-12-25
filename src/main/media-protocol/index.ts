@@ -1,10 +1,12 @@
 /**
  * Protocole media:// : sert les fichiers locaux à l'interface (`media://local/?p=<chemin>`), avec gestion des
- * plages d'octets pour l'avance rapide. Chaque requête passe par la politique d'accès.
+ * plages d'octets pour l'avance rapide. Chaque requête passe par la politique d'accès, qui rend le chemin à ouvrir :
+ * le chemin réel, liens symboliques résolus et vérifiés (P7-02).
  */
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import { Readable } from 'node:stream';
+import type { AccessPolicy } from '../security/access-policy.ts';
 
 export const MEDIA_SCHEME = 'media';
 
@@ -40,12 +42,13 @@ export interface MediaRequest {
 }
 
 export interface MediaHandlerOptions {
-  isAllowed: (file: unknown) => boolean;
+  /** Politique d'accès : le fichier à ouvrir, ou la raison du refus. */
+  realFile: AccessPolicy['realFile'];
   /** Type MIME d'un fichier d'après son nom. */
   mimeType: (file: string) => string;
 }
 
-export function createMediaHandler({ isAllowed, mimeType }: MediaHandlerOptions) {
+export function createMediaHandler({ realFile, mimeType }: MediaHandlerOptions) {
   return async (request: MediaRequest): Promise<Response> => {
     let file: string | null;
     try {
@@ -53,8 +56,11 @@ export function createMediaHandler({ isAllowed, mimeType }: MediaHandlerOptions)
     } catch {
       return new Response('Requête invalide', { status: 400 });
     }
-    if (!isAllowed(file)) return new Response('Accès refusé', { status: 403 });
-    const target = file as string;
+    const checked = await realFile(file);
+    if (!checked.ok) {
+      return checked.code === 'missing' ? new Response('Introuvable', { status: 404 }) : new Response('Accès refusé', { status: 403 });
+    }
+    const target = checked.path;
 
     let size: number;
     try {
@@ -65,7 +71,8 @@ export function createMediaHandler({ isAllowed, mimeType }: MediaHandlerOptions)
       return new Response('Introuvable', { status: 404 });
     }
 
-    const type = mimeType(target);
+    // D'après le nom demandé : la cible d'un lien peut s'appeler autrement.
+    const type = mimeType(file as string);
     const range = parseRange(request.headers.get('range'), size);
     if (range === 'unsatisfiable') {
       return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });

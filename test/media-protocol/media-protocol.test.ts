@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createMediaHandler, parseRange } from '../../src/main/media-protocol/index.ts';
 import { createAccessPolicy } from '../../src/main/security/access-policy.ts';
+import { NO_LINKS } from '../security/links.ts';
 
 describe('parseRange', () => {
   it('plage simple, ouverte, bornée à la taille', () => {
@@ -55,7 +56,7 @@ describe('createMediaHandler', () => {
   });
   after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-  const make = (roots: () => string[]) => createMediaHandler({ isAllowed: createAccessPolicy({ roots }).isAllowed, mimeType: () => 'video/mp4' });
+  const make = (roots: () => string[]) => createMediaHandler({ realFile: createAccessPolicy({ roots }).realFile, mimeType: () => 'video/mp4' });
 
   it('sert le fichier entier, puis une plage (206, bons octets)', async () => {
     const handle = make(() => [path.join(tmp, 'films')]);
@@ -96,5 +97,30 @@ describe('createMediaHandler', () => {
       await res.arrayBuffer();
     }
     assert.equal(calls, 1);
+  });
+
+  it('lien vers l’extérieur : 403, entier ou par plage ; lien resté dans le dossier : servi avec le type de son nom', { skip: NO_LINKS }, async () => {
+    const films = path.join(tmp, 'films');
+    fs.symlinkSync(path.join(tmp, 'secret.txt'), path.join(films, 'fuite.mp4'), 'file');
+    fs.symlinkSync(tmp, path.join(films, 'dossier'), 'dir');
+    fs.writeFileSync(path.join(films, 'blob'), bytes);
+    fs.symlinkSync(path.join(films, 'blob'), path.join(films, 'alias.mp4'), 'file');
+    const names: string[] = [];
+    const handle = createMediaHandler({
+      realFile: createAccessPolicy({ roots: () => [films] }).realFile,
+      mimeType: (f) => (names.push(path.basename(f)), 'video/mp4'),
+    });
+    for (const f of ['fuite.mp4', path.join('dossier', 'secret.txt')]) {
+      for (const range of [undefined, 'bytes=0-1']) {
+        const res = await handle(request(path.join(films, f), range));
+        assert.equal(res.status, 403, f);
+        assert.equal(await res.text(), 'Accès refusé');
+      }
+    }
+    const res = await handle(request(path.join(films, 'alias.mp4'), 'bytes=100-199'));
+    assert.equal(res.status, 206);
+    assert.deepEqual(Buffer.from(await res.arrayBuffer()), bytes.subarray(100, 200));
+    assert.deepEqual(names, ['alias.mp4']);
+    fs.rmSync(path.join(films, 'dossier'));
   });
 });

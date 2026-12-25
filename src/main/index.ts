@@ -91,7 +91,7 @@ import { createScraper, guessSystem } from './scrape/index.ts';
 import { createWatchSearch } from './search/watch.ts';
 import { createTaggerImages } from './plugins/tagger-images.ts';
 import { createAccessPolicy } from './security/access-policy.ts';
-import { allowedFiles, allowedRoots } from './security/allowed.ts';
+import { allowedFiles, allowedRoots, libraryFolders } from './security/allowed.ts';
 import { flushWithin } from './storage/json-store.ts';
 import { dataPaths } from './storage/paths.ts';
 import { createStore } from './store/index.ts';
@@ -422,6 +422,8 @@ function start(pending: PendingFiles): Running {
     refresh: (keys) => tags.refresh(keys),
     // Pochette d'un tag automatique qui lit les fichiers (P6-01) : rangée avec les images du catalogue.
     saveTaggerImage: (id, image) => taggerImages.save(id, image),
+    // Fichier prêté à un tag automatique : seulement s'il est vraiment sous un dossier de la bibliothèque (P7-02).
+    lendable: async (file) => (await access.realInside(file, libraryFolders(config.get()))).ok,
   });
   // Client des dépôts (P3-07) : index du dépôt officiel (clé intégrée, `repos/official.ts`) et des dépôts tiers
   // (P3-08) gardés en cache pour le hors ligne ; aucun accès réseau tant que l'interface ne demande pas de mise à jour
@@ -601,7 +603,7 @@ function start(pending: PendingFiles): Running {
   const applyMenu = () => setApplicationMenu(Menu, PLATFORM, (key, vars) => i18n.t(key, vars), app.getName());
   applyMenu();
   if (PLATFORM === 'darwin') i18n.onChange(applyMenu);
-  registerMediaProtocol(protocol, { isAllowed: access.isAllowed, mimeType: (file) => MIME[path.extname(file).toLowerCase()] || 'application/octet-stream' });
+  registerMediaProtocol(protocol, { realFile: access.realFile, mimeType: (file) => MIME[path.extname(file).toLowerCase()] || 'application/octet-stream' });
   // Extensions des plugins branchées sur la session des vues web, Widevine.
   webLayer.start();
 

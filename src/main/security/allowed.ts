@@ -3,6 +3,7 @@
  * consoles) et fichiers désignés un par un (image d'un jeu PC, bannière d'une console). La politique d'accès
  * (access-policy.ts) les recalcule après chaque changement de configuration.
  */
+import path from 'node:path';
 import type { Config } from '@mire/shared';
 import { resolveLocation } from '../library/index.ts';
 
@@ -25,6 +26,14 @@ export function allowedRoots(cfg: AllowedConfig, dataDirs: readonly string[]): s
   }
   roots.push(...dataDirs);
   return roots;
+}
+
+/**
+ * Dossiers de la bibliothèque dont les fichiers peuvent être prêtés à un tag automatique (`reads`, P7-02). Une liste
+ * de lecture de cet ordinateur compte pour son dossier : elle cite les fichiers rangés à côté d'elle (P5-12).
+ */
+export function libraryFolders(cfg: Pick<Config, 'library'>): string[] {
+  return allowedRoots({ library: cfg.library, gameSources: [], emulators: [] }, []).map((p) => (/\.m3u8?$/i.test(p) ? path.dirname(p) : p));
 }
 
 /** Fichiers autorisés un par un par la configuration : image d'un jeu PC, bannière d'une console. */
