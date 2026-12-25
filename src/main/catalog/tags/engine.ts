@@ -57,7 +57,7 @@ export function createTagEngine({ catalog, overrides, registry, rules, contribut
     const file = fileLayer(e, currentRules);
     const layers: Layer[] = [
       { origin: 'file', ...file },
-      { origin: 'source', tags: e.tags, infos: e.infos, images: e.images },
+      { origin: 'source', tags: e.tags, infos: e.infos, images: e.images, sure: e.sure },
     ];
     // Les contributions voient les tags du type de fichier et de la source (`video`, `local`…).
     const seen = contributors.length && file.tags.length ? { ...e, tags: [...file.tags, ...e.tags] } : e;

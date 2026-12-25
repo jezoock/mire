@@ -50,6 +50,8 @@ function isSourceRef(v: unknown): v is ElementSourceRef {
   return isObject(v) && isString(v.plugin) && !!v.plugin && isString(v.instance);
 }
 
+const isStringList = (v: unknown): boolean => v === undefined || (Array.isArray(v) && v.every(isString));
+
 /** Élément lu sur le disque : les champs indispensables doivent être là (un fichier peut avoir été modifié à la main). */
 export function isElement(v: unknown): v is Element {
   return (
@@ -63,6 +65,7 @@ export function isElement(v: unknown): v is Element {
     v.tags.every(isString) &&
     isObject(v.infos) &&
     isObject(v.images) &&
+    (v.sure === undefined || (isObject(v.sure) && isStringList(v.sure.infos) && isStringList(v.sure.tags))) &&
     typeof v.added === 'number'
   );
 }

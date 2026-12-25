@@ -1376,6 +1376,12 @@ les règles par extension de la configuration.
   Tags : réunion des origines automatiques, puis les ajouts et les retraits faits à la main, qui l'emportent même
   après une nouvelle analyse. Infos et images : à la main, puis infos en ligne (le premier fournisseur l'emporte),
   puis tags automatiques, puis source, puis type de fichier.
+- **Infos sûres d'une source (`sure`, P7-04)** : une source qui lit ses infos d'un serveur (Plex, Jellyfin), pas d'un
+  nom de fichier, peut les garantir, élément par élément : `sure: { infos, tags }` (`SureValues` du SDK). `mergeLayers`
+  pose alors ces infos au-dessus de celles des tags automatiques (toujours sous les infos en ligne et la saisie), et
+  écarte un tag de `sure.tags` posé par un tag automatique quand la source ne le pose pas elle-même : une émission
+  numérotée par année (`series` posé, `movie` non) n'est plus un film. `bridges.ts` ne garde que les infos vraiment
+  données ; le marquage est enregistré avec l'élément et vaut dès le démarrage. Sans lui, rien ne change.
 - **Tags automatiques** : interface `Tagger` du SDK (reçoit l'élément avec les tags du type de fichier et de la source,
   rend des tags et des infos ; rapide, sans réseau, sauf avec `needs`, voir plus bas). Depuis P5-09, le cœur n'en a plus : ce sont des plugins (niveau
   `code`, hôte isolé), branchés sur le moteur par le pont `src/main/plugins/taggers.ts` (calcul par lots, résultat
