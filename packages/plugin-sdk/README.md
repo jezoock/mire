@@ -56,6 +56,14 @@ npm install --save-dev https://github.com/jezoock/mire/releases/download/<versio
   `["latitude", "longitude"]`). Elle n'est appelée que pour un élément qui les a toutes, après les autres tags
   automatiques ; `compute` peut rendre une promesse et utiliser `ctx.http`, par lots de 16 (délai 120 s). Borner chaque
   requête, rattraper les erreurs, garder les réponses dans `ctx.storage`. Plugin inclus ou du dépôt officiel seulement.
+- **Infos sûres d'une source** (P7-04) : les tags automatiques devinent d'après le nom et l'emportent sur la source.
+  Une source qui lit ses infos **d'un serveur qui connaît l'élément** (Plex, Jellyfin ; jamais ce qu'elle déduit
+  elle-même d'un nom de fichier) le dit, élément par élément, avec `sure` :
+  `{ tags: ['remote', 'series'], infos: { title, series, season: 2024, episode: 12 }, sure: { infos: ['title', 'series',
+  'season', 'episode'], tags: ['series', 'movie'] } }`. Une info de `sure.infos` que la source donne passe avant celle
+  d'un tag automatique ; un tag de `sure.tags` que la source ne pose pas ne peut pas être ajouté par un tag automatique
+  (ici, l'épisode n'est pas aussi un film). Les infos en ligne et la saisie de l'utilisateur l'emportent toujours. Sans
+  `sure`, rien ne change ; une version de Mire qui ne le connaît pas l'ignore.
 - **Emplacements proposés à une source** (`SourceLocation.kinds`) : `video`, `audio`, `image` (bibliothèque), `game`
   (dossier de jeux PC), `rom` (jeux d'une console, `console`), `tv` (service de télévision choisi, `tv` : identifiant,
   nom, `portal`). Une source ne prend que les types qu'elle sait lire. Pour un emplacement `tv`, une chaîne garde la clé

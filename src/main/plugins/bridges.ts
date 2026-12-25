@@ -70,6 +70,8 @@ export const BRIDGE_LIMITS = Object.freeze({
   elements: 150000,
   /** Texte (clé, nom, adresse, info). */
   text: 4096,
+  /** Infos, et tags, qu'une source garantit pour un élément (`sure`). */
+  sure: 50,
   /** Résultat d'une recherche, en JSON. */
   searchBytes: 1024 * 1024,
   /**
@@ -314,6 +316,20 @@ function coreKeysOf(open: OpenSpec, platform: NodeJS.Platform, location: SourceL
 }
 
 /**
+ * Ce qu'une source garantit (`sure`, P7-04), ramené à des textes : les infos qu'elle donne vraiment, et des tags.
+ * `undefined` s'il ne reste rien : l'élément est alors celui d'une source sans marquage.
+ */
+function sureValues(raw: unknown, infos: Readonly<Record<string, InfoValue>>): ElementInput['sure'] {
+  if (!isObject(raw)) return undefined;
+  const list = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.filter(text))].slice(0, BRIDGE_LIMITS.sure) : []);
+  const given = (id: string) => Object.hasOwn(infos, id) && infos[id] !== '' && !(Array.isArray(infos[id]) && !infos[id].length);
+  const sureInfos = list(raw.infos).filter(given);
+  const tags = list(raw.tags);
+  if (!sureInfos.length && !tags.length) return undefined;
+  return { ...(sureInfos.length ? { infos: sureInfos } : {}), ...(tags.length ? { tags } : {}) };
+}
+
+/**
  * Éléments rendus par la source d'un plugin, vérifiés ; ceux qui ne passent pas sont écartés. Vérification écrite
  * seulement : le chemin réel des fichiers locaux est vérifié ensuite (`keepReal`).
  */
@@ -342,6 +358,7 @@ export function checkElements(
     const images: ElementInput['images'] = {};
     if (isObject(e.images))
       for (const k of ['poster', 'background', 'logo'] as const) if (elementImageAllowed(e.images[k], level, granted)) images[k] = e.images[k];
+    const sure = sureValues(e.sure, infos);
     // Clé du cœur (fichier ou jeu local, fichier en ligne, entrée de liste), gardée telle quelle si elle désigne
     // exactement l'élément vérifié.
     const ownKey = coreKeysOf(open, platform, rights.location, infos).includes(e.key);
@@ -352,6 +369,7 @@ export function checkElements(
       tags: Array.isArray(e.tags) ? e.tags.filter(text) : [],
       infos,
       images,
+      ...(sure ? { sure } : {}),
     });
   }
   return { elements, dropped: raw.length - elements.length };

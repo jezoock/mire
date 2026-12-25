@@ -214,6 +214,79 @@ describe('tags automatiques des plugins inclus dans le moteur', () => {
   });
 });
 
+describe('infos sûres d’une source (P7-04), avec les tags automatiques inclus', () => {
+  const PLEX: ElementSourceRef = { plugin: 'mire.source.plex', instance: 'http://nas:32400/' };
+  const VIDEO = ['series', 'movie'];
+
+  /** Élément tel que la source Plex le donne : adresse d'un fichier du serveur, nom en forme de nom de fichier. */
+  function plex(n: number, name: string, infos: Element['infos'], extra: Partial<ElementInput> = {}): ElementInput {
+    const url = `http://nas:32400/library/parts/${n}/file.mkv`;
+    return { key: `remote:${url}`, name, open: { kind: 'file', path: url }, tags: ['remote'], infos, images: {}, ...extra };
+  }
+
+  function setupPlex(...items: ElementInput[]) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-sure-'));
+    const catalog = createCatalog({ dir: path.join(dir, 'sources'), debounceMs: 0, onIgnored: () => {} });
+    catalog.load();
+    const overrides = createOverrides({ file: path.join(dir, 'overrides.json') });
+    overrides.load();
+    const registry = createRegistry(translatorFor('fr').t);
+    const engine = createTagEngine({ catalog, overrides, registry, rules: () => fileTagRules(undefined), contributors: bundledTaggers() });
+    catalog.setSource(PLEX, items);
+    return { dir, catalog, engine, of: (i: number) => engine.element(items[i].key)! };
+  }
+
+  it('un titre exact n’est plus raccourci (« French », « Web » pris pour des mots techniques)', () => {
+    const film = (n: number, title: string, year: number, marked: boolean) =>
+      plex(n, `${title} (${year})`, { title, year }, marked ? { tags: ['remote', 'movie'], sure: { infos: ['title', 'year'], tags: VIDEO } } : {});
+    const t = setupPlex(
+      film(1, 'The French Dispatch', 2021, true),
+      film(2, 'Le Petit Monde de Charlotte Web', 2006, true),
+      film(3, 'The French Dispatch', 2021, false),
+    );
+    assert.equal(t.of(0).infos.title, 'The French Dispatch');
+    assert.equal(t.of(1).infos.title, 'Le Petit Monde de Charlotte Web');
+    assert.deepEqual(t.engine.query(['video', 'movie']).length, 3);
+    // Source sans marquage : le titre deviné du nom l'emporte, comme avant.
+    assert.equal(t.of(2).infos.title, 'The');
+    // La saisie l'emporte sur une info sûre ; effacée, l'info sûre revient.
+    t.engine.setInfos(t.of(0).key, { title: 'Le Dispatch' });
+    assert.equal(t.of(0).infos.title, 'Le Dispatch');
+    t.engine.setInfos(t.of(0).key, { title: null });
+    assert.equal(t.of(0).infos.title, 'The French Dispatch');
+    fs.rmSync(t.dir, { recursive: true, force: true });
+  });
+
+  it('une émission numérotée par année est une série, plus un film', () => {
+    const infos = { title: 'Les abeilles', series: 'Le Monde de Jamy', season: 2024, episode: 12, year: 2024 };
+    const name = 'Le Monde de Jamy - Les abeilles';
+    const t = setupPlex(
+      plex(1, name, infos, { tags: ['remote', 'series'], sure: { infos: ['title', 'series', 'season', 'episode', 'year'], tags: VIDEO } }),
+      plex(2, name, infos),
+    );
+    assert.deepEqual(t.of(0).tags.sort(), ['remote', 'series', 'video']);
+    const { title, series, season, episode } = t.of(0).infos;
+    assert.deepEqual({ title, series, season, episode, year: t.of(0).infos.year }, infos);
+    assert.deepEqual(t.engine.query(['video', 'series']), [t.of(0).key]);
+    // Source sans marquage : classée en film, titre deviné du nom, comme avant.
+    assert.deepEqual(t.of(1).tags.sort(), ['movie', 'remote', 'video']);
+    assert.equal(t.of(1).infos.title, name);
+    // L'utilisateur peut toujours la classer en film.
+    t.engine.setTags(t.of(0).key, { movie: true });
+    assert.ok(t.of(0).tags.includes('movie'));
+    fs.rmSync(t.dir, { recursive: true, force: true });
+  });
+
+  it('le marquage est gardé avec le catalogue : il vaut dès le lancement suivant, avant toute analyse', async () => {
+    const t = setupPlex(plex(1, 'The French Dispatch (2021)', { title: 'The French Dispatch' }, { sure: { infos: ['title'] } }));
+    await t.catalog.flush();
+    const again = createCatalog({ dir: path.join(t.dir, 'sources'), debounceMs: 0, onIgnored: () => {} });
+    again.load();
+    assert.deepEqual(again.element(t.of(0).key)!.sure, { infos: ['title'] });
+    fs.rmSync(t.dir, { recursive: true, force: true });
+  });
+});
+
 describe('tag automatique qui lit les fichiers (P6-01)', () => {
   const MUSIC: ElementSourceRef = { plugin: 'src-local', instance: '/musique' };
   const song = (p: string): ElementInput => ({ ...input(p), infos: { folder: 'Daft Punk - Discovery' } });

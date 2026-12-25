@@ -609,6 +609,25 @@ describe('ponts', () => {
     assert.equal(checkFacts('p/m', { title: 'Film', picked: 'oui' })?.picked, undefined);
   });
 
+  it('sources : infos et tags sûrs (P7-04) ramenés à des textes et à ce que la source donne ; absents sinon', () => {
+    const item = (sure?: unknown) => ({
+      key: 'a',
+      name: 'Film',
+      open: { kind: 'stream', url: 'https://nas.exemple.org/a' },
+      infos: { title: 'Film', overview: '', genres: [] },
+      ...(sure === undefined ? {} : { sure }),
+    });
+    const check = (sure?: unknown) => checkElements('org.exemple.r', 'code', [], [item(sure)]).elements[0];
+    assert.deepEqual(check({ infos: ['title', 'title', 'year', 'overview', 'genres', 'toString', 3], tags: ['movie', null], autre: 1 }).sure, {
+      infos: ['title'],
+      tags: ['movie'],
+    });
+    assert.deepEqual(check({ tags: ['series'] }).sure, { tags: ['series'] });
+    // Sans marquage utilisable, le champ est absent : l'élément enregistré reste identique à celui d'avant.
+    for (const sure of [undefined, null, true, ['title'], {}, { infos: 'title' }, { infos: ['year'] }])
+      assert.equal('sure' in check(sure), false, JSON.stringify(sure));
+  });
+
   it('sources au catalogue à l’activation, retirées à la désactivation ; recherche réunie', async () => {
     const listeners: Array<(k: string[]) => void> = [];
     let entries = [{ pluginId: 'org.exemple.r', kind: 'sources', id: 'radios', declaration: {} }];
