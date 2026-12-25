@@ -14,6 +14,7 @@ dans une conversation indépendante. L'analyse qui justifie ce plan est dans `do
 | 4 — Interface | dot-stash (D-05), coquille, explorateur et mode secours, moteur de thèmes et thème Mire, vue de page, Centre, réglages, assistant du premier lancement, thèmes avec leur propre code (D-16, D-17, D-23). | `phase-4.md` |
 | 5 — Extraction en plugins | Tout ce que l'inventaire classe « inclus » ou « à installer » quitte le cœur (D-14). | `phase-5.md` |
 | 6 — Nouveaux plugins | Services, radios et podcasts, jeux dans le cloud, serveurs multimédias, infos en ligne, émulateurs, thèmes. | `phase-6.md` |
+| 7 — Finitions du cœur | Manques du cœur retenus au point G8 : correctifs, liens symboliques, infos des sources, fin de lecture, téléchargement d'éléments distants, jeux en dossier, émulateurs macOS, CI Windows et macOS. | `phase-7.md` |
 
 L'architecture issue de ce plan est décrite dans `docs/architecture.md` (proposée au point G2c dans
 `docs/architecture-cible.md`, gardé pour l'historique), et le tri de tous les éléments de Mire dans
@@ -39,7 +40,8 @@ On ne commence pas une phase sans avoir fait le point. Chaque point d'étape est
 | **G5** | ✅ 17/11/2026 | Intégration de dot-stash, palettes, navigation et contrôleurs validées ; ADR 0001 acceptée (pas de Vitest, contrôleurs par écran dans `src/renderer/controllers/`) ; parcours manette de P4-03 à faire à la main |
 | **G6** | ✅ 22/12/2026 | Interface complète (P4-29, audits P4-24b), interface historique retirée (P4-24a1, P4-24a2), thèmes avec code (P4-27a à P4-28) ; 🧑 vérifications à la main des tâches de la phase 4 encore à faire |
 | **G7** | ✅ 22/12/2026 | Bilan du cœur validé tel que P5-21 l'a fait : il ne contient plus que les éléments « Cœur » de l'inventaire (anciennes sources retirées par P5-22) ; restent les fichiers des thèmes sans code venus d'un plugin, les règles de fin de téléchargement et 🧑 les vérifications à la main des tâches de la phase 5 |
-| **G8** | Fin de la phase 6 | Bilan des plugins de la phase 6, manques du cœur, vérifications à la main (`verifications-manuelles.md`) |
+| **G8** | ✅ 24/12/2026 | Bilan des plugins de la phase 6 validé ; pistes triées : 21 retenues dans 13 tâches de la phase 7, 8 dépassées ou déjà traitées, 7 laissées à arbitrer ; 🧑 vérifications à la main dans `verifications-manuelles.md` |
+| **G9** | Fin de la phase 7 | Bilan des finitions du cœur |
 
 Les fiches des phases 2 à 6 sont volontairement un peu moins détaillées que celles des phases 0 et 1 : elles
 seront affinées au point d'étape qui les précède, avec ce que la phase précédente aura appris.
