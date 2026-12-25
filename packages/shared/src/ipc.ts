@@ -6,7 +6,7 @@
  * Le preload construit `window.api` à partir de ces tables (`createApi`) ; le processus principal y enregistre
  * ses implémentations. Les noms sont ceux de l'interface d'origine : ne pas les renommer sans migrer le renderer.
  *
- * Les canaux synchrones du preload des sites (`mire:scriptlets`, `mire:signin-ua`) ne passent pas par ce contrat.
+ * Les canaux du preload des sites (`mire:before-page`, synchrone, et `mire:cosmetics`) ne passent pas par ce contrat.
  */
 
 import type { Bookmark, Config, ConsoleRef, GameBookmark, LinkSite, TokenProtocol } from './config.ts';
@@ -975,7 +975,7 @@ export interface IpcEvents {
   onDownloadAdded: Record<string, unknown>;
   onRomDownload: Record<string, unknown>;
   onWebBlocked: { id: string; count: number };
-  onWebAdblocked: { host: string };
+  onWebAdblocked: { id: string; host: string };
   onRomProgress: Record<string, unknown>;
   onScrapeProgress: Record<string, unknown>;
   onStoreProgress: StoreProgress;
