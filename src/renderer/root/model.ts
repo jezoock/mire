@@ -125,8 +125,9 @@ export function withSetting(config: MireConfig, pathStr: string, value: unknown)
 /** Suite donnée par le catalogue (`catalogPlaySequence`) : fichiers de la bibliothèque, et ceux qu'elle n'a pas. */
 function sequenceOf(item: Data, pool: Data[], sequence: PlayEntry[]): { list: Data[]; index: number } | null {
   const known = new Map(pool.map((x) => [x.path, x]));
-  const list = sequence.map(({ path, name }) => (path === item.path ? item : (known.get(path) ?? { path, name, kind: item.kind })));
-  const index = list.indexOf(item);
+  // La fiche de la bibliothèque d'abord, comme avec le dossier (une entrée de « Reprendre » peut dater).
+  const list = sequence.map(({ path, name }) => known.get(path) ?? (path === item.path ? item : { path, name, kind: item.kind }));
+  const index = list.findIndex((x) => x.path === item.path);
   return index < 0 || list.length < 2 ? null : { list, index };
 }
 
