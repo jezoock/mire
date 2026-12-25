@@ -307,6 +307,11 @@ export interface MetadataProvider<Item = Element, Ctx = PluginContext, JobCtx ex
   candidates(query: MetadataQuery<Item>, ctx: Ctx): Promise<MetadataCandidate[]>;
   /** Récupère la fiche choisie par l'utilisateur. */
   byId(pick: MetadataPick, item: Item, ctx: JobCtx): Promise<MetadataOutcome>;
+  /**
+   * Oublie ce que la source garde en mémoire (listes, fiches déjà lues…) : « Effacer les infos » vient de vider les
+   * fiches et les images. Facultative.
+   */
+  reset?(): void | Promise<void>;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

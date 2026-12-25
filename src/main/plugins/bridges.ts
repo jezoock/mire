@@ -60,6 +60,7 @@ import { decodeText, srtToVtt } from '../lib/text.ts';
 import { request, type FetchLike } from '../net/http.ts';
 import { ScrapeRefusal } from '../scrape/refusal.ts';
 import type { JobContext, MetadataProvider, ProviderContext, RunOptions, ScrapeConfig, ScrapeGroup, ScrapeItem } from '../scrape/types.ts';
+import { CHANNEL_ERRORS } from './channel.ts';
 import { hostDeclared, isLocalHost, urlGranted } from './permissions.ts';
 import type { ContributionEntry } from './registry.ts';
 
@@ -1059,6 +1060,12 @@ export function createPluginBridges({
               }))
           : [];
       },
+      // Facultative : un plugin sans `reset` répond « introuvable », que le service ne compte pas comme une panne.
+      reset: async () => {
+        await call('reset', []).catch((err) => {
+          if ((err as { code?: string })?.code !== CHANNEL_ERRORS.notFound) throw err;
+        });
+      },
     } as MetadataProvider;
   }
 
@@ -1071,6 +1078,9 @@ export function createPluginBridges({
   void sync();
 
   return {
+    /** « Effacer les infos » : les images copiées viennent d'être supprimées (`onClear` du moteur). */
+    forgetImages: (): void => images.clear(),
+
     /** Fournisseurs d'infos en ligne des plugins actifs (`extraProviders` du moteur). */
     metadataProviders: (): MetadataProvider[] =>
       service
