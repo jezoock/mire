@@ -157,8 +157,15 @@ export async function startScrape(kinds: string[], { quiet = false, force = fals
   S.scraping = { running: true, done: 0, total: 0 };
   updateScrapeButton();
   const jobs = scrapeJobs(kinds, { videos: S.videos, tracks: S.tracks, games: S.config!.games as unknown as Data[], autoGames: S.autoGames });
-  const r = (await api.scrapeRun({ ...jobs, force })) as Data | null;
-  if (r && r.ok === false && r.error) toast(r.error);
+  try {
+    const r = (await api.scrapeRun({ ...jobs, force })) as Data | null;
+    if (r && r.ok === false && r.error) toast(r.error);
+  } catch (err) {
+    // Échec avant tout avancement : aucun message de fin n'arrivera, une nouvelle demande doit rester possible.
+    S.scraping = null;
+    updateScrapeButton();
+    throw err;
+  }
 }
 
 /** Relit les infos récupérées (pochettes des albums du mini-lecteur). */

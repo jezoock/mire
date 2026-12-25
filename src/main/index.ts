@@ -568,6 +568,7 @@ function start(pending: PendingFiles): Running {
     onProgress: (p) => toUi('scrape-progress', p),
     store: metadata.scrapeStore,
     extraProviders: bridges.metadataProviders,
+    onClear: bridges.forgetImages,
     ready: () => pluginsStart,
   });
   // Configuration lue et dossier d'images créé : les racines autorisées se calculeront à la première question.

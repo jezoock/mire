@@ -237,6 +237,67 @@ test('copy, forget, clear', async (t) => {
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'scrape', 'db.json'), 'utf8')), { items: {}, misses: {} });
 });
 
+test('annulation : remise à zéro à la fin de la récupération groupée, les demandes suivantes ne sont pas annulées', async (t) => {
+  let cancelled: (() => boolean) | undefined;
+  const { provider } = fakeProvider({ delay: 20 });
+  const scrape = provider.scrape;
+  provider.scrape = (item, override, ctx) => {
+    cancelled = ctx.cancelled;
+    return scrape(item, override, ctx);
+  };
+  const sc = engine(tempDir(t), [provider]);
+  const running = sc.run({ videos: videos(5) });
+  await wait(5);
+  sc.cancel();
+  assert.equal((await running).cancelled, true);
+  await sc.one({ kind: 'video', item: { path: '/v/seul' } });
+  assert.equal(cancelled?.(), false);
+  // Sans récupération en cours, « annuler » ne reste pas en attente.
+  sc.cancel();
+  await sc.one({ kind: 'video', item: { path: '/v/seul' } });
+  assert.equal(cancelled?.(), false);
+});
+
+test('préparation en échec : la récupération n’est plus « en cours », la suivante est acceptée', async (t) => {
+  const { provider } = fakeProvider();
+  const collect = provider.collect;
+  provider.collect = async () => {
+    throw new Error('jeux illisibles');
+  };
+  const sc = engine(tempDir(t), [provider]);
+  await assert.rejects(sc.run({ videos: videos(1) }), /jeux illisibles/);
+  assert.equal(sc.running(), false);
+  provider.collect = collect;
+  assert.equal((await sc.run({ videos: videos(1) })).found, 1);
+});
+
+test('effacer les infos : chaque fournisseur oublie ce qu’il garde en mémoire, même si l’un échoue', async (t) => {
+  const reset: string[] = [];
+  const broken = fakeProvider({ id: 'a' });
+  broken.provider.reset = () => {
+    reset.push('a');
+    throw new Error('en panne');
+  };
+  const ok = fakeProvider({ id: 'b', kind: 'album' });
+  ok.provider.reset = async () => {
+    await wait(1);
+    reset.push('b');
+  };
+  const sans = fakeProvider({ id: 'c', kind: 'pc' });
+  let cleared = 0;
+  const sc = createScrapeEngine({
+    dataDir: tempDir(t),
+    getConfig: () => ({ games: [], emulators: [] }),
+    listRoms: async () => ({ ok: true, roms: [] }),
+    onProgress: () => {},
+    providers: [broken.provider, ok.provider, sans.provider],
+    onClear: () => cleared++,
+  });
+  assert.equal(await sc.clear(), true);
+  assert.deepEqual(reset, ['a', 'b']);
+  assert.equal(cleared, 1);
+});
+
 test('ensure (paroles, P6-18a) : une seule demande à la fois, fiche gardée, nouvel essai après 14 jours', async (t) => {
   let now = 1_000_000;
   let found = false;

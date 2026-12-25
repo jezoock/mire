@@ -48,6 +48,8 @@ export interface ScrapeEngineDeps {
   providers: MetadataProvider[];
   /** Fournisseurs des plugins actifs (contribution `metadata`, P3-04), après les autres ; relus à chaque usage. */
   extraProviders?: () => MetadataProvider[];
+  /** « Effacer les infos » : ce que le cœur garde en mémoire à côté des fournisseurs (images des plugins). */
+  onClear?: () => void;
   /** Les plugins ont démarré : `ensure` l'attend (morceau ouvert avec Mire, lu avant eux). */
   ready?: () => Promise<void>;
   /** Fetch des fournisseurs (tests) ; par défaut le fetch global. */
@@ -192,7 +194,17 @@ export function createScrapeEngine(deps: ScrapeEngineDeps) {
   async function run(opts: RunOptions = {}): Promise<RunResult> {
     if (state.running) return { ok: false, error: t('scrape.errors.alreadyRunning') };
     state.running = true;
-    state.cancel = false;
+    try {
+      return await runTasks(opts);
+    } finally {
+      // Même après une erreur : sinon toute récupération groupée suivante serait refusée, et une annulation resterait
+      // active pour les récupérations à la demande.
+      state.running = false;
+      state.cancel = false;
+    }
+  }
+
+  async function runTasks(opts: RunOptions): Promise<RunResult> {
     const { kinds = ['videos', 'music', 'games'] } = opts;
     const stats = { found: 0, missing: 0, skipped: [] as string[] };
     const tasks = await collect(opts, kinds, stats);
@@ -217,7 +229,6 @@ export function createScrapeEngine(deps: ScrapeEngineDeps) {
       );
       if (state.cancel) break;
     }
-    state.running = false;
     const cancelled = state.cancel;
     onProgress({ running: false, done, total, ...stats, cancelled });
     return { ok: true, total, ...stats, cancelled };
@@ -304,7 +315,8 @@ export function createScrapeEngine(deps: ScrapeEngineDeps) {
     lookup,
     candidates,
     cancel: () => {
-      state.cancel = true;
+      // Sans récupération groupée en cours, rien à annuler.
+      if (state.running) state.cancel = true;
       return true;
     },
     running: () => state.running,
@@ -321,7 +333,14 @@ export function createScrapeEngine(deps: ScrapeEngineDeps) {
     },
     async clear() {
       db.clear();
+      deps.onClear?.();
       for (const f of await fsp.readdir(imgDir).catch(() => [] as string[])) await fsp.unlink(path.join(imgDir, f)).catch(() => {});
+      // Les fournisseurs oublient aussi ce qu'ils gardent en mémoire ; la panne de l'un n'empêche pas l'effacement.
+      await Promise.all(
+        all()
+          .map(async (p) => p.reset?.())
+          .map((done) => done.catch((err) => console.error('scrape', (err as Error).message))),
+      );
       return true;
     },
     flush: () => db.flush(),

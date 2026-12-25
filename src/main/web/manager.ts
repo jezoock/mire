@@ -5,7 +5,7 @@
  * la fenêtre, la configuration, les téléchargements et les extensions (bloqueur…) sont injectés.
  */
 import type { WebState, WebSession } from '@mire/shared/ipc';
-import { GAME_FILE_RE, hostOf, isHttpUrl, siteGetsGamepad, siteOf } from '@mire/shared';
+import { GAME_FILE_RE, hostOf, isHttpUrl, siteGetsGamepad, siteOf, type Config } from '@mire/shared';
 import { brandColor, consoleName, consoleSites, createEntryRegistry, romEntryFor, viewKindOf } from './entries.ts';
 import { searchTemplate, withSearchTemplate } from './learn-search.ts';
 import { padInputEvents, shortcutAction } from './shortcuts.ts';
@@ -55,6 +55,8 @@ export function downloadContextOf(entry: Pick<WebEntry, 'romConsole'> | null | u
 export function createWebManager(deps: WebManagerDeps) {
   const views = new Map<string, View>();
   const state = { activeId: null as string | null, visible: false, bounds: roundRect(null), immersive: false, html: false, setFs: false };
+  // Vue dont le lecteur vidéo a demandé le plein écran.
+  let htmlId: string | null = null;
   const entries = createEntryRegistry(deps.resolvers);
   const siteDefaults = { defaultRomSites: deps.defaultRomSites, guessSystem: deps.guessSystem };
   const sitesOf = (consoleId: unknown) => consoleSites(deps.config.get(), consoleId, siteDefaults);
@@ -162,6 +164,7 @@ export function createWebManager(deps: WebManagerDeps) {
   function setHtmlFullScreen(id: string, on: boolean) {
     const win = deps.window();
     state.html = on;
+    htmlId = on ? id : null;
     if (win && on && !win.isFullScreen()) {
       state.setFs = true;
       win.setFullScreen(true);
@@ -358,6 +361,8 @@ export function createWebManager(deps: WebManagerDeps) {
     const w = views.get(id || state.activeId || '');
     if (!w) return false;
     const closedId = w.entry.id;
+    // Une page fermée ne signale pas la sortie de son plein écran : sans cela, la fenêtre y resterait.
+    if (htmlId === closedId) setHtmlFullScreen(closedId, false);
     try {
       deps.window()?.contentView.removeChildView(w.view);
     } catch {
@@ -460,14 +465,21 @@ export function createWebManager(deps: WebManagerDeps) {
       wc.reload();
       return { adOn: ext.activeOn(wc.getURL()) };
     },
-    /** Configuration enregistrée : les sites enregistrés ouverts reprennent leur entrée à jour. */
-    refreshEntries(config: { web: WebEntry[] }) {
+    /**
+     * Configuration enregistrée : les vues ouvertes (sites, marque-pages, consoles, télévision) reprennent leur entrée
+     * à jour ; une entrée retirée garde la dernière connue.
+     */
+    refreshEntries(config: Config) {
+      let renamed = false;
       for (const w of views.values()) {
         const prev = w.entry;
-        w.entry = config.web.find((e) => e.id === w.entry.id) || w.entry;
+        w.entry = entries.resolve(prev.id, config, { romSites: sitesOf, site: prev.romSite }).entry || prev;
+        const look = prev.name !== w.entry.name || prev.color !== w.entry.color;
+        renamed ||= look;
         // Manette transmise ou non (P6-06a) : la barre du site et la manette suivent tout de suite.
-        if (siteGetsGamepad(prev) !== siteGetsGamepad(w.entry)) pushState(w.entry.id);
+        if (look || siteGetsGamepad(prev) !== siteGetsGamepad(w.entry)) pushState(w.entry.id);
       }
+      if (renamed) toUi('web-sessions', sessions());
     },
     // Événements de la fenêtre principale.
     onWindowResize() {

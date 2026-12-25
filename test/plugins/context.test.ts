@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { FileEntry, FilePath, PluginFiles, PluginSetting } from '@mire/plugin-sdk';
 import type { PluginSettingsSection } from '@mire/shared';
+import { CHANNEL_ERRORS, ChannelError } from '../../src/main/plugins/channel.ts';
 import {
   checkElements,
   checkFacts,
@@ -647,6 +648,42 @@ describe('ponts', () => {
     await new Promise((r) => setTimeout(r, 10));
     assert.deepEqual(removed, [{ plugin: 'org.exemple.r', instance: 'radios' }]);
     assert.deepEqual(await b.search('  dune '), [{ pluginId: 'org.exemple.r', id: 'ou', result: { query: 'dune', method: 'search' } }]);
+  });
+
+  it('« Effacer les infos » : reset relayé (facultatif), images du plugin copiées de nouveau', async () => {
+    let missing = false;
+    const calls: string[] = [];
+    const service: BridgeService = {
+      contributions: (kind) =>
+        (kind === 'metadata' ? [{ pluginId: 'org.exemple.f', kind: 'metadata', id: 'films', declaration: { kinds: ['video'] } }] : []) as never,
+      onContributionsChange: () => () => {},
+      call: async (_p, _k, _id, method) => {
+        calls.push(method);
+        if (method === 'reset') {
+          if (missing) throw new ChannelError(CHANNEL_ERRORS.notFound, 'metadata/films.reset');
+          return undefined;
+        }
+        return { title: 'Dune', image: 'https://img.exemple.org/affiche.jpg', source: 'x' };
+      },
+      levelOf: () => 'code',
+      folders: () => [],
+      hosts: () => ['img.exemple.org'],
+      sourceRights: () => ({ trusted: false, folders: false }),
+    };
+    const b = createPluginBridges({ service, catalog: { setSource: () => {}, removeSource: () => {} }, log: () => {} });
+    const [provider] = b.metadataProviders();
+    let saved = 0;
+    const job = { key: 'k', io: { saveImage: async () => `/img/${++saved}.jpg` } } as never;
+    await provider.scrape({ path: '/v/a' } as never, undefined, job);
+    await provider.scrape({ path: '/v/b' } as never, undefined, job);
+    assert.equal(saved, 1);
+    b.forgetImages();
+    await provider.reset?.();
+    assert.equal(calls.at(-1), 'reset');
+    await provider.scrape({ path: '/v/a' } as never, undefined, job);
+    assert.equal(saved, 2);
+    missing = true;
+    await assert.doesNotReject(async () => provider.reset?.());
   });
 
   it('infos en ligne d’un plugin factice : requires relayé, images des seuls hôtes déclarés, échec rendu → message', async () => {

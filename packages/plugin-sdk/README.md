@@ -80,6 +80,10 @@ npm install --save-dev https://github.com/jezoock/mire/releases/download/<versio
   adresse (`api_key=`, `X-Plex-Token=`) : les éléments s'ouvrent par leur adresse nue, qui finit dans le catalogue et
   « Reprendre ». Lister et lire se fait en `GET` (Jellyfin `/Items`, `/Items/{id}/PlaybackInfo`, `/Videos/{id}/stream` ;
   Plex `/library/sections/{id}/all`, `/library/parts/…`). Un `401` veut dire « clé absente ou refusée ».
+- **Source d'infos et « Effacer les infos »** (P7-01) : une `MetadataProvider` qui garde quelque chose en mémoire
+  (liste de genres, séries déjà lues…) déclare `reset()`, appelée quand l'utilisateur efface les infos récupérées.
+  Facultative ; les images, copiées par Mire, sont redemandées sans elle. Ne pas garder en cache une liste vide reçue
+  d'un service : il était peut-être injoignable.
 
 ## Thème avec son propre code
 

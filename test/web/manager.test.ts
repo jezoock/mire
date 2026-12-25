@@ -257,6 +257,33 @@ describe('affichage', () => {
     assert.equal(t.win.fullScreen, false);
   });
 
+  test('vue fermée (Ctrl+W) pendant le plein écran de sa page : la fenêtre en sort, avec ou sans mode immersif', async () => {
+    for (const immersive of [false, true]) {
+      await t.web.open('netflix');
+      t.web.show('netflix');
+      const wc = t.created.at(-1).webContents;
+      if (immersive) t.web.nav('immersive');
+      wc.emit('enter-html-full-screen');
+      wc.emit('before-input-event', { preventDefault() {} }, { type: 'keyDown', key: 'w', control: true });
+      assert.equal(t.win.fullScreen, false);
+      // La vue suivante ne reprend pas le plein écran de la précédente.
+      await t.web.open('radio');
+      t.web.show('radio');
+      assert.equal((t.web.stateOf('radio') as Any).immersive, false);
+      t.web.close('radio');
+    }
+  });
+
+  test('fermer une autre vue laisse le plein écran de la page affichée', async () => {
+    await t.web.open('radio');
+    await t.web.open('netflix');
+    t.web.show('netflix');
+    t.created[1].webContents.emit('enter-html-full-screen');
+    t.web.close('radio');
+    assert.equal(t.win.fullScreen, true);
+    assert.equal((t.web.stateOf('netflix') as Any).immersive, true);
+  });
+
   test('Ctrl+W ferme la vue et prévient l’interface', async () => {
     await t.web.open('netflix');
     t.web.show('netflix');
@@ -347,8 +374,37 @@ describe('téléchargements', () => {
 
   test('configuration enregistrée : les sites ouverts reprennent leur entrée', async () => {
     await t.web.open('netflix');
-    t.web.refreshEntries({ web: [{ id: 'netflix', name: 'Netflix FR', url: 'https://www.netflix.com/fr', search: 'q' }] });
+    t.web.refreshEntries({ ...t.config(), web: [{ id: 'netflix', name: 'Netflix FR', url: 'https://www.netflix.com/fr', search: 'q' }] });
     assert.equal((t.web.stateOf('netflix') as Any).name, 'Netflix FR');
+    assert.equal(channels(t.sent, 'web-sessions').at(-1)[0].name, 'Netflix FR');
+    assert.equal(channels(t.sent, 'web-state').at(-1).name, 'Netflix FR');
+  });
+
+  test('configuration enregistrée : marque-page, console et télévision renommés ; une entrée retirée reste', async () => {
+    await t.web.open('bm:b1');
+    await t.web.open('rom:snes-1', null, { site: 1 });
+    await t.web.open('tv:sfr');
+    const next: Any = structuredClone(t.config());
+    next.bookmarks[0].title = 'Film revu';
+    next.emulators[0].name = 'SNES';
+    next.tv.services[0].name = 'SFR TV';
+    t.config().emulators = next.emulators;
+    t.web.refreshEntries(next);
+    const names = () => ['bm:b1', 'rom:snes-1', 'tv:sfr'].map((id) => (t.web.stateOf(id) as Any).name);
+    const renamed = names();
+    assert.equal(renamed[0], 'Film revu');
+    assert.match(renamed[1], /SNES/);
+    assert.equal(renamed[2], 'SFR TV');
+    assert.equal((t.web.stateOf('rom:snes-1') as Any).rom.site, 1);
+    assert.deepEqual(
+      channels(t.sent, 'web-sessions')
+        .at(-1)
+        .map((s: Any) => s.name),
+      renamed,
+    );
+
+    t.web.refreshEntries({ ...next, bookmarks: [], tv: { services: [] } });
+    assert.deepEqual(names(), renamed);
   });
 });
 
@@ -600,9 +656,9 @@ describe('manette transmise au site (P6-06a)', () => {
     await t.web.open('bm:b1');
     await t.web.open('tv:sfr');
     assert.equal((t.web.stateOf('netflix') as Any).padToSite, false);
-    t.web.refreshEntries({ web: [{ ...NETFLIX, gamepadWanted: true }] });
+    t.web.refreshEntries({ ...t.config(), web: [{ ...NETFLIX, gamepadWanted: true }] });
     assert.equal((t.web.stateOf('netflix') as Any).padToSite, true);
-    t.web.refreshEntries({ web: [{ ...NETFLIX, gamepadWanted: true, gamepadToSite: false }] });
+    t.web.refreshEntries({ ...t.config(), web: [{ ...NETFLIX, gamepadWanted: true, gamepadToSite: false }] });
     assert.equal((t.web.stateOf('netflix') as Any).padToSite, false);
     for (const id of ['rom:snes-1', 'bm:b1', 'tv:sfr']) assert.equal((t.web.stateOf(id) as Any).padToSite, false, id);
   });
@@ -611,16 +667,16 @@ describe('manette transmise au site (P6-06a)', () => {
     await t.web.open('netflix');
     const states = () => channels(t.sent, 'web-state').filter((s: Any) => s.id === 'netflix');
     const before = states().length;
-    t.web.refreshEntries({ web: [{ ...NETFLIX, gamepadToSite: true }] });
+    t.web.refreshEntries({ ...t.config(), web: [{ ...NETFLIX, gamepadToSite: true }] });
     assert.equal(states().length, before + 1);
     assert.equal((states().at(-1) as Any).padToSite, true);
-    t.web.refreshEntries({ web: [{ ...NETFLIX, name: 'Netflix FR', gamepadToSite: true }] });
+    t.web.refreshEntries({ ...t.config(), web: [{ ...NETFLIX, url: 'https://www.netflix.com/fr', gamepadToSite: true }] });
     assert.equal(states().length, before + 1);
   });
 
   test('F9 rend la main à Mire depuis un site qui a la manette', async () => {
     await t.web.open('netflix');
-    t.web.refreshEntries({ web: [{ ...NETFLIX, gamepadToSite: true }] });
+    t.web.refreshEntries({ ...t.config(), web: [{ ...NETFLIX, gamepadToSite: true }] });
     t.web.show('netflix', { x: 0, y: 0, width: 800, height: 600 });
     const wc = t.created[0].webContents;
     wc.emit('focus');
