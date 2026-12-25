@@ -271,15 +271,15 @@ Fiches dans `phase-7.md`. Manques du cœur retenus au point G8 (pistes ci-dessou
 
 | ID | Tâche | Taille | Dépend de | 🧑 | Statut | PR |
 | --- | --- | --- | --- | --- | --- | --- |
-| P7-01 | Petits correctifs de la récupération des infos et du contrat IPC | S | G8 |  | en revue | [#164](https://github.com/jezoock/mire/pull/164) |
-| P7-02 | Liens symboliques : `media://` et fichiers prêtés aux tags automatiques | S | G8 | 🧑 | en revue | [#163](https://github.com/jezoock/mire/pull/163) |
+| P7-01 | Petits correctifs de la récupération des infos et du contrat IPC | S | G8 |  | faite | [#164](https://github.com/jezoock/mire/pull/164), [mire-addons#87](https://github.com/jezoock/mire-addons/pull/87) (reste : `mire.tmdb` avec `reset`, sans liste de genres vide) |
+| P7-02 | Liens symboliques : `media://` et fichiers prêtés aux tags automatiques | S | G8 | 🧑 | faite | [#163](https://github.com/jezoock/mire/pull/163) |
 | P7-03 | Artiste du morceau pour les infos en ligne ; `mire.lrclib` 1.1.0 | S | G8 |  | à faire | |
 | P7-04 | Infos sûres d'une source | S | G8 |  | à faire | |
-| P7-05 | Délai d'analyse d'une source sans emplacement (DLNA) | S | G8 |  | en revue | [#161](https://github.com/jezoock/mire/pull/161) |
+| P7-05 | Délai d'analyse d'une source sans emplacement (DLNA) | S | G8 |  | faite | [#161](https://github.com/jezoock/mire/pull/161), [mire-addons#85](https://github.com/jezoock/mire-addons/pull/85) |
 | P7-06 | Plex et Jellyfin : élément suivant d'après les infos | M | G8 | 🧑 | à faire | |
 | P7-07 | Événement de fin de lecture, avec l'accord de l'utilisateur ; `mire.trakt` | M | G8 | 🧑 | à faire | |
 | P7-08 | Télécharger un élément distant | L | G8 |  | à faire | |
-| P7-09 | MAME installable (`.exe` extrait comme archive) | S | G8 | 🧑 | en revue | [#162](https://github.com/jezoock/mire/pull/162) |
+| P7-09 | MAME installable (`.exe` extrait comme archive) | S | G8 | 🧑 | faite | [#162](https://github.com/jezoock/mire/pull/162), [mire-addons#86](https://github.com/jezoock/mire-addons/pull/86) |
 | P7-10 | Jeux rangés en dossier (fichier repère) | M | G8 | 🧑 | à faire | |
 | P7-11 | Jeux dans le cloud : souris, clavier et micro site par site | M | G8 | 🧑 | à faire | |
 | P7-12 | Émulateurs sous macOS | M | G8 | 🧑 | à faire | |
