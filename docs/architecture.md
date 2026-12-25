@@ -691,7 +691,8 @@ P6-18a. Une info `lyrics` (texte LRC, ou texte simple) sur un morceau suffit pou
 2. L'info `lyrics` de l'élément l'emporte (saisie par `catalogSetInfos`, ou déjà récupérée).
 3. Sinon, `ensure` du moteur demande la fiche au fournisseur de nature `track` (`mire.lrclib`, P6-18), une fois les
    plugins démarrés : une seule demande à la fois par morceau, rien si le dernier échec date de moins de 14 jours. Le
-   plugin reçoit le nom du fichier, le titre, l'artiste, l'album et la durée (`trackForPlugin`), jamais le chemin. Il
+   plugin reçoit le nom du fichier, le titre, l'artiste, l'album, l'artiste du morceau s'il diffère (P7-03) et la
+   durée (`trackForPlugin`), jamais le chemin. Il
    n'est jamais appelé en groupe.
 4. La fiche est rangée sous `t:<chemin>` ; seule sa partie `lyrics` devient une info (`recordParts`), pour que le titre
    ou l'artiste du service ne déplacent pas le morceau dans ses regroupements. Ces fiches ne sont pas dans `scrapeData`,

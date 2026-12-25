@@ -942,6 +942,20 @@ describe('ponts', () => {
     }
   });
 
+  it('artiste du morceau (P7-03) : donné seulement quand il diffère de celui de l’album', () => {
+    const base = { path: '/m/a.mp3', name: 'a.mp3', title: 'Aube', album: 'Été' };
+    const sent = { name: 'a.mp3', title: 'Aube', album: 'Été' };
+    // Compilation.
+    assert.deepEqual(trackForPlugin({ ...base, artist: 'Various Artists', trackArtist: 'Untel' }), {
+      ...sent,
+      artist: 'Various Artists',
+      trackArtist: 'Untel',
+    });
+    // Album d'un seul artiste : pas d'info, ou la même à la casse et aux accents près (artiste corrigé à la main).
+    assert.deepEqual(trackForPlugin({ ...base, artist: 'Éloïse' }), { ...sent, artist: 'Éloïse' });
+    assert.deepEqual(trackForPlugin({ ...base, artist: 'Éloïse', trackArtist: 'eloise' }), { ...sent, artist: 'Éloïse' });
+  });
+
   it('requires absent ou en panne : la source est interrogée', async () => {
     const service: BridgeService = {
       contributions: (kind) =>

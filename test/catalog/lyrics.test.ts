@@ -40,7 +40,16 @@ describe('paroles du morceau lu', () => {
   it('sans info : le fournisseur reçoit titre, artiste, album et durée', async () => {
     const { asked, lyrics } = setup({ 'local:/m/a.mp3': track({ title: 'Aube', artist: 'Untel', album: 'Jour' }) }, { lyrics: LRC });
     assert.equal(await lyrics('/m/a.mp3', 201.5), LRC);
-    assert.deepEqual(asked, [{ kind: 'track', item: { path: '/m/a.mp3', name: 'a.mp3', title: 'Aube', artist: 'Untel', album: 'Jour', duration: 201.5 } }]);
+    assert.deepEqual(asked, [
+      { kind: 'track', item: { path: '/m/a.mp3', name: 'a.mp3', title: 'Aube', artist: 'Untel', trackArtist: undefined, album: 'Jour', duration: 201.5 } },
+    ]);
+  });
+
+  it('artiste du morceau (P7-03) : transmis depuis l’info `trackArtist`', async () => {
+    const infos = { title: 'Aube', artist: 'Various Artists', trackArtist: 'Untel', album: 'Été' };
+    const { asked, lyrics } = setup({ 'local:/m/a.mp3': track(infos) });
+    await lyrics('/m/a.mp3');
+    assert.equal(asked[0]?.item.trackArtist, 'Untel');
   });
 
   it('fichier hors du catalogue, adresse web : titre tiré du nom, sans numéro ni extension', async () => {
