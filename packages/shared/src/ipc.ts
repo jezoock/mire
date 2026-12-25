@@ -155,6 +155,12 @@ export interface WebSession {
   color?: string;
 }
 
+/** Fichier d'une suite de lecture (`catalogPlaySequence`). */
+export interface PlayEntry {
+  path: string;
+  name: string;
+}
+
 /** Entrée de « Reprendre » : ce qu'il faut pour afficher la vignette et rouvrir le fichier. */
 export interface RecentEntry {
   path: string;
@@ -650,6 +656,9 @@ export interface IpcMethods {
    * `duration` : durée du morceau en secondes, quand le lecteur la connaît.
    */
   catalogLyrics(path: string, duration?: number): string | null;
+  // Suite de lecture d'un fichier (P7-06) : épisodes de sa saison, morceaux de son album, ou fichiers d'un serveur du
+  // niveau de page ouvert (`level` : leurs clés) ; `null` s'il n'y a que lui, l'interface lit alors son dossier.
+  catalogPlaySequence(path: string, level?: string[]): PlayEntry[] | null;
   // Moteur de tags et d'infos (P2-04) : `catalog.setTags`, `catalog.setInfos`, `tags.list`. Rendent l'élément
   // modifié (ou `null` s'il n'est pas dans le catalogue : la modification est gardée).
   catalogSetTags(key: string, changes: TagChanges): Element | null;
@@ -884,6 +893,7 @@ export const IPC_METHODS = {
 
   catalogElement: 'catalog:element',
   catalogLyrics: 'catalog:lyrics',
+  catalogPlaySequence: 'catalog:playSequence',
   catalogSetTags: 'catalog:setTags',
   catalogSetInfos: 'catalog:setInfos',
   catalogPickImage: 'catalog:pickImage',

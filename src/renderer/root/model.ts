@@ -5,7 +5,7 @@
  * données de `S` ; elle se teste sans Electron.
  */
 import { fold, type LocationProtocol } from '@mire/shared';
-import type { LegacyUsage, MediaItem, MireConfig, RecentEntry } from '@mire/shared/ipc';
+import type { LegacyUsage, MediaItem, MireConfig, PlayEntry, RecentEntry } from '@mire/shared/ipc';
 import { collator } from '../domain/index.ts';
 import type { Data } from '../controllers/types.ts';
 
@@ -122,8 +122,21 @@ export function withSetting(config: MireConfig, pathStr: string, value: unknown)
 
 /* ---------- Lecture ---------- */
 
-/** Liste à lire pour un fichier : les fichiers du même genre de son dossier, et sa place ; lui seul s'il n'y est pas. */
-export function contextOf(item: Data, pool: Data[]): { list: Data[]; index: number } {
+/** Suite donnée par le catalogue (`catalogPlaySequence`) : fichiers de la bibliothèque, et ceux qu'elle n'a pas. */
+function sequenceOf(item: Data, pool: Data[], sequence: PlayEntry[]): { list: Data[]; index: number } | null {
+  const known = new Map(pool.map((x) => [x.path, x]));
+  const list = sequence.map(({ path, name }) => (path === item.path ? item : (known.get(path) ?? { path, name, kind: item.kind })));
+  const index = list.indexOf(item);
+  return index < 0 || list.length < 2 ? null : { list, index };
+}
+
+/**
+ * Liste à lire pour un fichier, et sa place : la suite du catalogue (saison, album, niveau de page, P7-06) ; à défaut,
+ * les fichiers du même genre de son dossier, ou lui seul s'il n'y est pas.
+ */
+export function contextOf(item: Data, pool: Data[], sequence?: PlayEntry[] | null): { list: Data[]; index: number } {
+  const queued = Array.isArray(sequence) ? sequenceOf(item, pool, sequence) : null;
+  if (queued) return queued;
   const list = pool.filter((x) => x.dir === item.dir);
   const index = list.findIndex((x) => x.path === item.path);
   return index < 0 ? { list: [item], index: 0 } : { list, index };

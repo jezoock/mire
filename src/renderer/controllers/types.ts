@@ -80,6 +80,8 @@ export interface RootUi {
   // Fiches et éléments
   /** Clé de l'élément du catalogue dont la carte a le focus (vue de page, accueil, Recherche), ou `null`. */
   selectedKey?(): string | null;
+  /** Clés des éléments du niveau de page affiché qui contient cette clé ; aucune hors d'une page. */
+  pageLevelKeys?(key: string): string[];
   /** Regroupement dont la carte a le focus (vue de page, accueil), désigné par sa page et son chemin, ou `null`. */
   selectedGroup?(): { page: string; path: PagePath } | null;
   /** Après une modification faite dans un éditeur (P4-22) : la Recherche se met à jour (les pages le font seules). */
@@ -97,7 +99,8 @@ export interface RootUi {
   startScrape(kinds: string[], opts?: { force?: boolean; quiet?: boolean }): void;
   reloadScrape(): Promise<void>;
   // Lecture
-  playInContext(item: Data): void;
+  /** `level` : clés des éléments du niveau de page d'où le fichier est ouvert (suite de lecture, P7-06). */
+  playInContext(item: Data, level?: string[]): void;
   playRecent(item: Data): void;
   playQueue(list: Data[], index: number): void;
   pauseAudio(): void;
