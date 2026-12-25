@@ -198,7 +198,13 @@ export interface MetadataTrack {
   name: string;
   /** Titre du morceau (info `title`, sinon le nom du fichier sans numéro ni extension). */
   title: string;
+  /** Artiste de l'album (à défaut de tag d'album, celui du morceau) : info `artist`. */
   artist?: string;
+  /**
+   * Artiste du morceau (info `trackArtist`), seulement quand il diffère de `artist` : compilation « Various Artists »,
+   * invité. Pour chercher ce morceau, le préférer à `artist` quand il est là.
+   */
+  trackArtist?: string;
   album?: string;
   /** Durée en secondes, quand le lecteur la connaît. */
   duration?: number;
