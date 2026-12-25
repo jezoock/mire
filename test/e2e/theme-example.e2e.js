@@ -33,13 +33,15 @@ function startProxy() {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
-// Les faux programmes du dépôt sont des scripts `.sh`, que Windows ne lance pas : leur équivalent `.cmd`, qui ne fait
-// rien non plus, est écrit dans la copie des fichiers d'essai.
+// Les faux programmes du dépôt sont des scripts `.sh`, que Windows ne lance pas. Dans la copie des fichiers d'essai :
+// un jeu PC devient un script `.cmd` vide, confié au système ; l'émulateur, lancé directement (ce qui exclut un script),
+// devient le Node du test avec un programme qui ne fait rien.
 function windowsPrograms(config) {
-  for (const program of [...config.games, ...config.emulators]) {
-    program.path = program.path.replace(/\.sh$/, '.cmd');
-    fs.writeFileSync(program.path, '@exit /b 0\r\n');
+  for (const game of config.games) {
+    game.path = game.path.replace(/\.sh$/, '.cmd');
+    fs.writeFileSync(game.path, '@exit /b 0\r\n');
   }
+  for (const emulator of config.emulators) Object.assign(emulator, { path: process.execPath, args: ['--eval', '0', '{rom}'] });
 }
 
 function prepareData() {
