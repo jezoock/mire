@@ -7,6 +7,7 @@
  *     "source": { "github": "stenzek/duckstation",
  *                 "files": { "windows": "duckstation-windows-x64-release.zip", "linux": "DuckStation-x64.AppImage" } },
  *     "program": { "windows": "duckstation-qt-x64-ReleaseLTCG.exe", "linux": "DuckStation-x64.AppImage" },
+ *     "selfExtracting": false,
  *     "args": ["-batch", "-fullscreen", "{rom}"],
  *     "consoles": [ { "id": "ps1", "libretro": "Sony - PlayStation", "folder": "Sony - PlayStation",
  *                     "extensions": [".cue", ".chd"] } ],
@@ -21,6 +22,9 @@
  *     le motif commence par `https://` suivi de l'hôte de la page ou d'un de ses sous-domaines, écrit en entier ;
  *   - `{ "buildbot": "retroarch" }` : l'installateur de RetroArch du cœur (programme et cœurs du buildbot de libretro,
  *     un cœur par console choisie : chaque console donne son `core`, et le cœur fabrique la ligne de commande) ;
+ * - `selfExtracting` (facultatif) : `true` quand le fichier `.exe` téléchargé est une archive 7-Zip auto-extractible
+ *   (MAME) : le cœur l'extrait avec 7za, comme un `.7z`, sans jamais le lancer. Sans cette déclaration, un `.exe` est
+ *   gardé tel quel. Sans effet sur un autre fichier (les `.zip` et `.7z` sont toujours extraits) ni avec `buildbot` ;
  * - `program` : nom du programme à lancer, cherché dans le dossier d'installation (motif ; sous Windows, sans
  *   distinction de casse) ;
  * - `args` : arguments de lancement ; `{rom}` (le jeu) est la seule variable, présente une fois ; une console peut
@@ -239,6 +243,7 @@ export function readEmulatorData(identity: EmulatorIdentity, d: unknown): StoreE
   if (identity.plugin) emu.plugin = identity.plugin;
   if (buildbot) emu.retroarch = true;
   if (src.source) emu.source = src.source;
+  if (own(d, 'selfExtracting') === true) emu.selfExtracting = true;
   if (args) emu.args = args;
   const bios = readBios(own(d, 'bios'));
   if (bios) emu.bios = bios;
