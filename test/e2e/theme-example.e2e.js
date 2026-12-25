@@ -33,6 +33,15 @@ function startProxy() {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
+// Les faux programmes du dépôt sont des scripts `.sh`, que Windows ne lance pas : leur équivalent `.cmd`, qui ne fait
+// rien non plus, est écrit dans la copie des fichiers d'essai.
+function windowsPrograms(config) {
+  for (const program of [...config.games, ...config.emulators]) {
+    program.path = program.path.replace(/\.sh$/, '.cmd');
+    fs.writeFileSync(program.path, '@exit /b 0\r\n');
+  }
+}
+
 function prepareData() {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-e2e-theme-example-'));
   const fixtures = path.join(tmp, 'fixtures');
@@ -50,6 +59,7 @@ function prepareData() {
   const prefix = JSON.stringify(fixtures).slice(1, -1);
   const config = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'config.json'), 'utf8').replaceAll('@FIXTURES@', prefix));
   config.ui = { ...config.ui, pageTheme: 'etagere' };
+  if (process.platform === 'win32') windowsPrograms(config);
   fs.writeFileSync(path.join(data, 'config.json'), JSON.stringify(config, null, 2));
   // Le français n'est plus au cœur (P5-08c) : sans son pack, l'interface démarre en anglais.
   installFrenchPack(data);
