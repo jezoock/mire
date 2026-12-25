@@ -3,7 +3,7 @@
  * - l'info `lyrics` de l'élément du morceau (saisie à la main, ou venue d'un fournisseur d'infos), vérifiée par
  *   `cleanLyrics` ;
  * - sinon, la fiche du fournisseur d'infos de nature `track`, demandée au moteur (`ensure` : une fois, puis un nouvel
- *   essai au bout de 14 jours si rien n'a été trouvé). Le fournisseur reçoit le nom du fichier, le titre, l'artiste,
+ *   essai au bout de 14 jours si rien n'a été trouvé). Le fournisseur reçoit le nom du fichier, le titre, les artistes,
  *   l'album et la durée (`trackForPlugin`), jamais le chemin. La fiche enregistrée sous `t:<chemin>` rejoint l'élément
  *   et devient son info `lyrics` (`metadata.ts`).
  * Rien pour ce qui n'est pas un morceau (élément sans tag `audio`, fichier d'un autre format).
@@ -50,6 +50,7 @@ export function trackItem(target: string, el: Readonly<Element> | null, duration
     name,
     title: textInfo(el, 'title') ?? titleOf(name),
     artist: textInfo(el, 'artist'),
+    trackArtist: textInfo(el, 'trackArtist'),
     album: textInfo(el, 'album'),
     ...(typeof duration === 'number' && Number.isFinite(duration) && duration > 0 ? { duration } : {}),
   };

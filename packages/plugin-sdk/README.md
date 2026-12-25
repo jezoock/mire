@@ -211,6 +211,7 @@ export default (ctx) => ({
   collect: () => [],
   async scrape(track) {
     // track (MetadataTrack) : { name: '01 - Aube.mp3', title: 'Aube', artist: 'Untel', album: 'Jour', duration: 201 }
+    // compilation : { …, artist: 'Various Artists', trackArtist: 'Untel', album: 'Été' }
     const found = await chercher(ctx, track); // { synced: '[00:12.30]Première ligne\n…', plain: 'Première ligne\n…' }
     if (!found) return null; // rien trouvé : redemandé au bout de 14 jours
     return { title: track.title, image: null, lyrics: found.synced || found.plain };
@@ -222,6 +223,9 @@ export default (ctx) => ({
 
 - **Ce que reçoit le plugin** : `artist`, `album` et `duration` (secondes entières) seulement quand Mire les connaît ;
   jamais le chemin ni l'adresse du fichier.
+- **`artist` et `trackArtist`** : `artist` est l'artiste de l'album (à défaut, celui du morceau). `trackArtist` n'est là
+  que si l'artiste du morceau est différent (sans compter la casse ni les accents) : compilation « Various Artists »,
+  invité. Chercher le morceau avec `track.trackArtist ?? track.artist`.
 - **`lyrics` est un texte brut**, dans l'un de ces formats :
   - LRC, pour des paroles synchronisées : `[mm:ss.xx]` en tête de chaque ligne (plusieurs temps possibles), et
     éventuellement `[offset:±ms]` (positif : plus tôt). Une ligne vide avec un temps est une pause. Étiquettes (`[ar:…]`),
