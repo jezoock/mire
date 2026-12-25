@@ -50,7 +50,7 @@ ne se commence pas : signale-le.
   ce jeu de caractères (constaté avec un Node 22 compilé avec l'ICU du système) ; les Node officiels 22 et 24 le passent.
 - `npm run test:e2e` : test de fumée dans Electron (construit `dist/`, compare chaque capture à sa référence de
   `test/e2e/__screenshots__/` : échec au-delà de 1 % des pixels écartés de plus de 64, images `.actual.png` et `.diff.png`
-  écrites à côté, non versionnées) ; sous Linux sans écran : `xvfb-run -a -s "-screen 0 1920x1080x24" npm run test:e2e`.
+  écrites à côté, non versionnées ; hors Linux, les captures sont prises mais non comparées) ; sous Linux sans écran : `xvfb-run -a -s "-screen 0 1920x1080x24" npm run test:e2e`.
   Après un changement d'interface voulu : `MIRE_UPDATE_SCREENSHOTS=1` réécrit les références ; ne versionner que celles
   que le changement modifie vraiment (`git checkout` des autres). Vérifie aussi l'arbre d'accessibilité des parcours principaux.
 - `npm run perf` : mesures sur un catalogue factice de 20 000 éléments (hors CI ; `MIRE_PERF_COUNT` pour un autre nombre).
@@ -58,7 +58,7 @@ ne se commence pas : signale-le.
   démarrage et mémoire, médianes ; avec plusieurs dossiers (un `git worktree` d'un autre commit, construit), lancements
   alternés pour comparer (hors CI).
 - La CI (`.github/workflows/ci.yml`) lance lint, formatage, types, catalogues, actions, tests (sous Node 22 et 24) et le test
-  de fumée à chaque push et à chaque PR ; l'écart de chaque capture est résumé en annotation du job.
+  de fumée (Linux, Windows et macOS) à chaque push et à chaque PR ; l'écart de chaque capture est résumé en annotation du job.
 - `MIRE_USER_DATA=<dossier>` : dossier de données à utiliser à la place de celui de Mire (essais, test de fumée).
 
 ## Points sensibles
