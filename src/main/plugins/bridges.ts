@@ -511,17 +511,20 @@ export function factsKey(kind: FactsKind, item: unknown): string | null {
 const GROUPS: Record<FactsKind, ScrapeGroup> = { video: 'videos', album: 'music', rom: 'games', pc: 'games', track: 'music' };
 
 /**
- * Ce qu'un plugin reçoit d'un morceau (P6-18a, `MetadataTrack`) : nom du fichier sans dossier, titre, artiste, album
- * et durée ; jamais son chemin ni son adresse (la clé de la fiche, `t:<chemin>`, est calculée par le cœur).
+ * Ce qu'un plugin reçoit d'un morceau (P6-18a, `MetadataTrack`) : nom du fichier sans dossier, titre, artiste, album,
+ * artiste du morceau s'il diffère de celui de l'album (P7-03) et durée ; jamais son chemin ni son adresse (la clé de la fiche, `t:<chemin>`, est calculée par le cœur).
  */
 export function trackForPlugin(item: unknown): unknown {
   const cut = (k: string) => field(item, k).slice(0, BRIDGE_LIMITS.text);
   const name = path.win32.basename(path.posix.basename(field(item, 'name') || field(item, 'path'))).slice(0, BRIDGE_LIMITS.text);
   const duration = isObject(item) ? item.duration : undefined;
+  // Comparé ici aussi : l'utilisateur a pu corriger `artist` à la main après la lecture des tags.
+  const trackArtist = fold(cut('trackArtist')) === fold(cut('artist')) ? '' : cut('trackArtist');
   return {
     name,
     title: cut('title') || name,
     ...(cut('artist') ? { artist: cut('artist') } : {}),
+    ...(trackArtist ? { trackArtist } : {}),
     ...(cut('album') ? { album: cut('album') } : {}),
     ...(typeof duration === 'number' && Number.isFinite(duration) && duration > 0 ? { duration: Math.round(duration) } : {}),
   };
