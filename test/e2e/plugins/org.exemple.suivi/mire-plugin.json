@@ -1,0 +1,20 @@
+{
+  "id": "org.exemple.suivi",
+  "version": "1.0.0",
+  "engines": {
+    "mire": "^1.0.0"
+  },
+  "level": "code",
+  "contributes": {
+    "search": [
+      {
+        "id": "suivi",
+        "main": "suivi.mjs"
+      }
+    ]
+  },
+  "permissions": {
+    "playback": true
+  },
+  "i18n": "i18n/"
+}

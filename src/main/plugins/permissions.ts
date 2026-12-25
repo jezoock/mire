@@ -16,6 +16,8 @@ export interface Granted {
   level: PluginLevel;
   hosts: readonly string[];
   folders: boolean;
+  /** Fin des lectures (P7-07) : ce que le manifeste demande ; l'accord de l'utilisateur est vérifié en plus (`service.ts`). */
+  playback: boolean;
   localNetwork: boolean;
   launch: boolean;
   webViews: boolean;
@@ -33,6 +35,7 @@ export function grantedPermissions(m: Pick<PluginManifest, 'level' | 'permission
     level: m.level,
     hosts: Object.freeze(hosts),
     folders: flag('folders'),
+    playback: flag('playback'),
     localNetwork: flag('localNetwork'),
     launch: flag('launch'),
     webViews: flag('webViews'),

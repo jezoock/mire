@@ -47,6 +47,8 @@ export function pluginsHandlers(ctx: MainContext) {
     pluginsContinuity: () => ctx.continuity.summary(),
     pluginsContinuitySeen: () => ctx.continuity.seen(),
     pluginsSetEnabled: (id, enabled) => ctx.plugins.setEnabled(id, enabled),
+    // Identifiant connu, plugin qui demande la fin des lectures et booléen : vérifiés par le service (P7-07).
+    pluginsSetPlayback: (id, allowed) => ctx.plugins.setPlayback(id, allowed),
     pluginsSettings: () => ctx.plugins.settingsList(),
     pluginsMetadataProviders: () => ctx.plugins.metadataProviders(),
     // Sans argument ; les données des plugins sont vérifiées par les lecteurs des palettes et des thèmes (`plugins/palettes.ts`, `plugins/themes.ts`).

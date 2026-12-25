@@ -150,13 +150,41 @@ export interface PluginLog {
   error(message: string, ...details: unknown[]): void;
 }
 
+/** Nature de ce qui a été lu : film, épisode de série, autre vidéo, ou son (morceau, radio, podcast). */
+export type PlaybackKind = 'movie' | 'episode' | 'video' | 'audio';
+
+/**
+ * Fin de lecture d'un élément de la bibliothèque dans un lecteur de Mire (événement `playback.ended`, P7-07) : lu
+ * jusqu'au bout, arrêté, ou remplacé par un autre. Rien d'autre que ces champs ; ceux que Mire ne connaît pas sont
+ * absents.
+ */
+export interface PlaybackEnded {
+  /** Clé de l'élément dans le catalogue. Elle contient souvent le chemin ou l'adresse du fichier : ne pas l'envoyer. */
+  key: string;
+  kind: PlaybackKind;
+  /** Titre de l'élément, à défaut son nom sans extension. */
+  title: string;
+  series?: string;
+  season?: number;
+  episode?: number;
+  /** Identifiants connus, tirés des infos `imdbId`, `tmdbId` et `tvdbId` de l'élément quand un plugin les donne. */
+  ids?: { imdb?: string; tmdb?: string; tvdb?: string };
+  /** Où la lecture s'est arrêtée, en secondes ; égale à `duration` quand tout a été lu. */
+  position: number;
+  /** Durée, en secondes ; `null` si elle n'est pas connue (radio, direct). */
+  duration: number | null;
+}
+
 /**
  * Événements de Mire qu'un plugin peut écouter : `language` (`{ language }`, langue de l'interface changée) ;
  * `systems` (`{ systems: [{ id, extensions }] }`, consoles ajoutées par les plugins actifs, P6-25a), envoyé au
- * démarrage du plugin quand il y en a, puis à chaque changement.
+ * démarrage du plugin quand il y en a, puis à chaque changement ; `playback.ended` (`PlaybackEnded`, P7-07), seulement
+ * pour un plugin qui déclare la permission `playback` et que l'utilisateur a accepté : sans cela, l'abonnement est
+ * permis mais rien n'arrive.
  */
 export interface PluginEvents {
   /** Abonnement à un événement ; rend de quoi se désabonner. */
+  on(event: 'playback.ended', listener: (payload: PlaybackEnded) => void): () => void;
   on(event: string, listener: (payload: unknown) => void): () => void;
 }
 

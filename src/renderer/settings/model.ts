@@ -377,43 +377,56 @@ function pluginText(t: Translate, plugin: string, key: string): string | null {
   return text && text !== full ? text : null;
 }
 
+/** Champ de l'accord « savoir ce que vous regardez » (P7-07) ; le `@` ne peut pas commencer la clé d'un réglage de plugin. */
+export const PLAYBACK_FIELD = '@playback';
+
+/** Interrupteur de cet accord, dans le panneau du plugin qui le demande. */
+function playbackFields(p: PluginSettingsInfo, t: Translate): SettingsFieldView[] {
+  if (p.playback === undefined) return [];
+  const label = t('settingsView.plugin.playback');
+  return [{ key: pluginFieldKey(p.id, PLAYBACK_FIELD), kind: 'toggle', label, help: t('settingsView.plugin.playbackHelp'), value: p.playback }];
+}
+
 /** Panneaux des plugins : un par plugin qui déclare des réglages, générés depuis son manifeste. */
 export function pluginPanels(plugins: readonly PluginSettingsInfo[], t: Translate): SettingsPanelView[] {
   return plugins.map((p) => ({
     id: `plugin:${p.id}`,
     title: p.name,
     help: t('settingsView.plugin.help'),
-    fields: p.settings.map((s): SettingsFieldView => {
-      const text = (part: string) => pluginText(t, p.id, `settings.${s.key}.${part}`);
-      const value = p.values[s.key];
-      const help = text('help');
-      const placeholder = text('placeholder');
-      const view: SettingsFieldView = {
-        key: pluginFieldKey(p.id, s.key),
-        kind: s.type,
-        label: text('label') ?? s.key,
-        ...(help ? { help } : {}),
-        ...(placeholder ? { placeholder } : {}),
-      };
-      switch (s.type) {
-        case 'toggle':
-          return { ...view, value: value === true };
-        case 'list':
-          return { ...view, value: Array.isArray(value) ? value : [] };
-        case 'choice':
-          return { ...view, value: asText(value), options: (s.options ?? []).map((o) => ({ value: o, label: text(`options.${o}`) ?? o })) };
-        case 'secret':
-          return { ...view, value: '', secretSet: p.secrets.includes(s.key) };
-        case 'path':
-          return { ...view, value: asText(value), pick: 'folder' };
-        case 'url':
-          // La saisir la donne au plugin (P6-24b) : le dire, après l'aide du plugin.
-          return { ...view, help: [help, t('settingsView.plugin.urlHelp')].filter(Boolean).join(' '), value: asText(value) };
-        default:
-          return { ...view, value: value === undefined ? '' : String(value) };
-      }
-    }),
+    fields: [...p.settings.map((s) => pluginField(p, s, t)), ...playbackFields(p, t)],
   }));
+}
+
+/** Champ d'un réglage déclaré par le manifeste d'un plugin. */
+function pluginField(p: PluginSettingsInfo, s: PluginSettingsInfo['settings'][number], t: Translate): SettingsFieldView {
+  const text = (part: string) => pluginText(t, p.id, `settings.${s.key}.${part}`);
+  const value = p.values[s.key];
+  const help = text('help');
+  const placeholder = text('placeholder');
+  const view: SettingsFieldView = {
+    key: pluginFieldKey(p.id, s.key),
+    kind: s.type,
+    label: text('label') ?? s.key,
+    ...(help ? { help } : {}),
+    ...(placeholder ? { placeholder } : {}),
+  };
+  switch (s.type) {
+    case 'toggle':
+      return { ...view, value: value === true };
+    case 'list':
+      return { ...view, value: Array.isArray(value) ? value : [] };
+    case 'choice':
+      return { ...view, value: asText(value), options: (s.options ?? []).map((o) => ({ value: o, label: text(`options.${o}`) ?? o })) };
+    case 'secret':
+      return { ...view, value: '', secretSet: p.secrets.includes(s.key) };
+    case 'path':
+      return { ...view, value: asText(value), pick: 'folder' };
+    case 'url':
+      // La saisir la donne au plugin (P6-24b) : le dire, après l'aide du plugin.
+      return { ...view, help: [help, t('settingsView.plugin.urlHelp')].filter(Boolean).join(' '), value: asText(value) };
+    default:
+      return { ...view, value: value === undefined ? '' : String(value) };
+  }
 }
 
 /** Texte de l'éditeur JSON « Sites, jeux et consoles ». */

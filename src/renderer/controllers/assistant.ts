@@ -2,6 +2,7 @@ import type { AssistantState, AvailablePlugin, LanguageInfo, PluginConsentReques
 import { asFamily, installPlan, stepAfter, toggle, usableOffers, type Session } from '../assistant/model.ts';
 import { consentHelp } from '../centre/plugins.ts';
 import { Controller } from './base.ts';
+import { arrived, askPlayback } from './playback-consent.ts';
 
 /**
  * `mire-assistant` : assistant du premier lancement (P4-23). Étapes (commencer, suivante, précédente), choix (familles,
@@ -89,6 +90,7 @@ export class AssistantController extends Controller {
     s.step = 'install';
     ui.assistant.refresh(true);
     const done = new Set<string>();
+    const before = this.ctx.S?.plugins?.installed.map((p) => p.id) ?? [];
     for (const item of plan.filter((i) => i.root)) {
       const { id, repository } = item.offer;
       if (done.has(id)) continue;
@@ -104,8 +106,10 @@ export class AssistantController extends Controller {
       }
       delete s.progress[id];
       if (r?.ok) {
+        const fresh = arrived(r.plugins, id, new Set([...before, ...done]));
         for (const p of r.plugins) done.add(p.id);
         s.results[id] = { state: 'installed' };
+        await askPlayback(this.ctx, fresh);
       } else s.results[id] = { state: 'failed', message: r && !r.ok ? r.error : this.ctx.t('centre.plugins.messages.refused') };
     }
     // Dépendances : installées avec un plugin, sinon en échec avec lui.

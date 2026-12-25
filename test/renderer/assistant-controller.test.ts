@@ -230,6 +230,24 @@ describe('assistant (P4-23) : contrôleur', () => {
     assert.deepEqual(f.session().results['org.tiers.jeux'], { state: 'installed' });
   });
 
+  it('fin des lectures (P7-07) : l’accord est demandé une fois pour un plugin installé par l’assistant', async () => {
+    const asks = { id: 'mire.films', name: 'Films', status: 'active', playback: 'ask', permissions: { playback: true } };
+    const f = fake({
+      ...ready,
+      'api.pluginsInstall': async (id: string) => ({ ok: true, plugins: id === 'mire.films' ? [asks] : [{ id }] }),
+      'dialogs.form': async () => ({ action: 'refuse' }),
+    });
+    await f.c.start();
+    f.c.toggleUse({ key: 'movies' });
+    f.session().step = 'summary';
+    await f.c.install();
+    assert.deepEqual(
+      f.calls.filter((c) => c[0] === 'api.pluginsSetPlayback'),
+      [['api.pluginsSetPlayback', 'mire.films', false]],
+    );
+    assert.equal(f.session().step, 'done');
+  });
+
   it('passer : l’assistant est terminé sans rien installer', async () => {
     const f = fake(ready);
     await f.c.skip();

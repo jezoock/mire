@@ -34,6 +34,7 @@ export interface MainServices {
   usage: UsageService;
   i18n: LanguageService;
   catalog: Catalog;
+  findTarget: MainContext['findTarget'];
   tags: TagEngine;
   pages: Pages;
   lists: Lists;
@@ -71,6 +72,7 @@ export function mainContext(s: MainServices): MainContext {
     usage: s.usage,
     i18n: s.i18n,
     catalog: s.catalog,
+    findTarget: s.findTarget,
     tags: s.tags,
     pages: s.pages,
     lists: s.lists,
