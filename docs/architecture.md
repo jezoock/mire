@@ -661,6 +661,20 @@ Un chemin relatif, ou qui contient `..`, est refusé (`lib/paths.ts`). Sous Wind
 Racines et fichiers sont calculés une fois, puis à nouveau après chaque changement de configuration. La même
 politique sert aux sous-titres, au lecteur externe et au lancement des jeux.
 
+### Suite de lecture
+
+P7-06. Un fichier ouvert seul (page, accueil, recherche, « Reprendre ») est lu avec une suite, choisie dans cet ordre :
+
+1. `catalogPlaySequence(chemin, clés du niveau)` (`main/catalog/play-sequence.ts`), d'après les infos effectives : les
+   épisodes de la même `series` et de la même `season`, par `episode` ; les morceaux du même `album` (même `artist`, ou
+   même dossier), par `disc` puis `track`. Un même numéro rangé à deux endroits n'est lu qu'une fois, de préférence
+   dans le dossier du fichier ouvert.
+2. Sinon, pour un fichier d'un serveur (adresse `http`) ouvert depuis une page : les fichiers du niveau affiché.
+3. Sinon, `contextOf` (`renderer/root/model.ts`) prend les fichiers du même genre du même dossier.
+
+Une adresse de Plex (`/library/parts/<n>/`) ou de Jellyfin (`/Videos/<id>/`) a un dossier à elle : sans les deux
+premières règles, le fichier serait lu seul. « Tout lire » et une sélection de plusieurs fichiers gardent leur liste.
+
 ### Récupérer les infos : le moteur et ses fournisseurs
 
 L'interface demande une récupération groupée (`scrapeRun`), une fiche (`scrapeOne`) ou une liste de fiches à choisir
