@@ -5,7 +5,7 @@
 import { after, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { MessageChannel } from 'node:worker_threads';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { Element } from '@mire/shared';
@@ -17,6 +17,8 @@ import { createPluginSettings } from '../../src/main/plugins/settings.ts';
 import { createPluginState } from '../../src/main/plugins/state.ts';
 import { createPluginStorage } from '../../src/main/plugins/plugin-storage.ts';
 import { createRegistry } from '../../src/main/catalog/tags/registry.ts';
+import { createAccessPolicy } from '../../src/main/security/access-policy.ts';
+import { NO_LINKS } from '../security/links.ts';
 import { ascii, jpeg, rational, tiff } from '../../plugins/mire.tags.exif/test/build.mjs';
 
 const ID = 'mire.tags.exif';
@@ -66,8 +68,9 @@ const el = (p: string, tags = ['image', 'local']) =>
   }) as unknown as Element;
 
 /** Service avec `mire.tags.exif` inclus (copié du dépôt) ou installé (hors dépôt officiel). */
-function setup(origin: 'bundled' | 'installed') {
-  const base = path.join(root, origin);
+function setup(origin: 'bundled' | 'installed', { folders = [photos], name = origin as string }: { folders?: string[] | null; name?: string } = {}) {
+  const access = createAccessPolicy({ roots: () => [] });
+  const base = path.join(root, name);
   const installed = path.join(base, 'plugins');
   const bundled = path.join(base, 'bundled');
   // Hors du dépôt officiel, le préfixe `mire.` est réservé : même code sous un autre identifiant.
@@ -84,12 +87,21 @@ function setup(origin: 'bundled' | 'installed') {
     box: { available: () => false, encrypt: (x) => x, decrypt: (x) => x },
   });
   const refreshed: string[] = [];
+  /** Fichiers prêtés vus par le contexte pendant les lots. */
+  const lent = new Set<string>();
   const state = createPluginState(path.join(installed, 'state.json'));
   // Les dossiers d'un plugin : ici, seulement les fichiers prêtés par le service (comme `src/main/index.ts`).
   let service!: ReturnType<typeof createPluginService>;
   const context = createContextHandler({
     pickFolder: async () => null,
-    folders: { list: (id) => service.lentFiles(id), add: () => {} },
+    folders: {
+      list: (id) => {
+        const files = service.lentFiles(id);
+        files.forEach((f) => lent.add(f));
+        return files;
+      },
+      add: () => {},
+    },
     storage: (id) => createPluginStorage(path.join(base, 'data', id)),
   });
   const runner = (_p: unknown, endpoint: Parameters<typeof startInProcess>[0], timeout: number) =>
@@ -109,8 +121,10 @@ function setup(origin: 'bundled' | 'installed') {
     refresh: (keys) => refreshed.push(...keys),
     settings,
     context,
+    // Comme `src/main/index.ts`, avec les dossiers du test pour bibliothèque.
+    ...(folders ? { lendable: async (f: string) => (await access.realInside(f, folders)).ok } : {}),
   });
-  return { service, refreshed };
+  return { service, refreshed, lent };
 }
 
 /** Résultat du tag automatique pour un élément, une fois son lot calculé. */
@@ -169,6 +183,48 @@ describe('tags automatiques qui lisent des fichiers (P6-02)', () => {
     await wait(100);
     assert.equal(c.compute(el(path.join(photos, 'absente.jpg'))), null);
     assert.equal(service.list().find((p) => p.id === ID)?.status, 'active');
+  });
+
+  it('photo qui est un lien : prêtée si sa cible est dans la bibliothèque, jamais si elle est ailleurs (P7-02)', { skip: NO_LINKS }, async () => {
+    const outside = path.join(root, 'ailleurs');
+    mkdirSync(outside);
+    writeFileSync(path.join(outside, 'privee.jpg'), readFileSync(photo));
+    const [alias, leak, viaFolder] = ['alias.jpg', 'fuite.jpg', path.join('dossier', 'privee.jpg')].map((f) => path.join(photos, f));
+    symlinkSync(photo, alias, 'file');
+    symlinkSync(path.join(outside, 'privee.jpg'), leak, 'file');
+    symlinkSync(outside, path.join(photos, 'dossier'), 'dir');
+    const linked = path.join(root, 'lien-photos');
+    symlinkSync(photos, linked, 'dir');
+
+    const { service, lent } = setup('bundled', { name: 'liens', folders: [photos, linked] });
+    opened.push(service);
+    await service.start();
+    const [c] = service.taggerContributors();
+    // Un même lot : les fichiers refusés n'empêchent pas les autres d'être lus.
+    const inside = [photo, alias, path.join(linked, 'IMG_0001.jpg')];
+    for (const f of [leak, viaFolder, ...inside]) c.compute(el(f));
+    for (let i = 0; i < 100 && !inside.every((f) => c.compute(el(f))); i++) await wait(10);
+    for (const f of inside) assert.equal(c.compute(el(f))?.infos?.camera, 'Canon EOS R6', f);
+    for (const f of [leak, viaFolder]) assert.equal(c.compute(el(f)), null, f);
+    assert.deepEqual([...lent].sort(), [...inside].sort());
+    assert.equal(service.list().find((p) => p.id === ID)?.status, 'active');
+  });
+
+  it('photo hors de la bibliothèque, ou service sans vérification : rien n’est prêté', async () => {
+    for (const [name, folders] of [
+      ['hors', [path.join(root, 'autre')]],
+      ['sans', null],
+    ] as const) {
+      const { service, lent } = setup('bundled', { name, folders: folders && [...folders] });
+      opened.push(service);
+      await service.start();
+      const [c] = service.taggerContributors();
+      c.compute(el(photo));
+      await wait(150);
+      assert.equal(c.compute(el(photo)), null);
+      assert.deepEqual([...lent], []);
+      assert.equal(service.list().find((p) => p.id === ID)?.status, 'active');
+    }
   });
 
   it('installé hors du dépôt officiel : aucun fichier prêté, rien de lu', async () => {

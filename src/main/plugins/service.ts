@@ -137,6 +137,11 @@ export interface PluginServiceOptions {
   refresh(keys: string[]): void;
   /** Pochette d'un tag automatique qui lit les fichiers (P6-01), rangée par le cœur (`plugins/tagger-images.ts`). */
   saveTaggerImage?(pluginId: string, image: TaggerImage): Promise<string | null>;
+  /**
+   * Un fichier de la bibliothèque peut-il être prêté à un tag automatique qui lit les fichiers (`reads`) ? Son chemin
+   * réel doit rester sous un dossier de la bibliothèque (P7-02). Sans cette fonction, aucun fichier n'est prêté.
+   */
+  lendable?(file: string): Promise<boolean>;
   /** Contexte des plugins (`ctx.http`, `ctx.files`, `ctx.storage`), P3-04 ; sans lui, ces appels sont refusés. */
   context?: ReturnType<typeof createContextHandler>;
   /** Réglages des plugins (`plugins.<id>` de la configuration) ; sans eux, les valeurs par défaut du manifeste. */
@@ -240,7 +245,10 @@ export function createPluginService(opts: PluginServiceOptions) {
 
   /** Fichiers prêtés aux tags automatiques qui lisent des fichiers (`reads`, P6-02), le temps d'un lot : plugin → lots. */
   const lent = new Map<string, string[][]>();
-  async function withLentFiles<T>(id: string, files: string[], task: () => Promise<T>): Promise<T> {
+  async function withLentFiles<T>(id: string, wanted: string[], task: () => Promise<T>): Promise<T> {
+    // Un fichier refusé n'est pas prêté ; son élément reste dans le lot, comme si le fichier était absent.
+    const checked = await Promise.all(wanted.map((f) => opts.lendable?.(f).catch(() => false) ?? false));
+    const files = wanted.filter((_, i) => checked[i]);
     if (!files.length) return task();
     lent.set(id, [...(lent.get(id) ?? []), files]);
     try {

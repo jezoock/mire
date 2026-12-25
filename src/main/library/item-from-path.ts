@@ -2,6 +2,7 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { KIND, NATIVE, COVER_RE } from '@mire/shared';
+import { isInside } from '../lib/paths.ts';
 import type { LibraryItem } from './types.ts';
 
 export interface ItemFromPathOptions {
@@ -17,7 +18,10 @@ async function findCover(dir: string, name: string): Promise<string | null> {
     const found = names.find(
       (n) => KIND[path.extname(n).toLowerCase()] === 'image' && (path.basename(n, path.extname(n)).toLowerCase() === base || COVER_RE.test(n)),
     );
-    return found ? path.join(dir, found) : null;
+    if (!found) return null;
+    // Pochette trouvée par Mire, pas choisie par l'utilisateur : un lien qui sort du dossier n'est pas suivi (P7-02).
+    const [realDir, realCover] = await Promise.all([fsp.realpath(dir), fsp.realpath(path.join(dir, found))]);
+    return isInside(realCover, [realDir]) ? path.join(dir, found) : null;
   } catch {
     return null;
   }

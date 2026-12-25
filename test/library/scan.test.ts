@@ -12,6 +12,7 @@ import { scanLibrary as scanWith, itemFromPath, MAX_ITEMS, resolveLocation } fro
 import type { LibraryItem, ScanOptions } from '../../src/main/library/index.ts';
 import { KIND, NATIVE, type Bookmark, type LibrarySource } from '@mire/shared';
 import { libraryTree } from './fixtures.ts';
+import { NO_LINKS } from '../security/links.ts';
 
 const { root, remove } = libraryTree();
 test.after(remove);
@@ -142,6 +143,18 @@ test('fichier ouvert : élément, pochette autorisée avec lui', async () => {
   assert.equal(await itemFromPath(path.join(root, 'Films/notes.txt'), { allowFile }), null);
   assert.equal(await itemFromPath(path.join(root, 'Films'), { allowFile }), null);
   assert.equal(await itemFromPath(42, { allowFile }), null);
+});
+
+test('fichier ouvert : une pochette qui est un lien vers l’extérieur du dossier est ignorée', { skip: NO_LINKS }, async () => {
+  const dir = path.join(root, 'Ouvert');
+  fs.mkdirSync(dir);
+  fs.writeFileSync(path.join(dir, 'titre.mp3'), '');
+  fs.symlinkSync(path.join(root, 'Musique/Album/cover.jpg'), path.join(dir, 'cover.jpg'), 'file');
+  const allowed: string[] = [];
+  const item = await itemFromPath(path.join(dir, 'titre.mp3'), { allowFile: (f) => allowed.push(f) });
+  fs.rmSync(dir, { recursive: true });
+  assert.equal(item?.cover, null);
+  assert.deepEqual(allowed, [path.join(dir, 'titre.mp3')]);
 });
 
 // Bibliothèque factice du test de fumée (P0-09) : lue par le plugin `mire.source.local`

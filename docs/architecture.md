@@ -636,7 +636,8 @@ reçoit un élément de bibliothèque et l'ouvre dans le bon lecteur.
 L'interface lit un fichier local par l'adresse `media://local/?p=<chemin>` (`core/media.ts`) ; une adresse web est
 lue directement. Le gestionnaire de `media://` (`media-protocol/index.ts`) :
 
-1. demande à la politique d'accès si le chemin est autorisé (sinon : 403) ;
+1. demande à la politique d'accès le fichier à ouvrir (`realFile`) : 403 si le chemin n'est pas autorisé, tel qu'écrit
+   ou une fois les liens symboliques résolus (P7-02), 404 s'il n'existe pas ;
 2. vérifie que c'est un fichier (sinon : 404) ;
 3. sert le fichier entier, ou la plage d'octets demandée (206) pour l'avance rapide.
 
@@ -647,6 +648,14 @@ fichier ? ». Est autorisé :
   consoles (jeux, images, sources), et les dossiers d'images de Mire (`scrape/img`, `meta/img`, `cache/roms`) ;
 - un fichier désigné par la configuration : image d'un jeu PC, bannière d'une console ;
 - un fichier ouvert explicitement par l'utilisateur (voir plus haut).
+
+Liens symboliques (P7-02) : `realFile` compare le chemin réel du fichier (`realpath`) aux chemins réels des racines, et
+rend ce chemin réel, le seul ouvert. Un lien (ou une jonction) qui mène hors des racines est refusé ; une racine qui
+est elle-même un lien, un lecteur `subst` ou un lecteur réseau marche, car elle est résolue aussi. Un fichier désigné
+ou ouvert un par un est servi tel quel, lien compris : l'utilisateur l'a choisi (une pochette que Mire trouve à côté
+d'un fichier ouvert, non). Les chemins réels des racines sont gardés 30 s (`REAL_ROOT_TTL`) et oubliés à chaque
+changement de configuration ; celles qui contiennent le fichier sont relues avant un refus (disque rebranché). Les
+autres usages (`isAllowed` : lancer un jeu, un lecteur externe, sous-titres) comparent toujours le chemin écrit.
 
 Un chemin relatif, ou qui contient `..`, est refusé (`lib/paths.ts`). Sous Windows, la comparaison ignore la casse.
 Racines et fichiers sont calculés une fois, puis à nouveau après chaque changement de configuration. La même
@@ -1005,8 +1014,10 @@ port est attribué. Aucune vérification n'est laissée à l'hôte.
   lus : `video`, `audio`, `image`), d'un plugin inclus ou du dépôt officiel qui a `folders`, reçoit en prêt, le temps
   d'un lot, le chemin local de chaque élément du lot ouvert comme fichier qui porte l'un de ces types
   (`readableFiles`, `service.lentFiles`, ajoutés à ses dossiers par la racine de composition) : ni ses voisins, ni une
-  adresse, ni après le lot. Lots de 16 éléments (`READ_BATCH`), délai 60 s (`TAGGER_READ_TIMEOUT`), 4 éléments calculés
-  à la fois dans le runtime (`BATCH_CONCURRENCY`). Un plugin installé d'ailleurs ne reçoit rien.
+  adresse, ni après le lot. Un fichier n'est prêté que si son chemin réel reste sous un dossier de la bibliothèque
+  (P7-02 : `lendable`, `libraryFolders` de `security/allowed.ts` ; une liste de lecture locale compte pour son dossier) ;
+  sinon l'élément est calculé comme si le fichier était absent. Lots de 16 éléments (`READ_BATCH`), délai 60 s
+  (`TAGGER_READ_TIMEOUT`), 4 éléments calculés à la fois dans le runtime (`BATCH_CONCURRENCY`). Un plugin installé d'ailleurs ne reçoit rien.
 - **`storage`** : `userData/plugin-data/<id>/storage.json`, écriture atomique et différée (`json-store.ts`), écrite à
   la fermeture ; 1 000 clés, 8 Mio en tout.
 - **`settings`** : `plugins.<id>` de la configuration, d'après le `settings` du manifeste (`settings.ts`). Un réglage
@@ -1128,9 +1139,6 @@ dossier de départ et d'arrivée, ou les fichiers mis à la corbeille). L'explor
 | une mise à la corbeille | l'élément quitte le catalogue | tout le reste : modifications, infos en ligne, positions de reprise et « Reprendre » sont gardés (un fichier remis de la corbeille retrouve tout) ; une liste garde l'élément, indisponible |
 
 Détail : voir « Listes » et « Tags et infos » (`movePath`).
-
-Piste connue : un lien symbolique placé dans un dossier autorisé est servi par `media://` (voir les pistes de
-`docs/plan/BACKLOG.md`).
 
 ## Dossier de données
 

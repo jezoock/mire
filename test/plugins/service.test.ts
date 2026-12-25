@@ -189,6 +189,7 @@ describe('service des plugins', () => {
       bundled,
       opts: {
         saveTaggerImage: async (id, image) => (saved.push(`${id}:${image.id}`), `/img/${image.id}.jpg`),
+        lendable: async (f) => f.startsWith('/m/'),
       },
     });
     write(path.join(t.installed, 'org.exemple.lit', '1.0.0'), {
