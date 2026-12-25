@@ -32,6 +32,7 @@ Une vraie manette (Xbox ou PlayStation) suffit pour presque toute cette partie.
 | --- | --- | --- | --- | --- |
 | P1-11 | VLC ou mpv installé : une vidéo AVI s'ouvre dans ce lecteur, en plein écran, avec son titre, et reprend à la position enregistrée. Même essai avec un lecteur choisi à la main dans les Réglages. | Windows, macOS | [#30](https://github.com/jezoock/mire/pull/30) |  |
 | P4-14 | Fichier local et fichier d'un serveur web : lecture, position, volume, plein écran, vidéo suivante d'une saison ; sous-titres `.srt` et `.vtt` ; reprise après plus de 5 minutes. Son non lu (AC3, DTS) : message après 7 s, puis lecteur externe à la même position. `.mkv` en HEVC : lecteur externe. | Tous | [#83](https://github.com/jezoock/mire/pull/83) |  |
+| P7-06 | Serveurs Plex et Jellyfin (`mire.source.plex` et `mire.source.jellyfin` 1.1.0) : lire un épisode du milieu d'une saison, l'épisode suivant s'enchaîne et « précédent » revient au bon ; de même pour les morceaux d'un album (essayer un album de deux disques) ; un film lancé depuis la page Films enchaîne sur le suivant de la page. Aussi depuis « Reprendre » et la recherche. | Tous | [#169](https://github.com/jezoock/mire/pull/169) |  |
 
 ## Web et DRM
 

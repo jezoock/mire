@@ -1,7 +1,7 @@
 /**
- * Racine de composition, lecture : un fichier ouvert dans son contexte (les autres fichiers de son dossier), les
- * lecteurs intégrés (players/), le lecteur externe, le clavier et la manette (nav/), les touches multimédias et le
- * glisser-déposer de fichiers.
+ * Racine de composition, lecture : un fichier ouvert dans son contexte (sa saison, son album ou les autres fichiers de
+ * son dossier), les lecteurs intégrés (players/), le lecteur externe, le clavier et la manette (nav/), les touches
+ * multimédias et le glisser-déposer de fichiers.
  */
 import { $ } from '../core/dom.ts';
 import { S } from '../state/index.ts';
@@ -38,10 +38,17 @@ function playList(list: Data[], i: number): void {
   else openImages(list as Playable[], i);
 }
 
-export function playInContext(item: Data): void {
+/** `level` : clés des éléments du niveau de page d'où le fichier est ouvert. */
+async function playWithContext(item: Data, level: string[]): Promise<void> {
   const pool = item.kind === 'video' ? S.videos : item.kind === 'audio' ? S.tracks : S.images;
-  const { list, index } = contextOf(item, pool);
+  // Le catalogue ne répond pas : le dossier reste.
+  const sequence = item.kind === 'image' ? null : await answer(api.catalogPlaySequence(item.path, level)).catch(() => null);
+  const { list, index } = contextOf(item, pool, sequence);
   playList(list, index);
+}
+
+export function playInContext(item: Data, level: string[] = []): void {
+  void playWithContext(item, level);
 }
 
 export function openItems(items: Data[] | null | undefined): void {

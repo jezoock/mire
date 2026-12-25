@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { PageDefinition, PageElement, PageLevel, PagePath } from '@mire/shared';
 import { groupKey, groupLabel, groupsAsRows, pageCardVariant, pageCrumbs, pageLayout, parentPath } from '@mire/ui/utils';
-import { ROW_SIZE, createPageModel, groupFormatter, pageName } from '../../src/renderer/pages/model.ts';
+import { ROW_SIZE, createPageModel, groupFormatter, levelKeysOf, pageName } from '../../src/renderer/pages/model.ts';
 import type { PageViewData } from '../../src/renderer/pages/model.ts';
 
 const t = (key: string, vars?: Record<string, string | number>) =>
@@ -202,5 +202,18 @@ describe('chargement d’une page', () => {
     await m.refresh();
     assert.equal(seen.length, before + 1);
     assert.equal(m.current()!.groups.length, 3);
+  });
+});
+
+describe('niveau de page pour la suite de lecture (P7-06)', () => {
+  const data = (more: Partial<PageViewData>) => ({ kind: 'elements', elements: [], groups: [], ...more }) as PageViewData;
+  const el = (key: string) => ({ key }) as PageElement;
+
+  it('la grille, ou la rangée qui contient l’élément ; rien s’il n’y est pas', () => {
+    assert.deepEqual(levelKeysOf(data({ elements: [el('a'), el('b')] }), 'b'), ['a', 'b']);
+    const rows = data({ kind: 'groups', groups: [{ elements: [el('a')] }, {}, { elements: [el('b'), el('c')] }] as PageViewData['groups'] });
+    assert.deepEqual(levelKeysOf(rows, 'c'), ['b', 'c']);
+    assert.deepEqual(levelKeysOf(rows, 'z'), []);
+    assert.deepEqual(levelKeysOf(null, 'a'), []);
   });
 });

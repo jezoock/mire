@@ -17,7 +17,8 @@ import { musicUi, playQueue, toggleAudio } from '../players/audio.ts';
 import { videoUi } from '../players/video.ts';
 import { imagesUi } from '../players/images.ts';
 import { setVolume } from '../players/volume.ts';
-import { EXPLORER_VIEW, SEARCH_VIEW, CENTRE_VIEW } from '../shell/index.ts';
+import { EXPLORER_VIEW, SEARCH_VIEW, CENTRE_VIEW, PAGE_VIEW } from '../shell/index.ts';
+import { levelKeysOf } from '../pages/model.ts';
 import { explorer, pageThemes, pages, pluralOf, rescue, search, shell } from './screens.ts';
 import { assistant, centre, settings } from './tools.ts';
 import { back, go, render } from './navigation.ts';
@@ -66,6 +67,7 @@ const createRootUi = (): RootUi => ({
   removeSource,
   startScrape,
   reloadScrape,
+  pageLevelKeys: (key) => (S.section === PAGE_VIEW ? levelKeysOf(pages.current(), key) : []),
   playInContext,
   playRecent,
   playQueue: (list, i) => playQueue(list, i),
