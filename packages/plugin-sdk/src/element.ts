@@ -56,6 +56,24 @@ export interface ElementImages {
   logo?: string;
 }
 
+/**
+ * Ce qu'une source garantit d'un élément (P7-04) : les tags automatiques, qui devinent d'après le nom, ne le changent
+ * pas. Réservé à ce que la source lit d'un serveur qui connaît l'élément (Plex, Jellyfin), jamais à ce qu'elle déduit
+ * elle-même d'un nom de fichier. Les infos en ligne et ce que l'utilisateur saisit l'emportent toujours.
+ */
+export interface SureValues {
+  /**
+   * Identifiants d'infos : la valeur que la source donne dans `infos` passe avant celle d'un tag automatique. Une info
+   * que la source ne donne pas peut toujours venir d'un tag automatique.
+   */
+  infos?: string[];
+  /**
+   * Tags dont la source sait s'ils conviennent : ceux de cette liste qu'elle ne pose pas dans `tags`, un tag
+   * automatique ne peut pas les ajouter. Un épisode : `tags: ['remote', 'series']`, `sure: { tags: ['series', 'movie'] }`.
+   */
+  tags?: string[];
+}
+
 /** Élément du catalogue. */
 export interface Element {
   key: ElementKey;
@@ -67,6 +85,8 @@ export interface Element {
   /** Infos effectives, calculées. */
   infos: Record<string, InfoValue>;
   images: ElementImages;
+  /** Ce que la source garantit ; absent, les tags automatiques l'emportent sur la source. */
+  sure?: SureValues;
   /** Première fois que le catalogue a vu l'élément (millisecondes depuis 1970). */
   added: number;
 }

@@ -139,6 +139,37 @@ describe('priorités des origines', () => {
     assert.deepEqual(merged.tags.sort(), ['favori', 'local', 'series', 'video']);
   });
 
+  it('infos sûres de la source (P7-04) : avant les tags automatiques, après les infos en ligne et la saisie', () => {
+    const source = { title: 'The French Dispatch', year: 2021, series: 'Source', folder: 'Films' };
+    const tagger = { title: 'The', year: 1999, series: 'Deviné', folder: 'Deviné', episode: 3 };
+    const layers = [
+      { origin: 'source' as const, infos: source, sure: { infos: ['title', 'year', 'series', 'episode'] } },
+      { origin: 'tagger' as const, infos: tagger },
+      { origin: 'metadata' as const, infos: { year: 2022 } },
+    ];
+    // `folder` n'est pas garanti ; `episode` l'est, mais la source ne le donne pas : le tag automatique le complète.
+    assert.deepEqual(mergeLayers(layers, { infos: { series: 'À la main' } }).infos, {
+      title: 'The French Dispatch',
+      year: 2022,
+      series: 'À la main',
+      folder: 'Deviné',
+      episode: 3,
+    });
+    // Sans marquage : comme avant.
+    assert.deepEqual(mergeLayers([{ origin: 'source', infos: source }, layers[1]]).infos, { ...source, ...tagger });
+  });
+
+  it('tags sûrs de la source (P7-04) : un tag automatique n’ajoute pas celui qu’elle ne pose pas ; la main, si', () => {
+    const layers = [
+      { origin: 'file' as const, tags: ['video'] },
+      { origin: 'source' as const, tags: ['remote', 'series'], sure: { tags: ['series', 'movie', 'video'] } },
+      { origin: 'tagger' as const, tags: ['movie', 'photo'] },
+    ];
+    // Le type de fichier n'est pas un tag automatique : `video` reste.
+    assert.deepEqual(mergeLayers(layers).tags.sort(), ['photo', 'remote', 'series', 'video']);
+    assert.deepEqual(mergeLayers(layers, { tags: { movie: true, series: false } }).tags.sort(), ['movie', 'photo', 'remote', 'video']);
+  });
+
   it('images : à la main, puis infos en ligne, puis source', () => {
     const merged = mergeLayers(
       [

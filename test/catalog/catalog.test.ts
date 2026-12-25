@@ -235,7 +235,15 @@ describe('catalogue : persistance', () => {
     fs.writeFileSync(path.join(dir, 'casse.json'), '{ pas du json');
     fs.writeFileSync(path.join(dir, 'futur.json'), JSON.stringify({ version: 99, source: FILMS, elements: [] }));
     const good = { ...site('arte'), source: { plugin: 'autre', instance: 'x' }, added: 5 };
-    fs.writeFileSync(path.join(dir, 'ok.json'), JSON.stringify({ version: 1, source: SITES, scanned: 7, elements: [good, { key: 'web:sans-nom' }, null] }));
+    fs.writeFileSync(
+      path.join(dir, 'ok.json'),
+      JSON.stringify({
+        version: 1,
+        source: SITES,
+        scanned: 7,
+        elements: [good, { key: 'web:sans-nom' }, { ...good, key: 'web:sure', sure: { infos: 'title' } }, null],
+      }),
+    );
     const ignored: string[] = [];
     const catalog = createCatalog({ dir, onIgnored: (file) => ignored.push(path.basename(file)) });
     catalog.load();
