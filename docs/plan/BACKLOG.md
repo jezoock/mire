@@ -274,7 +274,7 @@ Fiches dans `phase-7.md`. Manques du cœur retenus au point G8 (pistes ci-dessou
 | P7-01 | Petits correctifs de la récupération des infos et du contrat IPC | S | G8 |  | en revue | [#164](https://github.com/jezoock/mire/pull/164) |
 | P7-02 | Liens symboliques : `media://` et fichiers prêtés aux tags automatiques | S | G8 | 🧑 | en revue | [#163](https://github.com/jezoock/mire/pull/163) |
 | P7-03 | Artiste du morceau pour les infos en ligne ; `mire.lrclib` 1.1.0 | S | G8 |  | à faire | |
-| P7-04 | Infos sûres d'une source | S | G8 |  | en revue | |
+| P7-04 | Infos sûres d'une source | S | G8 |  | en revue | [#166](https://github.com/jezoock/mire/pull/166) |
 | P7-05 | Délai d'analyse d'une source sans emplacement (DLNA) | S | G8 |  | en revue | [#161](https://github.com/jezoock/mire/pull/161) |
 | P7-06 | Plex et Jellyfin : élément suivant d'après les infos | M | G8 | 🧑 | à faire | |
 | P7-07 | Événement de fin de lecture, avec l'accord de l'utilisateur ; `mire.trakt` | M | G8 | 🧑 | à faire | |
