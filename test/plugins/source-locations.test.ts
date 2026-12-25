@@ -238,6 +238,25 @@ describe('sources des plugins : emplacements de la bibliothèque', () => {
     assert.deepEqual(el.images, { poster: path.join(films, 'Alien.jpg') });
   });
 
+  it('analyse : dix minutes, avec un emplacement comme sans (source DLNA)', async () => {
+    const { service } = fakeService();
+    const timeouts: Array<[unknown, number | undefined]> = [];
+    const call = service.call;
+    service.call = async (...args) => {
+      const [, , , method, params, options] = args;
+      if (method === 'scan') timeouts.push([params?.[0], options?.timeout]);
+      return call(...args);
+    };
+    const b = createPluginBridges({ service, catalog: fakeCatalog(), log: () => {} });
+    // Aucun emplacement : la source est analysée par `scan(null)`, comme `mire.source.dlna`.
+    await b.setLocations([]);
+    await b.setLocations([locations[0]]);
+    assert.deepEqual(timeouts, [
+      [null, 10 * 60000],
+      [locations[0].location, 10 * 60000],
+    ]);
+  });
+
   it('un emplacement retiré de la configuration : éléments retirés, dossier plus accordé', async () => {
     const { service } = fakeService();
     const catalog = fakeCatalog();
