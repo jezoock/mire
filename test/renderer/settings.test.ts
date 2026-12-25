@@ -406,6 +406,23 @@ describe('réglages d’un plugin depuis son manifeste', () => {
     assert.equal(field(withHelp).help, `Adresse du guide. ${notice}`);
   });
 
+  it('savoir ce que l’utilisateur regarde (P7-07) : un interrupteur, seulement pour un plugin qui le demande', () => {
+    assert.ok(!pluginPanels([plugin], t)[0]!.fields.some((f) => f.key.includes('@')));
+    const [panel] = pluginPanels([{ ...plugin, settings: [], playback: false }], t);
+    assert.deepEqual(panel!.fields, [
+      {
+        key: 'plugin:org.exemple.radios:@playback',
+        kind: 'toggle',
+        label: 'Savoir ce que je regarde et écoute',
+        help: fr.t('settingsView.plugin.playbackHelp'),
+        value: false,
+      },
+    ]);
+    const on = pluginPanels([{ ...plugin, playback: true }], t)[0]!.fields;
+    assert.equal(on.length, plugin.settings.length + 1);
+    assert.deepEqual([on.at(-1)!.key, on.at(-1)!.value], ['plugin:org.exemple.radios:@playback', true]);
+  });
+
   it('jamais la valeur d’un secret ; les panneaux des plugins suivent ceux du cœur', () => {
     const panels = settingsPanels(sources({ plugins: [plugin], t }));
     assert.equal(panels.at(-1)!.id, 'plugin:org.exemple.radios');
@@ -488,6 +505,19 @@ describe('contrôleur mire-settings (P4-20)', () => {
     ]);
     assert.deepEqual(toasts, ['Enregistré', 'Refusé.']);
     assert.deepEqual(named('ui.settings.refresh')[0], ['ui.settings.refresh', { plugins: true }]);
+  });
+
+  it('accord sur la lecture (P7-07) : par son propre IPC, jamais comme un réglage du plugin', async () => {
+    const { ctx, named } = context({ 'api.pluginsSetPlayback': (id: string) => ({ id }) });
+    const c = new SettingsController(ctx);
+    await c.setValue({ key: 'plugin:org.a:@playback', value: true });
+    await c.setValue({ key: 'plugin:org.a:@playback', value: false });
+    assert.deepEqual(named('api.pluginsSetPlayback'), [
+      ['api.pluginsSetPlayback', 'org.a', true],
+      ['api.pluginsSetPlayback', 'org.a', false],
+    ]);
+    assert.deepEqual(named('api.pluginsSetSetting'), []);
+    assert.deepEqual(named('ui.settings.refresh').at(-1), ['ui.settings.refresh', { plugins: true }]);
   });
 
   it('nouvel ordre : fournisseurs d’infos (inconnus ignorés) et rangées de l’accueil', async () => {

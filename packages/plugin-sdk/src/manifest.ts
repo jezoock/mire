@@ -45,10 +45,11 @@ export const CONTRIBUTION_LEVEL: Readonly<Record<CodeContributionKind, PluginLev
 
 /**
  * Permissions, liste fermée : `hosts` (hôtes Internet), `folders` (dossiers demandés à l'utilisateur quand le plugin
- * en a besoin), puis les permissions sensibles, réservées au niveau `privileged` : réseau local, lancement de
- * programmes, vues web, suppression de fichiers.
+ * en a besoin), `playback` (événement `playback.ended` : ce que l'utilisateur regarde et écoute, P7-07 ; l'utilisateur
+ * doit en plus donner son accord), puis les permissions sensibles, réservées au niveau `privileged` : réseau local,
+ * lancement de programmes, vues web, suppression de fichiers.
  */
-export const PERMISSIONS = ['hosts', 'folders', 'localNetwork', 'launch', 'webViews', 'deleteFiles'] as const;
+export const PERMISSIONS = ['hosts', 'folders', 'playback', 'localNetwork', 'launch', 'webViews', 'deleteFiles'] as const;
 export type PermissionName = (typeof PERMISSIONS)[number];
 export const PRIVILEGED_PERMISSIONS = ['localNetwork', 'launch', 'webViews', 'deleteFiles'] as const satisfies readonly PermissionName[];
 
@@ -207,6 +208,11 @@ export interface PluginPermissions {
   hosts?: string[];
   /** Le plugin demandera à l'utilisateur l'accès à des dossiers. */
   folders?: boolean;
+  /**
+   * Le plugin écoute la fin des lectures (`ctx.events.on('playback.ended', …)`, P7-07). Donnée personnelle : il ne la
+   * reçoit que si l'utilisateur l'accepte (demandé à l'activation, refusé par défaut, retirable dans les Réglages).
+   */
+  playback?: boolean;
   localNetwork?: boolean;
   launch?: boolean;
   webViews?: boolean;

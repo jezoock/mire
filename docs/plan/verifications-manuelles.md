@@ -32,6 +32,7 @@ Une vraie manette (Xbox ou PlayStation) suffit pour presque toute cette partie.
 | --- | --- | --- | --- | --- |
 | P1-11 | VLC ou mpv installé : une vidéo AVI s'ouvre dans ce lecteur, en plein écran, avec son titre, et reprend à la position enregistrée. Même essai avec un lecteur choisi à la main dans les Réglages. | Windows, macOS | [#30](https://github.com/jezoock/mire/pull/30) |  |
 | P4-14 | Fichier local et fichier d'un serveur web : lecture, position, volume, plein écran, vidéo suivante d'une saison ; sous-titres `.srt` et `.vtt` ; reprise après plus de 5 minutes. Son non lu (AC3, DTS) : message après 7 s, puis lecteur externe à la même position. `.mkv` en HEVC : lecteur externe. | Tous | [#83](https://github.com/jezoock/mire/pull/83) |  |
+| P7-07 | Avec la version de `mire.trakt` qui envoie ce qui est vu, et un vrai compte Trakt : à l'activation, Mire demande l'accord. Refusé : rien n'arrive sur Trakt. Accepté : un film et un épisode regardés jusqu'au bout y apparaissent, une fois chacun ; un film arrêté au début n'y est pas marqué vu. Accord retiré dans les Réglages : plus rien n'arrive. | Tous | [#168](https://github.com/jezoock/mire/pull/168) |  |
 
 ## Web et DRM
 

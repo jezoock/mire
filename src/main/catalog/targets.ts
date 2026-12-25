@@ -51,3 +51,5 @@ export function createTargetFinder(catalog: Pick<Catalog, 'keys' | 'get' | 'onCh
     return table.get(target)?.find((x) => kinds.includes(x.kind))?.key ?? null;
   };
 }
+
+export type TargetFinder = ReturnType<typeof createTargetFinder>;

@@ -12,6 +12,7 @@ import { groupFingerprint } from '@mire/ui/utils';
 import { consentHelp, nameFinder, repoInputError } from '../centre/plugins.ts';
 import { CENTRE_VIEW } from '../shell/router.ts';
 import { Controller } from './base.ts';
+import { arrived, askPlayback } from './playback-consent.ts';
 import type { Data } from './types.ts';
 
 /** Destination d'un téléchargement : le dossier d'une console, ou le dossier des téléchargements (`''`). */
@@ -493,6 +494,7 @@ export class CentreController extends Controller {
     if (!p) toast(t('centre.plugins.messages.refused'));
     else if (enabled && p.status !== 'active' && p.message) toast(p.message, { duration: 8000 });
     else toast(t(enabled ? 'centre.plugins.messages.enabled' : 'centre.plugins.messages.disabled', { name: p.name }));
+    if (p && enabled) await askPlayback(this.ctx, [p]);
     await ui.loadPlugins();
   }
 
@@ -501,7 +503,10 @@ export class CentreController extends Controller {
     delete S.pluginProgress[id];
     if (!r) toast(t('centre.plugins.messages.refused'));
     else if (!r.ok) toast(r.error, { duration: 9000 });
-    else toast(t(`centre.plugins.messages.${done}`, { name: this.#name(id) }), { duration: 6000 });
+    else {
+      toast(t(`centre.plugins.messages.${done}`, { name: this.#name(id) }), { duration: 6000 });
+      await askPlayback(this.ctx, arrived(r.plugins, id, new Set(S.plugins?.installed.map((p) => p.id))));
+    }
     await ui.loadPlugins();
   }
 }

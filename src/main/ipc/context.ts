@@ -5,6 +5,7 @@
  * service (`ctx.config.get()`, `update`, `replace`).
  */
 import type { Catalog } from '../catalog/index.ts';
+import type { TargetFinder } from '../catalog/targets.ts';
 import type { TagEngine } from '../catalog/tags/engine.ts';
 import type { Pages } from '../catalog/pages/index.ts';
 import type { Lists } from '../catalog/lists/index.ts';
@@ -50,6 +51,8 @@ export interface MainContext {
   readonly i18n: LanguageService;
   /** Catalogue d'éléments (userData/catalog/). */
   readonly catalog: Catalog;
+  /** Clé de l'élément ouvert par un chemin ou une adresse (`catalog/targets.ts`). */
+  readonly findTarget: TargetFinder;
   /** Tags et infos effectifs des éléments, index, modifications à la main. */
   readonly tags: TagEngine;
   /** Pages et regroupements (pages.json, calcul à la demande). */
@@ -65,7 +68,18 @@ export interface MainContext {
   /** Hôte de plugins (P3-03). */
   readonly plugins: Pick<
     PluginService,
-    'list' | 'setEnabled' | 'settingsList' | 'setSetting' | 'metadataProviders' | 'uninstall' | 'gamepadProfiles' | 'romSitesFor' | 'palettes'
+    | 'list'
+    | 'setEnabled'
+    | 'setPlayback'
+    | 'emit'
+    | 'listens'
+    | 'settingsList'
+    | 'setSetting'
+    | 'metadataProviders'
+    | 'uninstall'
+    | 'gamepadProfiles'
+    | 'romSitesFor'
+    | 'palettes'
   >;
   /** Client des dépôts (P3-07) : index vérifiés, installation, mise à jour. */
   readonly repos: Pick<

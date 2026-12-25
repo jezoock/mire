@@ -27,7 +27,7 @@ export interface PluginsState {
 
 type Level = PluginSummary['level'];
 
-const KNOWN_PERMISSIONS = ['hosts', 'folders', 'localNetwork', 'launch', 'webViews', 'deleteFiles'];
+const KNOWN_PERMISSIONS = ['hosts', 'folders', 'playback', 'localNetwork', 'launch', 'webViews', 'deleteFiles'];
 /** Permissions réservées au niveau `privileged` : un accès étendu à l'ordinateur. */
 const SENSITIVE_PERMISSIONS = new Set(['localNetwork', 'launch', 'webViews', 'deleteFiles']);
 const CONTRIBUTION_KINDS = new Set([
@@ -79,6 +79,12 @@ export function permissionLines(permissions: Readonly<Record<string, unknown>> |
     }
   }
   return out;
+}
+
+/** Texte de la demande d'accord pour la fin des lectures (P7-07) : ce qui part, où le plugin peut l'envoyer, et comment revenir dessus. */
+export function playbackHelp(p: Pick<PluginSummary, 'permissions'>, t: Translate): string {
+  const hosts = permissionLines({ hosts: p.permissions.hosts }, t).map((l) => l.text);
+  return [k(t, 'playback.help'), ...hosts, k(t, 'playback.later')].join('\n\n');
 }
 
 /**

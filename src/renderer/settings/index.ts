@@ -12,6 +12,7 @@ import type { PanelSources } from './model.ts';
 export {
   METADATA_PROVIDERS,
   PALETTES,
+  PLAYBACK_FIELD,
   advancedJson,
   drmStatusText,
   fieldView,

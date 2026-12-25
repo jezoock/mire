@@ -1305,6 +1305,7 @@
             "other": " et {count} autres"
           },
           "folders": "Vous demander l’accès à des dossiers de votre choix",
+          "playback": "Savoir ce que vous regardez et écoutez, si vous l’acceptez",
           "localNetwork": "Accéder aux appareils de votre réseau local",
           "launch": "Lancer des programmes de votre ordinateur",
           "webViews": "Ouvrir des sites web dans Mire",
@@ -1367,6 +1368,13 @@
           "plugin": "« {name} », version {version} ({level}) :",
           "accept": "J’ai compris, installer",
           "cancel": "Annuler"
+        },
+        "playback": {
+          "title": "« {name} » veut savoir ce que vous regardez",
+          "help": "À la fin de chaque lecture dans Mire, ce plugin recevrait le titre, la nature (film, épisode, musique…), la série, la saison et l’épisode, les identifiants connus (IMDb, TMDB…), l’emplacement du fichier, sa durée et le moment où vous vous êtes arrêté. Rien d’autre, et rien de ce que vous avez déjà regardé.",
+          "later": "Vous pourrez changer d’avis à tout moment dans les Réglages, au nom de ce plugin.",
+          "refuse": "Refuser",
+          "allow": "Accepter"
         },
         "uninstall": {
           "title": "Désinstaller « {name} » ?",
@@ -1560,7 +1568,9 @@
       },
       "plugin": {
         "help": "Réglages de ce plugin. Ils s’appliquent tout de suite.",
-        "urlHelp": "Ce plugin pourra lire cette adresse et ce qui se trouve en dessous. Videz le champ pour ne plus l’autoriser."
+        "urlHelp": "Ce plugin pourra lire cette adresse et ce qui se trouve en dessous. Videz le champ pour ne plus l’autoriser.",
+        "playback": "Savoir ce que je regarde et écoute",
+        "playbackHelp": "À la fin de chaque lecture, ce plugin reçoit le titre, la nature (film, épisode, musique…), la série, la saison et l’épisode, les identifiants connus (IMDb, TMDB…), l’emplacement du fichier, sa durée et le moment de l’arrêt. Désactivé, il ne reçoit plus rien."
       },
       "drm": {
         "title": "Lecture protégée",

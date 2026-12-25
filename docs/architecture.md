@@ -306,7 +306,7 @@ composants `ds-*` de dot-stash (`vendor/dot-stash/`), et la feuille de `@mire/ui
 | `api/` | Seul accès à `window.api` (`api`), typé par le contrat IPC. |
 | `domain/` | Logique sans DOM ni état : ordre alphabétique, sites et arguments saisis en texte, états des téléchargements. Les fonctions reçoivent leurs données en paramètre ; elles sont testées sous Node. Ce qui ne servait qu'aux vues historiques (vidéos et séries, jeux, recherche, infos fusionnées) est retiré (P4-24a2). |
 | `nav/` | Navigation : choix du voisin à l'écran (`spatial.ts`, `pickNeighbor`), service de focus sur les composants `ds-*` / `mire-*` (`focus.ts`, règles sans DOM dans `targets.ts`, P4-03 ; voir l'ADR 0001, § 10), clavier et télécommande (`keyboard.ts`), manette (`gamepad.ts` et ses données `gamepad-data.ts`). |
-| `players/` | Lecteurs intégrés : vidéo (`video.ts`, qui pilote `mire-video-player` ; règles sans DOM dans `video-model.ts`, P4-14), musique (`audio.ts`, qui pilote `mire-mini-player` ; règles dans `music-model.ts`, P4-15 ; paroles, P6-18a), visionneuse d'images (`images.ts`, qui pilote `mire-image-viewer` ; règles dans `images-model.ts`, P4-15), volume commun (`volume.ts`). |
+| `players/` | Lecteurs intégrés (`playback-end.ts` : fin de chaque lecture, P7-07) : vidéo (`video.ts`, qui pilote `mire-video-player` ; règles sans DOM dans `video-model.ts`, P4-14), musique (`audio.ts`, qui pilote `mire-mini-player` ; règles dans `music-model.ts`, P4-15 ; paroles, P6-18a), visionneuse d'images (`images.ts`, qui pilote `mire-image-viewer` ; règles dans `images-model.ts`, P4-15), volume commun (`volume.ts`). |
 | `ui/` | `toast.ts` : message bref en bas de l'écran (`#toast` de la coquille), avec un bouton d'action ; `dialogs.ts` : boîtes sur `ds-modal` (P4-06). |
 | `demo/` | Page de démonstration interne des composants, cachée (adresse `#demo`). |
 | `fonts/` | Police Archivo. Les styles sont ceux de `@mire/ui` (`ui/mire-ui.css`) : la feuille historique `styles.css` est retirée (P4-24a1), ses règles encore employées sont dans les feuilles de la coquille, du menu, de l'en-tête et de l'aide de la manette. |
@@ -430,7 +430,7 @@ ni dossier, ni fichier, ni hôte.
   toutes les requêtes en attente quand l'autre côté disparaît ; méthodes refusées (`_…`, `constructor`, noms
   d'`Object.prototype`, propriétés qui ne sont pas des fonctions). Codes stables : `timeout`, `cancelled`,
   `not-found`, `plugin-error`, `host-gone`, `not-available`.
-- **Contexte** (P3-04) : `log` (journal du plugin) et `events.on` (événements de Mire : `language` ; `systems`, consoles des plugins, P6-25a) restent dans le
+- **Contexte** (P3-04) : `log` (journal du plugin) et `events.on` (événements de Mire : `language` ; `systems`, consoles des plugins, P6-25a ; `playback.ended`, fin de lecture, P7-07, avec l'accord de l'utilisateur) restent dans le
   runtime ; `settings.get` lit les réglages reçus au chargement, tenus à jour par l'événement `settings`
   (`onChange`) ; `http`, `files` et `storage` sont relayés au processus principal (cible `ctx`, méthode
   `http.request`, `files.walk`…), par **le port du plugin** : `context.ts` y applique les permissions du plugin
@@ -1019,6 +1019,25 @@ port est attribué. Aucune vérification n'est laissée à l'hôte.
   (P7-02 : `lendable`, `libraryFolders` de `security/allowed.ts` ; une liste de lecture locale compte pour son dossier) ;
   sinon l'élément est calculé comme si le fichier était absent. Lots de 16 éléments (`READ_BATCH`), délai 60 s
   (`TAGGER_READ_TIMEOUT`), 4 éléments calculés à la fois dans le runtime (`BATCH_CONCURRENCY`). Un plugin installé d'ailleurs ne reçoit rien.
+- **Fin des lectures** (P7-07, événement `playback.ended`) : ce que l'utilisateur regarde est une **donnée
+  personnelle**. Un plugin de code (dépôt tiers compris) ne la reçoit que si les deux conditions sont vraies, relues à
+  chaque envoi (`mayReceive`, `service.ts`) : son manifeste déclare `permissions.playback`, et l'utilisateur a dit oui.
+  - **Accord** : refusé par défaut ; demandé par une boîte quand le plugin devient actif (Centre : activation,
+    installation, mise à jour ; assistant), « Refuser » mis en avant, avec les hôtes que le plugin peut joindre
+    (`controllers/playback-consent.ts`). Une boîte fermée sans réponse ne donne rien et la question revient à la
+    prochaine activation ; une réponse n'est plus redemandée. Interrupteur dans le panneau du plugin (Réglages), même
+    s'il ne déclare aucun réglage. La réponse est dans `plugins/state.json`, hors de portée du plugin (`ctx.settings`),
+    de l'export et de l'import de la configuration ; elle est oubliée à la désinstallation, même en gardant les données.
+    IPC : `pluginsSetPlayback`, refusé pour un plugin qui ne déclare pas la permission.
+  - **Ce qui part** (`plugins/playback.ts`, `PlaybackEnded` du SDK) : clé, nature (`movie`, `episode`, `video`,
+    `audio`), titre, série, saison, épisode, identifiants (infos `imdbId`, `tmdbId`, `tvdbId` si un plugin les donne),
+    position et durée en secondes ; rien d'autre. Bornes dans `BRIDGE_LIMITS` (`playback…`). La clé contient souvent le
+    chemin ou l'adresse du fichier : la boîte et les Réglages le disent.
+  - **Quand** : le lecteur vidéo et le lecteur de musique annoncent chaque lecture une fois, quand elle finit, s'arrête ou
+    laisse la place à une autre (`players/playback-end.ts`, IPC `usagePlaybackEnded` : chemin, position, durée). Le
+    processus principal retrouve l'élément et compose l'événement ; un fichier ouvert hors de la bibliothèque n'est
+    jamais annoncé. Ni le lecteur externe, ni les vues web, ni une lecture coupée par la fermeture de Mire ne sont suivis.
+    Rien n'est gardé, ni écrit dans un journal, ni renvoyé après coup à un plugin accepté plus tard.
 - **`storage`** : `userData/plugin-data/<id>/storage.json`, écriture atomique et différée (`json-store.ts`), écrite à
   la fermeture ; 1 000 clés, 8 Mio en tout.
 - **`settings`** : `plugins.<id>` de la configuration, d'après le `settings` du manifeste (`settings.ts`). Un réglage
@@ -1177,7 +1196,7 @@ reçoivent le dossier de données (`dataDir`) et en tirent leurs chemins par cet
 | `plugins/<id>/<version>/` | Plugins installés (depuis un dépôt, P3-07, ou posés à la main) | client des dépôts (`src/main/repos/`) |
 | `plugins/<id>/origin.json` | Dépôt qui a installé le plugin : `{ repository, version, sha256, installedAt }` | `src/main/repos/installer.ts` |
 | `repos/<dépôt>/index.json` | Dernier index vérifié de chaque dépôt (octets reçus), pour le hors ligne | `src/main/repos/repositories.ts` |
-| `plugins/state.json` | État des plugins : activé ou non, erreur qui a fait désactiver, dossiers accordés, version d'un plugin inclus installée (`{ version, plugins: { <id>: { enabled, fault?, folders?, bundled? } } }`) ; absent tant que rien n'a changé et qu'aucun plugin n'est inclus | hôte de plugins (`src/main/plugins/state.ts`), stockage JSON |
+| `plugins/state.json` | État des plugins : activé ou non, erreur qui a fait désactiver, dossiers accordés, version d'un plugin inclus installée, réponse pour la fin des lectures (P7-07) (`{ version, plugins: { <id>: { enabled, fault?, folders?, bundled?, playback? } } }`) ; absent tant que rien n'a changé et qu'aucun plugin n'est inclus | hôte de plugins (`src/main/plugins/state.ts`), stockage JSON |
 | `plugins/continuity.json` | Continuité (P5-01) : plugins qui reprennent des fonctions d'une installation existante, état (`pending`, `installed`, `failed`), raison, essais, dernier état montré (`{ version, plugins: { <id>: { mode, rules, status, reason?, attempts, seen? } } }`) ; absent tant qu'aucune règle ne s'est appliquée | `src/main/plugins/continuity.ts`, stockage JSON |
 | `plugin-data/<id>/storage.json` | Stockage d'un plugin (`ctx.storage`) : `{ version, values }` | `src/main/plugins/plugin-storage.ts`, stockage JSON (écriture différée) |
 | `plugins/logs/<id>.log` | Journal de chaque plugin (son `ctx.log`, refus, pannes), 256 Ko au plus puis `<id>.log.1` | `src/main/plugins/journal.ts` |

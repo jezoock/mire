@@ -10,6 +10,7 @@ import { api } from '../api/index.ts';
 import { cleanTrack, folderText } from '../domain/index.ts';
 import type { MediaItem } from '@mire/shared/ipc';
 import type { Playable } from './types.ts';
+import { createPlaybackEnd } from './playback-end.ts';
 import { hasExternalPlayer } from './external.ts';
 import type { Controllers } from '../controllers/index.ts';
 import type { MusicUi } from '../controllers/types.ts';
@@ -41,6 +42,8 @@ type MiniEl = HTMLElement & {
 };
 
 let ctrl: AudioControllers;
+/** Fin de lecture annoncée au processus principal (P7-07). */
+const playbackEnd = createPlaybackEnd(audio, (path, position, duration) => void api.usagePlaybackEnded(path, position, duration));
 const viewEl = $('#view') as HTMLElement;
 const mini = $('mire-mini-player') as MiniEl;
 let seeking = false;
@@ -106,7 +109,9 @@ function loadTrack(): void {
     return;
   }
   setLyrics(null);
+  playbackEnd.ended();
   audio.src = mediaUrl(tr.path);
+  playbackEnd.started(tr);
   audio.play().catch(() => {
     /* lecture bloquée */
   });
@@ -142,6 +147,7 @@ export function toggleAudio(): void {
 }
 
 export function stopMusic(): void {
+  playbackEnd.ended();
   audio.pause();
   audio.removeAttribute('src');
   audio.load();
@@ -198,8 +204,15 @@ export function initAudio(controllers: AudioControllers): void {
     mini.labels = labels();
     showSubheading();
   });
-  audio.addEventListener('ended', () => stepTrack(1));
-  audio.addEventListener('play', () => (mini.playing = true));
+  audio.addEventListener('ended', () => {
+    playbackEnd.ended();
+    stepTrack(1);
+  });
+  audio.addEventListener('play', () => {
+    mini.playing = true;
+    // Dernier morceau fini, puis relu : c'est une nouvelle lecture.
+    playbackEnd.resumed();
+  });
   audio.addEventListener('pause', () => (mini.playing = false));
   audio.addEventListener('loadedmetadata', () => void loadLyrics());
   mini.addEventListener('mireLyricsClose', closeLyrics);
