@@ -72,11 +72,11 @@ export const BRIDGE_LIMITS = Object.freeze({
   /** Résultat d'une recherche, en JSON. */
   searchBytes: 1024 * 1024,
   /**
-   * Délais (ms) : analyse d'une source sans emplacement, d'un emplacement de la bibliothèque (un partage réseau lent
-   * peut demander plusieurs minutes), question `handles`, recherche, infos en ligne.
+   * Délais (ms) : analyse, question `handles`, recherche, infos en ligne. L'analyse a le même délai avec ou sans
+   * emplacement : un partage réseau lent, ou de gros serveurs trouvés sur le réseau (DLNA), peuvent demander plusieurs
+   * minutes. Un plugin qui bloque son processus est arrêté bien avant, par le chien de garde du service.
    */
-  scanTimeout: 60000,
-  locationScanTimeout: 10 * 60000,
+  scanTimeout: 10 * 60000,
   handlesTimeout: 5000,
   searchTimeout: 10000,
   metadataTimeout: 30000,
@@ -911,10 +911,12 @@ export function createPluginBridges({
     if (!level) return;
     const where = `${e.pluginId} (sources/${e.id}${t.location ? ` : ${t.location.location}` : ''})`;
     try {
-      const timeout = t.location ? BRIDGE_LIMITS.locationScanTimeout : BRIDGE_LIMITS.scanTimeout;
       // Un emplacement injoignable (serveur éteint, disque débranché) : la source lève une erreur au message affichable
       // (contrat du SDK), qui ne désactive pas le plugin ; le catalogue garde l'analyse précédente.
-      const raw = await service.call(e.pluginId, 'sources', e.id, 'scan', [t.location], { timeout, keepOnPluginError: !!t.location });
+      const raw = await service.call(e.pluginId, 'sources', e.id, 'scan', [t.location], {
+        timeout: BRIDGE_LIMITS.scanTimeout,
+        keepOnPluginError: !!t.location,
+      });
       // Désactivé ou emplacement retiré pendant l'analyse : rien n'est ajouté.
       if (!current(t)) return;
       const folders = granted(e.pluginId);

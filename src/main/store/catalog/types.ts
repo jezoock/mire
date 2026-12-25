@@ -49,6 +49,8 @@ export interface StoreEmulator {
   /** RetroArch : installé depuis le buildbot, avec un cœur par console choisie. */
   retroarch?: boolean;
   source?: EmulatorSource;
+  /** Le `.exe` téléchargé est une archive 7-Zip auto-extractible : à extraire, jamais à lancer. */
+  selfExtracting?: boolean;
   /** Nom du programme à lancer, cherché dans le dossier d'installation. */
   exe: Partial<Record<InstallPlatform, RegExp>>;
   /** Arguments de lancement (`{rom}` : le jeu). */

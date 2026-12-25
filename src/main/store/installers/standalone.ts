@@ -21,6 +21,11 @@ export async function resolveSource(emu: StoreEmulator, platform: InstallPlatfor
   throw new Error(t('store.errors.unknownSource'));
 }
 
+/** Le fichier téléchargé est-il une archive ? Un `.exe` seulement si les données de l'émulateur le déclarent. */
+function isArchive(emu: StoreEmulator, name: string): boolean {
+  return /\.(zip|7z)$/i.test(name) || (!!emu.selfExtracting && /\.exe$/i.test(name));
+}
+
 export async function installStandalone(ctx: InstallContext, emu: StoreEmulator): Promise<void> {
   const dir = path.join(ctx.emuRoot, emu.id);
   ctx.progress(emu.id, 'resolve', { step: 'latestVersion' });
@@ -31,7 +36,7 @@ export async function installStandalone(ctx: InstallContext, emu: StoreEmulator)
   await download(src.url, file, (received, total) => ctx.progress(emu.id, 'download', { ...step, received, total }));
   await fsp.rm(dir, { recursive: true, force: true });
   await fsp.mkdir(dir, { recursive: true });
-  if (/\.(zip|7z)$/i.test(src.name)) {
+  if (isArchive(emu, src.name)) {
     ctx.progress(emu.id, 'extract', { step: 'extracting', name: emu.name });
     await ctx.extract(file, dir);
     await fsp.unlink(file).catch(() => {});
