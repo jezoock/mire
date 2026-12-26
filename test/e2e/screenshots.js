@@ -5,7 +5,11 @@
  * plus de `delta` (sur 255) dépasse `ratio`. Au-delà, la capture et l'image des différences sont écrites à côté de la
  * référence (`<nom>.actual.png`, `<nom>.diff.png`, non versionnées) et le test échoue à la fin du fichier.
  *
- * MIRE_UPDATE_SCREENSHOTS=1 réécrit les références au lieu de les comparer.
+ * Les références versionnées sont celles de Linux : les polices et le lissage diffèrent sous Windows et macOS (P7-13).
+ * Ailleurs que sous Linux, chaque capture est seulement gardée dans un sous-dossier au nom du système (`win32/`,
+ * `darwin/`, non versionnés), avec son écart à la référence pour information : elle ne fait jamais échouer le test.
+ *
+ * MIRE_UPDATE_SCREENSHOTS=1 réécrit les références au lieu de les comparer (sous Linux seulement).
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -18,6 +22,7 @@ const CHANNELS = { 0: 1, 2: 3, 4: 2, 6: 4 };
 // Seuils choisis d'après l'écart mesuré entre la CI et une session de travail (PR de P4-24b) : avec RENDER_ARGS, au
 // plus 0,30 % des pixels s'écartent de plus de 64 (lissage des polices) ; d'un passage à l'autre au même endroit, 0 %.
 const DEFAULTS = { delta: 64, ratio: 0.01 };
+const REFERENCE_PLATFORM = 'linux';
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   let c = n;
@@ -170,10 +175,31 @@ function createMatcher(dir, options = {}) {
   const update = options.update ?? process.env.MIRE_UPDATE_SCREENSHOTS === '1';
   const delta = options.delta ?? readNumber('MIRE_SCREENSHOTS_DELTA', DEFAULTS.delta);
   const ratio = options.ratio ?? readNumber('MIRE_SCREENSHOTS_RATIO', DEFAULTS.ratio);
+  const platform = options.platform ?? process.platform;
+  const compared = platform === REFERENCE_PLATFORM;
   const results = [];
+
+  // Hors Linux : la capture est gardée à part, et son écart à la référence n'est que noté.
+  function keep(name, png) {
+    const folder = path.join(dir, platform);
+    fs.mkdirSync(folder, { recursive: true });
+    fs.writeFileSync(path.join(folder, `${name}.png`), png);
+    const actual = decodePng(png);
+    const file = path.join(dir, `${name}.png`);
+    const reference = fs.existsSync(file) ? compareImages(decodePng(fs.readFileSync(file)), actual, { delta }) : null;
+    results.push({
+      name,
+      compared: false,
+      width: actual.width,
+      height: actual.height,
+      ratio: reference?.ratio,
+      sizeMismatch: reference?.sizeMismatch,
+    });
+  }
 
   // `only.ratio` : tolérance propre à une capture dont une partie varie d'un passage à l'autre (à justifier sur place).
   function check(name, png, only = {}) {
+    if (!compared) return keep(name, png);
     const file = path.join(dir, `${name}.png`);
     for (const extra of ['actual', 'diff']) fs.rmSync(path.join(dir, `${name}.${extra}.png`), { force: true });
     if (update || !fs.existsSync(file)) {
@@ -204,15 +230,13 @@ function createMatcher(dir, options = {}) {
   // Résultats lus par scripts/screenshots-report.mjs (étape de la CI) ; non versionnés.
   const writeReport = (suite) =>
     fs.writeFileSync(path.join(dir, `comparaison.${suite}.json`), `${JSON.stringify({ suite, delta, ratio, results }, null, 2)}\n`);
-  const summary = () =>
-    results
-      .map((r) =>
-        r.written
-          ? `${r.name} : référence écrite`
-          : `${r.name} : ${(r.ratio * 100).toFixed(3)} % (écart max ${r.maxDelta})${r.sizeMismatch ? ', tailles différentes' : ''}`,
-      )
-      .join('\n');
-  return { check, failures, summary, writeReport, results, settings: { delta, ratio, update } };
+  const line = (r) => {
+    if (r.written) return `${r.name} : référence écrite`;
+    if (r.compared === false) return `${r.name} : prise en ${r.width}×${r.height}, non comparée`;
+    return `${r.name} : ${(r.ratio * 100).toFixed(3)} % (écart max ${r.maxDelta})${r.sizeMismatch ? ', tailles différentes' : ''}`;
+  };
+  const summary = () => results.map(line).join('\n');
+  return { check, failures, summary, writeReport, results, settings: { delta, ratio, update, compared } };
 }
 
 // Options de Chromium passées au lancement d'Electron par le test : rendu des polices sans lissage sous-pixel ni
