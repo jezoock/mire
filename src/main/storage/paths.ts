@@ -54,6 +54,8 @@ export interface DataPaths {
   pluginLanguages: string;
   /** Assistant du premier lancement à faire (P4-23). */
   assistant: string;
+  /** Micro accordé ou refusé à chaque site par l'utilisateur (P7-11), hors de la configuration. */
+  sitePermissions: string;
   pluginLogs: string;
   /** Données des plugins (`ctx.storage`, P3-04) : un dossier par plugin. */
   pluginData: string;
@@ -97,6 +99,7 @@ export function dataPaths(root: string): DataPaths {
     pluginContinuity: at('plugins', 'continuity.json'),
     pluginLanguages: at('plugins', 'language-install.json'),
     assistant: at('assistant.json'),
+    sitePermissions: at('site-permissions.json'),
     pluginLogs: at('plugins', 'logs'),
     pluginData: at('plugin-data'),
     repoCache: at('repos'),

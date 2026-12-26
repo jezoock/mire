@@ -35,7 +35,8 @@ const text = (v: unknown): string => (typeof v === 'string' ? v : '');
  * Barre d'un site d'après son état publié. Nom et couleur viennent du processus principal (entrée résolue, couleur
  * contrôlée) : l'interface ne relit pas la configuration. Le bouclier n'est montré que si une extension des vues web
  * sait s'activer ou se désactiver sur un site (`shield`, bloqueur de publicités installé et actif). Le bouton de la
- * manette (P6-06a) n'est montré que pour un site enregistré (`padToSite` : la manette lui est transmise).
+ * manette (P6-06a) n'est montré que pour un site enregistré (`padToSite` : la manette lui est transmise) ; celui du
+ * micro (P7-11), que pour un site qui le demande (`microphone`).
  */
 export function webBarView(state: Record<string, unknown> | null | undefined, opts: { t: Translate }): WebBarView | null {
   if (!state || typeof state.id !== 'string') return null;
@@ -61,6 +62,7 @@ export function webBarView(state: Record<string, unknown> | null | undefined, op
     rom: rom ? { sites, site: num(rom.site) } : null,
     // Réglage de la manette (P6-06a) : les sites enregistrés seulement.
     gamepad: kind === 'site' ? { on: state.padToSite === true } : null,
+    microphone: microphoneOf(state),
   };
 }
 
@@ -78,4 +80,10 @@ export function withSiteGamepad<T extends { id?: unknown }>(web: readonly T[], i
  */
 export function activePadToSite(active: string | null, states: Readonly<Record<string, Record<string, unknown> | undefined>>): boolean {
   return !!active && Object.hasOwn(states, active) && states[active]?.padToSite === true;
+}
+
+/** Micro du site affiché d'après son état publié (P7-11) : son origine et s'il est accordé ; `null` : pas demandé. */
+export function microphoneOf(state: Record<string, unknown> | null | undefined): { origin: string; on: boolean } | null {
+  const m = state?.microphone as { origin?: unknown; on?: unknown } | null | undefined;
+  return m && typeof m.origin === 'string' ? { origin: m.origin, on: m.on === true } : null;
 }

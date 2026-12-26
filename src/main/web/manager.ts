@@ -110,6 +110,8 @@ export function createWebManager(deps: WebManagerDeps) {
       shield: !!ext && ext.togglesSite(),
       // Manette transmise au site quand sa vue a la main (P6-06a) : un site enregistré seulement.
       padToSite: kind === 'site' && siteGetsGamepad(entry),
+      // Micro (`null` : pas demandé) et capture de la souris ou du clavier (P7-11), d'après la page affichée.
+      ...(deps.permissions?.stateOf(wc) ?? { microphone: null, capture: false }),
     };
   }
 
@@ -136,6 +138,8 @@ export function createWebManager(deps: WebManagerDeps) {
   // Met en pause les vidéos d'un site qu'on quitte (sauf la musique, qui continue en fond).
   function pauseVideos(w: View | undefined) {
     if (!w || w.entry.background) return;
+    // La vue ne se cache que le temps de la question sur le micro (P7-11) : le jeu continue.
+    if (deps.permissions?.asking(w.view.webContents)) return;
     try {
       for (const f of w.view.webContents.mainFrame?.framesInSubtree || []) {
         f.executeJavaScript("document.querySelectorAll('video').forEach((v) => v.pause())").catch(() => {});
@@ -256,6 +260,7 @@ export function createWebManager(deps: WebManagerDeps) {
     for (const ev of ['page-title-updated', 'did-navigate-in-page', 'did-start-loading', 'did-stop-loading']) wc.on(ev, push);
     wc.on('did-navigate', () => {
       deps.extensions()?.resetPage(wc.id);
+      deps.permissions?.left(wc);
       push();
     });
     // « Clic sur la vidéo → page de pub » : la navigation vers une régie publicitaire est annulée.
@@ -361,6 +366,7 @@ export function createWebManager(deps: WebManagerDeps) {
     const w = views.get(id || state.activeId || '');
     if (!w) return false;
     const closedId = w.entry.id;
+    deps.permissions?.left(w.view.webContents);
     // Une page fermée ne signale pas la sortie de son plein écran : sans cela, la fenêtre y resterait.
     if (htmlId === closedId) setHtmlFullScreen(closedId, false);
     try {
@@ -451,6 +457,12 @@ export function createWebManager(deps: WebManagerDeps) {
     onDownload,
     takeMagnet,
     onBlockedCount,
+    /** Cette page est-elle celle du site affiché ? */
+    isFront: (wc: unknown): boolean => state.visible && active()?.view.webContents === wc,
+    /** Permissions des sites changées (P7-11) : la barre de chaque site ouvert suit. */
+    permissionsChanged() {
+      for (const id of views.keys()) pushState(id);
+    },
     /**
      * Bouclier de la barre du site affiché : les extensions qui le savent s'activent ou se désactivent sur ce site, puis
      * la page est rechargée. `null` : aucun site affiché.

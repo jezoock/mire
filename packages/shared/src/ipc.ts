@@ -591,6 +591,11 @@ export interface IpcMethods {
   // DRM, et bouclier de la barre du site (extensions des vues web qui savent s'activer ou se désactiver sur un site)
   drmStatus(): { ecs: boolean; platform: string; widevine?: { status: unknown; version: unknown } | null };
   webToggleSite(): { adOn: boolean } | null;
+  /**
+   * Micro accordé ou refusé au site de cette origine (P7-11) : réponse à `onWebMicrophone`, ou bouton de la barre.
+   * `null` : aucun service actif ne le demande pour cette origine.
+   */
+  webSetMicrophone(origin: string, on: boolean): { on: boolean } | null;
 
   // « Où regarder » : recherche d'un plugin (P5-15), rapprochée des sites de streaming configurés. `reason: 'noprovider'` :
   // aucun plugin ne répond ; `setup` : réglage du plugin `plugin` à remplir (une clé) ; `attribution` : texte du plugin.
@@ -840,6 +845,7 @@ export const IPC_METHODS = {
   biosOpen: 'store:biosOpen',
   drmStatus: 'drm:status',
   webToggleSite: 'web:toggleSite',
+  webSetMicrophone: 'web:setMicrophone',
   searchStreaming: 'search:streaming',
 
   scanGameSources: 'games:scanSources',
@@ -976,6 +982,8 @@ export interface IpcEvents {
   onRomDownload: Record<string, unknown>;
   onWebBlocked: { id: string; count: number };
   onWebAdblocked: { id: string; host: string };
+  /** Le site affiché demande le micro (P7-11) : à demander à l'utilisateur, réponse par `webSetMicrophone`. */
+  onWebMicrophone: { origin: string; name: string };
   onRomProgress: Record<string, unknown>;
   onScrapeProgress: Record<string, unknown>;
   onStoreProgress: StoreProgress;
@@ -1038,6 +1046,7 @@ export const IPC_EVENTS = {
   onPluginsContinuity: 'plugins:continuity-changed',
   onGamepadsChange: 'gamepads:changed',
   onExternalPlayersChange: 'player:externalChanged',
+  onWebMicrophone: 'web-microphone',
 } as const satisfies Record<IpcEventName, string>;
 
 /* ------------------------------------------------------------------ */

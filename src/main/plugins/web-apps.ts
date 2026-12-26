@@ -5,7 +5,7 @@
  *
  *   { "name": "Netflix", "url": "https://www.netflix.com/browse", "color": "#E50914",
  *     "search": "https://www.netflix.com/search?q={query}", "providers": ["netflix"],
- *     "background": false, "category": "video", "gamepad": "mire" }
+ *     "background": false, "category": "video", "gamepad": "mire", "permissions": ["pointerLock"] }
  *
  * - `name` : nom affiché (texte brut) ; `url` : adresse d'ouverture ; `color` : `#RRGGBB` seulement ;
  * - `search` (facultatif) : modèle de recherche ; le seul jeton accepté est `{query}`, une fois ; le cœur y met les
@@ -16,6 +16,9 @@
  * - `gamepad` (facultatif, P6-06a, `readWebAppGamepad` du SDK) : `site` si le site se joue à la manette (jeux dans le
  *   cloud) : la manette lui est transmise par défaut quand sa vue a la main ; l'utilisateur garde le dernier mot
  *   (`gamepadToSite` du site, voir `siteGetsGamepad` de `@mire/shared`).
+ * - `permissions` (facultatif, P7-11, `readWebAppPermissions` du SDK) : `pointerLock`, `keyboardLock`, `media` (micro) ;
+ *   lues seulement d'un plugin inclus ou du dépôt officiel, accordées par `web/site-permissions.ts`. Elles ne passent
+ *   jamais par la configuration, que l'interface peut écrire.
  * L'identifiant du site est celui de la contribution : c'est lui que la configuration retient (réglages, historique).
  * Toutes les adresses sont en `https:` sans identifiants ; aucun texte n'est interprété comme du HTML. Un fichier mal
  * formé ne donne aucun service ; une valeur facultative mal formée est ignorée.
@@ -28,7 +31,7 @@
 import { siteOf } from '@mire/shared';
 import type { Config, WebSite } from '@mire/shared';
 import { OFFICIAL_PREFIX } from '../../../packages/plugin-sdk/src/validate.ts';
-import { readWebAppGamepad } from '../../../packages/plugin-sdk/src/web-apps.ts';
+import { readWebAppGamepad, readWebAppPermissions, type WebAppPermission } from '../../../packages/plugin-sdk/src/web-apps.ts';
 import type { ContributionEntry } from './registry.ts';
 import { checkHttpsUrl, checkText } from './packs.ts';
 
@@ -54,6 +57,8 @@ export interface WebApp {
   category: string;
   /** Le site demande la manette (champ `gamepad: "site"`, P6-06a). */
   gamepad: boolean;
+  /** Permissions demandées pour ce site (P7-11) ; toujours vide si le plugin n'est ni inclus ni du dépôt officiel. */
+  permissions: WebAppPermission[];
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -73,8 +78,11 @@ function readProviders(v: unknown): string[] {
   return [...new Set(out)];
 }
 
-/** Service d'une contribution `webApps`, ou `null` si ses données ne conviennent pas. */
-export function readWebApp(entry: ContributionEntry): WebApp | null {
+/**
+ * Service d'une contribution `webApps`, ou `null` si ses données ne conviennent pas. `trusted` : plugin inclus ou du
+ * dépôt officiel, d'après son origine (`service.ts`) ; sinon ses permissions sont ignorées.
+ */
+export function readWebApp(entry: ContributionEntry, { trusted = false } = {}): WebApp | null {
   const d = entry.data;
   if (entry.kind !== 'webApps' || !isRecord(d) || !ID_RE.test(entry.id)) return null;
   const name = checkText(d.name);
@@ -92,21 +100,22 @@ export function readWebApp(entry: ContributionEntry): WebApp | null {
     background: d.background === true,
     category,
     gamepad: readWebAppGamepad(d.gamepad).gamepad === 'site',
+    permissions: readWebAppPermissions(d.permissions, { official: trusted }).permissions,
   };
 }
 
 /**
  * Services des contributions données. Un identifiant de site n'est donné qu'une fois : les plugins officiels (`mire.`)
  * passent avant les autres, qui ne peuvent donc pas prendre l'identifiant d'un service officiel ; à rang égal, le
- * premier l'emporte.
+ * premier l'emporte. `trusted` : plugins dont les permissions comptent (P7-11) ; aucun par défaut.
  */
-export function readWebApps(entries: readonly ContributionEntry[]): WebApp[] {
+export function readWebApps(entries: readonly ContributionEntry[], trusted: (pluginId: string) => boolean = () => false): WebApp[] {
   const official = (e: ContributionEntry) => e.pluginId.startsWith(OFFICIAL_PREFIX);
   const ordered = [...entries.filter(official), ...entries.filter((e) => !official(e))];
   const seen = new Set<string>();
   const out: WebApp[] = [];
   for (const e of ordered) {
-    const app = readWebApp(e);
+    const app = readWebApp(e, { trusted: trusted(e.pluginId) });
     if (!app || seen.has(app.id)) continue;
     seen.add(app.id);
     out.push(app);

@@ -18,5 +18,6 @@ export function webHandlers(ctx: MainContext) {
     searchStreaming: (...args) => ctx.searchStreaming(...args),
 
     webToggleSite: () => ctx.web.toggleSite(),
+    webSetMicrophone: (origin, on) => ctx.setMicrophone(origin, on),
   } satisfies Partial<IpcImplementations>;
 }

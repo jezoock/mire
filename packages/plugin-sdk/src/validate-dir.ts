@@ -7,7 +7,7 @@ import path from 'node:path';
 import { readLanguageCatalog } from './languages.ts';
 import { MANIFEST_FILE, type PluginManifest } from './manifest.ts';
 import { readSystemData } from './systems.ts';
-import { readWebAppGamepad } from './web-apps.ts';
+import { readWebAppGamepad, readWebAppPermissions } from './web-apps.ts';
 import { declaredFiles, requiredTexts, validateManifest, type ValidateOptions, type ValidationIssue, type ValidationResult } from './validate.ts';
 
 const isFile = async (p: string): Promise<boolean> => (await stat(p).catch(() => null))?.isFile() ?? false;
@@ -91,10 +91,10 @@ async function checkSystems(dir: string, m: PluginManifest, issues: ValidationIs
 }
 
 /**
- * Services de streaming (P6-06a) : le champ `gamepad` de chaque fichier. Le reste du fichier est lu par le cœur, qui
- * écarte une valeur facultative mal formée.
+ * Services de streaming : les champs `gamepad` (P6-06a) et `permissions` (P7-11, dépôt officiel seulement) de chaque
+ * fichier. Le reste du fichier est lu par le cœur, qui écarte une valeur facultative mal formée.
  */
-async function checkWebApps(dir: string, m: PluginManifest, issues: ValidationIssue[]): Promise<void> {
+async function checkWebApps(dir: string, m: PluginManifest, official: boolean, issues: ValidationIssue[]): Promise<void> {
   for (const e of m.contributes.webApps ?? []) {
     const read = await readJson(path.join(dir, e.file));
     if (!read.ok) {
@@ -102,9 +102,9 @@ async function checkWebApps(dir: string, m: PluginManifest, issues: ValidationIs
       continue;
     }
     const data = read.value;
-    const gamepad = data && typeof data === 'object' && !Array.isArray(data) ? (data as Record<string, unknown>).gamepad : undefined;
-    const { issue } = readWebAppGamepad(gamepad);
-    if (issue) issues.push({ ...issue, path: `${e.file}#${issue.path}` });
+    const site = data && typeof data === 'object' && !Array.isArray(data) ? (data as Record<string, unknown>) : {};
+    for (const { issue } of [readWebAppGamepad(site.gamepad), readWebAppPermissions(site.permissions, { official })])
+      if (issue) issues.push({ ...issue, path: `${e.file}#${issue.path}` });
   }
 }
 
@@ -128,7 +128,7 @@ export async function validatePluginDir(dir: string, opts: ValidateOptions = {})
   }
   for (const [i, e] of (m.contributes.languages ?? []).entries()) await checkLanguagePack(dir, e, `contributes.languages[${i}]`, issues);
   await checkSystems(dir, m, issues);
-  await checkWebApps(dir, m, issues);
+  await checkWebApps(dir, m, opts.official === true, issues);
   await checkCatalog(dir, m, 'en', issues);
   if (opts.official) await checkCatalog(dir, m, 'fr', issues);
   return { ok: issues.length === 0, issues };

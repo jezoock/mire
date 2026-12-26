@@ -149,7 +149,7 @@ plugin, permissions, bornes) sont décrites dans « Hôte de plugins ».
 | `subtitles` | `code` | sous-titres d'une vidéo locale (`library/subtitles.ts`), par les ponts | `mire.subtitles`, `mire.opensubtitles` |
 | `webExtensions` | `privileged` | relais des vues web (`web/plugin-extensions.ts`) | `mire.adblock`, `mire.google-signin` |
 | `downloaders` | `privileged` | relais des téléchargements (`downloads/providers.ts`) | `mire.torrents` |
-| `webApps` | `data` | sites de streaming (`plugins/web-apps.ts`) ; champ `gamepad` validé par le SDK (P6-06a) | `mire.web.*` |
+| `webApps` | `data` | sites de streaming (`plugins/web-apps.ts`) ; champs `gamepad` (P6-06a) et `permissions` (P7-11, dépôt officiel seulement) validés par le SDK | `mire.web.*` |
 | `apps` | `data` | émulateurs (`plugins/emulators.ts`, `store/catalog/read.ts`) et lecteurs externes (`plugins/apps.ts`) ; c'est le cœur qui installe et lance | `mire.emulator.*`, `mire.players.external` |
 | `packs` | `data` | sites de jeux et jeux libres (`plugins/packs.ts`), services de télévision (`plugins/tv-services.ts`) | `mire.game-sites`, `mire.free-games`, packs de box |
 | `pages` | `data` | pages prêtes à l'emploi (`plugins/pages.ts`) | `mire.page.*` |
@@ -785,6 +785,34 @@ lit la manette lui-même : ces touches le gêneraient.
    manette pour revenir : celles qu'on pourrait prendre servent déjà aux services (bouton Xbox pour Xbox Cloud Gaming,
    Start tenu pour GeForce NOW) ou aux jeux.
 
+#### Souris, clavier et micro d'un site (P7-11)
+
+Un jeu dans le cloud se joue aussi à la souris et au clavier, et permet de parler. `web/site-permissions.ts` accorde ces
+permissions site par site ; `WEB_PERMISSIONS` (ce que toutes les pages ont) ne change pas.
+
+1. Le fichier `webApps` d'un plugin les demande : `"permissions": ["pointerLock", "keyboardLock", "media"]` (`media` : le
+   micro seulement). Réservé aux plugins inclus ou du dépôt officiel : la provenance vient de `origin.json`, écrit par
+   Mire après avoir vérifié la signature de l'index et l'empreinte du paquet, jamais du préfixe `mire.`. Tout autre
+   plugin qui déclare le champ est **refusé** par le validateur (`readWebAppPermissions`), donc jamais chargé ; et
+   `plugins.webApps()` ignore de toute façon les permissions d'un plugin d'une autre provenance.
+2. Elles sont relues des plugins actifs à chaque demande et ne passent pas par la configuration (que l'interface
+   écrit) : un plugin désactivé ne donne plus rien.
+3. Souris et clavier : accordés si l'origine de la page affichée **et** celle du cadre qui demande sont exactement celle
+   de `url` (ni sous-domaine, ni autre port, ni cadre d'une autre origine, ni ce site montré dans une autre page).
+4. Micro : mêmes règles, puis l'accord de l'utilisateur, gardé par origine dans `site-permissions.json`. À la première
+   demande du site affiché, `web-microphone` fait ouvrir une boîte (« Non » en premier ; la fermer vaut un refus) ; la
+   réponse revient par `webSetMicrophone`. Un site qui n'est pas affiché est refusé sans question. Le bouton du micro
+   de la barre change ensuite d'avis ; le retirer, ou désactiver le plugin, recharge la page qui l'écoutait (seul
+   moyen de couper une capture en cours). Caméra et capture d'écran : toujours refusées.
+5. Vérifications (`setPermissionCheckHandler`) : sans gestionnaire, Electron répond toujours oui. Celles de la souris,
+   du clavier et du micro suivent désormais les mêmes règles ; le nom des micros et des caméras n'est plus donné aux
+   pages. Les autres gardent la réponse d'Electron (leur demande reste refusée).
+6. **Échap** est lu par Chromium avant la page. Souris capturée : un appui la rend, la page ne le voit pas. Si la page a
+   aussi capturé le clavier en plein écran, un appui court va au jeu (son menu) et un appui tenu (une seconde et demie)
+   rend la souris, le clavier et le plein écran, comme dans Chrome. F9 rend la main à Mire dans tous les cas et la page
+   ne peut rien reprendre sans avoir la main. Mire le rappelle en arrivant sur un tel site. Vérifié dans le moteur par
+   `test/e2e/site-permissions.e2e.js`.
+
 ### Langue
 
 1. Le réglage est `ui.language` : `auto` (langue du système) ou un code de langue.
@@ -851,8 +879,9 @@ Autres points d'extension du même genre, plus internes :
 - `WEB_PREFERENCES` (`web/manager.ts`) : partition `persist:web`, `contextIsolation`, `sandbox`, pas de Node. Les
   sites n'ont pas `window.api` : seul `web-preload.js` est chargé, et il n'expose rien.
 - Session séparée de celle de l'interface. Permissions accordées : plein écran, écriture dans le presse-papiers,
-  Widevine (`mediaKeySystem`, `protected-media-identifier`), accès au stockage. Tout le reste est refusé
-  (`WEB_PERMISSIONS`, `web/session.ts`).
+  Widevine (`mediaKeySystem`, `protected-media-identifier`), accès au stockage (`WEB_PERMISSIONS`, `web/session.ts`).
+  Capture de la souris, du clavier et micro : seulement pour l'origine exacte d'un site d'un plugin officiel qui les
+  déclare, le micro avec l'accord de l'utilisateur (`web/site-permissions.ts`, P7-11). Tout le reste est refusé.
 - Le canal `mire:before-page` ne répond qu'aux pages de la session `persist:web` ; la fenêtre principale reçoit une
   chaîne vide.
 - Fenêtres surgissantes refusées (voir `windowOpenAction`).
@@ -1177,6 +1206,7 @@ reçoivent le dossier de données (`dataDir`) et en tirent leurs chemins par cet
 | `plugins/<id>/<version>/` | Plugins installés (depuis un dépôt, P3-07, ou posés à la main) | client des dépôts (`src/main/repos/`) |
 | `plugins/<id>/origin.json` | Dépôt qui a installé le plugin : `{ repository, version, sha256, installedAt }` | `src/main/repos/installer.ts` |
 | `repos/<dépôt>/index.json` | Dernier index vérifié de chaque dépôt (octets reçus), pour le hors ligne | `src/main/repos/repositories.ts` |
+| `site-permissions.json` | Micro accordé ou refusé par l'utilisateur à chaque site qui l'a demandé, par origine (`{ microphone: { <origine>: true\|false } }`, P7-11) ; absent tant qu'aucune réponse n'a été donnée ; à part de la configuration : un import n'accorde rien | `src/main/web/site-permissions.ts`, stockage JSON |
 | `plugins/state.json` | État des plugins : activé ou non, erreur qui a fait désactiver, dossiers accordés, version d'un plugin inclus installée (`{ version, plugins: { <id>: { enabled, fault?, folders?, bundled? } } }`) ; absent tant que rien n'a changé et qu'aucun plugin n'est inclus | hôte de plugins (`src/main/plugins/state.ts`), stockage JSON |
 | `plugins/continuity.json` | Continuité (P5-01) : plugins qui reprennent des fonctions d'une installation existante, état (`pending`, `installed`, `failed`), raison, essais, dernier état montré (`{ version, plugins: { <id>: { mode, rules, status, reason?, attempts, seen? } } }`) ; absent tant qu'aucune règle ne s'est appliquée | `src/main/plugins/continuity.ts`, stockage JSON |
 | `plugin-data/<id>/storage.json` | Stockage d'un plugin (`ctx.storage`) : `{ version, values }` | `src/main/plugins/plugin-storage.ts`, stockage JSON (écriture différée) |
