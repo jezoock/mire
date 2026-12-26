@@ -70,6 +70,13 @@ describe('manifeste de plugin', () => {
     assert.deepEqual(dl({ schemes: ['magnet'], other: 1 }), ['unknown-field']);
   });
 
+  it('fin des lectures (P7-07) : permission du niveau « code », refusée à un plugin de données', () => {
+    assert.deepEqual(codes(base({ permissions: { playback: true } })), []);
+    assert.deepEqual(codes(base({ permissions: { playback: 'oui' } })), ['invalid-type']);
+    const data = { level: 'data', contributes: { palettes: [{ id: 'nuit', file: 'nuit.json' }] } };
+    assert.deepEqual(codes(base({ ...data, permissions: { playback: true } })), ['permission-in-data']);
+  });
+
   it('une extension des vues web demande la permission « webViews » (P5-17)', () => {
     const ext = { level: 'privileged', contributes: { webExtensions: [{ id: 'connexion', main: 'index.js' }] } };
     assert.deepEqual(codes(base({ ...ext, permissions: undefined })), ['missing-permission']);

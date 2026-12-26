@@ -1305,6 +1305,7 @@
             "other": " and {count} others"
           },
           "folders": "Ask you for access to folders of your choice",
+          "playback": "Know what you watch and listen to, if you agree",
           "localNetwork": "Reach the devices on your local network",
           "launch": "Start programs on your computer",
           "webViews": "Open websites in Mire",
@@ -1367,6 +1368,13 @@
           "plugin": "“{name}”, version {version} ({level}):",
           "accept": "I understand, install",
           "cancel": "Cancel"
+        },
+        "playback": {
+          "title": "“{name}” wants to know what you watch",
+          "help": "Each time something stops playing in Mire, this plugin would receive its title, kind (movie, episode, music…), series, season and episode, known identifiers (IMDb, TMDB…), where the file is, its length and the point where you stopped. Nothing else, and nothing you have already watched.",
+          "later": "You can change your mind at any time in Settings, under this plugin’s name.",
+          "refuse": "Refuse",
+          "allow": "Allow"
         },
         "uninstall": {
           "title": "Uninstall “{name}”?",
@@ -1560,7 +1568,9 @@
       },
       "plugin": {
         "help": "Settings of this plugin. They apply right away.",
-        "urlHelp": "This plugin will be able to read this address and anything below it. Clear the field to stop allowing it."
+        "urlHelp": "This plugin will be able to read this address and anything below it. Clear the field to stop allowing it.",
+        "playback": "Know what I watch and listen to",
+        "playbackHelp": "Each time something stops playing, this plugin receives its title, kind (movie, episode, music…), series, season and episode, known identifiers (IMDb, TMDB…), where the file is, its length and the point where it stopped. When this is off, it receives nothing."
       },
       "drm": {
         "title": "Protected playback",

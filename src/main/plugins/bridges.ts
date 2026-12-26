@@ -85,6 +85,11 @@ export const BRIDGE_LIMITS = Object.freeze({
   metadataTimeout: 30000,
   /** Programme de la télévision (P6-24a) : la page attend la réponse. */
   guideTimeout: 15000,
+  /** Fin de lecture (P7-07) : titre et série ; identifiant connu ; saison et épisode ; position et durée (s). */
+  playbackText: 300,
+  playbackId: 64,
+  playbackNumber: 100000,
+  playbackSeconds: 7 * 86400,
 });
 
 export interface BridgeService {

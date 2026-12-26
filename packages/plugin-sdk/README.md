@@ -203,6 +203,39 @@ disparaît ; les jeux restent, sans console reconnue.
 Un plugin de code reçoit les consoles des plugins par l'événement `systems` (`ctx.events.on('systems', …)`,
 `{ systems: [{ id, extensions }] }`), à son démarrage quand il y en a, puis à chaque changement.
 
+## Fin des lectures
+
+P7-07. Un plugin de code peut savoir ce que l'utilisateur a fini de regarder ou d'écouter dans Mire. C'est une **donnée
+personnelle** : il faut la déclarer (`"permissions": { "playback": true }`) **et** que l'utilisateur accepte. Mire le
+demande à l'activation du plugin ; c'est refusé par défaut, et l'accord se retire dans les Réglages.
+
+```js
+export default (ctx) => {
+  ctx.events.on('playback.ended', (end) => {
+    // end (PlaybackEnded) :
+    // { key: 'local:/series/Lost/S01E02.mkv', kind: 'episode', title: 'Pilote, partie 2', series: 'Lost', season: 1,
+    //   episode: 2, ids: { imdb: 'tt0636290' }, position: 2510, duration: 2520 }
+    if (end.duration && end.position / end.duration > 0.8) void marquerVu(ctx, end).catch((err) => ctx.log.warn(err.message));
+  });
+  return { id: 'suivi' /* … */ };
+};
+```
+
+- **S'abonner au chargement** (dans l'export par défaut) : rien n'est gardé pour plus tard, ni renvoyé après l'accord. Sans
+  la permission ou sans l'accord, l'abonnement est permis mais rien n'arrive : le plugin doit marcher aussi dans ce cas.
+- **Quand** : une fois par lecture, quand elle arrive au bout, s'arrête ou laisse la place à une autre. Une vidéo quittée
+  au bout de dix secondes est annoncée aussi : c'est au plugin de décider ce qui est « vu », d'après `position` et
+  `duration`. Une vidéo reprise plus tard donne une annonce de plus, avec sa position dans la vidéo (pas le temps passé).
+- **Champs** : `kind` vaut `movie`, `episode`, `video` ou `audio` ; `duration` vaut `null` si elle n'est pas connue
+  (radio, direct) ; `series`, `season`, `episode` et `ids` sont absents quand Mire ne les connaît pas. Une source donne
+  les identifiants par les infos `imdbId`, `tmdbId` et `tvdbId` de ses éléments (à déclarer dans `infos`).
+- **`key`** sert à retrouver un élément de sa propre source (`plugin:<id du plugin>|<clé>`, ou une clé de Mire). Elle
+  contient souvent le chemin ou l'adresse du fichier : **ne jamais l'envoyer à un service** ni l'écrire dans le journal.
+- **Pas annoncés** : un fichier ouvert hors de la bibliothèque, le lecteur externe, les sites, et ce qui joue encore
+  quand Mire se ferme.
+- N'envoyer au service que ce qu'il lui faut. Rattraper les erreurs de l'abonné (service injoignable) : Mire
+  n'attend pas sa promesse. Une version de Mire qui ne connaît pas `playback` refuse le manifeste.
+
 ## Paroles d'un morceau
 
 P6-18a. Un plugin d'infos en ligne fournit les paroles avec une contribution `metadata` de nature `track`, seule dans sa

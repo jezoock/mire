@@ -513,6 +513,29 @@ describe('Centre (P4-19) : contrôleur, plugins', () => {
     assert.deepEqual(names(cancel.calls), ['dialogs.form']);
   });
 
+  it('fin des lectures (P7-07) : accord demandé quand on active le plugin et après son installation, pas quand on le désactive', async () => {
+    const asks = (id: string) => summary({ id, playback: 'ask', permissions: { playback: true } });
+    S.plugins!.installed = [asks('org.a.ancien')];
+    const { calls, centre } = fakeCentre({
+      'api.pluginsSetEnabled': (id: string, on: boolean) => ({ ...asks(id), status: on ? 'active' : 'disabled' }),
+      'api.pluginsInstall': (id: string) => ({ ok: true, plugins: [asks('org.a.ancien'), asks(id)] }),
+      'dialogs.form': () => ({ action: 'allow', values: {} }),
+    });
+    await centre.disablePlugin({ id: 'org.a.ancien' });
+    assert.ok(!names(calls).includes('dialogs.form'));
+    await centre.enablePlugin({ id: 'org.a.ancien' });
+    await centre.installPlugin({ id: 'org.tiers.outil', repository: 'repo-1' });
+    assert.deepEqual(
+      calls.filter((c) => c[0] === 'api.pluginsSetPlayback'),
+      [
+        ['api.pluginsSetPlayback', 'org.a.ancien', true],
+        ['api.pluginsSetPlayback', 'org.tiers.outil', true],
+      ],
+    );
+    // La fiche le dit, sans le ranger parmi les accès étendus à l'ordinateur.
+    assert.deepEqual(permissionLines({ playback: true }, fr.t), [{ text: 'Savoir ce que vous regardez et écoutez, si vous l’acceptez', sensitive: false }]);
+  });
+
   it('activer, désactiver : un plugin qui ne démarre pas donne sa raison', async () => {
     const { calls, toasts, centre } = fakeCentre({
       'api.pluginsSetEnabled': (_id: string, on: boolean) => summary({ enabled: on, status: on ? 'fault' : 'disabled', message: on ? 'En panne.' : null }),
