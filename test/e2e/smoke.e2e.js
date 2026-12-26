@@ -2375,7 +2375,9 @@ describe('Test de fumée de Mire', () => {
       await openExplorer();
       await page.waitForFunction(() => document.getElementById('title')?.textContent === 'Explorateur');
       assert.equal(await page.evaluate(() => document.querySelector('#rail .rail-item[aria-current="page"]')?.dataset.key), 'screen:explorer');
-      assert.deepEqual(await headings(), ['Explorateur']);
+      // La première ligne (« Pages ») prend le focus et s'ouvre d'elle-même 90 ms plus tard (FOLLOW_PAUSE) : sur une machine
+      // lente, sa colonne est déjà là.
+      assert.equal((await headings())[0], 'Explorateur');
       await row(0, 'Pages').click();
       await columns(2);
       await row(1, 'Images').click();
