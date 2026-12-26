@@ -10,10 +10,10 @@
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
 const { _electron: electron } = require('playwright-core');
+const { TMP, fixWindow } = require('./machine');
 const { createMatcher, RENDER_ARGS } = require('./screenshots');
 const { installFrenchPack } = require('./french-pack.js');
 
@@ -33,8 +33,19 @@ function startProxy() {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
+// Les faux programmes du dépôt sont des scripts `.sh`, que Windows ne lance pas. Dans la copie des fichiers d'essai :
+// un jeu PC devient un script `.cmd` vide, confié au système ; l'émulateur, lancé directement (ce qui exclut un script),
+// devient le Node du test avec un programme qui ne fait rien.
+function windowsPrograms(config) {
+  for (const game of config.games) {
+    game.path = game.path.replace(/\.sh$/, '.cmd');
+    fs.writeFileSync(game.path, '@exit /b 0\r\n');
+  }
+  for (const emulator of config.emulators) Object.assign(emulator, { path: process.execPath, args: ['--eval', '0', '{rom}'] });
+}
+
 function prepareData() {
-  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-e2e-theme-example-'));
+  tmp = fs.mkdtempSync(path.join(TMP, 'mire-e2e-theme-example-'));
   const fixtures = path.join(tmp, 'fixtures');
   const data = path.join(tmp, 'data');
   fs.cpSync(FIXTURES, fixtures, { recursive: true });
@@ -50,6 +61,7 @@ function prepareData() {
   const prefix = JSON.stringify(fixtures).slice(1, -1);
   const config = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'config.json'), 'utf8').replaceAll('@FIXTURES@', prefix));
   config.ui = { ...config.ui, pageTheme: 'etagere' };
+  if (process.platform === 'win32') windowsPrograms(config);
   fs.writeFileSync(path.join(data, 'config.json'), JSON.stringify(config, null, 2));
   // Le français n'est plus au cœur (P5-08c) : sans son pack, l'interface démarre en anglais.
   installFrenchPack(data);
@@ -73,11 +85,7 @@ before(async () => {
   });
   app.process().stderr.on('data', (d) => process.stderr.write(d));
   page = await app.firstWindow();
-  await app.evaluate(({ BrowserWindow }) => {
-    const win = BrowserWindow.getAllWindows().find((w) => !w.webContents.getURL().startsWith('mire-plugin:'));
-    win.setFullScreen(false);
-    win.setContentSize(1600, 900);
-  });
+  await fixWindow(app, page);
   await page.clock.setFixedTime(new Date('2026-10-30T20:45:00+01:00'));
 });
 

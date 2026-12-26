@@ -283,7 +283,7 @@ Fiches dans `phase-7.md`. Manques du cœur retenus au point G8 (pistes ci-dessou
 | P7-10 | Jeux rangés en dossier (fichier repère) | M | G8 | 🧑 | à faire | |
 | P7-11 | Jeux dans le cloud : souris, clavier et micro site par site | M | G8 | 🧑 | à faire | |
 | P7-12 | Émulateurs sous macOS | M | G8 | 🧑 | à faire | |
-| P7-13 | Test de fumée sous Windows et macOS dans la CI | M | G8 |  | à faire | |
+| P7-13 | Test de fumée sous Windows et macOS dans la CI | M | G8 |  | en revue | [#167](https://github.com/jezoock/mire/pull/167) |
 | P7-14 | Bilan de la phase 7 | S | P7-01…P7-13 |  | à faire | |
 | **G9** | **Point d'étape : fin de la phase 7** | | P7-14 | | | |
 
@@ -302,7 +302,7 @@ Améliorations notées dans les PR, à arbitrer (une piste retenue devient une t
 | `migrateConfig` v5 contient un `if` vide (`ui.home.services`) ; `KNOWN_WEB` est inutilisé (désormais dans `lib/config.js`) | P0-03 ([#4](https://github.com/jezoock/mire/pull/4)) | ✅ Traitée dans P0-07 ([#11](https://github.com/jezoock/mire/pull/11)) |
 | `resolveLocation` simulant macOS ou Linux depuis Windows : `path.join` produit des barres obliques inverses (les tests passent par `path.join` pour rester portables) | P0-03 ([#4](https://github.com/jezoock/mire/pull/4)) | ✅ Intégrée à P1-14 ([#29](https://github.com/jezoock/mire/pull/29)) |
 | `adblock.start()` télécharge les listes de filtres au démarrage même quand le bloqueur est désactivé (`adblock.enabled: false`) ; le test de fumée dépose un moteur vide en cache pour l'éviter | P0-09 ([#10](https://github.com/jezoock/mire/pull/10)) | ✅ Traitée dans P1-13 : listes chargées seulement une fois le bloqueur activé ; le test de fumée ne dépose plus de moteur vide |
-| Le test de fumée ne tourne que sous Linux (Xvfb) | P0-09 ([#10](https://github.com/jezoock/mire/pull/10)) | ✅ Retenue au point G8 : P7-13 |
+| Le test de fumée ne tourne que sous Linux (Xvfb) | P0-09 ([#10](https://github.com/jezoock/mire/pull/10)) | ✅ Traitée dans P7-13 ([#167](https://github.com/jezoock/mire/pull/167)) |
 | Les captures de référence varient de quelques pixels d'une exécution à l'autre (lissage des bords, écart de 16/255 au plus) | P0-09 ([#10](https://github.com/jezoock/mire/pull/10)) | ✅ Traitée : seuil de tolérance de la comparaison des captures (P2-21) |
 | Un lien symbolique placé dans un dossier autorisé est servi par `media://` (comparaison du chemin tel quel) ; risque faible : il faut déjà pouvoir écrire dans la bibliothèque | P1-10 ([#25](https://github.com/jezoock/mire/pull/25)) | ✅ Traitée dans P7-02 ([#163](https://github.com/jezoock/mire/pull/163)) |
 | `fetchToCache` attend sans fin si le téléchargement ne démarre jamais | P1-19 ([#28](https://github.com/jezoock/mire/pull/28)) | ✅ Traitée dans P1-20 ([#31](https://github.com/jezoock/mire/pull/31)) |
