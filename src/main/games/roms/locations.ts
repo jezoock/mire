@@ -11,7 +11,7 @@
  */
 import path from 'node:path';
 import type { SourceConsole } from '@mire/plugin-sdk';
-import { guessSystem, isHttpUrl } from '@mire/shared';
+import { guessSystem, isHttpUrl, systemById } from '@mire/shared';
 import type { Emulator } from '@mire/shared';
 import { romKey } from '../../catalog/keys.ts';
 import { resolveLocation } from '../../library/location.ts';
@@ -44,7 +44,14 @@ export function sourceConsole(emu: Emulator, platform: NodeJS.Platform = process
   );
   const system = guessSystem(emu);
   const images = typeof emu.imagesDir === 'string' && emu.imagesDir ? romFolder(emu.imagesDir, platform) : null;
-  return { id: emu.id, ...(system ? { system } : {}), extensions, ...(images ? { images: images.path } : {}) };
+  const markers = systemById(system)?.folderGame?.markers;
+  return {
+    id: emu.id,
+    ...(system ? { system } : {}),
+    extensions,
+    ...(images ? { images: images.path } : {}),
+    ...(markers ? { folderMarkers: [...markers] } : {}),
+  };
 }
 
 /** Adresse d'une source en ligne d'une console, si l'emplacement en est une (`http:` ou `https:`). */

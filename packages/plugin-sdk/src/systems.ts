@@ -2,7 +2,8 @@
  * Console ajoutée par un plugin (contribution de données `systems`, P6-25a) : une console par contribution. Fichier :
  *
  *   { "libretro": "Bandai - WonderSwan", "name": "WonderSwan", "extensions": [".ws"],
- *     "aliases": ["wonderswan"], "bios": ["bios.bin"] }
+ *     "aliases": ["wonderswan"], "bios": ["bios.bin"],
+ *     "folderGame": { "markers": ["PS3_GAME/USRDIR/EBOOT.BIN"], "launch": "file" } }
  *
  * - `libretro` : identifiant de la console, le nom libretro du système quand il existe (il sert aux jaquettes et aux
  *   sites de jeux) ; c'est lui que désignent les consoles d'un émulateur (`consoles[].libretro` d'une contribution
@@ -14,26 +15,44 @@
  *   entiers, sans distinction de casse ; jamais une expression régulière), 8 au plus ;
  * - `bios` (facultatif) : noms des fichiers de BIOS ou de firmware que l'utilisateur doit fournir, 16 au plus. Mire ne
  *   fournit jamais de BIOS, de firmware ni de clés (D-21) : une console ne porte que ces rappels, et le texte
- *   facultatif `systems.<contribution>.bios` des textes du plugin.
+ *   facultatif `systems.<contribution>.bios` des textes du plugin ;
+ * - `folderGame` (facultatif, P7-10) : jeux rangés en dossier. Un sous-dossier d'un dossier de la console qui contient
+ *   un fichier repère est un seul jeu, nommé d'après le dossier.
+ *   - `markers` : 1 à 8 repères, essayés dans l'ordre : un nom de fichier (`eboot.bin`), une extension (`.scummvm` :
+ *     n'importe quel fichier qui la porte) ou un chemin sous le dossier du jeu, 4 noms au plus, séparés par `/`
+ *     (`PS3_GAME/USRDIR/EBOOT.BIN`). Sans distinction de casse ; ni joker ni expression ;
+ *   - `launch` (facultatif) : ce que l'émulateur reçoit, le dossier du jeu (`folder`, par défaut) ou le fichier repère
+ *     trouvé (`file`).
  *
  * Validation stricte : un champ inconnu ou invalide refuse la console entière.
  */
 import type { ValidationIssue } from './validate.ts';
 
 /** Champs d'une console, liste fermée. */
-export const SYSTEM_FIELDS = ['libretro', 'name', 'extensions', 'aliases', 'bios'] as const;
+export const SYSTEM_FIELDS = ['libretro', 'name', 'extensions', 'aliases', 'bios', 'folderGame'] as const;
 
 export const MAX_SYSTEM_ID = 64;
 export const MAX_SYSTEM_NAME = 40;
 export const MAX_SYSTEM_EXTENSIONS = 16;
 export const MAX_SYSTEM_ALIASES = 8;
 export const MAX_SYSTEM_BIOS = 16;
+export const MAX_FOLDER_MARKERS = 8;
+export const MAX_MARKER_SEGMENTS = 4;
 
 const ID_RE = /^[A-Za-z0-9](?:[A-Za-z0-9 .,'&+()!-]*[A-Za-z0-9).!])?$/;
 const EXT_RE = /^\.[a-z0-9]{1,8}$/;
 const ALIAS_RE = /^[a-z0-9](?:[a-z0-9 +.-]{0,30}[a-z0-9+])?$/;
 const CONTROL = /[\p{Cc}\p{Cf}]/u;
 const BAD_FILE = /[<>:"/\\|?*]/;
+
+/** Ce que l'émulateur reçoit pour un jeu rangé en dossier : le dossier, ou le fichier repère trouvé. */
+export type FolderLaunch = 'folder' | 'file';
+
+/** Jeux rangés en dossier d'une console (`folderGame`). */
+export interface FolderGame {
+  markers: string[];
+  launch: FolderLaunch;
+}
 
 /** Console lue dans une contribution `systems`. */
 export interface SystemData {
@@ -42,6 +61,7 @@ export interface SystemData {
   extensions: string[];
   aliases: string[];
   bios: string[];
+  folderGame?: FolderGame;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -49,6 +69,42 @@ const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v =
 /** Nom de fichier sûr : ni vide, ni `.`/`..`, ni séparateur, ni caractère interdit. */
 const isFileName = (v: unknown): v is string =>
   typeof v === 'string' && v.trim() === v && !!v && v.length <= 64 && v !== '.' && v !== '..' && !CONTROL.test(v) && !BAD_FILE.test(v);
+
+/** Repère d'un jeu en dossier : nom de fichier, extension ou chemin de noms séparés par `/`. */
+export function isFolderMarker(v: unknown): v is string {
+  if (typeof v !== 'string') return false;
+  const parts = v.split('/');
+  return parts.length <= MAX_MARKER_SEGMENTS && parts.every(isFileName);
+}
+
+function readFolderGame(v: unknown, issues: ValidationIssue[]): FolderGame | undefined {
+  if (v === undefined) return undefined;
+  if (!isRecord(v)) {
+    issues.push({ code: 'invalid-system', path: 'folderGame', message: 'folderGame : un objet est attendu.' });
+    return undefined;
+  }
+  for (const key of Object.keys(v)) {
+    if (key !== 'markers' && key !== 'launch') issues.push({ code: 'unknown-field', path: `folderGame.${key}`, message: `Champ inconnu : « ${key} ».` });
+  }
+  const list = v.markers;
+  if (!Array.isArray(list) || !list.length || list.length > MAX_FOLDER_MARKERS) {
+    issues.push({ code: 'invalid-system', path: 'folderGame.markers', message: `folderGame.markers : 1 à ${MAX_FOLDER_MARKERS} repères.` });
+  } else {
+    list.forEach((x, i) => {
+      if (!isFolderMarker(x))
+        issues.push({
+          code: 'invalid-system',
+          path: `folderGame.markers[${i}]`,
+          message: `folderGame.markers[${i}] : nom de fichier, extension (.scummvm) ou chemin de ${MAX_MARKER_SEGMENTS} noms au plus.`,
+        });
+    });
+    if (new Set(list.map((x) => String(x).toLowerCase())).size !== list.length)
+      issues.push({ code: 'invalid-system', path: 'folderGame.markers', message: 'folderGame.markers : valeur en double.' });
+  }
+  if (v.launch !== undefined && v.launch !== 'folder' && v.launch !== 'file')
+    issues.push({ code: 'invalid-system', path: 'folderGame.launch', message: 'folderGame.launch : « folder » ou « file ».' });
+  return { markers: Array.isArray(list) ? list.filter(isFolderMarker) : [], launch: v.launch === 'file' ? 'file' : 'folder' };
+}
 
 /** Liste facultative de textes uniques, chacun accepté par `ok`. */
 function readList(d: Record<string, unknown>, key: string, max: number, ok: (v: unknown) => boolean, issues: ValidationIssue[], what: string): string[] {
@@ -95,6 +151,7 @@ export function readSystemData(d: unknown): { system: SystemData | null; issues:
     'mots (minuscules)',
   );
   const bios = readList(d, 'bios', MAX_SYSTEM_BIOS, isFileName, issues, 'noms de fichiers');
+  const folderGame = readFolderGame(d.folderGame, issues);
   if (issues.length) return { system: null, issues };
-  return { system: { libretro: id as string, name: name as string, extensions, aliases, bios }, issues };
+  return { system: { libretro: id as string, name: name as string, extensions, aliases, bios, ...(folderGame ? { folderGame } : {}) }, issues };
 }

@@ -457,6 +457,7 @@
         "deleteNoConsole": "This game isn't linked to any console: it wasn't deleted.",
         "deleteOutsideConsole": "This file isn't in the {console} folders: it wasn't deleted.",
         "deleteNotFile": "Only a game file can be deleted here, not a folder.",
+        "folderGameFileMissing": "This game’s main file can’t be found in its folder.",
         "deleteFailed": "Couldn't delete: {reason}",
         "gameGone": "This game is no longer in the configuration.",
         "fileNotFound": "File not found: {path}",

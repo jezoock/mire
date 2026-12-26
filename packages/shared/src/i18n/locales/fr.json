@@ -457,6 +457,7 @@
         "deleteNoConsole": "Ce jeu n’est rattaché à aucune console : il n’a pas été supprimé.",
         "deleteOutsideConsole": "Ce fichier ne se trouve pas dans les dossiers de {console} : il n’a pas été supprimé.",
         "deleteNotFile": "Seul un fichier de jeu peut être supprimé ici, pas un dossier.",
+        "folderGameFileMissing": "Le fichier principal de ce jeu est introuvable dans son dossier.",
         "deleteFailed": "Suppression impossible : {reason}",
         "gameGone": "Ce jeu n’existe plus dans la configuration.",
         "fileNotFound": "Fichier introuvable : {path}",

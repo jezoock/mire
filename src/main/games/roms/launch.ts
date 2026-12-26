@@ -1,14 +1,16 @@
 /**
  * Lancement d'un jeu de console par son émulateur. Un jeu d'une source web est d'abord copié dans le cache de Mire
- * par le gestionnaire de téléchargements (visible et annulable dans Téléchargements), une fois pour toutes.
+ * par le gestionnaire de téléchargements (visible et annulable dans Téléchargements), une fois pour toutes. Pour un jeu
+ * rangé en dossier (P7-10), l'émulateur reçoit le dossier ou son fichier repère, d'après sa console.
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { isHttpUrl, safeDecode, safeFileName, slug } from '@mire/shared';
+import { guessSystem, isHttpUrl, safeDecode, safeFileName, slug, systemById } from '@mire/shared';
 import type { Emulator } from '@mire/shared';
 import { findConsole } from '../../config/index.ts';
 import { romKey } from '../../catalog/keys.ts';
 import { launcherOf, workingDir } from '../consoles.ts';
+import { folderMarkerIn } from '../folder-games.ts';
 import { substitute } from '../../lib/args.ts';
 import type { LaunchResult } from '../../platform/index.ts';
 import * as disc from '../disc/index.ts';
@@ -59,6 +61,18 @@ export async function cacheRemoteRom(deps: Deps, emu: Emulator, url: string): Pr
 }
 
 /**
+ * Ce que l'émulateur `runner` reçoit pour le jeu `file` de la console `emu` : le fichier lui-même ; pour un dossier, le
+ * dossier, ou son fichier repère si l'émulateur (`folderLaunch`) ou à défaut la console le demande. `null` : repère
+ * demandé et introuvable.
+ */
+export async function folderTarget(emu: Emulator, runner: Emulator, file: string): Promise<string | null> {
+  if (!fs.statSync(file, { throwIfNoEntry: false })?.isDirectory()) return file;
+  const folderGame = systemById(guessSystem(emu))?.folderGame;
+  if ((runner.folderLaunch ?? folderGame?.launch) !== 'file' || !folderGame) return file;
+  return folderMarkerIn(file, folderGame.markers);
+}
+
+/**
  * Lance un jeu de console. L'émulateur est celui demandé (`emulator` : identifiant d'une console du même système),
  * sinon celui choisi pour le jeu, sinon celui de la console (P4-17, D-21) ; le jeu reste celui de sa console.
  */
@@ -77,6 +91,11 @@ export async function launchRom(deps: Deps, consoleId: unknown, romPath: string,
   }
   const key = typeof romPath === 'string' && romPath ? romKey(emu.id, romPath) : undefined;
   const runner = launcherOf(config.emulators, emu.id, { key, emulator }) ?? emu;
+  if (!isHttpUrl(romPath)) {
+    const found = await folderTarget(emu, runner, romPath);
+    if (!found) return { ok: false, error: t('games.errors.folderGameFileMissing') };
+    target = found;
+  }
   const args = substitute(Array.isArray(runner.args) && runner.args.length ? runner.args : ['{rom}'], { rom: target });
   return deps.launcher.launchProcess(runner.path, args, { cwd: workingDir(runner.path), hideWhileRunning: true });
 }
