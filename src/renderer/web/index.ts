@@ -72,6 +72,9 @@ export function createWeb(opts: WebOptions, doc: Document = document): Web {
       'gamepad',
       'gamepadOnTitle',
       'gamepadOffTitle',
+      'microphone',
+      'microphoneOnTitle',
+      'microphoneOffTitle',
     ];
     return Object.fromEntries(keys.map((k) => [k, opts.t(`webView.bar.${k}`)]));
   };

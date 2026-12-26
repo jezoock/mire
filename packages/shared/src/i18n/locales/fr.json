@@ -2040,7 +2040,10 @@
         "closeTitle": "Fermer le site (Ctrl+W)",
         "gamepad": "Manette au site",
         "gamepadOnTitle": "La manette va au site quand il a la main (F9 pour revenir à Mire). Appuyez pour la garder dans Mire.",
-        "gamepadOffTitle": "La manette pilote Mire. Appuyez pour la donner au site, par exemple pour un jeu dans le cloud."
+        "gamepadOffTitle": "La manette pilote Mire. Appuyez pour la donner au site, par exemple pour un jeu dans le cloud.",
+        "microphone": "Micro du site",
+        "microphoneOnTitle": "Ce site peut utiliser votre micro. Appuyez pour le couper (la page se recharge s’il s’en servait).",
+        "microphoneOffTitle": "Ce site n’a pas accès à votre micro. Appuyez pour l’autoriser."
       },
       "loading": "Chargement de {name}…",
       "opening": "Ouverture de {name}…",
@@ -2052,6 +2055,15 @@
       "adblockOff": "Bloqueur désactivé sur ce site. La page se recharge.",
       "gamepadOn": "La manette ira au site quand il aura la main. Appuyez sur F9 pour revenir à Mire.",
       "gamepadOff": "La manette pilote de nouveau Mire sur ce site.",
+      "capture": "Échap rend la souris et le clavier. En plein écran, gardez Échap enfoncé deux secondes.",
+      "microphone": {
+        "askTitle": "Autoriser {name} à utiliser votre micro ?",
+        "askHelp": "{host} pourra vous entendre quand il est ouvert dans Mire, par exemple pour parler aux autres joueurs. Vous pourrez changer d’avis avec le bouton du micro, dans la barre du site.",
+        "yes": "Autoriser le micro",
+        "no": "Non",
+        "on": "Ce site peut utiliser votre micro. S’il ne l’entend pas, rechargez la page.",
+        "off": "Ce site n’a plus accès à votre micro."
+      },
       "channelOpening": "Ouverture de {name}…"
     },
     "player": {

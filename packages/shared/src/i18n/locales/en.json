@@ -2040,7 +2040,10 @@
         "closeTitle": "Close the site (Ctrl+W)",
         "gamepad": "Controller to the site",
         "gamepadOnTitle": "The controller goes to the site when it is in use (F9 to go back to Mire). Press to keep it in Mire.",
-        "gamepadOffTitle": "The controller drives Mire. Press to give it to the site, for example for a cloud game."
+        "gamepadOffTitle": "The controller drives Mire. Press to give it to the site, for example for a cloud game.",
+        "microphone": "Site microphone",
+        "microphoneOnTitle": "This site can use your microphone. Press to turn it off (the page reloads if it was using it).",
+        "microphoneOffTitle": "This site cannot use your microphone. Press to allow it."
       },
       "loading": "Loading {name}…",
       "opening": "Opening {name}…",
@@ -2052,6 +2055,15 @@
       "adblockOff": "Ad blocker turned off for this site. The page reloads.",
       "gamepadOn": "The controller will go to the site when it is in use. Press F9 to go back to Mire.",
       "gamepadOff": "The controller drives Mire again on this site.",
+      "capture": "Esc gives the mouse and keyboard back. In full screen, hold Esc for two seconds.",
+      "microphone": {
+        "askTitle": "Allow {name} to use your microphone?",
+        "askHelp": "{host} will be able to hear you while it is open in Mire, for example to talk to other players. You can change your mind with the microphone button in the site’s bar.",
+        "yes": "Allow the microphone",
+        "no": "No",
+        "on": "This site can use your microphone. If it cannot hear you, reload the page.",
+        "off": "This site can no longer use your microphone."
+      },
       "channelOpening": "Opening {name}…"
     },
     "player": {

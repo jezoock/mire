@@ -24,6 +24,7 @@ describe('barre d’un site', () => {
       adblock: null,
       rom: null,
       gamepad: null,
+      microphone: null,
     });
   });
 

@@ -137,6 +137,8 @@ export const web = createWeb({
     globe: ICON.globe,
     close: ICON.close,
     gamepad: ICON.gamepad,
+    mic: ICON.mic,
+    micOff: ICON.micOff,
   },
   menu() {
     if (!document.body.classList.contains('menu-auto') || !document.body.classList.contains('menu-open')) return null;

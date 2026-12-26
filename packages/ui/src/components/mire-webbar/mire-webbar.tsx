@@ -7,7 +7,8 @@ import type { WebBarIcons, WebBarLabels, WebBarView } from '../../utils/web.ts';
 /**
  * Barre d'un site ouvert dans Mire (P4-16) : page précédente et suivante, rechargement, nom et couleur du site (publiés
  * par le processus principal), titre de la page ou choix du site de jeux, puis mémoriser la recherche, bloqueur de
- * publicités, manette transmise au site (P6-06a, sites enregistrés), étoile, plein écran, navigateur et fermeture.
+ * publicités, manette transmise au site (P6-06a, sites enregistrés), micro (P7-11, sites qui le demandent), étoile, plein écran,
+ * navigateur et fermeture.
  *
  * Sans état ni accès au processus principal : la page (`src/renderer/web/`) lui donne la barre déjà rédigée
  * (`WebBarView`), ses textes et ses icônes. Les boutons appellent le contrôleur `mire-web` ; le choix d'un site de jeux
@@ -137,6 +138,15 @@ export class MireWebbar {
                 title: b.gamepad.on ? l.gamepadOnTitle : l.gamepadOffTitle,
                 cls: `mire-webbar__btn${b.gamepad.on ? ' --on' : ''}`,
                 pressed: b.gamepad.on,
+              })}
+            </ds-trigger>
+          )}
+          {b.microphone && (
+            <ds-trigger target="mire-web" action="toggleMicrophone">
+              {this.btn('toggleMicrophone', b.microphone.on ? i.mic : i.micOff, l.microphone, {
+                title: b.microphone.on ? l.microphoneOnTitle : l.microphoneOffTitle,
+                cls: `mire-webbar__btn${b.microphone.on ? ' --on' : ''}`,
+                pressed: b.microphone.on,
               })}
             </ds-trigger>
           )}

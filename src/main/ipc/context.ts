@@ -18,7 +18,7 @@ import type { AssistantState, ExternalPlayerInfo } from '@mire/shared/ipc';
 import type { LanguageService } from '../i18n/index.ts';
 import type { AccessPolicy } from '../security/access-policy.ts';
 import type { UsageService } from '../usage/index.ts';
-import type { WebManager } from '../web/index.ts';
+import type { WebLayer, WebManager } from '../web/index.ts';
 import type { PluginService } from '../plugins/service.ts';
 import type { RepoClient } from '../repos/client.ts';
 import type { Continuity } from '../plugins/continuity.ts';
@@ -124,6 +124,8 @@ export interface MainContext {
 
   // Vues web (src/main/web) : leur état est interne au gestionnaire.
   readonly web: WebManager;
+  /** Micro accordé ou refusé à un site (P7-11, `web/site-permissions.ts`). */
+  readonly setMicrophone: WebLayer['setMicrophone'];
   drmStatus: Fn;
   searchStreaming: Fn;
 

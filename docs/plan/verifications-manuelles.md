@@ -52,6 +52,7 @@ La lecture protégée ne se vérifie que sous Windows ou macOS, avec un compte s
 | P6-05 | Ouvrir YouTube Music, Apple Music, Tidal, Qobuz, SoundCloud, Radio France : connexion, musique qui continue en fond. Lecture protégée : Apple Music, Tidal. Recherche de YouTube Music depuis Mire. | Windows, macOS | [mire-addons#54](https://github.com/jezoock/mire-addons/pull/54) |  |
 | P6-06a | « Manette au site » avec une vraie manette : elle pilote le jeu, aucun bouton ne quitte la page ; F9 rend la main à Mire (aussi en F11), Select la redonne ; réglage désactivé, ou site sans ce réglage : comme avant. | Windows, macOS | [#152](https://github.com/jezoock/mire/pull/152) |  |
 | P6-06 | Xbox Cloud Gaming, GeForce NOW, Boosteroid : le service accepte la vue web de Mire, connexion, un jeu se lance, la manette le pilote, plein écran. Noter ce qui manque à la souris et au micro (voir les « Pistes » du BACKLOG). | Windows, macOS | [mire-addons#77](https://github.com/jezoock/mire-addons/pull/77) |  |
+| P7-11 | Avec la version des sites de jeux dans le cloud qui déclare `permissions` : dans Xbox Cloud Gaming ou GeForce NOW, viser à la souris et jouer au clavier ; Échap (court, puis tenu en plein écran) et F9 rendent la souris et le clavier ; le micro est demandé, « Non » le refuse, le bouton de la barre l'accorde, on est entendu en partie, puis il est coupé en le retirant. | Windows, macOS | @PR@ |  |
 
 ## Plugins et sécurité
 

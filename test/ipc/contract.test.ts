@@ -228,6 +228,8 @@ const ADDED_METHODS: Record<string, string> = {
   themesImages: 'themes:images',
   // P5-17b : bouclier de la barre du site, pour les extensions des vues web des plugins
   webToggleSite: 'web:toggleSite',
+  // P7-11 : micro accordé ou refusé à un site
+  webSetMicrophone: 'web:setMicrophone',
   // P6-18a : paroles du morceau lu par le lecteur de musique
   catalogLyrics: 'catalog:lyrics',
   // P6-12a : identifiants d'un emplacement de la bibliothèque, gardés par le processus principal
@@ -283,6 +285,7 @@ const ADDED_EVENTS: Record<string, string> = {
   onGamepadsChange: 'gamepads:changed', // P5-04 : profils de manettes changés
   onExternalPlayersChange: 'player:externalChanged', // P5-20 : lecteurs externes changés
   onPalettesChange: 'palettes:changed', // P5-02 : palettes des plugins changées
+  onWebMicrophone: 'web-microphone', // P7-11 : le site affiché demande le micro
 };
 
 // Méthode de l'ancien preload qui ne passe pas par l'IPC.

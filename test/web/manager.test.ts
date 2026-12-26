@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {
   createDrm,
   createPluginExtensions,
+  createSitePermissions,
   createWebExtensions,
   createWebManager,
   NEUTRAL_COLOR,
@@ -469,6 +470,7 @@ describe('session', () => {
     const ses: Any = { handlers: {}, ipc: {}, storagePath: '/donnees/Partitions/web' };
     ses.on = (ev: string, fn: Any) => (ses.handlers[ev] = fn);
     ses.setPermissionRequestHandler = (fn: Any) => (ses.handlers.permission = fn);
+    ses.setPermissionCheckHandler = (fn: Any) => (ses.handlers.check = fn);
     ses.webRequest = {
       onBeforeRequest: (fn: Any) => (ses.handlers.request = fn),
       onBeforeSendHeaders: (fn: Any) => (ses.handlers.headers = fn),
@@ -508,6 +510,7 @@ describe('session', () => {
       preloadPath: '/p/web-preload.js',
       onDownload: () => {},
       takeMagnet: (url) => (url.startsWith('magnet:') ? (magnets.push(url), true) : false),
+      permissions: createSitePermissions({ sites: () => [], choices: { get: () => undefined, set() {} }, front: () => true, ask() {} }),
       extensions,
     });
     return ses;
@@ -523,6 +526,8 @@ describe('session', () => {
     };
     assert.equal(ask('protected-media-identifier'), true);
     assert.equal(ask('geolocation'), false);
+    // Sans site qui les demande : souris, clavier et micro refusés (P7-11).
+    for (const p of ['pointerLock', 'keyboardLock', 'media']) assert.equal(ask(p, { mediaTypes: ['audio'] }), false, p);
     assert.equal(ask('openExternal', { externalURL: 'magnet:?xt=3' }), false);
     assert.deepEqual(magnets, ['magnet:?xt=3']);
     assert.equal(ses.preload.filePath, '/p/web-preload.js');

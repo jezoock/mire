@@ -39,6 +39,8 @@ export interface WebBarView {
    * réglage (site de jeux d'une console, marque-page, portail de télévision). Facultatif pour une barre d'avant.
    */
   gamepad?: { on: boolean } | null;
+  /** Micro du site (P7-11) : `on` s'il est accordé ; `null` : le site ne le demande pas. */
+  microphone?: { on: boolean } | null;
 }
 
 /** Textes fixes de la barre. */
@@ -66,6 +68,9 @@ export interface WebBarLabels {
   gamepad?: string;
   gamepadOnTitle?: string;
   gamepadOffTitle?: string;
+  microphone?: string;
+  microphoneOnTitle?: string;
+  microphoneOffTitle?: string;
 }
 
 /** Icônes SVG de la barre, fournies par la page. */
@@ -81,6 +86,8 @@ export interface WebBarIcons {
   globe?: string;
   close?: string;
   gamepad?: string;
+  mic?: string;
+  micOff?: string;
 }
 
 /** Arguments de `navigate` du contrôleur `mire-web`. */

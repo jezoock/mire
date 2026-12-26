@@ -100,7 +100,15 @@ import { tvConfigFeed } from './tv/element-sources.ts';
 import { withTvServices } from './plugins/tv-services.ts';
 import { siteConfigFeed } from './web/element-sources.ts';
 import { createUsageService } from './usage/index.ts';
-import { chromeLikeUserAgent, createWebLayer, nativeUserAgent, WEB_PARTITION, type ViewLike, type WebManagerDeps } from './web/index.ts';
+import {
+  chromeLikeUserAgent,
+  createMicrophoneChoices,
+  createWebLayer,
+  nativeUserAgent,
+  WEB_PARTITION,
+  type ViewLike,
+  type WebManagerDeps,
+} from './web/index.ts';
 import { createDialogs } from './window/dialogs.ts';
 import { createMainWindow } from './window/main-window.ts';
 
@@ -249,6 +257,8 @@ function start(pending: PendingFiles): Running {
     ipcMain,
     preloadPath: dist('preload', 'web-preload.js'),
     pluginExtensions: { nativeUserAgent: NATIVE_UA, contentsFromId: (id) => webContents.fromId(id) },
+    // Souris, clavier et micro (P7-11) : lus des plugins à chaque demande, jamais de la configuration.
+    sites: { list: () => plugins.webApps(), microphone: createMicrophoneChoices(files.sitePermissions) },
   });
   const { web, drm } = webLayer;
 
@@ -494,7 +504,10 @@ function start(pending: PendingFiles): Running {
     // Pages prêtes à l'emploi (P5-03) : celles des plugins actifs ; le menu et l'Accueil se rafraîchissent par `pages:changed`.
     if (kinds.includes('pages')) catalogPages.setBuiltin(plugins.pageDefinitions());
     // Services de streaming (P5-05) : les sites de la configuration suivent les plugins actifs.
-    if (kinds.includes('webApps')) syncWebApps();
+    if (kinds.includes('webApps')) {
+      syncWebApps();
+      webLayer.sitesChanged();
+    }
     // Packs de box (P5-06) : les services de télévision de la configuration suivent les plugins actifs.
     if (kinds.includes('packs')) syncTvServices();
     // Lecteurs externes (P5-20) : l'interface montre ou cache son bouton.
@@ -630,6 +643,7 @@ function start(pending: PendingFiles): Running {
     library,
     dialogs,
     web,
+    setMicrophone: webLayer.setMicrophone,
     scraper,
     store,
     downloads,

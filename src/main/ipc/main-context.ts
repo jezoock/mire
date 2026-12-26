@@ -51,6 +51,7 @@ export interface MainServices {
   library: LibraryService;
   dialogs: Pick<Dialogs, 'openMedia' | 'pickFolder' | 'pickFile'>;
   web: WebManager;
+  setMicrophone: MainContext['setMicrophone'];
   scraper: MainContext['scraper'];
   store: MainContext['store'];
   downloads: MainContext['downloads'];
@@ -92,6 +93,7 @@ export function mainContext(s: MainServices): MainContext {
       s.pending.set(next);
     },
     web: s.web,
+    setMicrophone: s.setMicrophone,
     scraper: s.scraper,
     store: s.store,
     downloads: s.downloads,

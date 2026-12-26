@@ -138,6 +138,7 @@ describe('canal du masquage', () => {
       ...SES,
       on() {},
       setPermissionRequestHandler() {},
+      setPermissionCheckHandler() {},
       registerPreloadScript() {},
       webRequest: { onBeforeRequest() {}, onBeforeSendHeaders() {}, onHeadersReceived() {} },
     };
@@ -147,6 +148,7 @@ describe('canal du masquage', () => {
       preloadPath: '/web-preload.js',
       onDownload() {},
       takeMagnet: () => false,
+      permissions: { handles: (_p): _p is never => false, request() {}, check: () => false },
       extensions: { attach() {}, beforePageScript: () => 'code();', wantsCosmetics: () => wants, cosmetics: async () => '' },
     });
     const ask = (sender: unknown) => {
