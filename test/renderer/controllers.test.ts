@@ -144,7 +144,10 @@ describe('contrôleurs', () => {
     assert.deepEqual(
       log.filter((c) => !c[0].startsWith('api.')),
       [
+        // Depuis une page, le niveau affiché est demandé pour la suite de lecture (P7-06).
+        ['ui.pageLevelKeys', 'local:/v/a.mkv'],
         ['ui.playInContext', { path: '/v/a.mkv', name: 'A', dir: '/v', kind: 'video' }],
+        ['ui.pageLevelKeys', 'local:/n.mp3'],
         ['ui.playInContext', { path: '/n.mp3', name: 'N', kind: 'audio' }],
         ['ui.openWeb', 'arte', 'https://arte.tv'],
         // Jeu de console (P4-17) : lancé par sa clé (`api.gameLaunch`, émulateur choisi pour lui) par `mire-games`.
@@ -156,6 +159,20 @@ describe('contrôleurs', () => {
         ['ui.openExternal', { path: 'http://radio/x', name: 'Radio' }],
       ],
     );
+    S.videos = [];
+  });
+
+  it('vue de page : un fichier est lu avec les clés de son niveau ; depuis l’accueil, sans (P7-06)', async () => {
+    const el = { key: 'remote:http://s/1', name: 'A', tags: ['video'], open: { kind: 'file', path: 'http://s/1' } };
+    const answers = { 'api.catalogElement': async () => el, 'ui.pageLevelKeys': () => [el.key, 'remote:http://s/2'] };
+    const { calls: log, c: ctl } = fakeContext(answers);
+    S.videos = [{ path: 'http://s/1', name: 'A', kind: 'video' }];
+    await ctl.page.openElement({ key: el.key });
+    await ctl.home.openElement({ key: el.key });
+    assert.deepEqual(named(log, 'ui.playInContext'), [
+      ['ui.playInContext', S.videos[0], [el.key, 'remote:http://s/2']],
+      ['ui.playInContext', S.videos[0]],
+    ]);
     S.videos = [];
   });
 
