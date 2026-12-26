@@ -82,6 +82,7 @@ Prendre des jeux libres (plugin `mire.free-games`) ou ses propres jeux. Mire ne 
 | P6-28 | RPCS3 : installation, firmware par son menu, un `.iso` en plein écran. shadPS4 : installation, un `eboot.bin`, dossier `sys_modules` indiqué par le Centre. Les `.bin` et `.elf` ne rangent pas de faux jeux. | Windows ; Linux pour shadPS4 | [mire-addons#69](https://github.com/jezoock/mire-addons/pull/69) |  |
 | P6-29 | Installer xemu, Xenia, Eden (noms des fichiers publiés à confirmer) ; un jeu avec chacun ; dossiers des BIOS et des clés affichés ; mode portable d'Eden ; manette. | Windows ; Linux pour xemu et Eden | [mire-addons#71](https://github.com/jezoock/mire-addons/pull/71) |  |
 | P7-09 | Avec la version de `mire.emulator.mame` qui déclare `selfExtracting` : installer MAME (gros fichier), `mame.exe` trouvé, console « Arcade » créée, un jeu libre lancé ; aucune fenêtre d'extraction ne s'ouvre ; « Mettre à jour » réinstalle. | Windows | [#162](https://github.com/jezoock/mire/pull/162) |  |
+| P7-10 | Avec les versions de `mire.games.roms` et de `mire.emulator.rpcs3` (ou `scummvm`) qui gèrent les jeux en dossier : un jeu PS3 en dossier (ou un jeu ScummVM avec son fichier `.scummvm`) apparaît une seule fois, au nom du dossier, avec sa jaquette, et se lance ; les jeux déjà en `.iso` sont toujours là ; « Supprimer » est refusé et le dossier reste. | Windows | [#170](https://github.com/jezoock/mire/pull/170) |  |
 
 ## Services
 

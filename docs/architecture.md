@@ -1333,6 +1333,14 @@ déduisent de la configuration :
   - plugin désactivé ou retiré : ses consoles quittent le référentiel, et un émulateur qui n'avait qu'elles quitte la
     boutique. Les jeux restent ; leur info `system` n'est plus reconnue, comme pour une console inconnue. Une console
     installée garde son système et se lance sans le plugin.
+- **Jeux rangés en dossier** (P7-10, `games/folder-games.ts`) : une console d'un plugin peut déclarer `folderGame`
+  (1 à 8 fichiers repères : nom, extension ou chemin sous le dossier du jeu ; `launch` : `folder` ou `file`). Le cœur
+  met les repères dans `SourceConsole.folderMarkers` ; la source les passe à `ctx.files.walk`, qui rend un sous-dossier
+  marqué (`folder: true`) à la place de son contenu, dans le même parcours, sans suivre les liens. Le dossier de la
+  console n'est jamais un jeu. L'élément a pour chemin le dossier (`open.folder`), donc pour clé
+  `rom:<console>|<dossier>`. Au lancement, l'émulateur reçoit le dossier ou le fichier repère : `folderLaunch` de la
+  console de l'émulateur (tiré de ses données), sinon `launch` de la console du jeu. Un jeu en dossier ne se supprime
+  pas depuis Mire. Les sources en ligne ne sont pas concernées.
 - **Programme de la télévision** (P6-24a, `tv/guide.ts`) : la page Télévision montre sur la carte de chaque chaîne
   l'émission en cours (« Maintenant », heures et progression, courte description en ligne) et la suivante (« Ensuite
   »), quand un plugin de programme (`mire.epg.xmltv`, P6-24) le fournit (contribution `metadata` de nature `tv`, seule
