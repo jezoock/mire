@@ -7,12 +7,13 @@
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
 const { _electron: electron } = require('playwright-core');
+const { TMP, fixWindow } = require('./machine');
 const { createMatcher, RENDER_ARGS } = require('./screenshots');
 const { auditPage } = require('./a11y');
+const { storedZip, zipOverhead } = require('./zip');
 
 const ROOT = path.join(__dirname, '..', '..');
 const { installFrenchPack } = require('./french-pack.js');
@@ -68,6 +69,10 @@ const FILLED = {
   settings: 'Apparence',
 };
 
+// Sous Windows, les clés des fichiers sont en minuscules (`normalizePath`), et l'explorateur en tire aussi le nom d'un
+// dossier source (défaut d'affichage noté dans la PR de P7-13).
+const asKey = (name) => (process.platform === 'win32' ? name.toLowerCase() : name);
+
 // Téléchargement de Widevine par castLabs Electron (composant Google) : seule requête attendue.
 const isWidevine = (u) => /^https?:\/\/([^/]+\.)?(gvt1\.com|dl\.google\.com)(:\d+)?(\/|$)/.test(u);
 
@@ -92,7 +97,7 @@ function startProxy() {
 
 function prepareData() {
   // Nom fixe : le chemin des sources apparaît dans les réglages, il doit rester le même d'une capture à l'autre.
-  tmp = path.join(os.tmpdir(), 'mire-e2e');
+  tmp = path.join(TMP, 'mire-e2e');
   fs.rmSync(tmp, { recursive: true, force: true });
   const fixtures = path.join(tmp, 'fixtures');
   const data = path.join(tmp, 'data');
@@ -137,13 +142,7 @@ async function launchMire(data, netlog) {
   });
   app.process().stderr.on('data', (d) => process.stderr.write(d));
   const page = await app.firstWindow();
-  // Taille fixe, quel que soit l'écran : les captures restent comparables d'une machine à l'autre.
-  await app.evaluate(({ BrowserWindow }) => {
-    // Fenêtre de Mire : pas celle, cachée, de l'hôte isolé des plugins de code (`mire-plugin://host`, P5-09).
-    const win = BrowserWindow.getAllWindows().find((w) => !w.webContents.getURL().startsWith('mire-plugin:'));
-    win.setFullScreen(false);
-    win.setContentSize(1600, 900);
-  });
+  await fixWindow(app, page);
   // Heure figée (celle des aperçus de thèmes) : l'horloge de l'accueil ne change plus d'une capture à l'autre.
   await page.clock.setFixedTime(new Date('2026-10-30T20:45:00+01:00'));
   return { app, page };
@@ -1460,7 +1459,7 @@ describe('Test de fumée de Mire', () => {
       await viewReady();
       await page.locator('#view mire-card ds-trigger.hydrated').first().focus();
       const key = await activeKey();
-      assert.match(key, /^local:.*Montagne/);
+      assert.match(key, new RegExp(`^local:.*${asKey('Montagne')}`));
       // A ouvre l'image dans la visionneuse ; B la ferme.
       await padPress('a');
       await page.waitForFunction(() => !document.getElementById('image-layer').hidden);
@@ -1835,38 +1834,65 @@ describe('Test de fumée de Mire', () => {
       assert.deepEqual(errors, []);
     });
 
+    // Dernière version de DuckStation telle que le plugin l'attend sous ce système : 512 Ko, archive sous Windows.
+    const duckstation = () => {
+      const size = 8 * 64 * 1024;
+      if (process.platform !== 'win32') return { asset: 'DuckStation-x64.AppImage', program: 'DuckStation-x64.AppImage', content: Buffer.alloc(size) };
+      const program = 'duckstation-qt-x64-ReleaseLTCG.exe';
+      return { asset: 'duckstation-windows-x64-release.zip', program, content: storedZip(program, Buffer.alloc(size - zipOverhead(program))) };
+    };
+
+    // Sous macOS, la boutique n'installe pas d'émulateur : la carte et l'onglet le disent.
+    const emulatorsUnavailable = async () => {
+      await openCentre('apps');
+      const card = page.locator(`${VIEW} .mire-centre-view__card[data-key="duckstation"]`);
+      assert.equal(await card.locator('.mire-centre-view__state').textContent(), 'Non disponible sur ce système');
+      assert.notEqual(await card.locator('ds-trigger.mire-centre-view__install.hydrated').getAttribute('disabled'), null);
+      await page.locator(`${VIEW} .mire-centre-view__hint`, { hasText: 'installez les émulateurs depuis leur site officiel' }).waitFor();
+      // Ailleurs, l'installation fait relire la configuration à l'interface, et la Recherche (plus loin) y trouve alors le
+      // site ajouté par un plugin au démarrage (noté dans la PR de P7-13). Désinstaller, sans effet ici, la fait relire.
+      await page.evaluate(() => document.querySelector('mire-centre').uninstall({ id: 'duckstation' }));
+      assert.deepEqual(errors, []);
+    };
+
     it('installation d’un émulateur suivie jusqu’au bout (source simulée), puis désinstallation', async () => {
+      if (process.platform === 'darwin') return emulatorsUnavailable();
       // Source simulée : le fetch du processus principal répond pour la dernière version de DuckStation sur GitHub
       // (redirection, page des fichiers, fichier de 512 Ko envoyé en huit morceaux) ; le reste passe au vrai fetch.
-      await app.evaluate(() => {
-        const real = globalThis.fetch;
-        globalThis.__mireRealFetch = real;
-        const repo = 'https://github.com/stenzek/duckstation';
-        const file = '/stenzek/duckstation/releases/download/v0.1-e2e/DuckStation-x64.AppImage';
-        globalThis.fetch = async (url, init) => {
-          const u = String(url);
-          if (u === `${repo}/releases/latest`) {
-            // Un court délai, comme le vrai site : l'étape « Recherche de la dernière version » reste visible.
-            await new Promise((r) => setTimeout(r, 300));
-            return new Response(null, { status: 302, headers: { location: `${repo}/releases/tag/v0.1-e2e` } });
-          }
-          if (u === `${repo}/releases/expanded_assets/v0.1-e2e`)
-            return new Response(`<a href="${file}">DuckStation</a>`, { headers: { 'content-type': 'text/html' } });
-          if (u === `https://github.com${file}`) {
-            let sent = 0;
-            const body = new ReadableStream({
-              async pull(controller) {
-                if (sent === 8) return controller.close();
-                await new Promise((r) => setTimeout(r, 120));
-                sent += 1;
-                controller.enqueue(new Uint8Array(64 * 1024));
-              },
-            });
-            return new Response(body, { headers: { 'content-length': String(8 * 64 * 1024) } });
-          }
-          return real(url, init);
-        };
-      });
+      const { asset, program, content } = duckstation();
+      await app.evaluate(
+        (_electron, { asset, base64 }) => {
+          const content = Buffer.from(base64, 'base64');
+          const real = globalThis.fetch;
+          globalThis.__mireRealFetch = real;
+          const repo = 'https://github.com/stenzek/duckstation';
+          const file = `/stenzek/duckstation/releases/download/v0.1-e2e/${asset}`;
+          globalThis.fetch = async (url, init) => {
+            const u = String(url);
+            if (u === `${repo}/releases/latest`) {
+              // Un court délai, comme le vrai site : l'étape « Recherche de la dernière version » reste visible.
+              await new Promise((r) => setTimeout(r, 300));
+              return new Response(null, { status: 302, headers: { location: `${repo}/releases/tag/v0.1-e2e` } });
+            }
+            if (u === `${repo}/releases/expanded_assets/v0.1-e2e`)
+              return new Response(`<a href="${file}">DuckStation</a>`, { headers: { 'content-type': 'text/html' } });
+            if (u === `https://github.com${file}`) {
+              let sent = 0;
+              const body = new ReadableStream({
+                async pull(controller) {
+                  if (sent === 8) return controller.close();
+                  await new Promise((r) => setTimeout(r, 120));
+                  controller.enqueue(new Uint8Array(content.subarray(sent * 64 * 1024, (sent + 1) * 64 * 1024)));
+                  sent += 1;
+                },
+              });
+              return new Response(body, { headers: { 'content-length': String(content.length) } });
+            }
+            return real(url, init);
+          };
+        },
+        { asset, base64: content.toString('base64') },
+      );
       try {
         await openCentre('apps');
         // Capture sans le message de la manette débranchée, focus sur le premier onglet.
@@ -1897,7 +1923,7 @@ describe('Test de fumée de Mire', () => {
         );
         await page.locator('#toast', { hasText: 'Installé. Les consoles sont prêtes dans « Ma ludothèque ».' }).waitFor();
         // Le programme est en place, la console PlayStation a son dossier, et la carte rappelle les BIOS.
-        assert.ok(fs.existsSync(path.join(tmp, 'data', 'emulators', 'duckstation', 'DuckStation-x64.AppImage')));
+        assert.ok(fs.existsSync(path.join(tmp, 'data', 'emulators', 'duckstation', program)));
         assert.ok(fs.readdirSync(roms()).length > 0);
         await card.locator('.mire-centre-view__bios-files').waitFor();
         await card.locator('ds-trigger.hydrated', { hasText: 'Désinstaller' }).click();
@@ -2638,7 +2664,7 @@ describe('Test de fumée de Mire', () => {
       await columns(2);
       // Les sources de la configuration de démonstration, avec leur sorte et leur emplacement.
       const sources = await page.$$eval(`${VIEW} .mire-explorer-view__column:nth-child(2) .mire-explorer-view__label`, (ls) => ls.map((l) => l.textContent));
-      for (const name of ['Images', 'Musique', 'Vidéos']) assert.ok(sources.includes(`Dossier · ${name}`), sources.join(' | '));
+      for (const name of ['Images', 'Musique', 'Vidéos']) assert.ok(sources.includes(`Dossier · ${asKey(name)}`), sources.join(' | '));
       await row(1, 'Dossier · Images').click();
       await columns(3);
       await row(2, 'Vacances').click();
@@ -2652,7 +2678,7 @@ describe('Test de fumée de Mire', () => {
         location: p.querySelector('.mire-explorer-view__location')?.textContent ?? '',
       }));
       assert.ok(preview.image);
-      assert.ok(preview.location.includes('/bibliotheque/Images/Vacances/'), preview.location);
+      assert.ok(preview.location.replaceAll('\\', '/').includes('/bibliotheque/Images/Vacances/'), preview.location);
       await page.waitForFunction(() => document.activeElement?.dataset?.previewAction === 'play');
       await shot('section-explorer-sources');
       assert.deepEqual(errors, []);
@@ -3451,7 +3477,7 @@ describe('Test de fumée de Mire', () => {
     it('sources : ajouter une adresse, puis la retirer ; plus de bouton « Régler dans … »', async () => {
       await openSettings();
       assert.equal(await page.locator(`${VIEW} ds-trigger[action^="openPageSettings"]`).count(), 0);
-      const location = path.join(os.tmpdir(), 'mire-e2e', 'fixtures', 'bibliotheque');
+      const location = path.join(TMP, 'mire-e2e', 'fixtures', 'bibliotheque');
       const before = (await config()).library.sources.filter((x) => x.kind === 'image').length;
       await group('sources:image').locator('ds-trigger[action^="addSourceAddress"]').click();
       // Boîte « Ajouter une adresse » (sur les composants depuis P4-24a1).
@@ -3630,7 +3656,7 @@ describe('Test de fumée de Mire', () => {
     const PAD = { y: 3 };
     const VIEW = '#view mire-explorer mire-explorer-view';
     const COL = `${VIEW} .mire-explorer-view__column:not(.mire-explorer-view__preview)`;
-    const VACANCES = path.join(os.tmpdir(), 'mire-e2e', 'fixtures', 'bibliotheque', 'Images', 'Vacances');
+    const VACANCES = path.join(TMP, 'mire-e2e', 'fixtures', 'bibliotheque', 'Images', 'Vacances');
     const errors = [];
     const onError = (e) => errors.push(e.message);
     const onConsole = (m) => m.type() === 'error' && errors.push(m.text());
@@ -3680,7 +3706,7 @@ describe('Test de fumée de Mire', () => {
     const openVacances = async () => {
       await openExplorer();
       await row(1, 'Dossier · Images').click();
-      await heading(2, 'Dossier · Images');
+      await heading(2, `Dossier · ${asKey('Images')}`);
       await row(2, 'Vacances').click();
       await heading(3, 'Vacances');
     };
@@ -3697,7 +3723,8 @@ describe('Test de fumée de Mire', () => {
 
     it('sélection multiple : Ctrl + clic, Maj + clic, Espace et Y ; la barre propose ses actions', async () => {
       await openVacances();
-      await row(3, 'Montagne').click({ modifiers: ['Control'] });
+      // Sous macOS, Ctrl + clic est un clic droit : la sélection se fait avec Cmd.
+      await row(3, 'Montagne').click({ modifiers: ['ControlOrMeta'] });
       await page.waitForFunction((sel) => document.querySelector(`${sel} .mire-explorer-view__selection`), VIEW);
       assert.deepEqual(await picked(), ['Montagne']);
       // Le choix n'ouvre pas l'aperçu.
@@ -5019,7 +5046,10 @@ describe('Test de fumée de Mire', () => {
       const SHOTS_EN = { accueil: 'en-accueil', fiche: 'en-fiche', Centre: 'en-centre' };
       const check = async (name) => {
         await settle();
-        const found = await frenchShown(texts);
+        // Le nom d'un dossier source vient des fichiers de l'utilisateur : en minuscules sous Windows, il ressemble à
+        // un texte du catalogue.
+        const folders = ['Images', 'Musique', 'Vidéos'].map((n) => `Folder · ${asKey(n)}`);
+        const found = (await frenchShown(texts)).filter((text) => !folders.includes(text));
         if (found.length) left[name] = found;
         if (SHOTS_EN[name]) await enShot(SHOTS_EN[name]);
       };
@@ -5117,7 +5147,7 @@ describe('Test de fumée de Mire', () => {
     let dir;
 
     before(async () => {
-      dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-e2e-theme-'));
+      dir = fs.mkdtempSync(path.join(TMP, 'mire-e2e-theme-'));
       const fixtures = path.join(dir, 'fixtures');
       const data = path.join(dir, 'data');
       fs.cpSync(FIXTURES, fixtures, { recursive: true });

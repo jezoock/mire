@@ -31,6 +31,7 @@ import {
 } from './video-model.ts';
 import type { SubtitleInfo } from './video-model.ts';
 import type { Playable } from './types.ts';
+import { createPlaybackEnd } from './playback-end.ts';
 import { hasExternalPlayer, initExternalPlayers, onExternalPlayersChange } from './external.ts';
 import type { Controllers } from '../controllers/index.ts';
 import type { VideoUi } from '../controllers/types.ts';
@@ -63,6 +64,9 @@ type PlayerEl = HTMLElement & {
 
 let ctrl: VideoControllers;
 const player = $('mire-video-player') as PlayerEl;
+
+/** Fin de lecture annoncée au processus principal (P7-07). */
+const playbackEnd = createPlaybackEnd(video, (path, position, duration) => void api.usagePlaybackEnded(path, position, duration));
 
 export const isVideoOpen = (): boolean => !player.hidden;
 
@@ -245,6 +249,7 @@ export function openVideo(list: Playable[], i: number): void {
   }
   if (player.hidden) V.returnFocus = rememberFocus();
   else saveResume(current());
+  playbackEnd.ended();
 
   V.list = list;
   V.i = i;
@@ -259,6 +264,7 @@ export function openVideo(list: Playable[], i: number): void {
   player.time = timeText(0, NaN);
 
   video.src = mediaUrl(it.path);
+  playbackEnd.started(it);
   resumeWhenReady(it);
   video.play().catch(() => {});
   ctrl.home.addRecent(it);
@@ -272,6 +278,7 @@ export function openVideo(list: Playable[], i: number): void {
 export function closeVideo(): void {
   if (player.hidden) return;
   saveResume(current());
+  playbackEnd.ended();
   video.pause();
   video.removeAttribute('src');
   video.load();
@@ -426,6 +433,7 @@ export function initVideo(controllers: VideoControllers): void {
   });
   video.addEventListener('play', () => {
     player.playing = true;
+    playbackEnd.resumed();
     wakeVideo();
   });
   video.addEventListener('pause', () => {
@@ -442,6 +450,7 @@ export function initVideo(controllers: VideoControllers): void {
   video.addEventListener('ended', () => {
     const it = current();
     if (it) api.usageClearResume(it.path);
+    playbackEnd.ended();
     if (V.i < V.list.length - 1) openVideo(V.list as Playable[], V.i + 1);
     else closeVideo();
   });

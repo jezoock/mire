@@ -33,6 +33,7 @@ Une vraie manette (Xbox ou PlayStation) suffit pour presque toute cette partie.
 | P1-11 | VLC ou mpv installé : une vidéo AVI s'ouvre dans ce lecteur, en plein écran, avec son titre, et reprend à la position enregistrée. Même essai avec un lecteur choisi à la main dans les Réglages. | Windows, macOS | [#30](https://github.com/jezoock/mire/pull/30) |  |
 | P4-14 | Fichier local et fichier d'un serveur web : lecture, position, volume, plein écran, vidéo suivante d'une saison ; sous-titres `.srt` et `.vtt` ; reprise après plus de 5 minutes. Son non lu (AC3, DTS) : message après 7 s, puis lecteur externe à la même position. `.mkv` en HEVC : lecteur externe. | Tous | [#83](https://github.com/jezoock/mire/pull/83) |  |
 | P7-06 | Serveurs Plex et Jellyfin (`mire.source.plex` et `mire.source.jellyfin` 1.1.0) : lire un épisode du milieu d'une saison, l'épisode suivant s'enchaîne et « précédent » revient au bon ; de même pour les morceaux d'un album (essayer un album de deux disques) ; un film lancé depuis la page Films enchaîne sur le suivant de la page. Aussi depuis « Reprendre » et la recherche. | Tous | [#169](https://github.com/jezoock/mire/pull/169) |  |
+| P7-07 | Avec la version de `mire.trakt` qui envoie ce qui est vu, et un vrai compte Trakt : à l'activation, Mire demande l'accord. Refusé : rien n'arrive sur Trakt. Accepté : un film et un épisode regardés jusqu'au bout y apparaissent, une fois chacun ; un film arrêté au début n'y est pas marqué vu. Accord retiré dans les Réglages : plus rien n'arrive. | Tous | [#168](https://github.com/jezoock/mire/pull/168) |  |
 
 ## Web et DRM
 
@@ -83,6 +84,7 @@ Prendre des jeux libres (plugin `mire.free-games`) ou ses propres jeux. Mire ne 
 | P6-28 | RPCS3 : installation, firmware par son menu, un `.iso` en plein écran. shadPS4 : installation, un `eboot.bin`, dossier `sys_modules` indiqué par le Centre. Les `.bin` et `.elf` ne rangent pas de faux jeux. | Windows ; Linux pour shadPS4 | [mire-addons#69](https://github.com/jezoock/mire-addons/pull/69) |  |
 | P6-29 | Installer xemu, Xenia, Eden (noms des fichiers publiés à confirmer) ; un jeu avec chacun ; dossiers des BIOS et des clés affichés ; mode portable d'Eden ; manette. | Windows ; Linux pour xemu et Eden | [mire-addons#71](https://github.com/jezoock/mire-addons/pull/71) |  |
 | P7-09 | Avec la version de `mire.emulator.mame` qui déclare `selfExtracting` : installer MAME (gros fichier), `mame.exe` trouvé, console « Arcade » créée, un jeu libre lancé ; aucune fenêtre d'extraction ne s'ouvre ; « Mettre à jour » réinstalle. | Windows | [#162](https://github.com/jezoock/mire/pull/162) |  |
+| P7-10 | Avec les versions de `mire.games.roms` et de `mire.emulator.rpcs3` (ou `scummvm`) qui gèrent les jeux en dossier : un jeu PS3 en dossier (ou un jeu ScummVM avec son fichier `.scummvm`) apparaît une seule fois, au nom du dossier, avec sa jaquette, et se lance ; les jeux déjà en `.iso` sont toujours là ; « Supprimer » est refusé et le dossier reste. | Windows | [#170](https://github.com/jezoock/mire/pull/170) |  |
 
 ## Services
 

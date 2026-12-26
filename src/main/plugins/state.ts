@@ -1,7 +1,7 @@
 /**
  * État des plugins, mémorisé dans `userData/plugins/state.json` : activé ou non, et la dernière erreur qui a fait
  * désactiver un plugin (gardée pour le futur Centre, P4-18), et les dossiers que l'utilisateur lui a accordés
- * (`ctx.files`, P3-04 : mémorisés ici, hors de portée du plugin). Un fichier de données versionné, comme ceux du
+ * (`ctx.files`, P3-04 : mémorisés ici, hors de portée du plugin), et sa réponse pour la fin des lectures (P7-07). Un fichier de données versionné, comme ceux du
  * catalogue : lecture tolérante (un fichier illisible est mis de côté), écriture atomique. Les réglages des plugins
  * iront, eux, dans la configuration sous `plugins.<id>` (P3-04).
  *
@@ -29,6 +29,8 @@ export interface PluginStateEntry {
   folders?: string[];
   /** Plugin inclus : version installée à son premier lancement (P3-05). */
   bundled?: string;
+  /** Réponse de l'utilisateur à « savoir ce que vous regardez » (P7-07) ; absente tant qu'il n'a pas répondu. */
+  playback?: boolean;
 }
 
 export interface PluginStateFile {
@@ -50,6 +52,8 @@ export function normalizeState(raw: unknown): PluginStateFile {
     if (f && FAULT_CODES.has(f.code) && typeof f.message === 'string' && Number.isFinite(f.at)) entry.fault = { code: f.code, message: f.message, at: f.at };
     const bundled = (v as PluginStateEntry).bundled;
     if (typeof bundled === 'string' && bundled) entry.bundled = bundled;
+    const playback = (v as PluginStateEntry).playback;
+    if (typeof playback === 'boolean') entry.playback = playback;
     const folders = (v as PluginStateEntry).folders;
     if (Array.isArray(folders)) {
       const kept = folders.filter((d): d is string => typeof d === 'string' && path.isAbsolute(d));
@@ -68,10 +72,11 @@ export function createPluginState(file: string) {
     onCorrupt: (err, f, kept) => console.error(`Plugins : ${f} illisible (${err.message})${kept ? `, mis de côté dans ${kept}` : ''}.`),
   });
   let state: PluginStateFile = store.get();
-  // Ce qui suit un plugin quel que soit son état : dossiers accordés, version incluse installée.
-  const folders = (id: string) => ({
+  // Ce qui suit un plugin quel que soit son état : dossiers accordés, version incluse installée, accord sur la lecture.
+  const kept = (id: string) => ({
     ...(state.plugins[id]?.folders?.length ? { folders: [...state.plugins[id].folders!] } : {}),
     ...(state.plugins[id]?.bundled ? { bundled: state.plugins[id].bundled } : {}),
+    ...(state.plugins[id]?.playback !== undefined ? { playback: state.plugins[id].playback } : {}),
   });
 
   return {
@@ -81,12 +86,12 @@ export function createPluginState(file: string) {
     get: (id: string): PluginStateEntry => state.plugins[id] ?? { enabled: true },
     /** Active ou désactive à la demande : l'erreur éventuelle est oubliée. */
     setEnabled(id: string, enabled: boolean): void {
-      state.plugins[id] = { enabled, ...folders(id) };
+      state.plugins[id] = { enabled, ...kept(id) };
       store.set(state);
     },
     /** Désactivé par une erreur : gardée avec lui. */
     setFault(id: string, fault: PluginFault): void {
-      state.plugins[id] = { enabled: false, fault, ...folders(id) };
+      state.plugins[id] = { enabled: false, fault, ...kept(id) };
       store.set(state);
     },
     /** Dossiers accordés à un plugin. */
@@ -110,7 +115,16 @@ export function createPluginState(file: string) {
         ...(entry.fault ? { fault: entry.fault } : {}),
         ...(list.length ? { folders: list } : {}),
         ...(entry.bundled ? { bundled: entry.bundled } : {}),
+        ...(entry.playback !== undefined ? { playback: entry.playback } : {}),
       };
+      store.set(state);
+    },
+    /** L'utilisateur accepte-t-il que ce plugin sache ce qu'il regarde (P7-07) ? `null` : pas encore répondu. */
+    playback: (id: string): boolean | null => state.plugins[id]?.playback ?? null,
+    /** Note la réponse de l'utilisateur ; `null` l'oublie. */
+    setPlayback(id: string, allowed: boolean | null): void {
+      const { playback: _old, ...entry } = state.plugins[id] ?? { enabled: true };
+      state.plugins[id] = allowed === null ? entry : { ...entry, playback: allowed };
       store.set(state);
     },
     /** Le plugin a-t-il une entrée (activé, désactivé, inclus déjà installé…) ? */

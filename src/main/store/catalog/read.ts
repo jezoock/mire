@@ -31,7 +31,9 @@
  *   avoir les siens (`args` de la console) ;
  * - `consoles` : consoles gérées. `libretro` est un système du référentiel (`SYSTEMS`, `@mire/shared`), qui donne le
  *   nom de la console ; `folder` est le dossier de ses jeux sous le dossier des ROMs (un seul nom, sans séparateur) ;
- *   `extensions` (`.nes`…) ; `core` : cœur RetroArch (`buildbot` seulement) ;
+ *   `extensions` (`.nes`…) ; `core` : cœur RetroArch (`buildbot` seulement) ; `folderLaunch` (facultatif) : pour un jeu
+ *   rangé en dossier (P7-10), `folder` ou `file` quand cet émulateur n'attend pas ce que la console demande
+ *   (`folderGame.launch` de la contribution `systems`) ;
  * - `bios` : dossier où l'émulateur cherche ses BIOS : chemin sous un point de départ (`emulators`, `install`,
  *   `documents`, `appData`, `xdgConfig`, `xdgData`) par système, et mode portable facultatif. Mire ne fournit jamais
  *   de BIOS (D-21) : il montre ce dossier et un rappel des fichiers attendus (texte).
@@ -172,6 +174,11 @@ function readConsole(v: unknown, buildbot: boolean): StoreSystem | null {
     const args = readArgs(own(v, 'args'));
     if (!args) return null;
     out.args = args;
+  }
+  const folderLaunch = own(v, 'folderLaunch');
+  if (folderLaunch !== undefined) {
+    if (folderLaunch !== 'folder' && folderLaunch !== 'file') return null;
+    out.folderLaunch = folderLaunch;
   }
   return out;
 }

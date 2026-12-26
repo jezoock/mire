@@ -47,6 +47,11 @@ export interface SourceConsole {
   extensions: string[];
   /** Dossier des jaquettes de la console (chemin absolu), accordé lui aussi tant qu'il reste configuré. */
   images?: string;
+  /**
+   * Jeux rangés en dossier (P7-10) : repères de la console (`folderGame.markers` de sa contribution `systems`), à
+   * passer à `ctx.files.walk` (`folderMarkers`). Absent : la console ne liste que des fichiers.
+   */
+  folderMarkers?: string[];
 }
 
 /**

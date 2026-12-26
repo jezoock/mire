@@ -31,8 +31,11 @@ export type OpenSpec =
   | { kind: 'file'; path: string }
   /** Site ou page d'un site ; `site` : identifiant du site de la configuration (`WebSite.id`) qui l'ouvre. */
   | { kind: 'site'; url: string; site?: string }
-  /** Jeu de console : console (`Emulator.id`) et fichier du jeu (chemin local ou adresse). */
-  | { kind: 'game'; console: string; path: string }
+  /**
+   * Jeu de console : console (`Emulator.id`) et fichier du jeu (chemin local ou adresse). `folder` : le jeu est rangé
+   * en dossier (P7-10) et `path` est ce dossier.
+   */
+  | { kind: 'game'; console: string; path: string; folder?: boolean }
   /** Programme à lancer (jeu PC, raccourci). */
   | { kind: 'program'; path: string; args?: string[] }
   /** Flux en direct : chaîne de télévision, entrée d'une liste M3U. */

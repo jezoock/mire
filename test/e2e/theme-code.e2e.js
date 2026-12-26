@@ -14,11 +14,11 @@
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
 const esbuild = require('esbuild');
 const { _electron: electron } = require('playwright-core');
+const { TMP, fixWindow } = require('./machine');
 
 const ROOT = path.join(__dirname, '..', '..');
 const FIXTURES = path.join(__dirname, 'fixtures');
@@ -44,7 +44,7 @@ function startProxy() {
 }
 
 function prepareData() {
-  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-e2e-theme-code-'));
+  tmp = fs.mkdtempSync(path.join(TMP, 'mire-e2e-theme-code-'));
   const fixtures = path.join(tmp, 'fixtures');
   const data = path.join(tmp, 'data');
   fs.cpSync(FIXTURES, fixtures, { recursive: true });
@@ -83,11 +83,7 @@ before(async () => {
   });
   app.process().stderr.on('data', (d) => process.stderr.write(d));
   page = await app.firstWindow();
-  await app.evaluate(({ BrowserWindow }) => {
-    const win = BrowserWindow.getAllWindows().find((w) => !w.webContents.getURL().startsWith('mire-plugin:'));
-    win.setFullScreen(false);
-    win.setContentSize(1600, 900);
-  });
+  await fixWindow(app, page);
 });
 
 after(async () => {

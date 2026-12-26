@@ -115,7 +115,7 @@ describe('createMatcher', () => {
   it('écrit la référence absente, puis accepte une capture identique', () => {
     const d = dir();
     const png = encodePng(image(4, 4, [1, 2, 3, 255]));
-    const m = createMatcher(d, { update: false });
+    const m = createMatcher(d, { platform: 'linux', update: false });
     m.check('a', png);
     assert.ok(fs.existsSync(path.join(d, 'a.png')));
     m.check('a', png);
@@ -128,13 +128,13 @@ describe('createMatcher', () => {
     fs.writeFileSync(path.join(d, 'b.png'), encodePng(image(10, 10, [0, 0, 0, 255])));
     const changed = image(10, 10, [0, 0, 0, 255]);
     changed.data.fill(255, 0, 8); // deux pixels blancs : 2 %
-    const m = createMatcher(d, { update: false, delta: 32, ratio: 0.01 });
+    const m = createMatcher(d, { platform: 'linux', update: false, delta: 32, ratio: 0.01 });
     m.check('b', encodePng(changed));
     assert.equal(m.failures().length, 1);
     assert.ok(fs.existsSync(path.join(d, 'b.actual.png')));
     assert.ok(fs.existsSync(path.join(d, 'b.diff.png')));
     // Sous le seuil : les fichiers d'un échec précédent sont retirés.
-    createMatcher(d, { update: false, delta: 32, ratio: 0.05 }).check('b', encodePng(changed));
+    createMatcher(d, { platform: 'linux', update: false, delta: 32, ratio: 0.05 }).check('b', encodePng(changed));
     assert.ok(!fs.existsSync(path.join(d, 'b.diff.png')));
   });
 
@@ -143,7 +143,7 @@ describe('createMatcher', () => {
     fs.writeFileSync(path.join(d, 'v.png'), encodePng(image(10, 10, [0, 0, 0, 255])));
     const changed = image(10, 10, [0, 0, 0, 255]);
     changed.data.fill(255, 0, 12); // trois pixels : 3 %
-    const m = createMatcher(d, { update: false, delta: 64, ratio: 0.01 });
+    const m = createMatcher(d, { platform: 'linux', update: false, delta: 64, ratio: 0.01 });
     m.check('v', encodePng(changed), { ratio: 0.04 });
     assert.deepEqual(m.failures(), []);
     assert.equal(m.results[0].limit, 0.04);
@@ -153,9 +153,27 @@ describe('createMatcher', () => {
     const d = dir();
     fs.writeFileSync(path.join(d, 'c.png'), encodePng(image(2, 2, [0, 0, 0, 255])));
     const png = encodePng(image(2, 2, [255, 255, 255, 255]));
-    const m = createMatcher(d, { update: true });
+    const m = createMatcher(d, { platform: 'linux', update: true });
     m.check('c', png);
     assert.deepEqual(m.failures(), []);
     assert.ok(fs.readFileSync(path.join(d, 'c.png')).equals(png));
+  });
+
+  it('hors Linux : la capture est gardée à part, sans échec ni référence réécrite', () => {
+    const d = dir();
+    const reference = encodePng(image(10, 10, [0, 0, 0, 255]));
+    fs.writeFileSync(path.join(d, 'w.png'), reference);
+    const png = encodePng(image(10, 10, [255, 255, 255, 255]));
+    for (const update of [false, true]) {
+      const m = createMatcher(d, { platform: 'win32', update });
+      m.check('w', png);
+      m.check('neuve', png);
+      assert.deepEqual(m.failures(), []);
+      assert.equal(m.results[0].ratio, 1);
+      assert.match(m.summary(), /w : prise en 10×10, non comparée\nneuve : prise en 10×10, non comparée/);
+    }
+    assert.ok(fs.readFileSync(path.join(d, 'w.png')).equals(reference));
+    assert.ok(fs.readFileSync(path.join(d, 'win32', 'w.png')).equals(png));
+    assert.ok(!fs.existsSync(path.join(d, 'neuve.png')));
   });
 });
