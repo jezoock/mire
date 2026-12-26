@@ -617,6 +617,7 @@ function start(pending: PendingFiles): Running {
     usage,
     i18n,
     catalog,
+    findTarget: find,
     tags,
     pages: catalogPages,
     lists,
