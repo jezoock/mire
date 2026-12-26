@@ -61,7 +61,7 @@ export class PageController extends Controller {
 
   /** Ouvre, lit ou lance un élément du catalogue, désigné par sa clé, selon sa façon de s'ouvrir. */
   async openElement({ key }: { key: string }): Promise<void> {
-    await openCatalogElement(this.ctx, key);
+    await openCatalogElement(this.ctx, key, true);
   }
 }
 
@@ -69,7 +69,7 @@ export class PageController extends Controller {
  * Ouvre, lit ou lance un élément du catalogue selon sa façon de s'ouvrir (`open`) : fichier, site, jeu de console,
  * programme ou flux. Partagé par la vue de page et l'accueil (P4-12).
  */
-export async function openCatalogElement(ctx: ControllerContext, key: string): Promise<void> {
+export async function openCatalogElement(ctx: ControllerContext, key: string, fromPage = false): Promise<void> {
   const { S, api, ui } = ctx;
   const el = (await api.catalogElement(key)) as CatalogElement | null;
   if (!el) throw new Error(`Élément introuvable : ${key}`);
@@ -84,8 +84,13 @@ export async function openCatalogElement(ctx: ControllerContext, key: string): P
     await callAction('mire-games', 'bookmark', { key });
     return;
   }
-  if (o.kind === 'file') ui.playInContext(mediaItemOf(S, el, o.path));
-  else if (o.kind === 'site') {
+  if (o.kind === 'file') {
+    const item = mediaItemOf(S, el, o.path);
+    // Ouvert depuis une page : son niveau peut faire la suite de lecture (P7-06).
+    const level = fromPage ? ui.pageLevelKeys?.(key) : undefined;
+    if (level?.length) ui.playInContext(item, level);
+    else ui.playInContext(item);
+  } else if (o.kind === 'site') {
     if (!o.site) throw new Error(`Site sans service : ${key}`);
     // Portail d'un service de télévision (`tv:<service>`) : sa vue web, résolue par le processus principal.
     if (o.site.startsWith('tv:')) ui.openTvWeb({ id: o.site.slice(3) });
@@ -95,7 +100,7 @@ export async function openCatalogElement(ctx: ControllerContext, key: string): P
   else ui.openExternal({ path: o.url, name: el.name });
 }
 
-/** Élément de l'interface historique pour un fichier du catalogue (sa liste de lecture vient de son dossier). */
+/** Élément de l'interface historique pour un fichier du catalogue. */
 function mediaItemOf(S: ControllerContext['S'], el: CatalogElement, path: string): Data {
   const known = [...S.videos, ...S.tracks, ...S.images].find((x) => x.path === path);
   if (known) return known as Data;
