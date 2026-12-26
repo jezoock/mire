@@ -1,7 +1,7 @@
 /** Types du catalogue de la boutique. */
 
-/** Plateforme vue par la boutique : elle n'installe que sous Windows et Linux. */
-export type StorePlatform = 'win32' | 'linux' | 'other';
+/** Plateforme vue par la boutique : elle installe sous Windows, macOS et Linux. */
+export type StorePlatform = 'win32' | 'darwin' | 'linux' | 'other';
 export type InstallPlatform = Exclude<StorePlatform, 'other'>;
 
 /** Console proposée par la boutique. */
@@ -25,7 +25,7 @@ export interface StoreSystem {
  * D'où vient l'émulateur : dernière version d'un dépôt GitHub (fichier choisi par son nom), ou lien trouvé sur une
  * page de téléchargement. Les motifs viennent de données (`*` et `?` seulement), transformés par le cœur.
  */
-export type EmulatorSource = { github: string; win32?: RegExp; linux?: RegExp } | { page: string; win32?: RegExp; linux?: RegExp };
+export type EmulatorSource = ({ github: string } | { page: string }) & Partial<Record<InstallPlatform, RegExp>>;
 
 /** Point de départ d'un chemin de BIOS. */
 export type BiosBase = 'emulators' | 'install' | 'documents' | 'appData' | 'xdgConfig' | 'xdgData';
@@ -37,6 +37,8 @@ export interface BiosLocation {
   portable?: { markers: readonly string[]; dir: readonly string[] };
   win32: BiosPath;
   linux: BiosPath;
+  /** Absent : l'émulateur n'est pas décrit pour macOS. */
+  darwin?: BiosPath;
 }
 
 export interface StoreEmulator {
@@ -51,7 +53,7 @@ export interface StoreEmulator {
   source?: EmulatorSource;
   /** Le `.exe` téléchargé est une archive 7-Zip auto-extractible : à extraire, jamais à lancer. */
   selfExtracting?: boolean;
-  /** Nom du programme à lancer, cherché dans le dossier d'installation. */
+  /** Nom du programme à lancer, cherché dans le dossier d'installation (sous macOS : nom du `.app`). */
   exe: Partial<Record<InstallPlatform, RegExp>>;
   /** Arguments de lancement (`{rom}` : le jeu). */
   args?: string[];

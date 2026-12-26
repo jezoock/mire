@@ -685,7 +685,7 @@
       "basedOn": "{author}, based on {original}",
       "errors": {
         "unknownEmulator": "Unknown emulator.",
-        "unsupportedPlatform": "The store installs emulators on Windows and Linux. On this system, install them from their website.",
+        "unsupportedPlatform": "The store installs emulators on Windows, macOS and Linux. On this system, install them from their website.",
         "alreadyInstalling": "Already installing.",
         "chooseConsole": "Choose at least one console.",
         "noBios": "This emulator doesn't use a BIOS.",
@@ -695,6 +695,8 @@
         "notForThisSystem": "{name} isn't available for this system.",
         "assetNotFound": "No {name} file found in version {version}.",
         "unknownSource": "Unknown source.",
+        "unsupportedArchive": "Mire can’t open this file: {file}.",
+        "quarantineFailed": "Mire couldn’t ask macOS to check {name}, so it hasn’t been installed.",
         "programNotFound": "{name} was downloaded, but its program can't be found.",
         "retroarchNotFound": "RetroArch was downloaded, but its program can't be found in the archive.",
         "pageChanged": "The {name} download page has changed. Install it from {site}.",
