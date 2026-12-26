@@ -5,11 +5,12 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { DISC_INDEX_EXT, cleanRomName, isHttpUrl, newId } from '@mire/shared';
+import { DISC_INDEX_EXT, cleanRomName, isHttpUrl, newId, systemById } from '@mire/shared';
 import type { Emulator, GameBookmark } from '@mire/shared';
 import type { GameBookmarkInput } from '@mire/shared/ipc';
 import { findConsole } from '../config/index.ts';
 import { walkDirs } from '../fs/walk.ts';
+import { folderMarkerIn } from './folder-games.ts';
 import { guessSystem } from '../scrape/index.ts';
 import type { GamesDeps } from './types.ts';
 import { t } from '../i18n/current.ts';
@@ -115,6 +116,8 @@ export async function identifyGameFile(item: FinishedDownload, emu: Emulator): P
   const root = roots.find((p) => fs.existsSync(p));
   if (!root) return null;
   if (fs.statSync(root).isFile()) return root;
+  // Jeu rangé en dossier (P7-10) : c'est le dossier obtenu qui est le jeu.
+  if (await folderMarkerIn(root, systemById(guessSystem(emu))?.folderGame?.markers ?? [])) return root;
   const exts = new Set((emu.extensions || []).map((e) => (String(e).startsWith('.') ? e : `.${e}`).toLowerCase()));
   const found: string[] = [];
   await walkDirs(

@@ -182,6 +182,8 @@ Son fichier JSON :
 }
 ```
 
+(Une console dont les jeux sont des dossiers ajoute `folderGame`, voir plus bas.)
+
 - `libretro` : identifiant de la console, le nom libretro du système quand il existe (jaquettes, sites de jeux) ;
   c'est lui que désignent les consoles d'un émulateur (`consoles[].libretro` d'une contribution `apps`). Lettres,
   chiffres, espaces simples et `.,'&+()!-`, 64 caractères au plus ;
@@ -192,13 +194,35 @@ Son fichier JSON :
 - `bios` (facultatif) : noms des fichiers de BIOS ou de firmware que l'utilisateur doit fournir, 16 au plus. Mire ne
   fournit jamais de BIOS, de firmware ni de clés : une console ne porte que ces rappels et, dans les textes du plugin,
   `systems.<contribution>.bios` (d'où viennent ces fichiers, par exemple « tirés de votre propre console »). Le
-  Centre les montre avec le dossier des BIOS de l'émulateur qui gère la console.
+  Centre les montre avec le dossier des BIOS de l'émulateur qui gère la console ;
+- `folderGame` (facultatif, P7-10) : jeux rangés en dossier, voir ci-dessous.
 
 Validation stricte (`readSystemData`, et `mire-plugin validate`) : un champ inconnu ou invalide refuse la console. Une
 console de Mire ne se remplace pas ; ses expressions et ses extensions passent avant les mots et les extensions des
 plugins, et une extension déjà prise est ignorée. Si deux plugins ajoutent la même console, celle d'un plugin inclus ou
 du dépôt officiel l'emporte, puis celle du plugin au plus petit identifiant. Plugin désactivé ou retiré : sa console
 disparaît ; les jeux restent, sans console reconnue.
+
+### Jeux rangés en dossier (P7-10)
+
+```json
+"folderGame": { "markers": ["PS3_GAME/USRDIR/EBOOT.BIN"], "launch": "file" }
+```
+
+Un sous-dossier d'un dossier de la console qui contient un repère est un seul jeu, nommé d'après le dossier ; ses
+fichiers ne sont plus listés un par un. Le dossier de la console lui-même n'est jamais un jeu.
+
+- `markers` : 1 à 8 repères, essayés dans l'ordre, sans distinction de casse : un nom de fichier (`eboot.bin`), une
+  extension (`.scummvm`, n'importe quel fichier qui la porte) ou un chemin sous le dossier du jeu, 4 noms au plus. Ni
+  joker ni expression ; un fichier caché ou un lien symbolique n'est pas un repère ;
+- `launch` (facultatif) : ce que l'émulateur reçoit dans `{rom}`, le dossier (`folder`, par défaut) ou le fichier
+  repère trouvé (`file`). Un émulateur qui attend l'autre forme le dit dans ses données : `"folderLaunch": "folder"` ou
+  `"file"` sur une entrée de `consoles` (contribution `apps`).
+
+La source des jeux reçoit les repères dans `location.console.folderMarkers` et les passe à
+`ctx.files.walk(dossier, { folderMarkers })` : le même parcours rend alors `{ path: <dossier du jeu>, folder: true }`
+à la place du contenu de ce dossier. L'élément est `open: { kind: 'game', console, path: <dossier>, folder: true }`,
+de clé `rom:<console>|<dossier>`. Les sources en ligne d'une console ne sont pas concernées.
 
 Un plugin de code reçoit les consoles des plugins par l'événement `systems` (`ctx.events.on('systems', …)`,
 `{ systems: [{ id, extensions }] }`), à son démarrage quand il y en a, puis à chaque changement.

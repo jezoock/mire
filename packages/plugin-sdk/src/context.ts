@@ -76,12 +76,16 @@ export interface FileEntry {
   size: number;
   /** Date de dernière modification (millisecondes depuis 1970). */
   modified: number;
+  /** Vrai : `path` est le dossier d'un jeu (`folderMarkers`), pas un fichier. */
+  folder?: boolean;
 }
 
 /** Fichier trouvé par un parcours sans détails (`details: false`) : son chemin seulement. */
 export interface FilePath {
   /** Chemin complet. */
   path: string;
+  /** Vrai : `path` est le dossier d'un jeu (`folderMarkers`), pas un fichier. */
+  folder?: boolean;
 }
 
 /** Options d'un parcours de dossier. */
@@ -99,6 +103,12 @@ export interface WalkOptions {
    * grand dossier (Mire ne lit plus chaque fichier).
    */
   details?: boolean;
+  /**
+   * Repères d'un jeu rangé en dossier (P7-10), forme de `SourceConsole.folderMarkers` (8 au plus) : un sous-dossier qui
+   * en contient un est rendu lui-même (`folder: true`, taille 0), à la place de tout ce qu'il contient ; `extensions`
+   * ne s'applique pas à lui. Le dossier de départ n'est jamais un jeu.
+   */
+  folderMarkers?: string[];
 }
 
 /**
