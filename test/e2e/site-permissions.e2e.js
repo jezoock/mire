@@ -10,10 +10,10 @@
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { _electron: electron } = require('playwright-core');
 const { installFrenchPack } = require('./french-pack.js');
+const { TMP, fixWindow } = require('./machine');
 
 const ROOT = path.join(__dirname, '..', '..');
 const ORIGIN = 'https://jeux.example';
@@ -104,7 +104,7 @@ const afterEscape = () => sleep(1500);
 
 describe('souris, clavier et micro d’un jeu dans le cloud (P7-11)', () => {
   before(async () => {
-    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-e2e-permissions-'));
+    tmp = fs.mkdtempSync(path.join(TMP, 'mire-e2e-permissions-'));
     data = path.join(tmp, 'data');
     fs.mkdirSync(data, { recursive: true });
     // Site déjà connu de la configuration, comme après un premier lancement avec le plugin.
@@ -123,6 +123,7 @@ describe('souris, clavier et micro d’un jeu dans le cloud (P7-11)', () => {
     page = await app.firstWindow();
     page.setDefaultTimeout(10000);
     await page.waitForFunction(() => !!window.api);
+    await fixWindow(app, page);
     await app.evaluate(({ session }) => {
       const html = (body) => new Response(`<!doctype html><meta charset="utf-8">${body}`, { headers: { 'content-type': 'text/html' } });
       const game = '<div id="jeu" style="height:200px">jeu</div>';

@@ -550,6 +550,10 @@ function start(pending: PendingFiles): Running {
       ...tvLocations(cfg.tv),
     ]);
   syncLocations(config.get());
+  // Les consoles des plugins donnent leurs repères de jeux en dossier aux emplacements (P7-10).
+  plugins.onContributionsChange((kinds) => {
+    if (kinds.includes('systems')) syncLocations(config.get());
+  });
   config.onChange((next, prev) => {
     const where = (c: Config) => JSON.stringify([c.library.sources, c.gameSources, romLocations(c.emulators), tvLocations(c.tv)]);
     if (where(next) !== where(prev)) syncLocations(next);
@@ -626,6 +630,7 @@ function start(pending: PendingFiles): Running {
     usage,
     i18n,
     catalog,
+    findTarget: find,
     tags,
     pages: catalogPages,
     lists,

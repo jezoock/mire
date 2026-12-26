@@ -188,6 +188,8 @@ export interface Emulator {
   romSites?: LinkSite[];
   /** Console installée par la boutique : « émulateur:système ». */
   store?: string;
+  /** Jeu rangé en dossier : ce que cet émulateur reçoit, quand il diffère de ce que sa console demande (P7-10). */
+  folderLaunch?: 'folder' | 'file';
   banner?: string;
   /** Émulateur par défaut (D-21) : identifiant d'une autre console du même système dont l'émulateur lance les jeux. */
   emulator?: string;

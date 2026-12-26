@@ -11,10 +11,10 @@
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
 const { _electron: electron } = require('playwright-core');
+const { TMP } = require('./machine');
 
 const ROOT = path.join(__dirname, '..', '..');
 // Image PNG de 1 × 1.
@@ -71,7 +71,7 @@ describe('identifiants d’un emplacement (P6-12a)', () => {
     });
     base = `http://127.0.0.1:${dav.address().port}/dav`;
     jf = `http://127.0.0.1:${jellyfin.address().port}/jf`;
-    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-e2e-credentials-'));
+    tmp = fs.mkdtempSync(path.join(TMP, 'mire-e2e-credentials-'));
     const data = path.join(tmp, 'data');
     fs.mkdirSync(data, { recursive: true });
     const config = {
