@@ -71,6 +71,40 @@ describe('format d’une console (SDK)', () => {
   });
 });
 
+describe('jeux rangés en dossier (folderGame, P7-10)', () => {
+  const folderGame = (v: unknown) => readSystemData({ ...WS, folderGame: v }).system?.folderGame;
+
+  it('repères : noms, extensions et chemins ; l’émulateur reçoit le dossier sauf demande du fichier', () => {
+    assert.deepEqual(folderGame({ markers: ['PS3_GAME/USRDIR/EBOOT.BIN', '.scummvm'] }), {
+      markers: ['PS3_GAME/USRDIR/EBOOT.BIN', '.scummvm'],
+      launch: 'folder',
+    });
+    assert.equal(folderGame({ markers: ['eboot.bin'], launch: 'file' })?.launch, 'file');
+    const [ws] = readPluginSystems([entry({ ...WS, folderGame: { markers: ['eboot.bin'] } })]);
+    assert.deepEqual(ws.folderGame, { markers: ['eboot.bin'], launch: 'folder' });
+    assert.equal(readPluginSystems([entry(WS)])[0].folderGame, undefined);
+  });
+
+  it('une déclaration mal formée refuse la console entière', () => {
+    for (const bad of [
+      'eboot.bin',
+      {},
+      { markers: [] },
+      { markers: 'eboot.bin' },
+      { markers: Array.from({ length: 9 }, (_, i) => `f${i}`) },
+      { markers: ['*.exe'] },
+      { markers: ['../eboot.bin'] },
+      { markers: ['/eboot.bin'] },
+      { markers: ['a/b/c/d/e'] },
+      { markers: ['eboot.bin', 'EBOOT.BIN'] },
+      { markers: ['eboot.bin'], launch: 'exe' },
+      { markers: ['eboot.bin'], profondeur: 3 },
+    ]) {
+      assert.equal(readSystemData({ ...WS, folderGame: bad }).system, null, JSON.stringify(bad));
+    }
+  });
+});
+
 describe('consoles des plugins lues par le cœur', () => {
   it('une console d’un plugin est lue, avec ses mots, ses extensions et ses rappels de BIOS', () => {
     const [ws] = readPluginSystems([entry(WS)]);

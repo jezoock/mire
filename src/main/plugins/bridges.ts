@@ -235,7 +235,7 @@ function openSpec(raw: unknown, level: PluginLevel, granted: readonly string[], 
       // en ligne de cette console qu'il analyse (P5-14b).
       if (!text(raw.path) || !text(raw.console)) return null;
       if (!sensitive && !(rights.consoles?.has(raw.console) && gameAllowed(raw.console, raw.path, level, granted, rights.location))) return null;
-      return { kind: 'game', console: raw.console, path: raw.path };
+      return { kind: 'game', console: raw.console, path: raw.path, ...(raw.folder === true && !isWebUrl(raw.path) ? { folder: true } : {}) };
     case 'program':
       // Lancer un programme : permission sensible `launch`, code sensible seulement.
       if (!sensitive || rights.launch !== true || !text(raw.path)) return null;

@@ -12,7 +12,8 @@ export type ConsoleEntry = Record<string, any>;
 /** Fiche d'une console de la boutique. */
 export function consoleEntry(emu: StoreEmulator, sys: StoreSystem, exePath: string, args: string[], romsRoot: string): ConsoleEntry {
   const romsDir = path.join(romsRoot, sys.folder);
-  return { name: sys.name, path: exePath, args, romsDir, extensions: sys.ext, system: sys.libretro, store: `${emu.id}:${sys.id}` };
+  const entry = { name: sys.name, path: exePath, args, romsDir, extensions: sys.ext, system: sys.libretro, store: `${emu.id}:${sys.id}` };
+  return sys.folderLaunch ? { ...entry, folderLaunch: sys.folderLaunch } : entry;
 }
 
 /** Liste des consoles après ajout ou mise à jour des fiches (même `store`). */
@@ -20,7 +21,9 @@ export function mergeConsoles(emulators: readonly ConsoleEntry[], entries: reado
   const out = [...emulators];
   for (const entry of entries) {
     const i = out.findIndex((e) => e.store === entry.store);
-    if (i >= 0) out[i] = { ...out[i], ...entry, romsDir: out[i].romsDir || entry.romsDir };
+    // `folderLaunch` vient des données de l'émulateur : retiré des données, il quitte aussi la console.
+    const { folderLaunch: _old, ...kept } = out[i] ?? {};
+    if (i >= 0) out[i] = { ...kept, ...entry, romsDir: out[i].romsDir || entry.romsDir };
     else out.push(entry);
   }
   return out;

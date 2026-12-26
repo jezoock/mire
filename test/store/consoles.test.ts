@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { readEmulatorData } from '../../src/main/store/catalog/read.ts';
 import { consoleEntry, mergeConsoles, removeConsoles } from '../../src/main/store/consoles.ts';
 import { pluginEmulators } from './emulator-fixtures.ts';
 
@@ -34,4 +35,29 @@ test('consoles : ajout, puis mise à jour qui garde le dossier de jeux et les r�
 test('consoles : désinstallation de l’émulateur seulement', () => {
   const list = [{ store: 'duckstation:ps1' }, { store: 'retroarch:nes' }, { name: 'à la main' }];
   assert.deepEqual(removeConsoles(list, 'duckstation'), [{ store: 'retroarch:nes' }, { name: 'à la main' }]);
+});
+
+test('consoles : jeu en dossier, ce que l’émulateur reçoit suit ses données (P7-10)', () => {
+  const read = (folderLaunch?: unknown) =>
+    readEmulatorData(
+      { id: 'essai', name: 'Essai', texts: { desc: 'd', bios: 'b' } },
+      {
+        kind: 'emulator',
+        site: 'https://exemple.org',
+        source: { github: 'a/b', files: { linux: 'essai.AppImage' } },
+        program: { linux: 'essai.AppImage' },
+        args: ['--path={rom}'],
+        consoles: [{ id: 'ps1', libretro: 'Sony - PlayStation', folder: 'PS1', extensions: ['.chd'], folderLaunch }],
+      },
+    );
+  const emu = read('folder')!;
+  assert.equal(emu.systems[0].folderLaunch, 'folder');
+  assert.equal(read()!.systems[0].folderLaunch, undefined);
+  // Valeur inconnue : la console est ignorée, et avec elle un émulateur qui n'en a pas d'autre.
+  assert.equal(read('exe'), null);
+  const [entry] = mergeConsoles([], [consoleEntry(emu, emu.systems[0], '/v1', [], '/roms')]);
+  assert.equal(entry.folderLaunch, 'folder');
+  // Retiré des données de l'émulateur : la console ne le garde pas.
+  const [updated] = mergeConsoles([entry], [consoleEntry(emu, read()!.systems[0], '/v2', [], '/roms')]);
+  assert.equal('folderLaunch' in updated, false);
 });

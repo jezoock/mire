@@ -161,7 +161,10 @@ export function scrapeJob(el: Pick<CatalogElement, 'open' | 'tags' | 'name'>): S
   const open = el.open;
   if (kind === 'video' && open.kind === 'file') return { kind: 'video', item: { path: open.path, name: baseName(open.path), dir: dirName(open.path) } };
   if (kind === 'game' && open.kind === 'game')
-    return { kind: 'rom', item: { path: open.path, name: stem(baseName(open.path)), displayName: el.name, emu: open.console } };
+    return {
+      kind: 'rom',
+      item: { path: open.path, name: open.folder ? baseName(open.path) : stem(baseName(open.path)), displayName: el.name, emu: open.console },
+    };
   if (kind === 'program' && open.kind === 'program') return { kind: 'pc', item: { name: el.name, path: open.path } };
   return null;
 }
