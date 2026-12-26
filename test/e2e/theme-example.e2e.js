@@ -10,10 +10,10 @@
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
 const { _electron: electron } = require('playwright-core');
+const { TMP, fixWindow } = require('./machine');
 const { createMatcher, RENDER_ARGS } = require('./screenshots');
 const { installFrenchPack } = require('./french-pack.js');
 
@@ -45,7 +45,7 @@ function windowsPrograms(config) {
 }
 
 function prepareData() {
-  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-e2e-theme-example-'));
+  tmp = fs.mkdtempSync(path.join(TMP, 'mire-e2e-theme-example-'));
   const fixtures = path.join(tmp, 'fixtures');
   const data = path.join(tmp, 'data');
   fs.cpSync(FIXTURES, fixtures, { recursive: true });
@@ -85,11 +85,7 @@ before(async () => {
   });
   app.process().stderr.on('data', (d) => process.stderr.write(d));
   page = await app.firstWindow();
-  await app.evaluate(({ BrowserWindow }) => {
-    const win = BrowserWindow.getAllWindows().find((w) => !w.webContents.getURL().startsWith('mire-plugin:'));
-    win.setFullScreen(false);
-    win.setContentSize(1600, 900);
-  });
+  await fixWindow(app, page);
   await page.clock.setFixedTime(new Date('2026-10-30T20:45:00+01:00'));
 });
 

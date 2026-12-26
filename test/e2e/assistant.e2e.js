@@ -12,9 +12,9 @@
 const { describe, it, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { _electron: electron } = require('playwright-core');
+const { TMP, fixWindow } = require('./machine');
 const { fakeRepository } = require('./fake-repo.js');
 const { createMatcher, RENDER_ARGS } = require('./screenshots');
 const { auditPage } = require('./a11y');
@@ -25,7 +25,7 @@ const SHOTS = path.join(__dirname, '__screenshots__');
 // Captures comparées à leur référence (P4-24b) ; MIRE_UPDATE_SCREENSHOTS=1 réécrit les références.
 const shots = createMatcher(SHOTS);
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-e2e-assistant-'));
+const tmp = fs.mkdtempSync(path.join(TMP, 'mire-e2e-assistant-'));
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 async function launch(data) {
@@ -37,11 +37,7 @@ async function launch(data) {
   });
   app.process().stderr.on('data', (d) => process.stderr.write(d));
   const page = await app.firstWindow();
-  await app.evaluate(({ BrowserWindow }) => {
-    const win = BrowserWindow.getAllWindows()[0];
-    win.setFullScreen(false);
-    win.setContentSize(1600, 900);
-  });
+  await fixWindow(app, page);
   // Heure figée, comme le test de fumée : la capture ne change pas d'une exécution à l'autre.
   await page.clock.setFixedTime(new Date('2026-10-30T20:45:00+01:00'));
   return { app, page };

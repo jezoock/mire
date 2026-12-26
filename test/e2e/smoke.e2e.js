@@ -7,10 +7,10 @@
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
 const { _electron: electron } = require('playwright-core');
+const { TMP, fixWindow } = require('./machine');
 const { createMatcher, RENDER_ARGS } = require('./screenshots');
 const { auditPage } = require('./a11y');
 const { storedZip, zipOverhead } = require('./zip');
@@ -97,7 +97,7 @@ function startProxy() {
 
 function prepareData() {
   // Nom fixe : le chemin des sources apparaît dans les réglages, il doit rester le même d'une capture à l'autre.
-  tmp = path.join(os.tmpdir(), 'mire-e2e');
+  tmp = path.join(TMP, 'mire-e2e');
   fs.rmSync(tmp, { recursive: true, force: true });
   const fixtures = path.join(tmp, 'fixtures');
   const data = path.join(tmp, 'data');
@@ -142,13 +142,7 @@ async function launchMire(data, netlog) {
   });
   app.process().stderr.on('data', (d) => process.stderr.write(d));
   const page = await app.firstWindow();
-  // Taille fixe, quel que soit l'écran : les captures restent comparables d'une machine à l'autre.
-  await app.evaluate(({ BrowserWindow }) => {
-    // Fenêtre de Mire : pas celle, cachée, de l'hôte isolé des plugins de code (`mire-plugin://host`, P5-09).
-    const win = BrowserWindow.getAllWindows().find((w) => !w.webContents.getURL().startsWith('mire-plugin:'));
-    win.setFullScreen(false);
-    win.setContentSize(1600, 900);
-  });
+  await fixWindow(app, page);
   // Heure figée (celle des aperçus de thèmes) : l'horloge de l'accueil ne change plus d'une capture à l'autre.
   await page.clock.setFixedTime(new Date('2026-10-30T20:45:00+01:00'));
   return { app, page };
@@ -1848,7 +1842,21 @@ describe('Test de fumée de Mire', () => {
       return { asset: 'duckstation-windows-x64-release.zip', program, content: storedZip(program, Buffer.alloc(size - zipOverhead(program))) };
     };
 
+    // Sous macOS, la boutique n'installe pas d'émulateur : la carte et l'onglet le disent.
+    const emulatorsUnavailable = async () => {
+      await openCentre('apps');
+      const card = page.locator(`${VIEW} .mire-centre-view__card[data-key="duckstation"]`);
+      assert.equal(await card.locator('.mire-centre-view__state').textContent(), 'Non disponible sur ce système');
+      assert.notEqual(await card.locator('ds-trigger.mire-centre-view__install.hydrated').getAttribute('disabled'), null);
+      await page.locator(`${VIEW} .mire-centre-view__hint`, { hasText: 'installez les émulateurs depuis leur site officiel' }).waitFor();
+      // Ailleurs, l'installation fait relire la configuration à l'interface, et la Recherche (plus loin) y trouve alors le
+      // site ajouté par un plugin au démarrage (noté dans la PR de P7-13). Désinstaller, sans effet ici, la fait relire.
+      await page.evaluate(() => document.querySelector('mire-centre').uninstall({ id: 'duckstation' }));
+      assert.deepEqual(errors, []);
+    };
+
     it('installation d’un émulateur suivie jusqu’au bout (source simulée), puis désinstallation', async () => {
+      if (process.platform === 'darwin') return emulatorsUnavailable();
       // Source simulée : le fetch du processus principal répond pour la dernière version de DuckStation sur GitHub
       // (redirection, page des fichiers, fichier de 512 Ko envoyé en huit morceaux) ; le reste passe au vrai fetch.
       const { asset, program, content } = duckstation();
@@ -3469,7 +3477,7 @@ describe('Test de fumée de Mire', () => {
     it('sources : ajouter une adresse, puis la retirer ; plus de bouton « Régler dans … »', async () => {
       await openSettings();
       assert.equal(await page.locator(`${VIEW} ds-trigger[action^="openPageSettings"]`).count(), 0);
-      const location = path.join(os.tmpdir(), 'mire-e2e', 'fixtures', 'bibliotheque');
+      const location = path.join(TMP, 'mire-e2e', 'fixtures', 'bibliotheque');
       const before = (await config()).library.sources.filter((x) => x.kind === 'image').length;
       await group('sources:image').locator('ds-trigger[action^="addSourceAddress"]').click();
       // Boîte « Ajouter une adresse » (sur les composants depuis P4-24a1).
@@ -3648,7 +3656,7 @@ describe('Test de fumée de Mire', () => {
     const PAD = { y: 3 };
     const VIEW = '#view mire-explorer mire-explorer-view';
     const COL = `${VIEW} .mire-explorer-view__column:not(.mire-explorer-view__preview)`;
-    const VACANCES = path.join(os.tmpdir(), 'mire-e2e', 'fixtures', 'bibliotheque', 'Images', 'Vacances');
+    const VACANCES = path.join(TMP, 'mire-e2e', 'fixtures', 'bibliotheque', 'Images', 'Vacances');
     const errors = [];
     const onError = (e) => errors.push(e.message);
     const onConsole = (m) => m.type() === 'error' && errors.push(m.text());
@@ -3715,7 +3723,8 @@ describe('Test de fumée de Mire', () => {
 
     it('sélection multiple : Ctrl + clic, Maj + clic, Espace et Y ; la barre propose ses actions', async () => {
       await openVacances();
-      await row(3, 'Montagne').click({ modifiers: ['Control'] });
+      // Sous macOS, Ctrl + clic est un clic droit : la sélection se fait avec Cmd.
+      await row(3, 'Montagne').click({ modifiers: ['ControlOrMeta'] });
       await page.waitForFunction((sel) => document.querySelector(`${sel} .mire-explorer-view__selection`), VIEW);
       assert.deepEqual(await picked(), ['Montagne']);
       // Le choix n'ouvre pas l'aperçu.
@@ -5138,7 +5147,7 @@ describe('Test de fumée de Mire', () => {
     let dir;
 
     before(async () => {
-      dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-e2e-theme-'));
+      dir = fs.mkdtempSync(path.join(TMP, 'mire-e2e-theme-'));
       const fixtures = path.join(dir, 'fixtures');
       const data = path.join(dir, 'data');
       fs.cpSync(FIXTURES, fixtures, { recursive: true });

@@ -15,10 +15,10 @@ const { installFrenchPack } = require('./french-pack.js');
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
 const { _electron: electron } = require('playwright-core');
+const { TMP } = require('./machine');
 
 const ROOT = path.join(__dirname, '..', '..');
 const FIXTURES = path.join(__dirname, 'fixtures');
@@ -51,7 +51,7 @@ function startProxy() {
 }
 
 function prepareData() {
-  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-e2e-plugins-'));
+  tmp = fs.mkdtempSync(path.join(TMP, 'mire-e2e-plugins-'));
   const fixtures = path.join(tmp, 'fixtures');
   data = path.join(tmp, 'data');
   fs.cpSync(FIXTURES, fixtures, { recursive: true });
@@ -360,7 +360,7 @@ describe(
     });
 
     it('le plugin d’exemple est livré et installé', async () => {
-      dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-e2e-paquet-'));
+      dir = fs.mkdtempSync(path.join(TMP, 'mire-e2e-paquet-'));
       packaged = await electron.launch({
         executablePath: PACKAGED,
         args: ['--no-sandbox'],
