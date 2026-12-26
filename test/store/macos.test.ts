@@ -1,6 +1,7 @@
 // Émulateurs sous macOS (P7-12) : archives `.zip`, `.tar.gz` et `.dmg` contenant un `.app`, fabriquées ici. Les outils
 // de macOS (`ditto`, `tar`, `hdiutil`, `plutil`) sont remplacés par des faux : il n'y a pas d'image disque sous Linux
-// (l'image d'essai est une archive `.tar.gz`, « montée » en l'extrayant dans le point de montage).
+// (l'image d'essai est une archive `.tar.gz`, « montée » en l'extrayant dans le point de montage). `xattr` aussi : ses
+// appels sont relevés, la quarantaine ne se pose que sur un vrai Mac.
 import '../i18n/french-default.ts';
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,7 +16,7 @@ import { biosDir } from '../../src/main/store/bios.ts';
 import type { StoreEmulator } from '../../src/main/store/catalog/index.ts';
 import { readEmulatorData } from '../../src/main/store/catalog/read.ts';
 import type { InstallContext } from '../../src/main/store/installers/files.ts';
-import { appExecutable, extractMacArchive, runTool, TOOLS, type RunTool } from '../../src/main/store/installers/macos.ts';
+import { appExecutable, extractMacArchive, quarantineValue, runTool, TOOLS, type RunTool } from '../../src/main/store/installers/macos.ts';
 import { installRetroArch } from '../../src/main/store/installers/retroarch.ts';
 import { installStandalone } from '../../src/main/store/installers/standalone.ts';
 import { emulatorEntry } from './emulator-fixtures.ts';
@@ -77,7 +78,12 @@ function fakeTools({ fail }: FakeOptions = {}) {
     if (tool === TOOLS.ditto && args[0] === '-x') execFileSync(path7za, ['x', '-y', `-o${args[3]}`, args[2]], { stdio: 'ignore' });
     else if (tool === TOOLS.ditto) fs.cpSync(args[0], args[1], { recursive: true, verbatimSymlinks: true });
     else if (tool === TOOLS.tar) execFileSync('tar', args);
-    else if (tool === TOOLS.plutil) fs.writeFileSync(args[3], fs.readFileSync(args[4], 'utf8').replace(/^bplist00/, ''));
+    else if (tool === TOOLS.xattr) {
+      // Le vrai `xattr` refuse un fichier en lecture seule : le `.app` doit déjà être accessible en écriture.
+      for (const f of fs.readdirSync(args.at(-1)!, { recursive: true, withFileTypes: true })) {
+        if (!f.isSymbolicLink()) assert.ok(fs.statSync(path.join(f.parentPath, f.name)).mode & 0o200, f.name);
+      }
+    } else if (tool === TOOLS.plutil) fs.writeFileSync(args[3], fs.readFileSync(args[4], 'utf8').replace(/^bplist00/, ''));
     else if (tool === TOOLS.hdiutil && args[0] === 'attach') {
       const mount = args[args.indexOf('-mountpoint') + 1];
       mounts.push(mount);
@@ -87,8 +93,8 @@ function fakeTools({ fail }: FakeOptions = {}) {
       for (const f of fs.readdirSync(mount)) fs.rmSync(path.join(mount, f), { recursive: true, force: true });
     } else throw new Error(`outil inattendu : ${tool}`);
   };
-  const hdiutil = () => calls.filter((c) => c[0] === TOOLS.hdiutil).map((c) => c.slice(1));
-  return { run, calls, mounts, hdiutil };
+  const of = (tool: string) => calls.filter((c) => c[0] === tool).map((c) => c.slice(1));
+  return { run, calls, mounts, hdiutil: () => of(TOOLS.hdiutil), xattr: () => of(TOOLS.xattr) };
 }
 
 const DATA = {
@@ -179,7 +185,10 @@ describe('installation sous macOS', { skip }, () => {
     assert.equal(ctx.meta.duckstation.exe, exeOf(dir));
     assert.deepEqual(
       tools.calls.map((c) => c.slice(0, 3)),
-      [[TOOLS.ditto, '-x', '-k']],
+      [
+        [TOOLS.ditto, '-x', '-k'],
+        [TOOLS.xattr, '-w', '-r'],
+      ],
     );
     assert.deepEqual(fs.readdirSync(ctx.tmpRoot), []);
   });
@@ -249,6 +258,61 @@ describe('installation sous macOS', { skip }, () => {
     const { registered, done } = await install('autre', 'duckstation-mac-release.zip', content);
     await assert.rejects(done, /introuvable/);
     assert.deepEqual(registered, []);
+  });
+
+  /** Le seul appel à `xattr` : la marque d'un téléchargement, sur le `.app` installé. */
+  function assertQuarantined(tools: ReturnType<typeof fakeTools>, app: string) {
+    const [args, ...others] = tools.xattr();
+    assert.deepEqual(others, []);
+    assert.deepEqual(args.toSpliced(4, 1), ['-w', '-r', '-s', 'com.apple.quarantine', app]);
+    assert.match(args[4], /^0083;[0-9a-f]{8};Mire;$/);
+    assert.ok(Math.abs(Number.parseInt(args[4].split(';')[1], 16) - Date.now() / 1000) < 60);
+  }
+
+  it('quarantaine posée sur le `.app` installé, même avec des fichiers en lecture seule', async () => {
+    assert.equal(quarantineValue(0x60000000 * 1000), '0083;60000000;Mire;');
+    const content = makeArchive('a.tar.gz', (d) => {
+      appContent(d);
+      fs.chmodSync(path.join(d, 'DuckStation.app', 'Contents', 'Info.plist'), 0o444);
+    });
+    const { dir, done, tools } = await install('marque', 'duckstation-mac-release.tar.gz', content);
+    await done;
+    assertQuarantined(tools, path.join(dir, 'DuckStation.app'));
+  });
+
+  it('quarantaine impossible : installation annulée, `.app` retiré, rien n’est enregistré', async () => {
+    const tools = fakeTools({ fail: (tool) => tool === TOOLS.xattr });
+    const { ctx, registered, dir, done } = await install('sans-marque', 'duckstation-mac-release.zip', makeArchive('a.zip', appContent), tools);
+    await assert.rejects(done, /n’a pas pu demander à macOS de vérifier DuckStation : il n’est pas installé/);
+    assert.equal(fs.existsSync(path.join(dir, 'DuckStation.app')), false);
+    assert.deepEqual(registered, []);
+    assert.deepEqual(ctx.meta, {});
+  });
+
+  it('mise à jour sans quarantaine : l’émulateur n’est plus compté comme installé', async () => {
+    mockRelease('stenzek/duckstation', 'v1', { 'duckstation-mac-release.zip': makeArchive('a.zip', appContent) });
+    let refuse = false;
+    const tools = fakeTools({ fail: (tool) => refuse && tool === TOOLS.xattr });
+    const emu = read()!;
+    let config = { emulators: [] as unknown[] };
+    const dataDir = path.join(root, 'maj');
+    const store = createStore({
+      dataDir,
+      defaultRomsRoot: path.join(dataDir, 'roms'),
+      getConfig: () => config,
+      saveConfig: (next) => (config = next),
+      onProgress: () => {},
+      extract: archive.extract,
+      emulators: () => [emu],
+      platform: 'darwin',
+      run: tools.run,
+    });
+    const installed = () => store.catalog().emulators[0].installed;
+    assert.equal((await store.install('duckstation')).ok, true);
+    assert.equal(installed(), true);
+    refuse = true;
+    assert.equal((await store.install('duckstation')).ok, false);
+    assert.equal(installed(), false);
   });
 
   it('autre format : refusé, sans rien lancer', async () => {
@@ -339,6 +403,10 @@ describe('RetroArch sous macOS', { skip }, () => {
       tools.hdiutil().map((a) => a[0]),
       ['attach', 'detach'],
     );
+    assert.equal(tools.xattr()[0].at(-1), path.join(dir, 'RetroArch.app'));
+    // Une console de plus : le programme déjà installé n'est pas marqué de nouveau (macOS a pu l'approuver).
+    await installRetroArch(ctx, readEmulatorData(identity, data)!, ['nes']);
+    assert.equal(tools.xattr().length, 1);
   });
 
   it('données sans `macos` : refusé avant tout téléchargement', async () => {

@@ -1,8 +1,9 @@
 /**
  * macOS (P7-12) : le fichier téléchargé est un `.zip`, un `.tar.gz` ou un `.dmg` qui contient un `.app`. Il est
  * ouvert avec les outils du système (`ditto`, `tar`, `hdiutil`), et rien de ce qu'il contient n'est exécuté ici.
- * La quarantaine et la signature de macOS ne sont jamais touchées (ni `xattr`, ni `spctl`, ni écriture dans le
- * `.app`) : c'est macOS qui juge l'application à son lancement.
+ * Le `.app` installé est mis en quarantaine, comme un fichier téléchargé par un navigateur : c'est macOS qui juge
+ * l'application à son premier lancement. La marque n'est jamais retirée (ni `xattr -d`, ni `spctl`), et la
+ * signature n'est pas touchée (aucune écriture dans le contenu du `.app`).
  */
 import { spawn } from 'node:child_process';
 import fsp from 'node:fs/promises';
@@ -13,7 +14,13 @@ import { t } from '../../i18n/current.ts';
 export type RunTool = (tool: string, args: string[]) => Promise<void>;
 
 /** Chemins complets : jamais un programme de même nom trouvé ailleurs. */
-export const TOOLS = { ditto: '/usr/bin/ditto', tar: '/usr/bin/tar', hdiutil: '/usr/bin/hdiutil', plutil: '/usr/bin/plutil' } as const;
+export const TOOLS = {
+  ditto: '/usr/bin/ditto',
+  tar: '/usr/bin/tar',
+  hdiutil: '/usr/bin/hdiutil',
+  plutil: '/usr/bin/plutil',
+  xattr: '/usr/bin/xattr',
+} as const;
 
 // Une image disque qui attend une réponse (licence à accepter) ne doit pas bloquer l'installation sans fin.
 const TOOL_TIMEOUT = 10 * 60 * 1000;
@@ -135,4 +142,27 @@ export async function appExecutable(app: string, { tmpRoot, run = runTool }: { t
   if (files.length !== 1) return null;
   const only = path.join(dir, files[0].name);
   return (await isAppFile(app, only)) ? only : null;
+}
+
+/**
+ * Drapeaux de quarantaine d'un téléchargement ordinaire (ceux de Safari, non documentés par Apple) : sans 0x0040,
+ * « approuvé par l'utilisateur », que seul macOS pose après son contrôle.
+ */
+export const QUARANTINE_FLAGS = '0083';
+
+/** `<drapeaux>;<date en secondes, hexadécimale>;<programme>;` (sans identifiant d'événement). */
+export const quarantineValue = (now = Date.now()): string => `${QUARANTINE_FLAGS};${Math.floor(now / 1000).toString(16)};Mire;`;
+
+// `xattr` ne peut pas marquer un fichier en lecture seule (les droits ne font pas partie de la signature).
+async function makeWritable(target: string): Promise<void> {
+  const stat = await fsp.lstat(target);
+  if (stat.isSymbolicLink()) return;
+  if (!(stat.mode & 0o200)) await fsp.chmod(target, (stat.mode & 0o7777) | 0o200);
+  if (stat.isDirectory()) for (const name of await fsp.readdir(target)) await makeWritable(path.join(target, name));
+}
+
+/** Met tout le `.app` en quarantaine ; `-s` : un lien est marqué lui-même, jamais ce qu'il désigne. */
+export async function quarantineApp(app: string, run: RunTool = runTool): Promise<void> {
+  await makeWritable(app);
+  await run(TOOLS.xattr, ['-w', '-r', '-s', 'com.apple.quarantine', quarantineValue(), app]);
 }

@@ -3,7 +3,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import type { InstallPlatform, StoreEmulator } from '../catalog/index.ts';
 import { resolveFromPage } from './download-page.ts';
-import { download, findProgram, unpack, type InstallContext, type ResolvedSource } from './files.ts';
+import { download, prepareProgram, unpack, type InstallContext, type ResolvedSource } from './files.ts';
 import { githubLatest } from './github-release.ts';
 import { t } from '../../i18n/current.ts';
 
@@ -47,9 +47,8 @@ export async function installStandalone(ctx: InstallContext, emu: StoreEmulator)
       await fsp.unlink(file);
     });
   }
-  const exe = await findProgram(ctx, emu, dir);
+  const exe = await prepareProgram(ctx, emu, dir);
   if (!exe) throw new Error(t('store.errors.programNotFound', { name: emu.name }));
-  if (ctx.platform !== 'win32') await fsp.chmod(exe, 0o755);
   ctx.registerConsoles(emu, emu.systems, exe, (sys) => sys.args || emu.args || []);
   ctx.meta[emu.id] = { version: src.version, exe, at: Date.now() };
 }

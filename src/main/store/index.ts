@@ -18,6 +18,7 @@ import { biosDir as locateBios } from './bios.ts';
 import { type FreeGame, type StoreEmulator, type StorePlatform } from './catalog/index.ts';
 import { registerConsoles, removeConsoles } from './consoles.ts';
 import { download, type InstallContext } from './installers/files.ts';
+import type { RunTool } from './installers/macos.ts';
 import { installRetroArch } from './installers/retroarch.ts';
 import { installStandalone } from './installers/standalone.ts';
 import { t } from '../i18n/current.ts';
@@ -42,6 +43,8 @@ export interface StoreOptions {
   /** Dossiers de l'utilisateur, pour trouver les BIOS. */
   paths?: { home?: string; documents?: string; appData?: string };
   platform?: NodeJS.Platform;
+  /** Outils de macOS (faux dans les tests). */
+  run?: RunTool;
 }
 
 export function createStore({
@@ -55,6 +58,7 @@ export function createStore({
   freeGames = () => [],
   paths = {},
   platform: system = process.platform,
+  run,
 }: StoreOptions) {
   const PLATFORM = storePlatform(system);
   const dataFiles = dataPaths(dataDir);
@@ -78,6 +82,7 @@ export function createStore({
     tmpRoot,
     meta,
     extract,
+    run,
     progress,
     registerConsoles: (emu, systems, exePath, argsFor) => registerConsoles({ getConfig, saveConfig, romsRoot }, emu, systems, exePath, argsFor),
   };
@@ -99,6 +104,11 @@ export function createStore({
       progress(id, 'done');
       return { ok: true, config: getConfig() };
     } catch (err) {
+      // macOS : un programme retiré faute de quarantaine ne reste pas compté comme installé (mise à jour comprise).
+      if (PLATFORM === 'darwin' && meta[id] && !fs.existsSync(meta[id].exe)) {
+        delete meta[id];
+        await saveMeta();
+      }
       const message = (err as Error).message;
       progress(id, 'error', { message });
       return { ok: false, error: message };

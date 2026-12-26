@@ -3,7 +3,8 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import * as http from '../../net/http.ts';
 import type { InstallPlatform, StoreEmulator, StoreSystem } from '../catalog/index.ts';
-import { appExecutable, extractMacArchive, findApp, type RunTool } from './macos.ts';
+import { appExecutable, extractMacArchive, findApp, quarantineApp, type RunTool } from './macos.ts';
+import { t } from '../../i18n/current.ts';
 
 /** Fichier à télécharger pour installer un émulateur. */
 export interface ResolvedSource {
@@ -22,7 +23,7 @@ export interface InstallContext {
   /** Émulateurs installés (version, programme), enregistrés par la boutique après l'installation. */
   meta: Record<string, any>;
   extract(archive: string, dest: string): Promise<void>;
-  /** macOS : outils du système (`ditto`, `tar`, `hdiutil`, `plutil`) ; faux dans les tests. */
+  /** macOS : outils du système (`ditto`, `tar`, `hdiutil`, `plutil`, `xattr`) ; faux dans les tests. */
   run?: RunTool;
   /** Architecture du processeur (cœurs RetroArch sous macOS) ; par défaut celle de Mire. */
   arch?: string;
@@ -60,11 +61,27 @@ export async function unpack(ctx: InstallContext, emu: StoreEmulator, file: stri
   return extractMacArchive(file, dir, { pattern, tmpRoot: ctx.tmpRoot, run: ctx.run });
 }
 
-/** Programme installé dans `dir` ; sous macOS, l'exécutable du `.app`. */
-export async function findProgram(ctx: InstallContext, emu: StoreEmulator, dir: string): Promise<string | null> {
+/**
+ * Programme qui vient d'être extrait dans `dir`, rendu exécutable ; `null` s'il n'y est pas. Sous macOS : l'exécutable
+ * du `.app`, mis en quarantaine avant d'être enregistré. Sans marque, pas d'installation : le `.app` est retiré.
+ */
+export async function prepareProgram(ctx: InstallContext, emu: StoreEmulator, dir: string): Promise<string | null> {
   const pattern = emu.exe[ctx.platform];
   if (!pattern) return null;
-  if (ctx.platform !== 'darwin') return findFile(dir, pattern);
-  const app = await findApp(dir, pattern);
-  return app ? appExecutable(app, { tmpRoot: ctx.tmpRoot, run: ctx.run }) : null;
+  const app = ctx.platform === 'darwin' ? await findApp(dir, pattern) : null;
+  let exe: string | null;
+  if (ctx.platform !== 'darwin') exe = await findFile(dir, pattern);
+  else exe = app ? await appExecutable(app, { tmpRoot: ctx.tmpRoot, run: ctx.run }) : null;
+  if (!exe) return null;
+  if (ctx.platform !== 'win32') await fsp.chmod(exe, 0o755);
+  if (app) {
+    try {
+      await quarantineApp(app, ctx.run);
+    } catch (err) {
+      console.error('Quarantaine non posée :', app, (err as Error).message);
+      await fsp.rm(app, { recursive: true, force: true });
+      throw new Error(t('store.errors.quarantineFailed', { name: emu.name }));
+    }
+  }
+  return exe;
 }

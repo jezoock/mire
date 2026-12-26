@@ -696,6 +696,7 @@
         "assetNotFound": "No {name} file found in version {version}.",
         "unknownSource": "Unknown source.",
         "unsupportedArchive": "Mire can’t open this file: {file}.",
+        "quarantineFailed": "Mire couldn’t ask macOS to check {name}, so it hasn’t been installed.",
         "programNotFound": "{name} was downloaded, but its program can't be found.",
         "retroarchNotFound": "RetroArch was downloaded, but its program can't be found in the archive.",
         "pageChanged": "The {name} download page has changed. Install it from {site}.",

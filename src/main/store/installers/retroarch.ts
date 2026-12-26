@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import type { InstallPlatform, StoreEmulator } from '../catalog/index.ts';
-import { download, findProgram, unpack, type InstallContext } from './files.ts';
+import { download, prepareProgram, unpack, type InstallContext } from './files.ts';
 import { githubLatest } from './github-release.ts';
 import { t } from '../../i18n/current.ts';
 
@@ -45,9 +45,8 @@ async function installProgram(ctx: InstallContext, emu: StoreEmulator, dir: stri
   ctx.progress(emu.id, 'extract', { step: 'extracting', name: emu.name });
   await unpack(ctx, emu, file, dir);
   await fsp.unlink(file).catch(() => {});
-  const exe = await findProgram(ctx, emu, dir);
+  const exe = await prepareProgram(ctx, emu, dir);
   if (!exe) throw new Error(t('store.errors.retroarchNotFound'));
-  if (ctx.platform !== 'win32') await fsp.chmod(exe, 0o755);
   ctx.meta[emu.id] = { version, exe, systems: [], at: Date.now() };
   return exe;
 }
