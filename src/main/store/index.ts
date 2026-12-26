@@ -25,7 +25,7 @@ import { biosReminders } from '../plugins/systems.ts';
 
 export { githubLatest } from './installers/github-release.ts';
 
-const PLATFORM: StorePlatform = process.platform === 'win32' ? 'win32' : process.platform === 'linux' ? 'linux' : 'other';
+const storePlatform = (p: NodeJS.Platform): StorePlatform => (p === 'win32' || p === 'darwin' || p === 'linux' ? p : 'other');
 
 export interface StoreOptions {
   dataDir: string;
@@ -41,6 +41,7 @@ export interface StoreOptions {
   freeGames?: () => readonly FreeGame[];
   /** Dossiers de l'utilisateur, pour trouver les BIOS. */
   paths?: { home?: string; documents?: string; appData?: string };
+  platform?: NodeJS.Platform;
 }
 
 export function createStore({
@@ -53,7 +54,9 @@ export function createStore({
   emulators = () => [],
   freeGames = () => [],
   paths = {},
+  platform: system = process.platform,
 }: StoreOptions) {
+  const PLATFORM = storePlatform(system);
   const dataFiles = dataPaths(dataDir);
   const emuRoot = dataFiles.emulatorsDir;
   const tmpRoot = path.join(os.tmpdir(), 'mire-store');
@@ -70,7 +73,7 @@ export function createStore({
   }
 
   const ctx: InstallContext = {
-    platform: PLATFORM === 'win32' ? 'win32' : 'linux',
+    platform: PLATFORM === 'other' ? 'linux' : PLATFORM,
     emuRoot,
     tmpRoot,
     meta,
@@ -175,7 +178,7 @@ export function createStore({
           desc: t(e.texts.desc),
           site: e.site,
           retroarch: !!e.retroarch,
-          available: PLATFORM !== 'other' && (!!e.retroarch || !!e.source?.[PLATFORM]),
+          available: PLATFORM !== 'other' && !!e.exe[PLATFORM] && (!!e.retroarch || !!e.source?.[PLATFORM]),
           installed: !!m,
           version: m?.version || '',
           busy: busy.has(e.id),

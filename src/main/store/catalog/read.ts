@@ -5,19 +5,22 @@
  *   { "kind": "emulator",
  *     "site": "https://www.duckstation.org",
  *     "source": { "github": "stenzek/duckstation",
- *                 "files": { "windows": "duckstation-windows-x64-release.zip", "linux": "DuckStation-x64.AppImage" } },
- *     "program": { "windows": "duckstation-qt-x64-ReleaseLTCG.exe", "linux": "DuckStation-x64.AppImage" },
+ *                 "files": { "windows": "duckstation-windows-x64-release.zip", "linux": "DuckStation-x64.AppImage",
+ *                            "macos": "duckstation-mac-release.zip" } },
+ *     "program": { "windows": "duckstation-qt-x64-ReleaseLTCG.exe", "linux": "DuckStation-x64.AppImage",
+ *                  "macos": "DuckStation.app" },
  *     "selfExtracting": false,
  *     "args": ["-batch", "-fullscreen", "{rom}"],
  *     "consoles": [ { "id": "ps1", "libretro": "Sony - PlayStation", "folder": "Sony - PlayStation",
  *                     "extensions": [".cue", ".chd"] } ],
  *     "bios": { "portable": { "markers": ["portable.txt"], "dir": ["bios"] },
- *               "windows": ["documents", "DuckStation", "bios"], "linux": ["xdgData", "duckstation", "bios"] } }
+ *               "windows": ["documents", "DuckStation", "bios"], "linux": ["xdgData", "duckstation", "bios"],
+ *               "macos": ["appData", "DuckStation", "bios"] } }
  *
  * - `site` : adresse `https:` du site de l'émulateur ;
  * - `source` : d'où le cœur le télécharge, l'un de :
- *   - `{ "github": "<propriétaire>/<dépôt>", "files": { "windows": <motif>, "linux": <motif> } }` : dernière version
- *     publiée du dépôt GitHub, fichier dont le nom correspond au motif ;
+ *   - `{ "github": "<propriétaire>/<dépôt>", "files": { "windows": <motif>, "linux": <motif>, "macos": <motif> } }` :
+ *     dernière version publiée du dépôt GitHub, fichier dont le nom correspond au motif ;
  *   - `{ "page": "https://…", "links": { "windows": <motif>, … } }` : premier lien de la page qui correspond au motif ;
  *     le motif commence par `https://` suivi de l'hôte de la page ou d'un de ses sous-domaines, écrit en entier ;
  *   - `{ "buildbot": "retroarch" }` : l'installateur de RetroArch du cœur (programme et cœurs du buildbot de libretro,
@@ -26,14 +29,19 @@
  *   (MAME) : le cœur l'extrait avec 7za, comme un `.7z`, sans jamais le lancer. Sans cette déclaration, un `.exe` est
  *   gardé tel quel. Sans effet sur un autre fichier (les `.zip` et `.7z` sont toujours extraits) ni avec `buildbot` ;
  * - `program` : nom du programme à lancer, cherché dans le dossier d'installation (motif ; sous Windows, sans
- *   distinction de casse) ;
+ *   distinction de casse) ; sous macOS, nom du `.app` (le motif finit par `.app`) : Mire lance l'exécutable que
+ *   désigne son `Info.plist` ;
+ * - `macos` (dans `files`, `links`, `program` et `bios`, facultatif) : le fichier à télécharger est un `.zip`, un
+ *   `.tar.gz` ou un `.dmg` qui contient un `.app` (`store/installers/macos.ts`). Sans `source` et `program` pour
+ *   `macos`, l'émulateur n'est pas proposé sous macOS ;
  * - `args` : arguments de lancement ; `{rom}` (le jeu) est la seule variable, présente une fois ; une console peut
  *   avoir les siens (`args` de la console) ;
  * - `consoles` : consoles gérées. `libretro` est un système du référentiel (`SYSTEMS`, `@mire/shared`), qui donne le
  *   nom de la console ; `folder` est le dossier de ses jeux sous le dossier des ROMs (un seul nom, sans séparateur) ;
  *   `extensions` (`.nes`…) ; `core` : cœur RetroArch (`buildbot` seulement) ;
  * - `bios` : dossier où l'émulateur cherche ses BIOS : chemin sous un point de départ (`emulators`, `install`,
- *   `documents`, `appData`, `xdgConfig`, `xdgData`) par système, et mode portable facultatif. Mire ne fournit jamais
+ *   `documents`, `appData`, `xdgConfig`, `xdgData`) par système (sous macOS, `appData` est
+ *   `~/Library/Application Support`), et mode portable facultatif. Mire ne fournit jamais
  *   de BIOS (D-21) : il montre ce dossier et un rappel des fichiers attendus (texte).
  *
  * Motifs : `*` (n'importe quelle suite de caractères) et `?` (un caractère) seulement, jamais une expression
@@ -65,7 +73,7 @@ const CONTROL = /[\p{Cc}\p{Cf}]/u;
 const BAD_NAME_CHARS = /[<>:"/\\|]/;
 const BASES: readonly BiosBase[] = ['emulators', 'install', 'documents', 'appData', 'xdgConfig', 'xdgData'];
 /** Clés des systèmes dans les données → plateformes de la boutique. */
-const PLATFORMS = { windows: 'win32', linux: 'linux' } as const satisfies Record<string, InstallPlatform>;
+const PLATFORMS = { windows: 'win32', linux: 'linux', macos: 'darwin' } as const satisfies Record<string, InstallPlatform>;
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const own = (o: Record<string, unknown>, k: string): unknown => (Object.hasOwn(o, k) ? o[k] : undefined);
@@ -189,6 +197,8 @@ function readBios(v: unknown): BiosLocation | null {
   const linux = readBiosPath(own(v, 'linux'));
   if (!win32 || !linux) return null;
   const out: BiosLocation = { win32, linux };
+  const darwin = readBiosPath(own(v, 'macos'));
+  if (darwin) out.darwin = darwin;
   const p = own(v, 'portable');
   if (isRecord(p)) {
     const markers = own(p, 'markers');
@@ -226,7 +236,10 @@ export function readEmulatorData(identity: EmulatorIdentity, d: unknown): StoreE
   const program = own(d, 'program');
   const exe: StoreEmulator['exe'] = {};
   for (const [key, platform] of Object.entries(PLATFORMS)) {
-    const p = isRecord(program) ? filePattern(own(program, key), platform === 'win32') : null;
+    const name = isRecord(program) ? own(program, key) : undefined;
+    // Sous macOS, le programme est un `.app` : un autre nom ne désignerait rien à lancer.
+    if (platform === 'darwin' && (typeof name !== 'string' || !name.endsWith('.app'))) continue;
+    const p = filePattern(name, platform === 'win32');
     if (p) exe[platform] = p;
   }
   if (!Object.keys(exe).length) return null;

@@ -685,7 +685,7 @@
       "basedOn": "{author}, d’après {original}",
       "errors": {
         "unknownEmulator": "Émulateur inconnu.",
-        "unsupportedPlatform": "La boutique installe les émulateurs sous Windows et Linux. Sur ce système, installez-les depuis leur site.",
+        "unsupportedPlatform": "La boutique installe les émulateurs sous Windows, macOS et Linux. Sur ce système, installez-les depuis leur site.",
         "alreadyInstalling": "Installation déjà en cours.",
         "chooseConsole": "Choisissez au moins une console.",
         "noBios": "Cet émulateur n’utilise pas de BIOS.",
@@ -695,6 +695,7 @@
         "notForThisSystem": "{name} n’est pas proposé pour ce système.",
         "assetNotFound": "Fichier de {name} introuvable dans la version {version}.",
         "unknownSource": "Source inconnue.",
+        "unsupportedArchive": "Mire ne sait pas ouvrir ce fichier : {file}.",
         "programNotFound": "{name} est téléchargé, mais son programme est introuvable.",
         "retroarchNotFound": "RetroArch est téléchargé, mais son programme est introuvable dans l’archive.",
         "pageChanged": "La page de téléchargement de {name} a changé. Installez-le depuis {site}.",
