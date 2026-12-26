@@ -223,7 +223,8 @@ describe('souris, clavier et micro d’un jeu dans le cloud (P7-11)', () => {
     assert.equal(await asked, 'NotAllowedError');
     await until(siteFocused, 'le site reprend la main');
     assert.equal(await askMic(), 'NotAllowedError');
-    assert.equal(await page.locator(FORM).count(), 0, 'la question n’est pas reposée');
+    // La première boîte s'efface en animation ; une question reposée, elle, resterait ouverte.
+    await until(async () => (await page.locator(FORM).count()) === 0, 'boîte fermée, question non reposée');
   });
 
   it('accordé par le bouton de la barre, puis retiré : la page est rechargée, la capture coupée', async () => {
