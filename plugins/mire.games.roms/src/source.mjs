@@ -17,7 +17,7 @@
  */
 import { crawl, safeDecode } from './crawl.mjs';
 import { citedByPlaylists, citedOnline, urlCompareKey } from './playlists.mjs';
-import { cleanRomName, isWindowsPath, nameOf, pathKey, romKey } from './names.mjs';
+import { cleanRomName, isWindowsPath, lastSep, nameOf, pathKey, romKey } from './names.mjs';
 import { translator } from './texts.mjs';
 
 /** Profondeur des sous-dossiers parcourus sous le dossier d'une console (comme le cœur avant P5-14a). */
@@ -67,18 +67,28 @@ export function romElement(machine, file, cover, name = nameOf(file)) {
   };
 }
 
-/** Jeux d'un dossier de console : disques cités par une liste .m3u écartés, jaquettes, ordre alphabétique. */
+/**
+ * Jeux d'un dossier de console : disques cités par une liste .m3u écartés, jaquettes, ordre alphabétique. Une console
+ * qui a des repères de jeux rangés en dossier (`folderMarkers`, P7-10 de Mire) reçoit ses jeux en dossier en un seul
+ * élément, au nom du dossier entier (il n'a pas d'extension).
+ */
 export async function scanConsoleFolder(files, location) {
   const machine = location.console;
-  const found = await files.walk(location.path, { extensions: walkExtensions(machine), depth: MAX_DEPTH, skipHidden: true, limit: WALK_LIMIT });
+  const { folderMarkers } = machine;
+  const options = { extensions: walkExtensions(machine), depth: MAX_DEPTH, skipHidden: true, limit: WALK_LIMIT };
+  const found = await files.walk(location.path, folderMarkers?.length ? { ...options, folderMarkers } : options);
+  const folders = new Set(found.filter((f) => f.folder === true).map((f) => f.path));
   const paths = found.map((f) => f.path);
   const hidden = await citedByPlaylists(files, paths);
   const covers = await coversOf(files, machine.images);
   return paths
     .filter((p) => !hidden.has(pathKey(p)))
     .map((p) => {
-      const name = nameOf(p);
-      return romElement(machine, p, covers.get(name.toLowerCase()) || covers.get(cleanRomName(name).toLowerCase()));
+      const folder = folders.has(p);
+      const name = folder ? p.slice(lastSep(p) + 1) : nameOf(p);
+      const element = romElement(machine, p, covers.get(name.toLowerCase()) || covers.get(cleanRomName(name).toLowerCase()), name);
+      if (folder) element.open.folder = true;
+      return element;
     })
     .sort((a, b) => a.name.localeCompare(b.name, 'fr', { numeric: true, sensitivity: 'base' }));
 }

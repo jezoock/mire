@@ -32,7 +32,7 @@ const at = (dir, console = {}) => ({
 
 test('manifeste : code limité, dossiers seulement, une source', () => {
   assert.equal(manifest.id, 'mire.games.roms');
-  assert.equal(manifest.version, '1.1.0');
+  assert.equal(manifest.version, '1.2.0');
   assert.equal(manifest.level, 'code');
   assert.deepEqual(manifest.permissions, { folders: true });
   assert.deepEqual(
@@ -156,4 +156,43 @@ test('noms et listes : nom nettoyé, chemins sûrs, Latin-1 des vieux fichiers',
   assert.deepEqual(m3uRefs('#EXTM3U\n"Disque 1.cue"\r\nhttps://x.org/d.cue\nDisque 1.cue\n'), ['Disque 1.cue']);
   assert.equal(decode(new Uint8Array([0x45, 0x74, 0xe9])), 'Eté');
   assert.equal(decode(new TextEncoder().encode('\uFEFFÉté')), 'Été');
+});
+
+test('jeux rangés en dossier (P7-10 de Mire) : un élément au nom du dossier, ses fichiers ne sont plus listés', async () => {
+  const dir = path.join(root, 'ps3');
+  write('ps3/Mon Jeu v1.2/PS3_GAME/USRDIR/EBOOT.BIN');
+  write('ps3/Mon Jeu v1.2/PS3_GAME/USRDIR/data.iso');
+  write('ps3/Autre.iso');
+  write('ps3/Sans repère/USRDIR/rien.txt');
+  const { ctx, walked } = fakeContext([dir]);
+  const ps3 = { id: 'ps3', system: 'Sony - PlayStation 3', extensions: ['.iso'], folderMarkers: ['PS3_GAME/USRDIR/EBOOT.BIN'] };
+  const els = await createSource(ctx).scan(at(dir, ps3));
+  assert.deepEqual(walked.at(-1).options.folderMarkers, ['PS3_GAME/USRDIR/EBOOT.BIN']);
+  assert.deepEqual(
+    els.map((e) => [e.name, e.open]),
+    [
+      ['Autre', { kind: 'game', console: 'ps3', path: path.join(dir, 'Autre.iso') }],
+      ['Mon Jeu v1.2', { kind: 'game', console: 'ps3', path: path.join(dir, 'Mon Jeu v1.2'), folder: true }],
+    ],
+  );
+  assert.equal(els[1].key, romKey('ps3', path.join(dir, 'Mon Jeu v1.2')));
+});
+
+test('jeux rangés en dossier : repère par extension (.scummvm) ; sans repère, rien ne change', async () => {
+  const dir = path.join(root, 'scummvm');
+  write('scummvm/Monkey Island/monkey.scummvm');
+  write('scummvm/Monkey Island/MONKEY.000');
+  const { ctx, walked } = fakeContext([dir]);
+  const scummvm = { id: 'scummvm', system: 'ScummVM', extensions: ['.scummvm'], folderMarkers: ['.scummvm'] };
+  assert.deepEqual(
+    (await createSource(ctx).scan(at(dir, scummvm))).map((e) => [e.name, e.open.folder]),
+    [['Monkey Island', true]],
+  );
+  // Une console sans repères : le parcours ne reçoit pas l'option, les fichiers sont listés comme avant.
+  const plain = await createSource(ctx).scan(at(dir, { id: 'scummvm', system: 'ScummVM', extensions: ['.scummvm'] }));
+  assert.equal(walked.at(-1).options.folderMarkers, undefined);
+  assert.deepEqual(
+    plain.map((e) => [e.name, e.open.folder]),
+    [['monkey', undefined]],
+  );
 });
