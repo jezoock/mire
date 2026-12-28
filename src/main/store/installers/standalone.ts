@@ -3,14 +3,14 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import type { InstallPlatform, StoreEmulator } from '../catalog/index.ts';
 import { resolveFromPage } from './download-page.ts';
-import { download, findFile, type InstallContext, type ResolvedSource } from './files.ts';
+import { download, prepareProgram, unpack, type InstallContext, type ResolvedSource } from './files.ts';
 import { githubLatest } from './github-release.ts';
 import { t } from '../../i18n/current.ts';
 
 export async function resolveSource(emu: StoreEmulator, platform: InstallPlatform): Promise<ResolvedSource> {
   const src = emu.source;
   const pattern = src?.[platform];
-  if (!src || !pattern) throw new Error(t('store.errors.notForThisSystem', { name: emu.name }));
+  if (!src || !pattern || !emu.exe[platform]) throw new Error(t('store.errors.notForThisSystem', { name: emu.name }));
   if ('github' in src) {
     const { tag, assets } = await githubLatest(src.github);
     const asset = assets.find((a) => pattern.test(a.name));
@@ -36,9 +36,10 @@ export async function installStandalone(ctx: InstallContext, emu: StoreEmulator)
   await download(src.url, file, (received, total) => ctx.progress(emu.id, 'download', { ...step, received, total }));
   await fsp.rm(dir, { recursive: true, force: true });
   await fsp.mkdir(dir, { recursive: true });
-  if (isArchive(emu, src.name)) {
+  // Sous macOS, le téléchargement est toujours une archive (le programme est un `.app`, un dossier).
+  if (ctx.platform === 'darwin' || isArchive(emu, src.name)) {
     ctx.progress(emu.id, 'extract', { step: 'extracting', name: emu.name });
-    await ctx.extract(file, dir);
+    await unpack(ctx, emu, file, dir);
     await fsp.unlink(file).catch(() => {});
   } else {
     await fsp.rename(file, path.join(dir, src.name)).catch(async () => {
@@ -46,10 +47,8 @@ export async function installStandalone(ctx: InstallContext, emu: StoreEmulator)
       await fsp.unlink(file);
     });
   }
-  const pattern = emu.exe[ctx.platform];
-  const exe = pattern ? await findFile(dir, pattern) : null;
+  const exe = await prepareProgram(ctx, emu, dir);
   if (!exe) throw new Error(t('store.errors.programNotFound', { name: emu.name }));
-  if (ctx.platform !== 'win32') await fsp.chmod(exe, 0o755);
   ctx.registerConsoles(emu, emu.systems, exe, (sys) => sys.args || emu.args || []);
   ctx.meta[emu.id] = { version: src.version, exe, at: Date.now() };
 }

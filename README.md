@@ -281,7 +281,7 @@ La section Jeux montre vos jeux PC et vos consoles. En haut de la page, l’espa
 | Azahar | Nintendo 3DS | Oui | Non |
 | Cemu | Wii U | Oui | Oui |
 
-Pour RetroArch, cochez les consoles voulues puis « Ajouter » : Mire installe RetroArch une fois, puis le module (« cœur ») de chaque console. Sous macOS, la Boutique n’installe rien : installez les émulateurs depuis leur site et déclarez-les dans Réglages.
+Pour RetroArch, cochez les consoles voulues puis « Ajouter » : Mire installe RetroArch une fois, puis le module (« cœur ») de chaque console. Sous macOS (Intel et Apple Silicon), la Boutique installe les émulateurs dont le plugin décrit une version pour macOS ; pour les autres, installez-les depuis leur site et déclarez-les dans Réglages.
 
 À savoir : DuckStation et PCSX2 demandent le BIOS de votre propre console (un fichier à copier dans leur dossier « bios ») ; Dolphin a besoin, sous Windows, du « Visual C++ Redistributable » de Microsoft.
 

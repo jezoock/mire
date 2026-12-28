@@ -256,7 +256,9 @@ export function appsView(catalog: Catalog | null | undefined, s: AppsState, w: W
   if (!catalog) return null;
   return {
     root: String(catalog.romsRoot ?? ''),
-    unavailable: catalog.platform === 'other',
+    // L'aide « depuis le site officiel » : système que la boutique ne gère pas, ou aucun émulateur décrit pour lui
+    // (macOS tant que les plugins n'ont pas de version pour ce système).
+    unavailable: catalog.platform === 'other' || (catalog.emulators.length > 0 && catalog.emulators.every((e) => !e.available)),
     emulators: catalog.emulators.map((e) => emulatorCard(e, s, w)),
     games: catalog.games.map((g) => gameCard(g, s, w)),
     canImport: s.consoles.some((c) => c.romsDir),

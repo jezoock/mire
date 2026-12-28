@@ -1842,7 +1842,7 @@ describe('Test de fumée de Mire', () => {
       return { asset: 'duckstation-windows-x64-release.zip', program, content: storedZip(program, Buffer.alloc(size - zipOverhead(program))) };
     };
 
-    // Sous macOS, la boutique n'installe pas d'émulateur : la carte et l'onglet le disent.
+    // Sous macOS, le plugin d'essai ne décrit pas de version pour ce système (P7-12) : la carte et l'onglet le disent.
     const emulatorsUnavailable = async () => {
       await openCentre('apps');
       const card = page.locator(`${VIEW} .mire-centre-view__card[data-key="duckstation"]`);

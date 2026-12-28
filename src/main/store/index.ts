@@ -18,6 +18,7 @@ import { biosDir as locateBios } from './bios.ts';
 import { type FreeGame, type StoreEmulator, type StorePlatform } from './catalog/index.ts';
 import { registerConsoles, removeConsoles } from './consoles.ts';
 import { download, type InstallContext } from './installers/files.ts';
+import type { RunTool } from './installers/macos.ts';
 import { installRetroArch } from './installers/retroarch.ts';
 import { installStandalone } from './installers/standalone.ts';
 import { t } from '../i18n/current.ts';
@@ -25,7 +26,7 @@ import { biosReminders } from '../plugins/systems.ts';
 
 export { githubLatest } from './installers/github-release.ts';
 
-const PLATFORM: StorePlatform = process.platform === 'win32' ? 'win32' : process.platform === 'linux' ? 'linux' : 'other';
+const storePlatform = (p: NodeJS.Platform): StorePlatform => (p === 'win32' || p === 'darwin' || p === 'linux' ? p : 'other');
 
 export interface StoreOptions {
   dataDir: string;
@@ -41,6 +42,9 @@ export interface StoreOptions {
   freeGames?: () => readonly FreeGame[];
   /** Dossiers de l'utilisateur, pour trouver les BIOS. */
   paths?: { home?: string; documents?: string; appData?: string };
+  platform?: NodeJS.Platform;
+  /** Outils de macOS (faux dans les tests). */
+  run?: RunTool;
 }
 
 export function createStore({
@@ -53,7 +57,10 @@ export function createStore({
   emulators = () => [],
   freeGames = () => [],
   paths = {},
+  platform: system = process.platform,
+  run,
 }: StoreOptions) {
+  const PLATFORM = storePlatform(system);
   const dataFiles = dataPaths(dataDir);
   const emuRoot = dataFiles.emulatorsDir;
   const tmpRoot = path.join(os.tmpdir(), 'mire-store');
@@ -70,11 +77,12 @@ export function createStore({
   }
 
   const ctx: InstallContext = {
-    platform: PLATFORM === 'win32' ? 'win32' : 'linux',
+    platform: PLATFORM === 'other' ? 'linux' : PLATFORM,
     emuRoot,
     tmpRoot,
     meta,
     extract,
+    run,
     progress,
     registerConsoles: (emu, systems, exePath, argsFor) => registerConsoles({ getConfig, saveConfig, romsRoot }, emu, systems, exePath, argsFor),
   };
@@ -96,6 +104,11 @@ export function createStore({
       progress(id, 'done');
       return { ok: true, config: getConfig() };
     } catch (err) {
+      // macOS : un programme retiré faute de quarantaine ne reste pas compté comme installé (mise à jour comprise).
+      if (PLATFORM === 'darwin' && meta[id] && !fs.existsSync(meta[id].exe)) {
+        delete meta[id];
+        await saveMeta();
+      }
       const message = (err as Error).message;
       progress(id, 'error', { message });
       return { ok: false, error: message };
@@ -175,7 +188,7 @@ export function createStore({
           desc: t(e.texts.desc),
           site: e.site,
           retroarch: !!e.retroarch,
-          available: PLATFORM !== 'other' && (!!e.retroarch || !!e.source?.[PLATFORM]),
+          available: PLATFORM !== 'other' && !!e.exe[PLATFORM] && (!!e.retroarch || !!e.source?.[PLATFORM]),
           installed: !!m,
           version: m?.version || '',
           busy: busy.has(e.id),
