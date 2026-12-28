@@ -65,7 +65,7 @@ const inSite = (code, host = 'jeux.example') =>
   app.evaluate(
     ({ webContents }, [source, wanted]) => {
       const wc = webContents.getAllWebContents().find((w) => w.getURL().startsWith('https://jeux.example/'));
-      const frame = wc.mainFrame.framesInSubtree.find((f) => new URL(f.url).host === wanted);
+      const frame = wc.mainFrame.framesInSubtree.find((f) => URL.parse(f.url)?.host === wanted);
       return frame.executeJavaScript(source, true);
     },
     [code, host],
@@ -88,6 +88,12 @@ const lockMouse = (host) => inSite(`Promise.resolve(document.getElementById('jeu
 const locked = () => inSite('!!document.pointerLockElement');
 const fullscreen = () => inSite('!!document.fullscreenElement');
 const keys = () => inSite('window.touches.splice(0)');
+/** La page et ses deux cadres sont-ils chargés ? Un cadre qui n'a encore rien chargé n'a pas d'adresse. */
+const siteLoaded = () =>
+  app.evaluate(({ webContents }) => {
+    const wc = webContents.getAllWebContents().find((w) => w.getURL().startsWith('https://jeux.example/'));
+    return !!wc && !wc.isLoading() && wc.mainFrame.framesInSubtree.filter((f) => f.url.startsWith('https://')).length === 3;
+  });
 const askMic = (constraints = '{ audio: true }', host) =>
   inSite(`navigator.mediaDevices.getUserMedia(${constraints}).then((s) => { window.flux = s; return 'ok'; }, (e) => e.name)`, host);
 const siteFocused = () =>
@@ -142,6 +148,7 @@ describe('souris, clavier et micro d’un jeu dans le cloud (P7-11)', () => {
     await page.locator('mire-card ds-trigger.hydrated', { hasText: 'Essai Jeux' }).first().click();
     // Le premier site attend Widevine (15 s au plus), injoignable ici.
     await micButton().waitFor({ timeout: 25000 });
+    await until(siteLoaded, 'page et cadres chargés');
     await until(siteFocused, 'site au premier plan');
   });
 
