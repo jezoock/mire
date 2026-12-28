@@ -19,6 +19,8 @@ export interface StoreSystem {
   core?: string;
   /** Arguments de lancement propres à la console (sinon ceux de l'émulateur). */
   args?: string[];
+  /** Jeu rangé en dossier : ce que cet émulateur reçoit, s'il diffère de ce que la console demande (P7-10). */
+  folderLaunch?: 'folder' | 'file';
 }
 
 /**

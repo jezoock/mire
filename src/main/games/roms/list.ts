@@ -80,11 +80,12 @@ async function placeKey(
 }
 
 /** Jeu de l'interface historique d'après l'élément du catalogue (fichier local ou adresse). */
-function romOf(el: { name: string; open: { path: string }; images?: { poster?: string } }): Rom {
+function romOf(el: { name: string; open: { path: string; folder?: boolean }; images?: { poster?: string } }): Rom {
   const file = el.open.path;
   const remote = isHttpUrl(file);
   const base = remote ? safeDecode(new URL(file).pathname.split('/').pop() || '') : path.basename(file);
-  const name = path.basename(base, path.extname(base));
+  // Un dossier n'a pas d'extension : « Dr. Mario » garde son nom entier (P7-10).
+  const name = el.open.folder ? base : path.basename(base, path.extname(base));
   const dir = remote ? new URL('.', file).href : path.dirname(file);
   return { path: file, name, displayName: el.name || cleanRomName(name), dir, image: el.images?.poster ?? null, remote };
 }
@@ -123,7 +124,7 @@ export async function pluginRoms(
       const el = deps.catalog.get(k);
       if (!el || el.open.kind !== 'game' || el.open.console !== emu.id || seen.has(el.open.path)) continue;
       seen.add(el.open.path);
-      roms.push(romOf(el as { name: string; open: { path: string }; images?: { poster?: string } }));
+      roms.push(romOf(el as { name: string; open: { path: string; folder?: boolean }; images?: { poster?: string } }));
     }
   }
   return { roms: roms.sort(byName), errors };

@@ -15,10 +15,10 @@ const { installFrenchPack } = require('./french-pack.js');
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
 const { _electron: electron } = require('playwright-core');
+const { TMP } = require('./machine');
 
 const ROOT = path.join(__dirname, '..', '..');
 const FIXTURES = path.join(__dirname, 'fixtures');
@@ -34,6 +34,7 @@ let started;
 let granted;
 let pcGames;
 let pcGame;
+let episode;
 /** Jeu posé dans le dossier de jeux PC, selon le système (le programme n'est jamais lancé). */
 const PC_GAME_FILE = { win32: 'Celeste\\Celeste.exe', darwin: 'Celeste.app/Contents/Info.plist', linux: 'Celeste/Celeste.x86_64' };
 
@@ -51,7 +52,7 @@ function startProxy() {
 }
 
 function prepareData() {
-  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-e2e-plugins-'));
+  tmp = fs.mkdtempSync(path.join(TMP, 'mire-e2e-plugins-'));
   const fixtures = path.join(tmp, 'fixtures');
   data = path.join(tmp, 'data');
   fs.cpSync(FIXTURES, fixtures, { recursive: true });
@@ -71,6 +72,10 @@ function prepareData() {
   pcGame = PC_GAME_FILE[process.platform] ?? PC_GAME_FILE.linux;
   fs.mkdirSync(path.dirname(path.join(pcGames, pcGame)), { recursive: true });
   fs.writeFileSync(path.join(pcGames, pcGame), '');
+  // Épisode de la bibliothèque, lu par le vrai lecteur (fin de lecture, P7-07).
+  episode = path.join(fixtures, 'bibliotheque', 'Vidéos', 'Démo', 'Démo S01E02.webm');
+  fs.mkdirSync(path.dirname(episode), { recursive: true });
+  fs.copyFileSync(path.join(FIXTURES, 'media', 'Démonstration.webm'), episode);
   config.gameSources = [{ id: 'e2e-pc', location: pcGames }];
   config.plugins = { 'org.exemple.dossier': { dossier: granted, cle: { $secret: 'CLE-E2E', encrypted: false } } };
   fs.writeFileSync(path.join(data, 'config.json'), JSON.stringify(config, null, 2));
@@ -275,6 +280,68 @@ describe('Hôte de plugins', () => {
     await page.locator(`${VIEW} ds-trigger.mire-centre-view__sheet-back.hydrated`).click();
   });
 
+  it('fin de lecture (P7-07) : rien sans accord ; reçue une fois accepté dans le Centre ; plus rien une fois l’accord retiré', async () => {
+    const ID = 'org.exemple.suivi';
+    const PLAYER = 'mire-video-player';
+    const VIEW = '#view mire-centre mire-centre-view';
+    const FORM = 'mire-dialogs mire-form';
+    const received = () => {
+      try {
+        return JSON.parse(fs.readFileSync(path.join(data, 'plugin-data', ID, 'storage.json'), 'utf8')).values.lues ?? [];
+      } catch {
+        return [];
+      }
+    };
+    const key = process.platform === 'win32' ? `local:${episode.replace(/\\/g, '/').toLowerCase()}` : `local:${episode}`;
+    // Tag et infos posés par le plugin inclus des séries.
+    await until('épisode au catalogue', async () => (await page.evaluate((k) => window.api.catalogElement(k), key))?.tags.includes('series'));
+    /** Lit l'épisode jusqu'à la 45e seconde, puis ferme le lecteur. */
+    const watch = async () => {
+      await app.evaluate(({ app: a }, file) => a.emit('second-instance', {}, ['electron', '.', file]), episode);
+      await page.waitForFunction((sel) => !document.querySelector(sel).hidden && document.querySelector(`${sel} video`).currentTime > 0, PLAYER);
+      await page.evaluate((sel) => {
+        const v = document.querySelector(`${sel} video`);
+        v.pause();
+        v.currentTime = 45;
+      }, PLAYER);
+      await page.waitForFunction((sel) => !document.querySelector(`${sel} video`).seeking, PLAYER);
+      await page.keyboard.press('Escape');
+      await page.waitForFunction((sel) => document.querySelector(sel).hidden, PLAYER);
+    };
+    assert.equal((await byId())[ID].playback, 'ask');
+    await watch();
+
+    // Activé dans le Centre : l'accord est demandé, « Refuser » a le focus.
+    await page.evaluate(() => document.querySelector('mire-app').open({ target: 'screen:center' }));
+    await page.waitForFunction(() => document.querySelector('#view mire-centre')?.showTab);
+    await page.evaluate(() => document.querySelector('#view mire-centre').showTab({ tab: 'plugins' }));
+    const card = page.locator(`${VIEW} .mire-centre-view__plugin[data-key="${ID}"]`);
+    await card.locator('ds-trigger.--disablePlugin.hydrated').click();
+    await card.locator('ds-trigger.--enablePlugin.hydrated').click();
+    const allow = page.locator(`${FORM} .mire-form__actions ds-trigger.hydrated`, { hasText: 'Accepter' });
+    await allow.waitFor();
+    assert.match(await page.locator(FORM).textContent(), /« Suivi » veut savoir ce que vous regardez|l’emplacement du fichier/);
+    await page.waitForFunction((f) => document.activeElement?.closest(`${f} .mire-form__actions ds-trigger`)?.textContent.includes('Refuser'), FORM);
+    await allow.click();
+    await until('accord noté', async () => (await byId())[ID].playback === 'allowed');
+    await page.waitForFunction((f) => !document.querySelector(f), FORM);
+
+    await watch();
+    const [first, ...others] = await until('fin de lecture reçue', async () => (received().length ? received() : null));
+    assert.deepEqual(others, [], 'rien de la lecture faite avant l’accord');
+    assert.deepEqual(first, { key, kind: 'episode', title: 'Démo S01E02', series: 'Démo', season: 1, episode: 2, position: 45, duration: 360 });
+
+    // Retiré dans les Réglages.
+    await page.evaluate(() => document.querySelector('mire-app').open({ target: 'screen:settings' }));
+    const toggle = page.locator(`#set-plugin-org-exemple-suivi--playback`);
+    await toggle.waitFor();
+    await toggle.click();
+    await until('accord retiré', async () => (await byId())[ID].playback === 'refused');
+    await watch();
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.equal(received().length, 1);
+  });
+
   it('jeux PC (P5-13) : le plugin inclus lit le dossier de jeux ; désactivé, ses jeux partent, réactivé, ils reviennent', async () => {
     const p = await until('plugin des jeux PC actif', async () => {
       const all = await byId();
@@ -360,7 +427,7 @@ describe(
     });
 
     it('le plugin d’exemple est livré et installé', async () => {
-      dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-e2e-paquet-'));
+      dir = fs.mkdtempSync(path.join(TMP, 'mire-e2e-paquet-'));
       packaged = await electron.launch({
         executablePath: PACKAGED,
         args: ['--no-sandbox'],

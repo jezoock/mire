@@ -155,6 +155,12 @@ export interface WebSession {
   color?: string;
 }
 
+/** Fichier d'une suite de lecture (`catalogPlaySequence`). */
+export interface PlayEntry {
+  path: string;
+  name: string;
+}
+
 /** Entrée de « Reprendre » : ce qu'il faut pour afficher la vignette et rouvrir le fichier. */
 export interface RecentEntry {
   path: string;
@@ -234,7 +240,12 @@ export interface PluginSummary {
   contributions: { kind: string; id: string }[];
   /** Le changement prendra effet au prochain démarrage de Mire. */
   restartRequired: boolean;
+  /** Fin des lectures (P7-07) : réponse de l'utilisateur ; absent si le plugin ne la demande pas. */
+  playback?: PlaybackConsent;
 }
+
+/** Accord pour qu'un plugin sache ce que l'utilisateur regarde (P7-07) ; `ask` : pas encore répondu, donc refusé. */
+export type PlaybackConsent = 'ask' | 'allowed' | 'refused';
 
 /** Niveau de confiance de l'origine d'un plugin (P3-08). */
 export type PluginTrust = 'bundled' | 'official' | 'third-party' | 'local';
@@ -392,6 +403,8 @@ export interface PluginSettingsInfo {
   values: Record<string, string | number | boolean | string[]>;
   /** Réglages secrets déjà saisis : leur valeur ne quitte jamais le processus principal. */
   secrets: string[];
+  /** Le plugin sait-il ce que l'utilisateur regarde (P7-07) ? Absent s'il ne le demande pas. */
+  playback?: boolean;
 }
 
 /**
@@ -507,6 +520,9 @@ export interface IpcMethods {
   usageResume(path: string): number;
   usageSaveResume(path: string, time: number, duration: number): boolean;
   usageClearResume(path: string): boolean;
+  // Fin de lecture (P7-07) : chemin ou adresse lu, position et durée (s ; `null` : inconnue). Annoncée aux seuls plugins
+  // qui la demandent et que l'utilisateur a acceptés ; faux si personne ne la reçoit.
+  usagePlaybackEnded(path: string, position: number, duration: number | null): boolean;
   usageSetVolume(volume: number): number;
   usageAddQuery(query: string): string[];
   usageClearQueries(): boolean;
@@ -650,6 +666,9 @@ export interface IpcMethods {
    * `duration` : durée du morceau en secondes, quand le lecteur la connaît.
    */
   catalogLyrics(path: string, duration?: number): string | null;
+  // Suite de lecture d'un fichier (P7-06) : épisodes de sa saison, morceaux de son album, ou fichiers d'un serveur du
+  // niveau de page ouvert (`level` : leurs clés) ; `null` s'il n'y a que lui, l'interface lit alors son dossier.
+  catalogPlaySequence(path: string, level?: string[]): PlayEntry[] | null;
   // Moteur de tags et d'infos (P2-04) : `catalog.setTags`, `catalog.setInfos`, `tags.list`. Rendent l'élément
   // modifié (ou `null` s'il n'est pas dans le catalogue : la modification est gardée).
   catalogSetTags(key: string, changes: TagChanges): Element | null;
@@ -719,6 +738,8 @@ export interface IpcMethods {
   // plugin inconnu.
   pluginsList(): PluginSummary[];
   pluginsSetEnabled(id: string, enabled: boolean): PluginSummary | null;
+  // Accord de l'utilisateur pour la fin des lectures (P7-07), donné ou retiré ; `null` : le plugin ne la demande pas.
+  pluginsSetPlayback(id: string, allowed: boolean): PluginSummary | null;
   // Réglages des plugins (P4-20) : ceux que déclarent les manifestes, et en changer un (`null` : valeur par défaut).
   // Rend les réglages du plugin, ou l'erreur à afficher (valeur refusée) ; jamais la valeur d'un secret.
   pluginsSettings(): PluginSettingsInfo[];
@@ -876,6 +897,7 @@ export const IPC_METHODS = {
   usageResume: 'usage:resume',
   usageSaveResume: 'usage:saveResume',
   usageClearResume: 'usage:clearResume',
+  usagePlaybackEnded: 'usage:playbackEnded',
   usageSetVolume: 'usage:setVolume',
   usageAddQuery: 'usage:addQuery',
   usageClearQueries: 'usage:clearQueries',
@@ -884,6 +906,7 @@ export const IPC_METHODS = {
 
   catalogElement: 'catalog:element',
   catalogLyrics: 'catalog:lyrics',
+  catalogPlaySequence: 'catalog:playSequence',
   catalogSetTags: 'catalog:setTags',
   catalogSetInfos: 'catalog:setInfos',
   catalogPickImage: 'catalog:pickImage',
@@ -922,6 +945,7 @@ export const IPC_METHODS = {
   filesCheck: 'files:check',
   pluginsList: 'plugins:list',
   pluginsSetEnabled: 'plugins:setEnabled',
+  pluginsSetPlayback: 'plugins:setPlayback',
   tvWatch: 'tv:watch',
   pluginsSettings: 'plugins:settings',
   pluginsSetSetting: 'plugins:setSetting',

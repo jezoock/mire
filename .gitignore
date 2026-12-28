@@ -7,5 +7,8 @@ resources/
 test/e2e/__screenshots__/*.actual.png
 test/e2e/__screenshots__/*.diff.png
 test/e2e/__screenshots__/comparaison.*.json
+# Captures prises hors Linux, non comparées (P7-13).
+test/e2e/__screenshots__/win32/
+test/e2e/__screenshots__/darwin/
 # Catalogue anglais copié dans l’archive du SDK des plugins (P5-08, `prepack`).
 packages/plugin-sdk/reference/

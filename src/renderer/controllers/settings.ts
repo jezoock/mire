@@ -1,7 +1,7 @@
 import { parsePluginFieldKey } from '@mire/ui/utils';
 import { parseSites } from '../domain/index.ts';
 import { isHomeList, toggleChosen, withChosen } from '../home/settings.ts';
-import { METADATA_PROVIDERS, SOURCE_KINDS } from '../settings/model.ts';
+import { METADATA_PROVIDERS, PLAYBACK_FIELD, SOURCE_KINDS } from '../settings/model.ts';
 import { openPageEditor } from '../settings/page-editor.ts';
 import { PAGES_LIST } from '../settings/pages.ts';
 import { openListEditor, openTagEditor } from '../settings/tag-editor.ts';
@@ -34,6 +34,12 @@ export class SettingsController extends Controller {
   async setValue({ key, value }: { key: string; value: unknown }): Promise<void> {
     const { api, ui, toast, t } = this.ctx;
     const plugin = parsePluginFieldKey(key);
+    if (plugin?.key === PLAYBACK_FIELD) {
+      const r = await api.pluginsSetPlayback(plugin.plugin, value === true);
+      toast(t(r ? 'settingsView.saved' : 'centre.plugins.messages.refused'), { duration: 1500 });
+      await ui.settings.refresh({ plugins: true });
+      return;
+    }
     if (plugin) {
       // Un secret laissé vide n'efface pas celui qui est saisi.
       if (value === '') return;

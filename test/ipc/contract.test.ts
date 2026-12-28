@@ -230,10 +230,15 @@ const ADDED_METHODS: Record<string, string> = {
   webToggleSite: 'web:toggleSite',
   // P6-18a : paroles du morceau lu par le lecteur de musique
   catalogLyrics: 'catalog:lyrics',
+  // P7-06 : suite de lecture d'un fichier d'après les infos
+  catalogPlaySequence: 'catalog:playSequence',
   // P6-12a : identifiants d'un emplacement de la bibliothèque, gardés par le processus principal
   librarySetCredentials: 'library:setCredentials',
   // P6-09a : jeton d'un serveur Jellyfin, Emby ou Plex de la bibliothèque, gardé par le processus principal
   librarySetToken: 'library:setToken',
+  // P7-07 : fin de lecture, et accord de l'utilisateur pour qu'un plugin la reçoive
+  usagePlaybackEnded: 'usage:playbackEnded',
+  pluginsSetPlayback: 'plugins:setPlayback',
 };
 
 // Méthodes retirées en P4-24a2 (retrait de l'interface historique) : plus aucun appelant dans l'interface.

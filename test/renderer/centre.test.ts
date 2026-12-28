@@ -256,6 +256,15 @@ describe('Centre : apps', () => {
     assert.deepEqual([game.busy, game.progress], [true, { text: 'Jeu A', percent: null }]);
     assert.equal(appsView(null, state, fr), null);
     assert.equal(appsView({ ...catalog, platform: 'other' }, { ...state, consoles: [] }, fr)!.unavailable, true);
+    // macOS : l'aide reste tant qu'aucun émulateur n'est proposé pour ce système.
+    const mac = (...available: boolean[]) => ({
+      ...catalog,
+      platform: 'darwin',
+      emulators: available.map((a, i) => ({ ...catalog.emulators[i]!, available: a })),
+    });
+    assert.equal(appsView(mac(false, false), state, fr)!.unavailable, true);
+    assert.equal(appsView(mac(false, true), state, fr)!.unavailable, false);
+    assert.equal(appsView(mac(), state, fr)!.unavailable, false);
   });
 
   it('avancement : chaque étape, fin et erreur sans texte', () => {

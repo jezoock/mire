@@ -12,6 +12,9 @@
  * - plugin désactivé ou retiré : ses consoles quittent le référentiel ; les jeux restent, avec leur info `system`
  *   devenue inconnue (comme pour une console qu'aucun référentiel ne connaît).
  *
+ * Jeux rangés en dossier (`folderGame`, P7-10) : la console donne ses fichiers repères et ce que l'émulateur reçoit ;
+ * seules les consoles des plugins en déclarent.
+ *
  * Une console ne porte que des rappels de BIOS (noms de fichiers, texte `systems.<contribution>.bios` du plugin),
  * jamais de fichier (D-21).
  */
@@ -76,6 +79,7 @@ export function readPluginSystems(entries: readonly ContributionEntry[], opts: R
       plugin: e.pluginId,
       contribution: e.id,
       ...(system.bios.length ? { bios: system.bios } : {}),
+      ...(system.folderGame ? { folderGame: system.folderGame } : {}),
     });
   }
   return out;
@@ -83,7 +87,9 @@ export function readPluginSystems(entries: readonly ContributionEntry[], opts: R
 
 /** Empreinte d'une liste de consoles, pour ne signaler un changement que s'il y en a un. */
 export const systemsPrint = (list: readonly GameSystem[]): string =>
-  JSON.stringify(list.map((s) => [s.id, s.name, s.extensions, s.aliases.map((a) => a.pattern.source), s.plugin, s.contribution, s.bios ?? []]));
+  JSON.stringify(
+    list.map((s) => [s.id, s.name, s.extensions, s.aliases.map((a) => a.pattern.source), s.plugin, s.contribution, s.bios ?? [], s.folderGame ?? null]),
+  );
 
 /**
  * Rappels de BIOS des consoles de plugins parmi `ids` (systèmes libretro des consoles d'un émulateur) : noms des

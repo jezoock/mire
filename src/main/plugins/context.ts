@@ -30,6 +30,7 @@ import { CHANNEL_ERRORS, ChannelError } from './channel.ts';
 import { grantedPermissions, isLocalHost, urlGranted, urlRefusal, type Granted } from './permissions.ts';
 import type { PluginStorage } from './plugin-storage.ts';
 import { CREDENTIAL_HEADERS, type CredentialHeader } from '../library/credentials.ts';
+import { findFolderMarker, folderMarkersOf } from '../games/folder-games.ts';
 
 /** Bornes du contexte, par plugin. */
 export const LIMITS = Object.freeze({
@@ -417,6 +418,9 @@ export function createContextHandler(deps: ContextDeps) {
       // Sans détails, aucun fichier n'est lu : chemins seuls (une grande bibliothèque passait l'essentiel du parcours
       // à lire taille et date).
       const details = o.details !== false;
+      // Jeux rangés en dossier (P7-10) : un sous-dossier qui a un repère est rendu à la place de son contenu, dans le
+      // même parcours.
+      const markers = folderMarkersOf(o.folderMarkers);
       const out: Array<FileEntry | FilePath> = [];
       const stack: Array<{ dir: string; level: number }> = [{ dir: root, level: 0 }];
       while (stack.length && out.length < max) {
@@ -426,6 +430,14 @@ export function createContextHandler(deps: ContextDeps) {
         try {
           entries = await fsp.readdir(dir, { withFileTypes: true });
         } catch {
+          continue;
+        }
+        if (level > 0 && markers.length && (await findFolderMarker(dir, entries, markers))) {
+          if (!details) out.push({ path: dir, folder: true });
+          else {
+            const st = await fsp.stat(dir).catch(() => null);
+            if (st) out.push({ path: dir, size: 0, modified: st.mtimeMs, folder: true });
+          }
           continue;
         }
         const files: string[] = [];

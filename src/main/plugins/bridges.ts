@@ -85,6 +85,11 @@ export const BRIDGE_LIMITS = Object.freeze({
   metadataTimeout: 30000,
   /** Programme de la télévision (P6-24a) : la page attend la réponse. */
   guideTimeout: 15000,
+  /** Fin de lecture (P7-07) : titre et série ; identifiant connu ; saison et épisode ; position et durée (s). */
+  playbackText: 300,
+  playbackId: 64,
+  playbackNumber: 100000,
+  playbackSeconds: 7 * 86400,
 });
 
 export interface BridgeService {
@@ -235,7 +240,7 @@ function openSpec(raw: unknown, level: PluginLevel, granted: readonly string[], 
       // en ligne de cette console qu'il analyse (P5-14b).
       if (!text(raw.path) || !text(raw.console)) return null;
       if (!sensitive && !(rights.consoles?.has(raw.console) && gameAllowed(raw.console, raw.path, level, granted, rights.location))) return null;
-      return { kind: 'game', console: raw.console, path: raw.path };
+      return { kind: 'game', console: raw.console, path: raw.path, ...(raw.folder === true && !isWebUrl(raw.path) ? { folder: true } : {}) };
     case 'program':
       // Lancer un programme : permission sensible `launch`, code sensible seulement.
       if (!sensitive || rights.launch !== true || !text(raw.path)) return null;
