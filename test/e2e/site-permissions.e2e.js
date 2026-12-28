@@ -153,10 +153,26 @@ describe('souris, clavier et micro d’un jeu dans le cloud (P7-11)', () => {
   });
 
   after(async () => {
+    const file = path.join(TMP, `mire-diag-${process.pid}.log`);
+    await app.evaluate(({ app: a, webContents, BrowserWindow }, f) => {
+      const fs2 = process.getBuiltinModule('fs');
+      const say = (m) => fs2.appendFileSync(f, `${Date.now() % 100000} ${m}\n`);
+      for (const e of ['before-quit', 'will-quit', 'quit', 'window-all-closed']) a.on(e, () => say(e));
+      process.on('exit', () => say('process exit'));
+      BrowserWindow.getAllWindows().forEach((w, i) => { w.on('close', () => say(`close fenêtre ${i} ${w.isVisible()}`)); w.on('closed', () => say(`closed fenêtre ${i}`)); });
+      webContents.getAllWebContents().forEach((w, i) => { say(`page ${i} ${w.getURL().slice(0, 40)}`); w.on('destroyed', () => say(`page ${i} détruite`)); });
+      setInterval(() => say(`vivant : fenêtres ${BrowserWindow.getAllWindows().length}, pages ${webContents.getAllWebContents().length}`), 4000);
+    }, file);
+    const variant = process.env.DIAG_BEFORE;
+    if (variant === 'close') await page.evaluate(() => window.api.webClose('essai-jeux'));
+    if (variant === 'unhandle') await app.evaluate(({ session }) => session.fromPartition('persist:web').protocol.unhandle('https'));
+    if (variant === 'focus') await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.isVisible()).webContents.focus());
+    if (variant) await sleep(500);
     const t0 = Date.now();
     const pid = app.process().pid;
-    const closed = await Promise.race([app.close().then(() => true, (e) => `erreur ${e.message}`), sleep(20000).then(() => false)]);
+    const closed = await Promise.race([app.close().then(() => true, (e) => `erreur ${e.message}`), sleep(10000).then(() => false)]);
     console.log(`DIAG fermeture=${closed} ${Date.now() - t0} ms`);
+    console.log(fs.readFileSync(file, 'utf8').split('\n').map((l) => `DIAG ${l}`).join('\n'));
     if (closed !== true) {
       const { execSync } = require('node:child_process');
       const ps = "Get-CimInstance Win32_Process -Filter \"name='electron.exe'\" | ForEach-Object { \"$($_.ProcessId) parent=$($_.ParentProcessId) \" + ($_.CommandLine -replace '^.*?(--type=\\S+).*?(--utility-sub-type=\\S+)?.*$', '$1 $2') }";

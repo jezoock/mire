@@ -18,4 +18,13 @@ jobs:
       - run: node node_modules/electron/install.js || node node_modules/electron/install.js
         shell: bash
       - run: npm run build
-      - run: node test/e2e/diag.js
+      - run: node test/e2e/diag-test.js
+      - run: node test/e2e/diag.js . P7-11
+      # Même essai sur main, sans P7-11.
+      - run: |
+          git fetch --depth=1 origin main
+          git checkout FETCH_HEAD -- src packages plugins
+          rm -f src/main/web/site-permissions.ts
+          npm run build
+          node test/e2e/diag.js . main
+        shell: bash
