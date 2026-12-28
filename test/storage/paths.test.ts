@@ -38,6 +38,7 @@ it('dataPaths : chemins historiques du dossier de données', () => {
     pluginContinuity: at('plugins', 'continuity.json'),
     pluginLanguages: at('plugins', 'language-install.json'),
     assistant: at('assistant.json'),
+    sitePermissions: at('site-permissions.json'),
     pluginLogs: at('plugins', 'logs'),
     pluginData: at('plugin-data'),
     repoCache: at('repos'),

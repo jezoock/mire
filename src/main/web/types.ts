@@ -6,6 +6,7 @@
 import type { Config, LinkSite } from '@mire/shared';
 import type { ConfigService } from '../config/service.ts';
 import type { DownloadContext } from '../downloads/types.ts';
+import type { SitePermissions } from './site-permissions.ts';
 
 /** Ce qu'affiche une vue web : site enregistré, sites de jeux d'une console, marque-page, portail TV… */
 export interface WebEntry {
@@ -63,7 +64,7 @@ export interface KeyInput {
 export interface WebContentsLike {
   id: number;
   navigationHistory: { canGoBack(): boolean; canGoForward(): boolean; goBack(): void; goForward(): void };
-  mainFrame?: { framesInSubtree: { executeJavaScript(code: string): Promise<unknown> }[] };
+  mainFrame?: { url?: string; framesInSubtree: { executeJavaScript(code: string): Promise<unknown> }[] };
   getTitle(): string;
   getURL(): string;
   isLoading(): boolean;
@@ -132,6 +133,8 @@ export interface WebManagerDeps {
   guessSystem: (console: unknown) => string;
   downloads: () => WebDownloads | null;
   extensions: () => WebManagerExtensions | null;
+  /** Souris, clavier et micro du site affiché (P7-11). */
+  permissions?: Pick<SitePermissions, 'stateOf' | 'asking' | 'left'>;
   /** Ce qu'il faut attendre avant d'ouvrir le premier site (Widevine, extensions des plugins). */
   whenReady: () => Promise<unknown>;
   openInBrowser: (url: string) => Promise<{ ok: boolean; error?: string }>;

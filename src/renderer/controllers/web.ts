@@ -1,5 +1,5 @@
 import { Controller } from './base.ts';
-import { withSiteGamepad } from '../web/model.ts';
+import { microphoneOf, withSiteGamepad } from '../web/model.ts';
 import type { Data } from './types.ts';
 
 /** `mire-web` : vue web intégrée (sites de streaming, portails de télévision, sites de jeux, marque-pages). */
@@ -66,6 +66,18 @@ export class WebController extends Controller {
     if (S.webStates[id]) S.webStates[id] = { ...(S.webStates[id] as Data), padToSite: on };
     ui.refreshWebBar();
     toast(t(on ? 'webView.gamepadOn' : 'webView.gamepadOff'), { duration: 6000 });
+  }
+
+  /**
+   * Micro du site affiché, accordé ou retiré (P7-11). Le processus principal garde le choix, republie l'état du site et,
+   * s'il l'écoutait, recharge la page pour couper le micro.
+   */
+  async toggleMicrophone(): Promise<void> {
+    const { S, api, toast, t } = this.ctx;
+    const mic = microphoneOf(S.webStates[S.webActive as string]);
+    if (!mic) return;
+    const r = (await api.webSetMicrophone(mic.origin, !mic.on)) as Data | null;
+    if (r && typeof r.on === 'boolean') toast(t(r.on ? 'webView.microphone.on' : 'webView.microphone.off'), { duration: 6000 });
   }
 
   /** Montre ou cache la vue web selon l'écran (après un lecteur, un changement de menu…). */

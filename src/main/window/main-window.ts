@@ -48,7 +48,7 @@ export interface MainWindowDeps {
   /** Preload de l'interface et page à charger. */
   files: { preload: string; html: string };
   /** Vues web (créées après la fenêtre, d'où l'accesseur) : elles suivent la taille et la fermeture de la fenêtre. */
-  web: () => Pick<WebManager, 'onWindowResize' | 'onAppCommand' | 'onWindowClosed'>;
+  web: () => Pick<WebManager, 'onWindowResize' | 'onAppCommand' | 'onWindowClosing'>;
   /** Fenêtre fermée (l'application se ferme, sauf sous macOS). */
   onClosed: () => void;
   /** Mode secours (P4-10) : raccourci et touche maintenue lus avant la page, plantages de l'interface. */
@@ -117,9 +117,10 @@ export function createMainWindow(deps: MainWindowDeps) {
     w.on('resize', () => deps.web().onWindowResize());
     // Bouton « précédent » de la souris (Windows) dans un site.
     w.on('app-command', (_e, cmd) => deps.web().onAppCommand(cmd));
+    // Avant la destruction de la fenêtre, pas après : voir `onWindowClosing`.
+    w.on('close', () => deps.web().onWindowClosing());
     w.on('closed', () => {
       win = null;
-      deps.web().onWindowClosed();
       deps.onClosed();
     });
     w.loadFile(deps.files.html);

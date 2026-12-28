@@ -167,6 +167,19 @@ lieu d'en traduire les boutons en touches ; F9 rend la main à Mire. `"mire"` ou
 n'est qu'une valeur par défaut : l'utilisateur choisit pour chaque site (bouton « Manette au site » de la barre du
 site). Aucune permission n'est demandée. `mire-plugin validate` refuse une autre valeur ; Mire l'ignore.
 
+Champ facultatif `permissions` (P7-11, `readWebAppPermissions`), **réservé aux plugins du dépôt officiel** : une liste
+sans doublon parmi `"pointerLock"` (capture de la souris), `"keyboardLock"` (touches gardées par le site en plein écran)
+et `"media"` (le micro ; jamais la caméra).
+
+```json
+{ "name": "Jeux", "url": "https://jeux.example/play", "color": "#107C10", "gamepad": "site", "permissions": ["pointerLock", "keyboardLock", "media"] }
+```
+
+Elles ne valent que pour l'origine exacte de `url` : si le site redirige vers une autre origine, c'est celle où le jeu
+se joue qu'il faut déclarer. Le micro est en plus demandé à l'utilisateur. Échap rend toujours la souris et le clavier
+(appui tenu si le site garde le clavier en plein écran). Un plugin d'une autre provenance qui déclare ce champ est
+refusé, par `mire-plugin validate` (sans `--official`) comme par Mire.
+
 ## Console ajoutée par un plugin
 
 Une contribution `systems` (niveau `data`) ajoute une console au référentiel de Mire, une console par contribution.
