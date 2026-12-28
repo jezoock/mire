@@ -22,6 +22,7 @@ const FORM = 'mire-dialogs mire-form';
 let tmp;
 let data;
 let app;
+let mire;
 let page;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -125,7 +126,8 @@ describe('souris, clavier et micro d’un jeu dans le cloud (P7-11)', () => {
       env: { ...process.env, MIRE_USER_DATA: data },
       timeout: 60000,
     });
-    app.process().stderr.on('data', (d) => process.stderr.write(d));
+    mire = app.process();
+    mire.stderr.on('data', (d) => process.stderr.write(d));
     page = await app.firstWindow();
     page.setDefaultTimeout(10000);
     await page.waitForFunction(() => !!window.api);
@@ -153,8 +155,9 @@ describe('souris, clavier et micro d’un jeu dans le cloud (P7-11)', () => {
   });
 
   after(async () => {
-    await app?.close();
-    if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
+    // Mire encore là (échec du dernier test) : arrêté de force, pour ne pas bloquer les tests suivants.
+    if (mire && mire.exitCode === null && mire.signalCode === null) mire.kill('SIGKILL');
+    if (tmp) fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   });
 
   it('un plugin d’une autre provenance qui les déclare est refusé', async () => {
@@ -260,5 +263,11 @@ describe('souris, clavier et micro d’un jeu dans le cloud (P7-11)', () => {
     await micButton().waitFor({ state: 'detached' });
     assert.notEqual(await lockMouse(), 'ok');
     assert.equal(await askMic(), 'NotAllowedError');
+  });
+
+  it('Mire se termine alors qu’un site est resté ouvert', async () => {
+    assert.ok(await inSite('true'), 'le site est encore ouvert');
+    const closed = app.close().then(() => true);
+    assert.ok(await Promise.race([closed, sleep(15000)]), 'Mire est resté bloqué');
   });
 });

@@ -503,8 +503,27 @@ export function createWebManager(deps: WebManagerDeps) {
       if (cmd === 'browser-backward') nav('back');
       if (cmd === 'browser-forward') nav('forward');
     },
-    onWindowClosed() {
+    /**
+     * La fenêtre se ferme : les sites partent avant elle. Sous Windows, une vue web encore dans la fenêtre détruite
+     * bloque Mire, qui ne se termine jamais et ne peut plus être relancé.
+     */
+    onWindowClosing() {
+      const open = [...views.values()];
       views.clear();
+      htmlId = null;
+      Object.assign(state, { activeId: null, visible: false, immersive: false, html: false, setFs: false });
+      for (const { view } of open) {
+        deps.permissions?.left(view.webContents);
+        for (const step of [() => deps.window()?.contentView.removeChildView(view), () => view.webContents.close()]) {
+          try {
+            step();
+          } catch {
+            /* déjà retirée ou déjà fermée */
+          }
+        }
+      }
+      toUi('web-sessions', []);
+      for (const { entry } of open) toUi('web-closed', { id: entry.id });
     },
   };
 }

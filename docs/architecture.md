@@ -752,6 +752,8 @@ lignes ne sont pas annoncées une à une, elles couvriraient la musique.
    (`kind` : `site`, `rom`, `bookmark`, `tv`), le nom et la couleur de la vue, tirés de l'entrée résolue (couleur
    contrôlée : `#rrggbb` ou la couleur neutre). Une adresse donnée par l'interface (`webOpen`) n'est chargée que si
    c'est une adresse http(s) ; le rectangle est arrondi et jamais négatif (`roundRect`).
+   Quand la fenêtre se ferme, les vues sont fermées avant elle (`onWindowClosing`) : sous Windows, une vue encore dans
+   la fenêtre détruite empêche Mire de se terminer.
 4. Côté interface (P4-16), `src/renderer/web/` place l'hôte `<mire-web>` (contrôleur `mire-web`), la barre du site
    (`mire-webbar`, rédigée d'après `web-state` sans relire la configuration) et la place de la vue native
    (`mire-web-slot`) : son `ResizeObserver` donne la zone réservée, moins le menu automatique déplié par-dessus

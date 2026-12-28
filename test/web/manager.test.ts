@@ -275,6 +275,26 @@ describe('affichage', () => {
     }
   });
 
+  test('fenêtre qui se ferme : tous les sites sont retirés et fermés, même si l’un l’est déjà', async () => {
+    for (const id of ['netflix', 'radio']) {
+      await t.web.open(id);
+      t.web.show(id);
+    }
+    const [a, b] = t.created;
+    a.webContents.close = () => {
+      throw new Error('déjà fermée');
+    };
+    b.webContents.emit('enter-html-full-screen');
+    t.web.onWindowClosing();
+    assert.deepEqual(t.win.children, []);
+    assert.deepEqual(b.webContents.log.at(-1), ['close']);
+    assert.deepEqual(t.web.sessions(), []);
+    assert.deepEqual(channels(t.sent, 'web-closed'), [{ id: 'netflix' }, { id: 'radio' }]);
+    // macOS : la fenêtre peut être rouverte ; le site repart d'une vue neuve.
+    await t.web.open('netflix');
+    assert.equal(t.created.length, 3);
+  });
+
   test('fermer une autre vue laisse le plein écran de la page affichée', async () => {
     await t.web.open('radio');
     await t.web.open('netflix');
