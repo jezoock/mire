@@ -149,7 +149,7 @@ plugin, permissions, bornes) sont décrites dans « Hôte de plugins ».
 | `subtitles` | `code` | sous-titres d'une vidéo locale (`library/subtitles.ts`), par les ponts | `mire.subtitles`, `mire.opensubtitles` |
 | `webExtensions` | `privileged` | relais des vues web (`web/plugin-extensions.ts`) | `mire.adblock`, `mire.google-signin` |
 | `downloaders` | `privileged` | relais des téléchargements (`downloads/providers.ts`) | `mire.torrents` |
-| `webApps` | `data` | sites de streaming (`plugins/web-apps.ts`) ; champ `gamepad` validé par le SDK (P6-06a) | `mire.web.*` |
+| `webApps` | `data` | sites de streaming (`plugins/web-apps.ts`) ; champs `gamepad` (P6-06a) et `permissions` (P7-11, dépôt officiel seulement) validés par le SDK | `mire.web.*` |
 | `apps` | `data` | émulateurs (`plugins/emulators.ts`, `store/catalog/read.ts`) et lecteurs externes (`plugins/apps.ts`) ; c'est le cœur qui installe et lance | `mire.emulator.*`, `mire.players.external` |
 | `packs` | `data` | sites de jeux et jeux libres (`plugins/packs.ts`), services de télévision (`plugins/tv-services.ts`) | `mire.game-sites`, `mire.free-games`, packs de box |
 | `pages` | `data` | pages prêtes à l'emploi (`plugins/pages.ts`) | `mire.page.*` |
@@ -306,7 +306,7 @@ composants `ds-*` de dot-stash (`vendor/dot-stash/`), et la feuille de `@mire/ui
 | `api/` | Seul accès à `window.api` (`api`), typé par le contrat IPC. |
 | `domain/` | Logique sans DOM ni état : ordre alphabétique, sites et arguments saisis en texte, états des téléchargements. Les fonctions reçoivent leurs données en paramètre ; elles sont testées sous Node. Ce qui ne servait qu'aux vues historiques (vidéos et séries, jeux, recherche, infos fusionnées) est retiré (P4-24a2). |
 | `nav/` | Navigation : choix du voisin à l'écran (`spatial.ts`, `pickNeighbor`), service de focus sur les composants `ds-*` / `mire-*` (`focus.ts`, règles sans DOM dans `targets.ts`, P4-03 ; voir l'ADR 0001, § 10), clavier et télécommande (`keyboard.ts`), manette (`gamepad.ts` et ses données `gamepad-data.ts`). |
-| `players/` | Lecteurs intégrés : vidéo (`video.ts`, qui pilote `mire-video-player` ; règles sans DOM dans `video-model.ts`, P4-14), musique (`audio.ts`, qui pilote `mire-mini-player` ; règles dans `music-model.ts`, P4-15 ; paroles, P6-18a), visionneuse d'images (`images.ts`, qui pilote `mire-image-viewer` ; règles dans `images-model.ts`, P4-15), volume commun (`volume.ts`). |
+| `players/` | Lecteurs intégrés (`playback-end.ts` : fin de chaque lecture, P7-07) : vidéo (`video.ts`, qui pilote `mire-video-player` ; règles sans DOM dans `video-model.ts`, P4-14), musique (`audio.ts`, qui pilote `mire-mini-player` ; règles dans `music-model.ts`, P4-15 ; paroles, P6-18a), visionneuse d'images (`images.ts`, qui pilote `mire-image-viewer` ; règles dans `images-model.ts`, P4-15), volume commun (`volume.ts`). |
 | `ui/` | `toast.ts` : message bref en bas de l'écran (`#toast` de la coquille), avec un bouton d'action ; `dialogs.ts` : boîtes sur `ds-modal` (P4-06). |
 | `demo/` | Page de démonstration interne des composants, cachée (adresse `#demo`). |
 | `fonts/` | Police Archivo. Les styles sont ceux de `@mire/ui` (`ui/mire-ui.css`) : la feuille historique `styles.css` est retirée (P4-24a1), ses règles encore employées sont dans les feuilles de la coquille, du menu, de l'en-tête et de l'aide de la manette. |
@@ -430,7 +430,7 @@ ni dossier, ni fichier, ni hôte.
   toutes les requêtes en attente quand l'autre côté disparaît ; méthodes refusées (`_…`, `constructor`, noms
   d'`Object.prototype`, propriétés qui ne sont pas des fonctions). Codes stables : `timeout`, `cancelled`,
   `not-found`, `plugin-error`, `host-gone`, `not-available`.
-- **Contexte** (P3-04) : `log` (journal du plugin) et `events.on` (événements de Mire : `language` ; `systems`, consoles des plugins, P6-25a) restent dans le
+- **Contexte** (P3-04) : `log` (journal du plugin) et `events.on` (événements de Mire : `language` ; `systems`, consoles des plugins, P6-25a ; `playback.ended`, fin de lecture, P7-07, avec l'accord de l'utilisateur) restent dans le
   runtime ; `settings.get` lit les réglages reçus au chargement, tenus à jour par l'événement `settings`
   (`onChange`) ; `http`, `files` et `storage` sont relayés au processus principal (cible `ctx`, méthode
   `http.request`, `files.walk`…), par **le port du plugin** : `context.ts` y applique les permissions du plugin
@@ -661,6 +661,20 @@ Un chemin relatif, ou qui contient `..`, est refusé (`lib/paths.ts`). Sous Wind
 Racines et fichiers sont calculés une fois, puis à nouveau après chaque changement de configuration. La même
 politique sert aux sous-titres, au lecteur externe et au lancement des jeux.
 
+### Suite de lecture
+
+P7-06. Un fichier ouvert seul (page, accueil, recherche, « Reprendre ») est lu avec une suite, choisie dans cet ordre :
+
+1. `catalogPlaySequence(chemin, clés du niveau)` (`main/catalog/play-sequence.ts`), d'après les infos effectives : les
+   épisodes de la même `series` et de la même `season`, par `episode` ; les morceaux du même `album` (même `artist`, ou
+   même dossier), par `disc` puis `track`. Un même numéro rangé à deux endroits n'est lu qu'une fois, de préférence
+   dans le dossier du fichier ouvert.
+2. Sinon, pour un fichier d'un serveur (adresse `http`) ouvert depuis une page : les fichiers du niveau affiché.
+3. Sinon, `contextOf` (`renderer/root/model.ts`) prend les fichiers du même genre du même dossier.
+
+Une adresse de Plex (`/library/parts/<n>/`) ou de Jellyfin (`/Videos/<id>/`) a un dossier à elle : sans les deux
+premières règles, le fichier serait lu seul. « Tout lire » et une sélection de plusieurs fichiers gardent leur liste.
+
 ### Récupérer les infos : le moteur et ses fournisseurs
 
 L'interface demande une récupération groupée (`scrapeRun`), une fiche (`scrapeOne`) ou une liste de fiches à choisir
@@ -738,6 +752,8 @@ lignes ne sont pas annoncées une à une, elles couvriraient la musique.
    (`kind` : `site`, `rom`, `bookmark`, `tv`), le nom et la couleur de la vue, tirés de l'entrée résolue (couleur
    contrôlée : `#rrggbb` ou la couleur neutre). Une adresse donnée par l'interface (`webOpen`) n'est chargée que si
    c'est une adresse http(s) ; le rectangle est arrondi et jamais négatif (`roundRect`).
+   Quand la fenêtre se ferme, les vues sont fermées avant elle (`onWindowClosing`) : sous Windows, une vue encore dans
+   la fenêtre détruite empêche Mire de se terminer.
 4. Côté interface (P4-16), `src/renderer/web/` place l'hôte `<mire-web>` (contrôleur `mire-web`), la barre du site
    (`mire-webbar`, rédigée d'après `web-state` sans relire la configuration) et la place de la vue native
    (`mire-web-slot`) : son `ResizeObserver` donne la zone réservée, moins le menu automatique déplié par-dessus
@@ -784,6 +800,34 @@ lit la manette lui-même : ces touches le gêneraient.
    reprend la manette (barre du site, menu) ; Select ou le bouton central la redonnent au site. Pas de combinaison de
    manette pour revenir : celles qu'on pourrait prendre servent déjà aux services (bouton Xbox pour Xbox Cloud Gaming,
    Start tenu pour GeForce NOW) ou aux jeux.
+
+#### Souris, clavier et micro d'un site (P7-11)
+
+Un jeu dans le cloud se joue aussi à la souris et au clavier, et permet de parler. `web/site-permissions.ts` accorde ces
+permissions site par site ; `WEB_PERMISSIONS` (ce que toutes les pages ont) ne change pas.
+
+1. Le fichier `webApps` d'un plugin les demande : `"permissions": ["pointerLock", "keyboardLock", "media"]` (`media` : le
+   micro seulement). Réservé aux plugins inclus ou du dépôt officiel : la provenance vient de `origin.json`, écrit par
+   Mire après avoir vérifié la signature de l'index et l'empreinte du paquet, jamais du préfixe `mire.`. Tout autre
+   plugin qui déclare le champ est **refusé** par le validateur (`readWebAppPermissions`), donc jamais chargé ; et
+   `plugins.webApps()` ignore de toute façon les permissions d'un plugin d'une autre provenance.
+2. Elles sont relues des plugins actifs à chaque demande et ne passent pas par la configuration (que l'interface
+   écrit) : un plugin désactivé ne donne plus rien.
+3. Souris et clavier : accordés si l'origine de la page affichée **et** celle du cadre qui demande sont exactement celle
+   de `url` (ni sous-domaine, ni autre port, ni cadre d'une autre origine, ni ce site montré dans une autre page).
+4. Micro : mêmes règles, puis l'accord de l'utilisateur, gardé par origine dans `site-permissions.json`. À la première
+   demande du site affiché, `web-microphone` fait ouvrir une boîte (« Non » en premier ; la fermer vaut un refus) ; la
+   réponse revient par `webSetMicrophone`. Un site qui n'est pas affiché est refusé sans question. Le bouton du micro
+   de la barre change ensuite d'avis ; le retirer, ou désactiver le plugin, recharge la page qui l'écoutait (seul
+   moyen de couper une capture en cours). Caméra et capture d'écran : toujours refusées.
+5. Vérifications (`setPermissionCheckHandler`) : sans gestionnaire, Electron répond toujours oui. Celles de la souris,
+   du clavier et du micro suivent désormais les mêmes règles ; le nom des micros et des caméras n'est plus donné aux
+   pages. Les autres gardent la réponse d'Electron (leur demande reste refusée).
+6. **Échap** est lu par Chromium avant la page. Souris capturée : un appui la rend, la page ne le voit pas. Si la page a
+   aussi capturé le clavier en plein écran, un appui court va au jeu (son menu) et un appui tenu (une seconde et demie)
+   rend la souris, le clavier et le plein écran, comme dans Chrome. F9 rend la main à Mire dans tous les cas et la page
+   ne peut rien reprendre sans avoir la main. Mire le rappelle en arrivant sur un tel site. Vérifié dans le moteur par
+   `test/e2e/site-permissions.e2e.js`.
 
 ### Langue
 
@@ -851,8 +895,9 @@ Autres points d'extension du même genre, plus internes :
 - `WEB_PREFERENCES` (`web/manager.ts`) : partition `persist:web`, `contextIsolation`, `sandbox`, pas de Node. Les
   sites n'ont pas `window.api` : seul `web-preload.js` est chargé, et il n'expose rien.
 - Session séparée de celle de l'interface. Permissions accordées : plein écran, écriture dans le presse-papiers,
-  Widevine (`mediaKeySystem`, `protected-media-identifier`), accès au stockage. Tout le reste est refusé
-  (`WEB_PERMISSIONS`, `web/session.ts`).
+  Widevine (`mediaKeySystem`, `protected-media-identifier`), accès au stockage (`WEB_PERMISSIONS`, `web/session.ts`).
+  Capture de la souris, du clavier et micro : seulement pour l'origine exacte d'un site d'un plugin officiel qui les
+  déclare, le micro avec l'accord de l'utilisateur (`web/site-permissions.ts`, P7-11). Tout le reste est refusé.
 - Le canal `mire:before-page` ne répond qu'aux pages de la session `persist:web` ; la fenêtre principale reçoit une
   chaîne vide.
 - Fenêtres surgissantes refusées (voir `windowOpenAction`).
@@ -1019,6 +1064,25 @@ port est attribué. Aucune vérification n'est laissée à l'hôte.
   (P7-02 : `lendable`, `libraryFolders` de `security/allowed.ts` ; une liste de lecture locale compte pour son dossier) ;
   sinon l'élément est calculé comme si le fichier était absent. Lots de 16 éléments (`READ_BATCH`), délai 60 s
   (`TAGGER_READ_TIMEOUT`), 4 éléments calculés à la fois dans le runtime (`BATCH_CONCURRENCY`). Un plugin installé d'ailleurs ne reçoit rien.
+- **Fin des lectures** (P7-07, événement `playback.ended`) : ce que l'utilisateur regarde est une **donnée
+  personnelle**. Un plugin de code (dépôt tiers compris) ne la reçoit que si les deux conditions sont vraies, relues à
+  chaque envoi (`mayReceive`, `service.ts`) : son manifeste déclare `permissions.playback`, et l'utilisateur a dit oui.
+  - **Accord** : refusé par défaut ; demandé par une boîte quand le plugin devient actif (Centre : activation,
+    installation, mise à jour ; assistant), « Refuser » mis en avant, avec les hôtes que le plugin peut joindre
+    (`controllers/playback-consent.ts`). Une boîte fermée sans réponse ne donne rien et la question revient à la
+    prochaine activation ; une réponse n'est plus redemandée. Interrupteur dans le panneau du plugin (Réglages), même
+    s'il ne déclare aucun réglage. La réponse est dans `plugins/state.json`, hors de portée du plugin (`ctx.settings`),
+    de l'export et de l'import de la configuration ; elle est oubliée à la désinstallation, même en gardant les données.
+    IPC : `pluginsSetPlayback`, refusé pour un plugin qui ne déclare pas la permission.
+  - **Ce qui part** (`plugins/playback.ts`, `PlaybackEnded` du SDK) : clé, nature (`movie`, `episode`, `video`,
+    `audio`), titre, série, saison, épisode, identifiants (infos `imdbId`, `tmdbId`, `tvdbId` si un plugin les donne),
+    position et durée en secondes ; rien d'autre. Bornes dans `BRIDGE_LIMITS` (`playback…`). La clé contient souvent le
+    chemin ou l'adresse du fichier : la boîte et les Réglages le disent.
+  - **Quand** : le lecteur vidéo et le lecteur de musique annoncent chaque lecture une fois, quand elle finit, s'arrête ou
+    laisse la place à une autre (`players/playback-end.ts`, IPC `usagePlaybackEnded` : chemin, position, durée). Le
+    processus principal retrouve l'élément et compose l'événement ; un fichier ouvert hors de la bibliothèque n'est
+    jamais annoncé. Ni le lecteur externe, ni les vues web, ni une lecture coupée par la fermeture de Mire ne sont suivis.
+    Rien n'est gardé, ni écrit dans un journal, ni renvoyé après coup à un plugin accepté plus tard.
 - **`storage`** : `userData/plugin-data/<id>/storage.json`, écriture atomique et différée (`json-store.ts`), écrite à
   la fermeture ; 1 000 clés, 8 Mio en tout.
 - **`settings`** : `plugins.<id>` de la configuration, d'après le `settings` du manifeste (`settings.ts`). Un réglage
@@ -1177,7 +1241,8 @@ reçoivent le dossier de données (`dataDir`) et en tirent leurs chemins par cet
 | `plugins/<id>/<version>/` | Plugins installés (depuis un dépôt, P3-07, ou posés à la main) | client des dépôts (`src/main/repos/`) |
 | `plugins/<id>/origin.json` | Dépôt qui a installé le plugin : `{ repository, version, sha256, installedAt }` | `src/main/repos/installer.ts` |
 | `repos/<dépôt>/index.json` | Dernier index vérifié de chaque dépôt (octets reçus), pour le hors ligne | `src/main/repos/repositories.ts` |
-| `plugins/state.json` | État des plugins : activé ou non, erreur qui a fait désactiver, dossiers accordés, version d'un plugin inclus installée (`{ version, plugins: { <id>: { enabled, fault?, folders?, bundled? } } }`) ; absent tant que rien n'a changé et qu'aucun plugin n'est inclus | hôte de plugins (`src/main/plugins/state.ts`), stockage JSON |
+| `site-permissions.json` | Micro accordé ou refusé par l'utilisateur à chaque site qui l'a demandé, par origine (`{ microphone: { <origine>: true\|false } }`, P7-11) ; absent tant qu'aucune réponse n'a été donnée ; à part de la configuration : un import n'accorde rien | `src/main/web/site-permissions.ts`, stockage JSON |
+| `plugins/state.json` | État des plugins : activé ou non, erreur qui a fait désactiver, dossiers accordés, version d'un plugin inclus installée, réponse pour la fin des lectures (P7-07) (`{ version, plugins: { <id>: { enabled, fault?, folders?, bundled?, playback? } } }`) ; absent tant que rien n'a changé et qu'aucun plugin n'est inclus | hôte de plugins (`src/main/plugins/state.ts`), stockage JSON |
 | `plugins/continuity.json` | Continuité (P5-01) : plugins qui reprennent des fonctions d'une installation existante, état (`pending`, `installed`, `failed`), raison, essais, dernier état montré (`{ version, plugins: { <id>: { mode, rules, status, reason?, attempts, seen? } } }`) ; absent tant qu'aucune règle ne s'est appliquée | `src/main/plugins/continuity.ts`, stockage JSON |
 | `plugin-data/<id>/storage.json` | Stockage d'un plugin (`ctx.storage`) : `{ version, values }` | `src/main/plugins/plugin-storage.ts`, stockage JSON (écriture différée) |
 | `plugins/logs/<id>.log` | Journal de chaque plugin (son `ctx.log`, refus, pannes), 256 Ko au plus puis `<id>.log.1` | `src/main/plugins/journal.ts` |
@@ -1333,6 +1398,14 @@ déduisent de la configuration :
   - plugin désactivé ou retiré : ses consoles quittent le référentiel, et un émulateur qui n'avait qu'elles quitte la
     boutique. Les jeux restent ; leur info `system` n'est plus reconnue, comme pour une console inconnue. Une console
     installée garde son système et se lance sans le plugin.
+- **Jeux rangés en dossier** (P7-10, `games/folder-games.ts`) : une console d'un plugin peut déclarer `folderGame`
+  (1 à 8 fichiers repères : nom, extension ou chemin sous le dossier du jeu ; `launch` : `folder` ou `file`). Le cœur
+  met les repères dans `SourceConsole.folderMarkers` ; la source les passe à `ctx.files.walk`, qui rend un sous-dossier
+  marqué (`folder: true`) à la place de son contenu, dans le même parcours, sans suivre les liens. Le dossier de la
+  console n'est jamais un jeu. L'élément a pour chemin le dossier (`open.folder`), donc pour clé
+  `rom:<console>|<dossier>`. Au lancement, l'émulateur reçoit le dossier ou le fichier repère : `folderLaunch` de la
+  console de l'émulateur (tiré de ses données), sinon `launch` de la console du jeu. Un jeu en dossier ne se supprime
+  pas depuis Mire. Les sources en ligne ne sont pas concernées.
 - **Programme de la télévision** (P6-24a, `tv/guide.ts`) : la page Télévision montre sur la carte de chaque chaîne
   l'émission en cours (« Maintenant », heures et progression, courte description en ligne) et la suivante (« Ensuite
   »), quand un plugin de programme (`mire.epg.xmltv`, P6-24) le fournit (contribution `metadata` de nature `tv`, seule

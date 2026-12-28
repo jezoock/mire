@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {
   createDrm,
   createPluginExtensions,
+  createSitePermissions,
   createWebExtensions,
   createWebManager,
   NEUTRAL_COLOR,
@@ -274,6 +275,26 @@ describe('affichage', () => {
     }
   });
 
+  test('fenêtre qui se ferme : tous les sites sont retirés et fermés, même si l’un l’est déjà', async () => {
+    for (const id of ['netflix', 'radio']) {
+      await t.web.open(id);
+      t.web.show(id);
+    }
+    const [a, b] = t.created;
+    a.webContents.close = () => {
+      throw new Error('déjà fermée');
+    };
+    b.webContents.emit('enter-html-full-screen');
+    t.web.onWindowClosing();
+    assert.deepEqual(t.win.children, []);
+    assert.deepEqual(b.webContents.log.at(-1), ['close']);
+    assert.deepEqual(t.web.sessions(), []);
+    assert.deepEqual(channels(t.sent, 'web-closed'), [{ id: 'netflix' }, { id: 'radio' }]);
+    // macOS : la fenêtre peut être rouverte ; le site repart d'une vue neuve.
+    await t.web.open('netflix');
+    assert.equal(t.created.length, 3);
+  });
+
   test('fermer une autre vue laisse le plein écran de la page affichée', async () => {
     await t.web.open('radio');
     await t.web.open('netflix');
@@ -469,6 +490,7 @@ describe('session', () => {
     const ses: Any = { handlers: {}, ipc: {}, storagePath: '/donnees/Partitions/web' };
     ses.on = (ev: string, fn: Any) => (ses.handlers[ev] = fn);
     ses.setPermissionRequestHandler = (fn: Any) => (ses.handlers.permission = fn);
+    ses.setPermissionCheckHandler = (fn: Any) => (ses.handlers.check = fn);
     ses.webRequest = {
       onBeforeRequest: (fn: Any) => (ses.handlers.request = fn),
       onBeforeSendHeaders: (fn: Any) => (ses.handlers.headers = fn),
@@ -508,6 +530,7 @@ describe('session', () => {
       preloadPath: '/p/web-preload.js',
       onDownload: () => {},
       takeMagnet: (url) => (url.startsWith('magnet:') ? (magnets.push(url), true) : false),
+      permissions: createSitePermissions({ sites: () => [], choices: { get: () => undefined, set() {} }, front: () => true, ask() {} }),
       extensions,
     });
     return ses;
@@ -523,6 +546,8 @@ describe('session', () => {
     };
     assert.equal(ask('protected-media-identifier'), true);
     assert.equal(ask('geolocation'), false);
+    // Sans site qui les demande : souris, clavier et micro refusés (P7-11).
+    for (const p of ['pointerLock', 'keyboardLock', 'media']) assert.equal(ask(p, { mediaTypes: ['audio'] }), false, p);
     assert.equal(ask('openExternal', { externalURL: 'magnet:?xt=3' }), false);
     assert.deepEqual(magnets, ['magnet:?xt=3']);
     assert.equal(ses.preload.filePath, '/p/web-preload.js');

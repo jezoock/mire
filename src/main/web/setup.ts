@@ -11,6 +11,7 @@ import { createWebExtensions, type WebExtension, type WebExtensions } from './ex
 import { createWebManager } from './manager.ts';
 import { createPluginExtensions, type PluginExtensionEntry } from './plugin-extensions.ts';
 import { isWebView, setupWebSession, type Sender, type WebSessionDeps } from './session.ts';
+import { createSitePermissions, type MicrophoneChoices, type PermissionSite } from './site-permissions.ts';
 import type { WebManagerDeps } from './types.ts';
 
 export interface WebLayerDeps extends Pick<
@@ -26,6 +27,8 @@ export interface WebLayerDeps extends Pick<
   preloadPath: string;
   /** Extensions des plugins : identité d'origine du moteur, et webContents d'après son identifiant (`webContents.fromId`). */
   pluginExtensions: { nativeUserAgent: string; contentsFromId: (id: number) => Sender | null | undefined };
+  /** Permissions des sites (P7-11) : services des plugins actifs, et réponses de l'utilisateur pour le micro. */
+  sites: { list: () => readonly PermissionSite[]; microphone: MicrophoneChoices };
   /** Délais d'attente de Widevine et du démarrage des plugins avant le premier site (tests). */
   drmTimeoutMs?: number;
   extensionsTimeoutMs?: number;
@@ -45,9 +48,16 @@ export function createWebLayer(deps: WebLayerDeps) {
   let extensionsReady: Promise<unknown> = Promise.resolve();
 
   const { window, createView, config, defaultRomSites, guessSystem, downloads, openInBrowser, toUi } = deps;
+  const permissions = createSitePermissions({
+    sites: deps.sites.list,
+    choices: deps.sites.microphone,
+    front: (page) => web.isFront(page),
+    ask: (question) => toUi('web-microphone', question),
+  });
   const web = createWebManager({
     ...{ window, createView, config, defaultRomSites, guessSystem, downloads, openInBrowser, toUi },
     extensions: () => extensions,
+    permissions,
     whenReady: async () => {
       await drm.whenReady();
       await extensionsReady;
@@ -87,6 +97,7 @@ export function createWebLayer(deps: WebLayerDeps) {
       preloadPath: deps.preloadPath,
       onDownload: web.onDownload,
       takeMagnet: web.takeMagnet,
+      permissions,
       extensions,
     });
     drm.start();
@@ -111,6 +122,17 @@ export function createWebLayer(deps: WebLayerDeps) {
       if (extensions) return extensions.add(added);
       pending.push(...added);
       return added.length;
+    },
+    /** Réponse ou réglage de l'utilisateur pour le micro d'un site (P7-11) ; `null` : ce site ne le demande pas. */
+    setMicrophone(origin: unknown, on: unknown): { on: boolean } | null {
+      const r = permissions.setMicrophone(origin, on);
+      if (r) web.permissionsChanged();
+      return r;
+    },
+    /** Les services des plugins ont changé : ceux qui n'y sont plus perdent leurs permissions aussitôt. */
+    sitesChanged() {
+      permissions.sitesChanged();
+      web.permissionsChanged();
     },
     /** Plugins démarrés (avec ou sans erreur) : le premier site n'attend plus leurs extensions. */
     pluginsStarted: () => pluginsStarted(),

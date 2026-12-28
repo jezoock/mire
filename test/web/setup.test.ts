@@ -20,6 +20,7 @@ function fakeSession() {
     calls,
     on: (event: string) => void calls.push(`on:${event}`),
     setPermissionRequestHandler: () => void calls.push('permissions'),
+    setPermissionCheckHandler: () => void calls.push('vérifications'),
     registerPreloadScript: (s: { filePath?: string }) => void calls.push(`preload:${s.filePath ?? 'moteur'}`),
     unregisterPreloadScript: () => {},
     storagePath: '/donnees/Partitions/web',
@@ -62,6 +63,7 @@ function setup({ widevine = Promise.resolve(), contents = {} }: { widevine?: Pro
     ipcMain: { on: () => {} },
     preloadPath: '/dist/preload/web-preload.js',
     pluginExtensions: { nativeUserAgent: 'Electron', contentsFromId: (id) => contents[id] ?? null },
+    sites: { list: () => [], microphone: { get: () => undefined, set() {} } },
     drmTimeoutMs: 5,
     extensionsTimeoutMs: 5,
   });
@@ -79,7 +81,7 @@ describe('createWebLayer', () => {
     const { layer, session, started } = setup();
     layer.start();
     assert.equal(started(), 1);
-    assert.deepEqual(session.calls, ['on:will-download', 'permissions', 'preload:/dist/preload/web-preload.js']);
+    assert.deepEqual(session.calls, ['on:will-download', 'permissions', 'vérifications', 'preload:/dist/preload/web-preload.js']);
     assert.deepEqual(Object.keys(session.listeners), []);
   });
 

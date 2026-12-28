@@ -127,7 +127,7 @@ function setup(ui: Record<string, unknown> = { theme: 'jour', fullscreen: false 
     web: () => ({
       onWindowResize: () => void events.push('resize'),
       onAppCommand: (cmd: string) => void events.push(cmd),
-      onWindowClosed: () => void events.push('closed'),
+      onWindowClosing: () => void events.push('closing'),
     }),
     onClosed: () => void closed++,
     rescue,
@@ -279,8 +279,12 @@ describe('createMainWindow', () => {
     const w = FakeWindow.last;
     w.emit('resize');
     w.emit('app-command', {}, 'browser-backward');
+    // Les sites se ferment avant la destruction de la fenêtre : après, Mire reste bloqué sous Windows.
+    w.emit('close');
+    assert.deepEqual(events, ['resize', 'browser-backward', 'closing']);
+    assert.equal(closed(), 0);
     w.emit('closed');
-    assert.deepEqual(events, ['resize', 'browser-backward', 'closed']);
+    assert.deepEqual(events, ['resize', 'browser-backward', 'closing']);
     assert.equal(closed(), 1);
     assert.equal(window.get(), null);
   });

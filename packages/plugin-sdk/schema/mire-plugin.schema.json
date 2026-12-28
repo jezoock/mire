@@ -154,6 +154,10 @@
           "type": "boolean",
           "description": "Dossiers demandés à l'utilisateur quand le plugin en a besoin."
         },
+        "playback": {
+          "type": "boolean",
+          "description": "Fin des lectures (événement playback.ended) : reçue seulement avec l'accord de l'utilisateur."
+        },
         "localNetwork": {
           "type": "boolean",
           "description": "Réseau local (niveau privileged)."

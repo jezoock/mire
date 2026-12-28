@@ -13,7 +13,7 @@ import path from 'node:path';
 import type { ContributionKind, TaggerImage } from '@mire/plugin-sdk';
 import { CODE_CONTRIBUTIONS } from '../../../packages/plugin-sdk/src/manifest.ts';
 import type { Element, PageDefinition } from '@mire/shared';
-import type { GamepadProfile, PluginMetadataProvider, PluginPalettes, PluginSettingsInfo, PluginSummary, PluginTheme } from '@mire/shared/ipc';
+import type { GamepadProfile, PlaybackConsent, PluginMetadataProvider, PluginPalettes, PluginSettingsInfo, PluginSummary, PluginTheme } from '@mire/shared/ipc';
 import { readGamepadProfiles } from './gamepads.ts';
 import { freeGamesOf, romSitesFor } from './packs.ts';
 import { tvServicesOf, type TvPackService } from './tv-services.ts';
@@ -50,6 +50,7 @@ import { checkPresent, dependentsOf, type DependencyNode, type DependencyProblem
 import type { PluginEndpoint } from './host.ts';
 import type { Journal } from './journal.ts';
 import { grantedPermissions } from './permissions.ts';
+import { PLAYBACK_ENDED } from './playback.ts';
 import { contributionEntries, createContributionRegistry, declaredTagsAndInfos, RESTART_KINDS, type ContributionEntry } from './registry.ts';
 import type { RuntimePlugin } from './runtime.ts';
 import type { PluginSettingsStore } from './settings.ts';
@@ -294,6 +295,16 @@ export function createPluginService(opts: PluginServiceOptions) {
       [...known.values()].flatMap((k) => (k.plugin ? [nodeOf(k.plugin)] : [])),
     );
 
+  /** Du code à faire tourner ? Un thème avec sa page (P4-27) est de niveau `code` sans contribution de code. */
+  const hasCode = (p: CheckedPlugin): boolean => p.manifest.level !== 'data' && CODE_CONTRIBUTIONS.some((k) => (p.manifest.contributes[k] ?? []).length > 0);
+  /** Le plugin déclare-t-il vouloir la fin des lectures (`permissions.playback`, P7-07) ? */
+  const wantsPlayback = (p: CheckedPlugin): boolean => grantedPermissions(p.manifest).playback && hasCode(p);
+  /**
+   * Événements qui portent une donnée personnelle : reçus seulement par un plugin qui les déclare **et** que
+   * l'utilisateur a accepté ; relu à chaque envoi, un accord retiré agit aussitôt.
+   */
+  const mayReceive = (event: string, p: CheckedPlugin): boolean => event !== PLAYBACK_ENDED || (wantsPlayback(p) && state.playback(p.id) === true);
+
   // -------------------------------------------------------------------------------------------------------------
   // Erreurs
 
@@ -309,10 +320,11 @@ export function createPluginService(opts: PluginServiceOptions) {
     setFault(id, faultCode(err), String((err as Error)?.message ?? err));
   }
 
+  /** Plugin inclus ou du dépôt officiel, d'après son origine (jamais d'après son identifiant). */
+  const fromMire = (id: string): boolean => ['bundled', 'official'].includes(trustOf(known.get(id) ?? { origin: 'installed', repository: null }));
+
   /** Contributions d'une nature des plugins inclus ou du dépôt officiel. */
-  function trustedOf(kind: 'apps' | 'packs') {
-    return registry.list(kind).filter((e) => ['bundled', 'official'].includes(trustOf(known.get(e.pluginId) ?? { origin: 'installed', repository: null })));
-  }
+  const trustedOf = (kind: 'apps' | 'packs') => registry.list(kind).filter((e) => fromMire(e.pluginId));
 
   /** Contributions `apps` des plugins inclus ou du dépôt officiel : les seules qui peuvent faire lancer un programme. */
   const trustedApps = () => trustedOf('apps');
@@ -437,8 +449,7 @@ export function createPluginService(opts: PluginServiceOptions) {
     opts.setTexts(pluginTextKey(id), p.texts);
     opts.tagRegistry.declarePlugin(id, { ...declaredTagsAndInfos(p.manifest), textPrefix: pluginTextPrefix(id) });
     // Un plugin de code sans contribution de code (thème avec sa page, P4-27) ne démarre pas d'hôte isolé.
-    const hasCode = p.manifest.level !== 'data' && CODE_CONTRIBUTIONS.some((k) => (p.manifest.contributes[k] ?? []).length > 0);
-    if (hasCode) {
+    if (hasCode(p)) {
       try {
         a.runner = await startCode(p);
       } catch (err) {
@@ -599,7 +610,13 @@ export function createPluginService(opts: PluginServiceOptions) {
         ? declaredKinds(p.manifest).flatMap((kind) => ((p.manifest.contributes[kind] ?? []) as { id: string }[]).map((c) => ({ kind, id: c.id })))
         : [],
       restartRequired: restartPending.has(k.id),
+      ...(p && wantsPlayback(p) ? { playback: playbackConsent(k.id) } : {}),
     };
+  }
+
+  function playbackConsent(id: string): PlaybackConsent {
+    const answer = state.playback(id);
+    return answer === null ? 'ask' : answer ? 'allowed' : 'refused';
   }
 
   return {
@@ -663,6 +680,8 @@ export function createPluginService(opts: PluginServiceOptions) {
         opts.settings?.forgetUrls(id);
         return { ok: true, keptData: keepData, restored: null };
       }
+      // L'accord sur la lecture (P7-07) était donné à la version retirée.
+      state.setPlayback(id, null);
       // La version incluse garde l'état voulu (actif ou non) ; l'erreur éventuelle de la version retirée est oubliée.
       state.setEnabled(id, state.get(id).enabled);
       const back = await examine(bundled);
@@ -765,9 +784,21 @@ export function createPluginService(opts: PluginServiceOptions) {
       return p ? (opts.settings?.urls(id, p.manifest.settings) ?? []) : [];
     },
 
-    /** Événement de Mire transmis aux plugins actifs (`ctx.events.on`). */
+    /** Événement de Mire transmis aux plugins actifs (`ctx.events.on`) ; une donnée personnelle, à ceux qui y ont droit (`mayReceive`). */
     emit(name: string, payload?: unknown): void {
-      for (const a of active.values()) a.runner?.channel.event('event', { name, payload });
+      for (const a of active.values()) if (mayReceive(name, a.plugin)) a.runner?.channel.event('event', { name, payload });
+    },
+
+    /** Au moins un plugin actif reçoit-il cet événement ? */
+    listens: (name: string): boolean => [...active.values()].some((a) => !!a.runner && mayReceive(name, a.plugin)),
+
+    /** Réponse de l'utilisateur pour la fin des lectures (P7-07) ; `null` : plugin inconnu, ou qui ne la demande pas. */
+    setPlayback(id: unknown, allowed: unknown): PluginInfo | null {
+      const k = typeof id === 'string' ? known.get(id) : undefined;
+      if (!k?.plugin || typeof allowed !== 'boolean' || !wantsPlayback(k.plugin)) return null;
+      state.setPlayback(k.id, allowed);
+      log(k.id, 'info', `Fin des lectures : accord ${allowed ? 'donné' : 'refusé'} par l’utilisateur.`);
+      return info(k);
     },
 
     /**
@@ -777,15 +808,25 @@ export function createPluginService(opts: PluginServiceOptions) {
     setSetting,
 
     /**
-     * Plugins qui déclarent des réglages, pour l'écran Réglages (P4-20) : leurs déclarations, et leurs valeurs sans
-     * celles des secrets (`view` de `settings.ts`). Les textes sont dans les catalogues (`pluginTexts.<id>.settings.…`).
+     * Plugins qui déclarent des réglages, ou qui demandent la fin des lectures (P7-07, `playback`), pour l'écran Réglages
+     * (P4-20) : leurs déclarations, et leurs valeurs sans celles des secrets (`view` de `settings.ts`). Les textes sont dans les catalogues (`pluginTexts.<id>.settings.…`).
      */
     settingsList(): PluginSettingsInfo[] {
       return [...known.values()].flatMap((k) => {
         const declared = k.plugin?.manifest.settings ?? [];
-        if (!declared.length) return [];
+        const playback = !!k.plugin && wantsPlayback(k.plugin);
+        if (!declared.length && !playback) return [];
         const { values, secrets } = opts.settings?.view(k.id, declared) ?? { values: {}, secrets: [] };
-        return [{ id: k.id, name: nameOf(k.id), settings: structuredClone(declared), values, secrets }];
+        return [
+          {
+            id: k.id,
+            name: nameOf(k.id),
+            settings: structuredClone(declared),
+            values,
+            secrets,
+            ...(playback ? { playback: state.playback(k.id) === true } : {}),
+          },
+        ];
       });
     },
 
@@ -832,8 +873,11 @@ export function createPluginService(opts: PluginServiceOptions) {
      * vérifiés : leur adresse, réseau de la box compris, est accordée au plugin qui la lit.
      */
     tvServices: (): TvPackService[] => tvServicesOf(trustedOf('packs')),
-    /** Services de streaming des plugins actifs (contributions `webApps`, P5-05), vérifiés. */
-    webApps: (): WebApp[] => readWebApps(registry.list('webApps')),
+    /**
+     * Services de streaming des plugins actifs (contributions `webApps`, P5-05), vérifiés. Leurs permissions (souris,
+     * clavier, micro, P7-11) ne sont lues que pour un plugin inclus ou du dépôt officiel.
+     */
+    webApps: (): WebApp[] => readWebApps(registry.list('webApps'), fromMire),
     /** Pages prêtes à l'emploi des plugins actifs (contributions `pages`, P5-03), vérifiées. */
     pageDefinitions: (): PageDefinition[] => readPluginPages(registry.list('pages')),
 

@@ -6,6 +6,28 @@ import path from 'node:path';
 
 const inside = (p, roots) => roots.some((r) => p === r || p.startsWith(r.endsWith(path.sep) ? r : r + path.sep));
 
+/** Le dossier contient-il un repère : nom de fichier, extension (`.scummvm`) ou chemin (`PS3_GAME/USRDIR/EBOOT.BIN`) ? */
+async function hasMarker(dir, entries, markers) {
+  for (const marker of markers) {
+    const parts = marker.split('/');
+    const last = parts.pop().toLowerCase();
+    let list = entries;
+    let here = dir;
+    for (const part of parts) {
+      const sub = list.find((e) => e.isDirectory() && e.name.toLowerCase() === part.toLowerCase());
+      if (!sub) {
+        list = [];
+        break;
+      }
+      here = path.join(here, sub.name);
+      list = await fs.readdir(here, { withFileTypes: true }).catch(() => []);
+    }
+    const ext = /^\.[a-z0-9]{1,8}$/i.test(last);
+    if (list.some((e) => e.isFile() && (ext ? e.name.toLowerCase().endsWith(last) : e.name.toLowerCase() === last))) return true;
+  }
+  return false;
+}
+
 export function fakeContext(granted = []) {
   const walked = [];
   const check = (p) => {
@@ -21,6 +43,7 @@ export function fakeContext(granted = []) {
       const exts = options.extensions ? new Set(options.extensions.map((e) => `.${e.toLowerCase().replace(/^\./, '')}`)) : null;
       const depth = options.depth ?? Infinity;
       const hidden = options.skipHidden === true;
+      const markers = options.folderMarkers ?? [];
       const out = [];
       const stack = [{ dir: root, level: 0 }];
       while (stack.length) {
@@ -29,6 +52,11 @@ export function fakeContext(granted = []) {
         try {
           entries = await fs.readdir(dir, { withFileTypes: true });
         } catch {
+          continue;
+        }
+        // Repères d'un jeu rangé en dossier, comme Mire (P7-10) : le dossier est rendu à la place de son contenu.
+        if (level > 0 && (await hasMarker(dir, entries, markers))) {
+          out.push({ path: dir, size: 0, modified: (await fs.stat(dir)).mtimeMs, folder: true });
           continue;
         }
         for (const d of entries) {
@@ -48,7 +76,7 @@ export function fakeContext(granted = []) {
       return new Uint8Array(await fs.readFile(p));
     },
   };
-  return { ctx: { id: 'mire.games.roms', version: '1.0.0', locale: 'fr', files }, walked };
+  return { ctx: { id: 'mire.games.roms', version: '1.2.0', locale: 'fr', files }, walked };
 }
 
 // `ctx.http` simulé : rend les pages prévues, et refuse comme Mire (`src/main/plugins/context.ts`, P5-12) toute adresse

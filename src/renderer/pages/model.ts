@@ -44,6 +44,16 @@ export const groupFormatter =
   (info, value) =>
     info === 'season' && value !== null ? t('pageView.season', { value: String(value) }) : null;
 
+/**
+ * Clés des éléments du niveau affiché qui contient `key` : la grille, ou la rangée de son regroupement ; aucune si le
+ * niveau ne le contient pas. Ils font la suite de lecture d'un fichier sans série ni album (P7-06).
+ */
+export function levelKeysOf(data: PageViewData | null, key: string): string[] {
+  if (!data) return [];
+  const rows = data.kind === 'elements' ? [data.elements] : data.groups.map((g) => g.elements ?? []);
+  return rows.find((row) => row.some((e) => e.key === key))?.map((e) => e.key) ?? [];
+}
+
 export interface PageModelOptions {
   level: LevelSource;
   t: Translate;

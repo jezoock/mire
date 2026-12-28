@@ -130,10 +130,37 @@ export function openSite(id: string): void {
   else callAction('mire-web', 'open', { id });
 }
 
+// Origines dont la question sur le micro est déjà affichée.
+const askingMicrophone = new Set<string>();
+
+/** Le site affiché demande le micro (P7-11) : « Non » vient en premier, et fermer la boîte vaut un refus. */
+async function askMicrophone({ origin, name }: { origin: string; name: string }): Promise<void> {
+  if (askingMicrophone.has(origin)) return;
+  askingMicrophone.add(origin);
+  try {
+    const res = await dialogs.openForm({
+      title: t('webView.microphone.askTitle', { name }),
+      help: t('webView.microphone.askHelp', { host: new URL(origin).host }),
+      fields: [],
+      actions: [
+        { id: 'no', label: t('webView.microphone.no'), kind: 'primary' },
+        { id: 'yes', label: t('webView.microphone.yes'), kind: 'ghost' },
+      ],
+    });
+    await api.webSetMicrophone(origin, res.action === 'yes');
+  } finally {
+    askingMicrophone.delete(origin);
+  }
+  // Le jeu reprend le clavier et la souris.
+  if (webShouldShow()) syncWeb(true);
+}
+
 /** Événements des vues web : état, sites ouverts, fermeture, erreurs, publicités bloquées, focus. */
 export function initSites(): void {
   api.onWebState((st) => {
     const id = st.id as string;
+    // Page qui peut capturer la souris ou le clavier (P7-11) : dire comment les reprendre, en y arrivant.
+    if (st.capture && !S.webStates[id]?.capture && S.section === 'web' && id === S.webActive) toast(t('webView.capture'), { duration: 8000 });
     S.webStates[id] = st;
     if (S.section === 'web' && id === S.webActive) web.set(id, st);
   });
@@ -153,6 +180,7 @@ export function initSites(): void {
     if (S.webStates[id]) S.webStates[id] = { ...S.webStates[id], blocked: count };
     if (id === S.webActive) refreshWebBar();
   });
+  api.onWebMicrophone((question) => void askMicrophone(question));
   let lastAdToast = 0;
   api.onWebAdblocked(({ host }) => {
     if (Date.now() - lastAdToast < 4000) return;

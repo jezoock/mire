@@ -34,6 +34,7 @@ export interface MainServices {
   usage: UsageService;
   i18n: LanguageService;
   catalog: Catalog;
+  findTarget: MainContext['findTarget'];
   tags: TagEngine;
   pages: Pages;
   lists: Lists;
@@ -51,6 +52,7 @@ export interface MainServices {
   library: LibraryService;
   dialogs: Pick<Dialogs, 'openMedia' | 'pickFolder' | 'pickFile'>;
   web: WebManager;
+  setMicrophone: MainContext['setMicrophone'];
   scraper: MainContext['scraper'];
   store: MainContext['store'];
   downloads: MainContext['downloads'];
@@ -71,6 +73,7 @@ export function mainContext(s: MainServices): MainContext {
     usage: s.usage,
     i18n: s.i18n,
     catalog: s.catalog,
+    findTarget: s.findTarget,
     tags: s.tags,
     pages: s.pages,
     lists: s.lists,
@@ -92,6 +95,7 @@ export function mainContext(s: MainServices): MainContext {
       s.pending.set(next);
     },
     web: s.web,
+    setMicrophone: s.setMicrophone,
     scraper: s.scraper,
     store: s.store,
     downloads: s.downloads,

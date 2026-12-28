@@ -5,6 +5,7 @@
 import type { CosmeticPage } from '@mire/plugin-sdk';
 import { setupCosmetics } from './cosmetics.ts';
 import type { WebSession } from './extensions.ts';
+import type { PermissionDetails, PermissionPage, SitePermissions } from './site-permissions.ts';
 
 export const WEB_PARTITION = 'persist:web';
 
@@ -14,7 +15,8 @@ export const WEB_PARTITION = 'persist:web';
  */
 export const BEFORE_PAGE_CHANNEL = 'mire:before-page';
 
-// Permissions accordées aux pages ; tout le reste est refusé. L'accès au stockage est accordé, comme dans Chrome,
+// Permissions accordées à toutes les pages. Souris, clavier et micro sont accordés site par site
+// (site-permissions.ts, P7-11) ; tout le reste est refusé. L'accès au stockage est accordé, comme dans Chrome,
 // aux cadres de vérification qui le demandent.
 export const WEB_PERMISSIONS: readonly string[] = [
   'fullscreen',
@@ -33,6 +35,7 @@ export interface WebSessionDeps {
   session: WebSession & {
     on(event: 'will-download', listener: (event: unknown, item: unknown, wc: any) => void): unknown;
     setPermissionRequestHandler(handler: (wc: any, permission: string, callback: (ok: boolean) => void, details?: any) => void): void;
+    setPermissionCheckHandler(handler: (wc: PermissionPage | null, permission: string, requestingOrigin: string, details: PermissionDetails) => boolean): void;
     registerPreloadScript(script: { type: 'frame'; filePath: string }): unknown;
     storagePath?: string | null;
   };
@@ -41,6 +44,8 @@ export interface WebSessionDeps {
   onDownload: (event: unknown, item: unknown, wc: unknown) => void;
   /** Lien magnet : pris par le gestionnaire de téléchargements (true) ou non. */
   takeMagnet: (url: string, wc: unknown) => boolean;
+  /** Souris, clavier et micro, site par site (P7-11). */
+  permissions: Pick<SitePermissions, 'handles' | 'request' | 'check'>;
   /** Extensions des vues web (src/main/web/extensions.ts). */
   extensions: {
     attach(session: WebSession): void;
@@ -71,8 +76,14 @@ export function setupWebSession(deps: WebSessionDeps) {
       callback(false);
       return;
     }
-    callback(isPermissionAllowed(permission));
+    if (deps.permissions.handles(permission)) deps.permissions.request(wc, permission, details ?? {}, callback);
+    else callback(isPermissionAllowed(permission));
   });
+  // Sans ce gestionnaire, Electron répond oui à toute vérification : la page croirait le micro accordé et lirait le nom
+  // des micros et des caméras. Les autres vérifications gardent la réponse d'Electron ; leur demande est refusée plus haut.
+  ses.setPermissionCheckHandler((wc, permission, origin, details) =>
+    deps.permissions.handles(permission) ? deps.permissions.check(wc, permission, details.requestingUrl || origin, details.mediaType) : true,
+  );
 
   // Script exécuté au tout début de chaque page (web-preload.js), avant le code du site.
   ses.registerPreloadScript({ type: 'frame', filePath: deps.preloadPath });

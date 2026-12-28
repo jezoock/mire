@@ -6,6 +6,10 @@
 // `systems`), lues et vérifiées par le processus principal (`src/main/plugins/systems.ts`), qui les pose ici
 // (`setPluginSystems`). Elles viennent toujours après celles du cœur et ne les remplacent jamais.
 
+import type { FolderGame, FolderLaunch } from '../../plugin-sdk/src/systems.ts';
+
+export type { FolderLaunch };
+
 /** Expression qui reconnaît le système dans le nom d'une console ou de son programme. */
 export interface SystemAlias {
   pattern: RegExp;
@@ -30,6 +34,8 @@ export interface GameSystem {
   contribution?: string;
   /** Console d'un plugin : noms des fichiers de BIOS que l'utilisateur doit fournir (rappel, D-21). */
   bios?: readonly string[];
+  /** Jeux rangés en dossier (P7-10) : fichiers repères, et ce que l'émulateur reçoit. */
+  folderGame?: Readonly<FolderGame>;
 }
 
 const alias = (pattern: RegExp, priority: number): SystemAlias => ({ pattern, priority });

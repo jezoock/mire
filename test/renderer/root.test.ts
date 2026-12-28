@@ -220,6 +220,37 @@ describe('lecture', () => {
     assert.deepEqual(contextOf(alone, pool), { list: [alone], index: 0 });
   });
 
+  test('la suite du catalogue (P7-06) passe avant le dossier : adresses de Plex et de Jellyfin', () => {
+    const plex = { path: 'http://p/library/parts/1/9/a.mkv', dir: 'http://p/library/parts/1/9/', kind: 'video', name: 'un' };
+    const next = { path: 'http://j/Videos/2/stream.mkv?static=true', dir: 'http://j/Videos/2/', kind: 'video', name: 'deux' };
+    const sequence = [
+      { path: plex.path, name: 'un' },
+      { path: next.path, name: 'deux' },
+      { path: 'http://dlna/3.mkv', name: 'trois' },
+    ];
+    // L'élément demandé est gardé tel quel ; un fichier que la bibliothèque n'a pas est décrit par la suite.
+    assert.deepEqual(contextOf(plex, [plex, next], sequence), {
+      list: [plex, next, { path: 'http://dlna/3.mkv', name: 'trois', kind: 'video' }],
+      index: 0,
+    });
+    assert.equal(contextOf(next, [plex, next], sequence).index, 1);
+  });
+
+  test('sans suite, ou sans le fichier demandé dans la suite : son dossier', () => {
+    const folder = { list: [pool[0], pool[2]], index: 1 };
+    const item = { path: '/f/2', dir: '/f' };
+    assert.deepEqual(contextOf(item, pool, null), folder);
+    assert.deepEqual(contextOf(item, pool, [{ path: '/f/2', name: '2' }]), folder);
+    assert.deepEqual(
+      contextOf(item, pool, [
+        { path: '/x', name: 'x' },
+        { path: '/y', name: 'y' },
+      ]),
+      folder,
+    );
+    assert.deepEqual(contextOf(item, pool, { error: 'échec' } as never), folder);
+  });
+
   test('une sélection garde le genre du premier fichier ; un seul fichier : lu dans son contexte', () => {
     const items = [
       { kind: 'audio', path: 'a' },

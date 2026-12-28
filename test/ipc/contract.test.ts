@@ -228,12 +228,19 @@ const ADDED_METHODS: Record<string, string> = {
   themesImages: 'themes:images',
   // P5-17b : bouclier de la barre du site, pour les extensions des vues web des plugins
   webToggleSite: 'web:toggleSite',
+  // P7-11 : micro accordé ou refusé à un site
+  webSetMicrophone: 'web:setMicrophone',
   // P6-18a : paroles du morceau lu par le lecteur de musique
   catalogLyrics: 'catalog:lyrics',
+  // P7-06 : suite de lecture d'un fichier d'après les infos
+  catalogPlaySequence: 'catalog:playSequence',
   // P6-12a : identifiants d'un emplacement de la bibliothèque, gardés par le processus principal
   librarySetCredentials: 'library:setCredentials',
   // P6-09a : jeton d'un serveur Jellyfin, Emby ou Plex de la bibliothèque, gardé par le processus principal
   librarySetToken: 'library:setToken',
+  // P7-07 : fin de lecture, et accord de l'utilisateur pour qu'un plugin la reçoive
+  usagePlaybackEnded: 'usage:playbackEnded',
+  pluginsSetPlayback: 'plugins:setPlayback',
 };
 
 // Méthodes retirées en P4-24a2 (retrait de l'interface historique) : plus aucun appelant dans l'interface.
@@ -283,6 +290,7 @@ const ADDED_EVENTS: Record<string, string> = {
   onGamepadsChange: 'gamepads:changed', // P5-04 : profils de manettes changés
   onExternalPlayersChange: 'player:externalChanged', // P5-20 : lecteurs externes changés
   onPalettesChange: 'palettes:changed', // P5-02 : palettes des plugins changées
+  onWebMicrophone: 'web-microphone', // P7-11 : le site affiché demande le micro
 };
 
 // Méthode de l'ancien preload qui ne passe pas par l'IPC.

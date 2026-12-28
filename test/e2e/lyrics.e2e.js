@@ -10,9 +10,9 @@
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { _electron: electron } = require('playwright-core');
+const { TMP, fixWindow } = require('./machine');
 const { createMatcher, RENDER_ARGS } = require('./screenshots');
 const { installFrenchPack } = require('./french-pack.js');
 
@@ -95,7 +95,7 @@ const padPress = async (name) => {
 
 describe('paroles du morceau en cours (P6-18a)', () => {
   before(async () => {
-    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mire-e2e-paroles-'));
+    tmp = fs.mkdtempSync(path.join(TMP, 'mire-e2e-paroles-'));
     const data = path.join(tmp, 'data');
     const media = path.join(tmp, 'media');
     fs.mkdirSync(data, { recursive: true });
@@ -114,11 +114,7 @@ describe('paroles du morceau en cours (P6-18a)', () => {
     });
     app.process().stderr.on('data', (d) => process.stderr.write(d));
     page = await app.firstWindow();
-    await app.evaluate(({ BrowserWindow }) => {
-      const win = BrowserWindow.getAllWindows().find((w) => !w.webContents.getURL().startsWith('mire-plugin:'));
-      win.setFullScreen(false);
-      win.setContentSize(1600, 900);
-    });
+    await fixWindow(app, page);
     page.on('pageerror', (e) => errors.push(e.message));
     // L'interface n'écoute les fichiers ouverts qu'une fois démarrée : l'accueil est alors affiché.
     await page.waitForFunction(() => document.body.dataset.section === 'home' && !!document.querySelector('mire-home-view.hydrated'));
