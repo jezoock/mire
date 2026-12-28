@@ -1,108 +1,13 @@
-name: CI
-
+name: Diagnostic P7-11
 on:
   push:
-  pull_request:
-
 permissions:
   contents: read
-
-env:
-  # Le paquet castLabs n'a pas de script d'installation : son moteur n'est téléchargé qu'au premier
-  # require('electron'), ce que ni le lint ni les tests ne font. La variable est sans effet aujourd'hui ;
-  # elle protège la CI si une version future téléchargeait le moteur dès l'installation.
-  ELECTRON_SKIP_BINARY_DOWNLOAD: 1
-
 jobs:
-  lint:
-    name: Lint et formatage
-    runs-on: ubuntu-latest
+  diag:
+    runs-on: windows-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run format:check
-      - run: npm run typecheck
-      - run: npm run i18n:check
-      - run: npm run check:actions
-
-  test:
-    name: Tests (Node ${{ matrix.node }})
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        # 22 : minimum annoncé par engines.node ; 24 : version majeure du Node d'Electron 44.
-        node: [22, 24]
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: ${{ matrix.node }}
-          cache: npm
-      - run: npm ci
-      - run: npm test
-
-  e2e:
-    name: Test de fumée Electron
-    runs-on: ubuntu-latest
-    env:
-      # Ce job a besoin du moteur Electron : la variable globale du workflow est annulée pour lui, au cas où
-      # une version future du paquet la lirait (l'install.js actuel l'ignore).
-      ELECTRON_SKIP_BINARY_DOWNLOAD: ''
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      # Le paquet castLabs ne télécharge son moteur qu'au premier require('electron') : on le déclenche ici,
-      # avec de nouvelles tentatives en cas d'échec réseau.
-      - name: Téléchargement du moteur Electron
-        run: |
-          for i in 1 2 3 4; do
-            node node_modules/electron/install.js && exit 0
-            echo "Échec du téléchargement (tentative $i), nouvel essai dans $((i * 10)) s"
-            sleep $((i * 10))
-          done
-          exit 1
-      # test:e2e construit dist/ (esbuild) puis lance Electron sur cette construction.
-      - name: Test de fumée
-        run: xvfb-run -a -s "-screen 0 1920x1080x24" npm run test:e2e
-      # Écart de chaque capture avec sa référence, en annotation du job (P4-24b).
-      - name: Comparaison des captures
-        if: always()
-        run: node scripts/screenshots-report.mjs
-      - name: Captures
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: captures-e2e
-          path: test/e2e/__screenshots__/
-          if-no-files-found: warn
-
-  # Le même test de fumée sous Windows et macOS (P7-13) : parcours, arbre d'accessibilité et tout le reste ; les captures
-  # sont prises mais non comparées (références Linux, voir test/e2e/screenshots.js). Job à part : celui de Linux ne
-  # l'attend pas. Widevine et la signature VMP restent vérifiés à la main.
-  e2e-desktop:
-    name: Test de fumée Electron (${{ matrix.name }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: Windows, os: windows-latest, platform: win32 }
-          - { name: macOS, os: macos-latest, platform: darwin }
-    env:
-      ELECTRON_SKIP_BINARY_DOWNLOAD: ''
-    steps:
-      # Sans cela, Git sous Windows convertit les fins de ligne : les fichiers d'essai doivent être ceux du dépôt.
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -110,24 +15,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Téléchargement du moteur Electron
+      - run: node node_modules/electron/install.js || node node_modules/electron/install.js
         shell: bash
-        run: |
-          for i in 1 2 3 4; do
-            node node_modules/electron/install.js && exit 0
-            echo "Échec du téléchargement (tentative $i), nouvel essai dans $((i * 10)) s"
-            sleep $((i * 10))
-          done
-          exit 1
-      - name: Test de fumée
-        run: npm run test:e2e
-      - name: Comparaison des captures
-        if: always()
-        run: node scripts/screenshots-report.mjs
-      - name: Captures
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: captures-e2e-${{ matrix.platform }}
-          path: test/e2e/__screenshots__/${{ matrix.platform }}/
-          if-no-files-found: warn
+      - run: npm run build
+      - run: node test/e2e/diag.js

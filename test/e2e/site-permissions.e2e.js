@@ -65,7 +65,7 @@ const inSite = (code, host = 'jeux.example') =>
   app.evaluate(
     ({ webContents }, [source, wanted]) => {
       const wc = webContents.getAllWebContents().find((w) => w.getURL().startsWith('https://jeux.example/'));
-      const frame = wc.mainFrame.framesInSubtree.find((f) => new URL(f.url).host === wanted);
+      const frame = wc.mainFrame.framesInSubtree.find((f) => URL.parse(f.url)?.host === wanted);
       return frame.executeJavaScript(source, true);
     },
     [code, host],
@@ -88,6 +88,12 @@ const lockMouse = (host) => inSite(`Promise.resolve(document.getElementById('jeu
 const locked = () => inSite('!!document.pointerLockElement');
 const fullscreen = () => inSite('!!document.fullscreenElement');
 const keys = () => inSite('window.touches.splice(0)');
+/** La page et ses deux cadres sont-ils chargés ? Un cadre qui n'a encore rien chargé n'a pas d'adresse. */
+const siteLoaded = () =>
+  app.evaluate(({ webContents }) => {
+    const wc = webContents.getAllWebContents().find((w) => w.getURL().startsWith('https://jeux.example/'));
+    return !!wc && !wc.isLoading() && wc.mainFrame.framesInSubtree.filter((f) => f.url.startsWith('https://')).length === 3;
+  });
 const askMic = (constraints = '{ audio: true }', host) =>
   inSite(`navigator.mediaDevices.getUserMedia(${constraints}).then((s) => { window.flux = s; return 'ok'; }, (e) => e.name)`, host);
 const siteFocused = () =>
@@ -115,7 +121,7 @@ describe('souris, clavier et micro d’un jeu dans le cloud (P7-11)', () => {
     installFrenchPack(data);
     app = await electron.launch({
       cwd: ROOT,
-      args: ['-r', path.join(__dirname, 'offline.js'), ROOT, '--no-sandbox', '--use-fake-device-for-media-stream'],
+      args: ['-r', path.join(__dirname, 'offline.js'), ROOT, '--no-sandbox', ...(process.env.DIAG_NOFAKE ? [] : ['--use-fake-device-for-media-stream'])],
       env: { ...process.env, MIRE_USER_DATA: data },
       timeout: 60000,
     });
@@ -142,11 +148,26 @@ describe('souris, clavier et micro d’un jeu dans le cloud (P7-11)', () => {
     await page.locator('mire-card ds-trigger.hydrated', { hasText: 'Essai Jeux' }).first().click();
     // Le premier site attend Widevine (15 s au plus), injoignable ici.
     await micButton().waitFor({ timeout: 25000 });
+    await until(siteLoaded, 'page et cadres chargés');
     await until(siteFocused, 'site au premier plan');
   });
 
   after(async () => {
-    await app?.close();
+    const t0 = Date.now();
+    const pid = app.process().pid;
+    const closed = await Promise.race([app.close().then(() => true, (e) => `erreur ${e.message}`), sleep(20000).then(() => false)]);
+    console.log(`DIAG fermeture=${closed} ${Date.now() - t0} ms`);
+    if (closed !== true) {
+      const { execSync } = require('node:child_process');
+      const ps = "Get-CimInstance Win32_Process -Filter \"name='electron.exe'\" | ForEach-Object { \"$($_.ProcessId) parent=$($_.ParentProcessId) \" + ($_.CommandLine -replace '^.*?(--type=\\S+).*?(--utility-sub-type=\\S+)?.*$', '$1 $2') }";
+      try {
+        console.log(`DIAG pid=${pid}\n${execSync(`powershell -NoProfile -Command "${ps.replace(/"/g, '\\"')}"`, { encoding: 'utf8' })}`);
+      } catch (e) {
+        console.log('DIAG liste impossible', e.message.slice(0, 300));
+      }
+      try { execSync(`taskkill /F /T /PID ${pid}`); } catch {}
+      setTimeout(() => process.exit(9), 500);
+    }
     if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
   });
 
