@@ -587,7 +587,7 @@ La CI (`.github/workflows/ci.yml`) tourne à chaque push et à chaque pull reque
 - **Lint et formatage** (Node 24) : `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run i18n:check`, `npm run check:actions` ;
 - **Tests** : `npm test` sous Node 22 et sous Node 24 ;
 - **Test de fumée Electron** (Node 24) : téléchargement du moteur Electron, puis `npm run test:e2e` sous `xvfb-run`. Les captures sont publiées en artefact (`captures-e2e`), même en cas d’échec ;
-- **Test de fumée Electron (Windows)** et **(macOS)** : le même test sur `windows-latest` et `macos-latest`, dans un job à part ; les captures, non comparées, sont publiées dans les artefacts `captures-e2e-win32` et `captures-e2e-darwin`.
+- **Test de fumée Electron (Windows)** : le même test sur `windows-latest`, dans un job à part ; les captures, non comparées, sont publiées dans l'artefact `captures-e2e-win32`. Le job macOS est retiré tant que macOS est mis de côté (GitHub manquait souvent de machines) ; le test sait encore y tourner.
 
 Widevine et la signature VMP ne se testent que sur une vraie machine Windows ou macOS.
 

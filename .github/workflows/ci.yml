@@ -86,9 +86,11 @@ jobs:
           path: test/e2e/__screenshots__/
           if-no-files-found: warn
 
-  # Le même test de fumée sous Windows et macOS (P7-13) : parcours, arbre d'accessibilité et tout le reste ; les captures
-  # sont prises mais non comparées (références Linux, voir test/e2e/screenshots.js). Job à part : celui de Linux ne
-  # l'attend pas. Widevine et la signature VMP restent vérifiés à la main.
+  # Le même test de fumée sous Windows (P7-13) : parcours, arbre d'accessibilité et tout le reste ; les captures sont
+  # prises mais non comparées (références Linux, voir test/e2e/screenshots.js). Job à part : celui de Linux ne l'attend
+  # pas. Widevine et la signature VMP restent vérifiés à la main. macOS est retiré tant qu'on le met de côté : GitHub
+  # manquait souvent de machines et le job annulé rendait la CI rouge ; le test sait encore y tourner (une ligne
+  # `{ name: macOS, os: macos-latest, platform: darwin }` dans la matrice).
   e2e-desktop:
     name: Test de fumée Electron (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
@@ -98,7 +100,6 @@ jobs:
       matrix:
         include:
           - { name: Windows, os: windows-latest, platform: win32 }
-          - { name: macOS, os: macos-latest, platform: darwin }
     env:
       ELECTRON_SKIP_BINARY_DOWNLOAD: ''
     steps:
