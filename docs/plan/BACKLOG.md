@@ -281,7 +281,7 @@ Fiches dans `phase-7.md`. Manques du cœur retenus au point G8 (pistes ci-dessou
 | P7-08 | Télécharger un élément distant | L | G8 |  | à faire | |
 | P7-09 | MAME installable (`.exe` extrait comme archive) | S | G8 | 🧑 | faite | [#162](https://github.com/jezoock/mire/pull/162), [mire-addons#86](https://github.com/jezoock/mire-addons/pull/86) |
 | P7-10 | Jeux rangés en dossier (fichier repère) | M | G8 | 🧑 | faite | [#170](https://github.com/jezoock/mire/pull/170), [#173](https://github.com/jezoock/mire/pull/173), [mire-addons#96](https://github.com/jezoock/mire-addons/pull/96), [mire-addons#97](https://github.com/jezoock/mire-addons/pull/97), [mire-addons#98](https://github.com/jezoock/mire-addons/pull/98), [mire-addons#99](https://github.com/jezoock/mire-addons/pull/99) |
-| P7-11 | Jeux dans le cloud : souris, clavier et micro site par site | M | G8 | 🧑 | faite | [#171](https://github.com/jezoock/mire/pull/171), [mire-addons#100](https://github.com/jezoock/mire-addons/pull/100) |
+| P7-11 | Jeux dans le cloud : souris, clavier et micro site par site | M | G8 | 🧑 | faite | [#171](https://github.com/jezoock/mire/pull/171), [mire-addons#100](https://github.com/jezoock/mire-addons/pull/100), [mire-addons#101](https://github.com/jezoock/mire-addons/pull/101), [mire-addons#102](https://github.com/jezoock/mire-addons/pull/102) |
 | P7-12 | Émulateurs sous macOS | M | G8 | 🧑 | en attente (macOS mis de côté) | [#172](https://github.com/jezoock/mire/pull/172) |
 | P7-13 | Test de fumée sous Windows et macOS dans la CI | M | G8 |  | faite | [#167](https://github.com/jezoock/mire/pull/167) |
 | P7-14 | Bilan de la phase 7 | S | P7-01…P7-13 |  | à faire | |
