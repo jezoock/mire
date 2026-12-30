@@ -271,19 +271,19 @@ Fiches dans `phase-7.md`. Manques du cœur retenus au point G8 (pistes ci-dessou
 
 | ID | Tâche | Taille | Dépend de | 🧑 | Statut | PR |
 | --- | --- | --- | --- | --- | --- | --- |
-| P7-01 | Petits correctifs de la récupération des infos et du contrat IPC | S | G8 |  | en revue | [#164](https://github.com/jezoock/mire/pull/164) |
-| P7-02 | Liens symboliques : `media://` et fichiers prêtés aux tags automatiques | S | G8 | 🧑 | en revue | [#163](https://github.com/jezoock/mire/pull/163) |
-| P7-03 | Artiste du morceau pour les infos en ligne ; `mire.lrclib` 1.1.0 | S | G8 |  | en revue | [#165](https://github.com/jezoock/mire/pull/165) |
-| P7-04 | Infos sûres d'une source | S | G8 |  | en revue | [#166](https://github.com/jezoock/mire/pull/166) |
-| P7-05 | Délai d'analyse d'une source sans emplacement (DLNA) | S | G8 |  | en revue | [#161](https://github.com/jezoock/mire/pull/161) |
-| P7-06 | Plex et Jellyfin : élément suivant d'après les infos | M | G8 | 🧑 | en revue | [#169](https://github.com/jezoock/mire/pull/169) |
-| P7-07 | Événement de fin de lecture, avec l'accord de l'utilisateur ; `mire.trakt` | M | G8 | 🧑 | en revue | [#168](https://github.com/jezoock/mire/pull/168) |
+| P7-01 | Petits correctifs de la récupération des infos et du contrat IPC | S | G8 |  | faite | [#164](https://github.com/jezoock/mire/pull/164), [mire-addons#87](https://github.com/jezoock/mire-addons/pull/87), [mire-addons#88](https://github.com/jezoock/mire-addons/pull/88) |
+| P7-02 | Liens symboliques : `media://` et fichiers prêtés aux tags automatiques | S | G8 | 🧑 | faite | [#163](https://github.com/jezoock/mire/pull/163) |
+| P7-03 | Artiste du morceau pour les infos en ligne ; `mire.lrclib` 1.1.0 | S | G8 |  | faite | [#165](https://github.com/jezoock/mire/pull/165), [mire-addons#89](https://github.com/jezoock/mire-addons/pull/89), [mire-addons#90](https://github.com/jezoock/mire-addons/pull/90) |
+| P7-04 | Infos sûres d'une source | S | G8 |  | faite | [#166](https://github.com/jezoock/mire/pull/166), [mire-addons#91](https://github.com/jezoock/mire-addons/pull/91), [mire-addons#92](https://github.com/jezoock/mire-addons/pull/92), [mire-addons#93](https://github.com/jezoock/mire-addons/pull/93) |
+| P7-05 | Délai d'analyse d'une source sans emplacement (DLNA) | S | G8 |  | faite | [#161](https://github.com/jezoock/mire/pull/161), [mire-addons#85](https://github.com/jezoock/mire-addons/pull/85) |
+| P7-06 | Plex et Jellyfin : élément suivant d'après les infos | M | G8 | 🧑 | faite | [#169](https://github.com/jezoock/mire/pull/169) |
+| P7-07 | Événement de fin de lecture, avec l'accord de l'utilisateur ; `mire.trakt` | M | G8 | 🧑 | faite | [#168](https://github.com/jezoock/mire/pull/168), [mire-addons#94](https://github.com/jezoock/mire-addons/pull/94), [mire-addons#95](https://github.com/jezoock/mire-addons/pull/95) |
 | P7-08 | Télécharger un élément distant | L | G8 |  | à faire | |
-| P7-09 | MAME installable (`.exe` extrait comme archive) | S | G8 | 🧑 | en revue | [#162](https://github.com/jezoock/mire/pull/162) |
-| P7-10 | Jeux rangés en dossier (fichier repère) | M | G8 | 🧑 | en revue | [#170](https://github.com/jezoock/mire/pull/170) |
-| P7-11 | Jeux dans le cloud : souris, clavier et micro site par site | M | G8 | 🧑 | en revue | [#171](https://github.com/jezoock/mire/pull/171) |
-| P7-12 | Émulateurs sous macOS | M | G8 | 🧑 | à faire | |
-| P7-13 | Test de fumée sous Windows et macOS dans la CI | M | G8 |  | en revue | [#167](https://github.com/jezoock/mire/pull/167) |
+| P7-09 | MAME installable (`.exe` extrait comme archive) | S | G8 | 🧑 | faite | [#162](https://github.com/jezoock/mire/pull/162), [mire-addons#86](https://github.com/jezoock/mire-addons/pull/86) |
+| P7-10 | Jeux rangés en dossier (fichier repère) | M | G8 | 🧑 | faite | [#170](https://github.com/jezoock/mire/pull/170), [#173](https://github.com/jezoock/mire/pull/173), [mire-addons#96](https://github.com/jezoock/mire-addons/pull/96), [mire-addons#97](https://github.com/jezoock/mire-addons/pull/97), [mire-addons#98](https://github.com/jezoock/mire-addons/pull/98), [mire-addons#99](https://github.com/jezoock/mire-addons/pull/99) |
+| P7-11 | Jeux dans le cloud : souris, clavier et micro site par site | M | G8 | 🧑 | faite | [#171](https://github.com/jezoock/mire/pull/171), [mire-addons#100](https://github.com/jezoock/mire-addons/pull/100), [mire-addons#101](https://github.com/jezoock/mire-addons/pull/101), [mire-addons#102](https://github.com/jezoock/mire-addons/pull/102) |
+| P7-12 | Émulateurs sous macOS | M | G8 | 🧑 | en attente (macOS mis de côté) | [#172](https://github.com/jezoock/mire/pull/172) |
+| P7-13 | Test de fumée sous Windows et macOS dans la CI | M | G8 |  | faite | [#167](https://github.com/jezoock/mire/pull/167) |
 | P7-14 | Bilan de la phase 7 | S | P7-01…P7-13 |  | à faire | |
 | **G9** | **Point d'étape : fin de la phase 7** | | P7-14 | | | |
 

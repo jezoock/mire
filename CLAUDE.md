@@ -58,7 +58,7 @@ ne se commence pas : signale-le.
   démarrage et mémoire, médianes ; avec plusieurs dossiers (un `git worktree` d'un autre commit, construit), lancements
   alternés pour comparer (hors CI).
 - La CI (`.github/workflows/ci.yml`) lance lint, formatage, types, catalogues, actions, tests (sous Node 22 et 24) et le test
-  de fumée (Linux, Windows et macOS) à chaque push et à chaque PR ; l'écart de chaque capture est résumé en annotation du job.
+  de fumée (Linux et Windows ; macOS retiré tant qu'on le met de côté) à chaque push et à chaque PR ; l'écart de chaque capture est résumé en annotation du job.
 - `MIRE_USER_DATA=<dossier>` : dossier de données à utiliser à la place de celui de Mire (essais, test de fumée).
 
 ## Points sensibles
