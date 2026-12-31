@@ -1,0 +1,7 @@
+{
+  "meta": { "code": "fr", "name": "Français", "app": "1.0.0" },
+  "messages": {
+    "plugin": { "name": "Podcast d’essai", "description": "Source factice du test de bout en bout." },
+    "settings": { "serveur": { "label": "Serveur" } }
+  }
+}

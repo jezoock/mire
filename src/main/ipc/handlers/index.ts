@@ -6,6 +6,7 @@ import { appHandlers } from './app.ts';
 import { bookmarksHandlers } from './bookmarks.ts';
 import { catalogHandlers } from './catalog.ts';
 import { configHandlers } from './config.ts';
+import { copiesHandlers } from './copies.ts';
 import { downloadsHandlers } from './downloads.ts';
 import { filesHandlers } from './files.ts';
 import { gamesHandlers } from './games.ts';
@@ -24,6 +25,7 @@ export const DOMAINS = {
   bookmarks: bookmarksHandlers,
   catalog: catalogHandlers,
   config: configHandlers,
+  copies: copiesHandlers,
   downloads: downloadsHandlers,
   files: filesHandlers,
   games: gamesHandlers,

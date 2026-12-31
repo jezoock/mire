@@ -51,6 +51,10 @@ export interface ExplorerPreview {
    * sinon les actions sont désactivées et `reason` dit pourquoi.
    */
   files?: { allowed: boolean; reason: string };
+  /**
+   * Copie d'un élément distant (P7-08) : proposée, en cours, ou faite (`file` : où elle est) ; absent : rien à proposer.
+   */
+  copy?: { state: 'offered' | 'copying' | 'copied'; file?: string };
 }
 
 /** Barre de la sélection multiple (P4-09) : textes déjà rédigés. */
@@ -80,6 +84,11 @@ export interface ExplorerLabels {
   edit?: string;
   editTags?: string;
   addToList?: string;
+  /** Copie d'un élément distant (P7-08) : la proposer, en cours, l'effacer ; titre de son emplacement. */
+  download?: string;
+  copying?: string;
+  removeCopy?: string;
+  copy?: string;
   unavailable?: string;
   /** Gestion des fichiers (P4-09) : actions de l'aperçu et titre de la raison quand elles sont désactivées. */
   rename?: string;

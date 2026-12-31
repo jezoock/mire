@@ -56,6 +56,15 @@ function setup() {
 }
 
 describe('gestion des fichiers : le catalogue suit', () => {
+  it('fichier déplacé : la copie d’un élément distant (P7-08) reste reliée', () => {
+    const { catalog } = setup();
+    const moves: string[][] = [];
+    const follow = catalogFollow({ catalog, copies: { movePath: (from, to) => moves.push([from, to]) }, platform: 'linux' });
+    follow.moved(A, '/bib/b.mkv');
+    follow.removed(C);
+    assert.deepEqual(moves, [[A, '/bib/b.mkv']]);
+  });
+
   it('dossier renommé : modifications, fiches en ligne et listes passent sous les clés de tout ce qu’il contient', () => {
     const s = setup();
     s.overrides.legacySet(`v:${A}`, { title: 'Mon A', year: '2001' });

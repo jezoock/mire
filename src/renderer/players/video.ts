@@ -5,7 +5,6 @@
 import { $, $$ } from '../core/dom.ts';
 import { clamp, fmtTime } from '../core/format.ts';
 import { ICON } from '../core/icons.ts';
-import { mediaUrl } from '../core/media.ts';
 import { toast } from '../ui/toast.ts';
 import { i18n, t } from '../i18n/index.ts';
 import { S, V } from '../state/index.ts';
@@ -32,6 +31,7 @@ import {
 import type { SubtitleInfo } from './video-model.ts';
 import type { Playable } from './types.ts';
 import { createPlaybackEnd } from './playback-end.ts';
+import { openSource } from './source.ts';
 import { hasExternalPlayer, initExternalPlayers, onExternalPlayersChange } from './external.ts';
 import type { Controllers } from '../controllers/index.ts';
 import type { VideoUi } from '../controllers/types.ts';
@@ -263,10 +263,19 @@ export function openVideo(list: Playable[], i: number): void {
   player.position = 0;
   player.time = timeText(0, NaN);
 
-  video.src = mediaUrl(it.path);
-  playbackEnd.started(it);
-  resumeWhenReady(it);
-  video.play().catch(() => {});
+  openSource(it.path, api.copiesPlayPath, {
+    empty: () => {
+      video.removeAttribute('src');
+      video.load();
+    },
+    current: () => current() === it && !player.hidden,
+    open(url) {
+      video.src = url;
+      playbackEnd.started(it);
+      resumeWhenReady(it);
+      video.play().catch(() => {});
+    },
+  });
   ctrl.home.addRecent(it);
   loadSubtitles(it);
   clearTimeout(V.silentTimer);

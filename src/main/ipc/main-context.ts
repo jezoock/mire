@@ -56,6 +56,7 @@ export interface MainServices {
   scraper: MainContext['scraper'];
   store: MainContext['store'];
   downloads: MainContext['downloads'];
+  copies: MainContext['copies'];
   credentials: MainContext['credentials'];
   players: { playExternal: Fn; list: () => ExternalPlayerInfo[] };
   tv: { channels: Fn; watch: Fn; guide: Fn };
@@ -99,6 +100,7 @@ export function mainContext(s: MainServices): MainContext {
     scraper: s.scraper,
     store: s.store,
     downloads: s.downloads,
+    copies: s.copies,
     credentials: s.credentials,
     configPath: () => s.files.config,
     themeBackground: s.window.themeBackground,

@@ -3,8 +3,8 @@
  * Le plugin est celui auquel le port a été attribué (`forPlugin`), jamais celui qu'un message prétendrait être ; ses
  * permissions s'appliquent ici, aucune n'est laissée à l'hôte (ADR 0002, « Pour P3-04 »).
  *
- * - `http.*` : client HTTP du cœur (`net/http.ts`) ; tout hôte absent de `permissions.hosts` est refusé, à chaque
- *   redirection comme à la première adresse ; le réseau local et les adresses IP demandent `localNetwork`. Sauf
+ * - `http.*` : client HTTP du cœur (`net/http.ts`), par `guarded-fetch.ts`, que partage la copie d'un élément distant
+ *   (P7-08) ; tout hôte absent de `permissions.hosts` est refusé, à chaque redirection comme à la première adresse ; le réseau local et les adresses IP demandent `localNetwork`. Sauf
  *   les adresses accordées par la configuration : un serveur web ou une liste en ligne de la bibliothèque pris par ce
  *   plugin (`origins`, P5-12), ou l'adresse saisie dans l'un de ses réglages `url` (`entered`, P6-24b), sa seule origine et sous son chemin (`urlGranted`), réseau local compris ; une
  *   redirection n'est suivie que vers une adresse accordée ou permise par le manifeste. `PROPFIND` (WebDAV, P6-12a)
@@ -19,17 +19,15 @@
  * Bornes (ADR 0002) : `LIMITS`. Les erreurs rendues au plugin sont des diagnostics techniques en anglais, comme ceux du
  * canal ; aucune ne reprend un en-tête, un corps ou un réglage (rien de secret n'en sort).
  */
-import dns from 'node:dns';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import type { FileEntry, FilePath, HttpBytesResponse, HttpRequestOptions, HttpResponse, WalkOptions } from '@mire/plugin-sdk';
-import { HttpError, request, type FetchLike } from '../net/http.ts';
 import { createAccessPolicy } from '../security/access-policy.ts';
 import { CHANNEL_ERRORS, ChannelError } from './channel.ts';
-import { grantedPermissions, isLocalHost, urlGranted, urlRefusal, type Granted } from './permissions.ts';
+import { createGuardedFetch, httpFailure, MAX_REDIRECTS, type GuardedFetchDeps } from './guarded-fetch.ts';
+import { grantedPermissions, type Granted } from './permissions.ts';
 import type { PluginStorage } from './plugin-storage.ts';
-import { CREDENTIAL_HEADERS, type CredentialHeader } from '../library/credentials.ts';
 import { findFolderMarker, folderMarkersOf } from '../games/folder-games.ts';
 
 /** Bornes du contexte, par plugin. */
@@ -50,7 +48,7 @@ export const LIMITS = Object.freeze({
   /** Délai d'une requête HTTP : 15 s par défaut, 60 s au plus. */
   httpTimeout: 15000,
   httpTimeoutMax: 60000,
-  redirects: 5,
+  redirects: MAX_REDIRECTS,
   headers: 64,
   /** Fichiers rendus par `walk` : 10 000 par défaut, 150 000 au plus (le nombre maximal d'éléments de la bibliothèque). */
   walkDefault: 10000,
@@ -63,34 +61,13 @@ export const LIMITS = Object.freeze({
 
 // PROPFIND (P6-12a) : lister un dossier WebDAV ; mêmes règles d'hôtes que les autres verbes.
 const METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'PROPFIND']);
-const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 
-export interface ContextDeps {
-  /** fetch utilisé par le client HTTP (tests) ; par défaut le fetch global. */
-  fetch?: FetchLike;
-  /** Résolution d'un nom (tests) ; par défaut `dns.lookup(host, { all: true })`. */
-  lookup?: (host: string) => Promise<{ address: string }[]>;
+/** `GuardedFetchDeps` : adresses accordées et identifiants d'`http.*` (`guarded-fetch.ts`). */
+export interface ContextDeps extends GuardedFetchDeps {
   /** Demande un dossier à l'utilisateur pour ce plugin ; `null` s'il refuse. */
   pickFolder(pluginId: string, purpose: string): Promise<string | null>;
   /** Dossiers accordés à chaque plugin, mémorisés. */
   folders: { list(pluginId: string): string[]; add(pluginId: string, dir: string): void };
-  /**
-   * Adresses accordées à chaque plugin d'après la configuration (P5-12) : celles des emplacements de la bibliothèque
-   * qu'il lit, tant qu'ils y restent. Rien n'est mémorisé.
-   */
-  origins?: { list(pluginId: string): string[] };
-  /**
-   * Adresses saisies par l'utilisateur dans les réglages `url` de chaque plugin (P6-24b), accordées selon la même règle.
-   * À part d'`origins` : elles ne donnent jamais droit aux identifiants d'un emplacement de la bibliothèque.
-   */
-  entered?: { list(pluginId: string): string[] };
-  /**
-   * Identifiants des emplacements de la bibliothèque (P6-12a, P6-09a), gardés par le cœur : l'en-tête à ajouter pour une
-   * adresse sous l'un des emplacements donnés, avec les verbes qui le reçoivent (`null` sinon), et si une adresse est
-   * sous un emplacement qui en a (les en-têtes d'identifiants du plugin y sont alors ignorés). Le plugin ne les reçoit
-   * jamais.
-   */
-  credentials?: { header(url: URL, within: readonly string[]): CredentialHeader | null; covers(url: URL): boolean };
   storage(pluginId: string): PluginStorage;
   platform?: NodeJS.Platform;
 }
@@ -239,13 +216,6 @@ const responseHeaders = (res: Response): Record<string, string> => {
   return out;
 };
 
-const httpFailure = (err: unknown): unknown =>
-  err instanceof HttpError
-    ? new ChannelError(CHANNEL_ERRORS.http, err.message)
-    : err instanceof ChannelError
-      ? err
-      : new ChannelError(CHANNEL_ERRORS.http, 'HTTP request failed.');
-
 /** Contexte d'un plugin : permissions, dossiers, stockage et file d'attente à lui. */
 export function createContextHandler(deps: ContextDeps) {
   const platform = deps.platform ?? process.platform;
@@ -253,6 +223,7 @@ export function createContextHandler(deps: ContextDeps) {
   return function forPlugin(plugin: PluginIdentity) {
     const id = plugin.id;
     const granted: Granted = grantedPermissions(plugin.manifest);
+    const guarded = createGuardedFetch(deps, id, granted);
     const limit = createLimiter();
     // Lectures au-delà de `LIMITS.response` (option `maxBytes`) : une à la fois.
     const large = createLimiter(1, LIMITS.waiting);
@@ -264,36 +235,6 @@ export function createContextHandler(deps: ContextDeps) {
     // -----------------------------------------------------------------------------------------------------------
     // http
 
-    /**
-     * Un hôte déclaré ne doit pas mener au réseau local : son nom est résolu et la requête refusée si l'une des
-     * adresses est locale (un nom public peut pointer vers 192.168.1.1 ou 127.0.0.1). Reste un changement d'adresse
-     * entre cette résolution et la connexion (TTL nul) : le fermer demanderait de fixer l'adresse résolue (P3-08).
-     */
-    async function checkResolved(host: string): Promise<void> {
-      let addresses: { address: string }[];
-      try {
-        addresses = await (deps.lookup ?? ((h: string) => dns.promises.lookup(h, { all: true })))(host);
-      } catch {
-        throw new ChannelError(CHANNEL_ERRORS.http, `${host} could not be resolved.`);
-      }
-      if (addresses.some((a) => isLocalHost(a.address)))
-        throw refused(`${host} leads to the local network: the "localNetwork" permission is needed (privileged plugins only).`);
-    }
-
-    /**
-     * En-têtes d'un saut (P6-12a, P6-09a) : sous un emplacement qui a des identifiants, ceux du plugin (`Authorization`,
-     * `X-Emby-Token`, `X-Plex-Token`) sont ignorés ; celui du cœur est ajouté pour une adresse d'un emplacement que ce
-     * plugin lit, pour les verbes de sa forme (lire seulement). Recalculé à chaque redirection : jamais envoyé à une
-     * autre origine ni au-dessus du chemin de l'emplacement.
-     */
-    function withCredentials(given: Record<string, string>, target: URL, assigned: readonly string[], method: string): Record<string, string> {
-      const c = deps.credentials;
-      if (!c?.covers(target)) return given;
-      const headers = Object.fromEntries(Object.entries(given).filter(([k]) => !CREDENTIAL_HEADERS.includes(k)));
-      const own = assigned.length ? c.header(target, assigned) : null;
-      return own?.methods.includes(method) ? { ...headers, [own.name.toLowerCase()]: own.value } : headers;
-    }
-
     async function fetchChecked(url: string, raw: unknown, signal: AbortSignal): Promise<{ res: Response; url: string }> {
       let target: URL;
       try {
@@ -301,31 +242,7 @@ export function createContextHandler(deps: ContextDeps) {
       } catch (err) {
         throw err instanceof ChannelError ? err : new ChannelError(CHANNEL_ERRORS.plugin, 'Invalid address.');
       }
-      const o = httpOptions(raw);
-      let { method, body } = o;
-      for (let hop = 0; ; hop++) {
-        // Adresse saisie par l'utilisateur et prise par ce plugin : ni hôte du manifeste, ni `localNetwork` demandés.
-        const assigned = deps.origins?.list(id) ?? [];
-        const own = urlGranted(target, assigned);
-        if (!own && !urlGranted(target, deps.entered?.list(id) ?? [])) {
-          const why = urlRefusal(granted, target);
-          if (why) throw refused(why);
-          if (!granted.localNetwork) await checkResolved(target.hostname);
-        }
-        const headers = withCredentials(o.headers, target, own ? assigned : [], method);
-        const res = await request(target.href, { method, headers, body, timeout: o.timeout, signal, redirect: 'manual', fetch: deps.fetch }).catch((err) => {
-          throw httpFailure(err);
-        });
-        const location = res.headers.get('location');
-        if (!REDIRECTS.has(res.status) || !location) return { res, url: target.href };
-        await res.body?.cancel().catch(() => {});
-        if (hop >= LIMITS.redirects) throw new ChannelError(CHANNEL_ERRORS.http, `More than ${LIMITS.redirects} redirects.`);
-        target = new URL(location, target);
-        if (res.status === 303 || ((res.status === 301 || res.status === 302) && method === 'POST')) {
-          method = 'GET';
-          body = undefined;
-        }
-      }
+      return guarded.fetch(target, { ...httpOptions(raw), signal });
     }
 
     function fetchBody(url: string, raw: unknown, signal: AbortSignal): Promise<{ status: number; headers: Record<string, string>; body: Buffer }> {

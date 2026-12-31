@@ -449,6 +449,21 @@
         "providerFileUnreadable": "Impossible de lire ce fichier."
       }
     },
+    "copies": {
+      "errors": {
+        "notOffered": "Cet élément ne peut pas être téléchargé.",
+        "notMedia": "Le serveur n’a pas envoyé une vidéo, une musique ou une image : rien n’a été gardé.",
+        "host": "Ce fichier se trouve sur {host}, un site que le plugin n’a pas le droit de joindre : il ne peut pas être téléchargé.",
+        "status": "Téléchargement impossible : le serveur a répondu avec le code {status}.",
+        "noFolder": "Aucun dossier de cet ordinateur dans votre bibliothèque. Ajoutez-en un dans les Réglages, puis réessayez.",
+        "folder": "Impossible d’écrire dans le dossier de votre bibliothèque.",
+        "noSpace": "Il n’y a pas assez de place sur le disque.",
+        "tooBig": "Ce fichier est trop gros pour être téléchargé.",
+        "tooMany": "Trop de téléchargements attendent déjà. Réessayez quand certains seront terminés.",
+        "tooManyCopies": "Vous avez déjà beaucoup d’éléments téléchargés. Effacez des copies avant d’en ajouter.",
+        "noCopy": "Cet élément n’a pas de copie sur cet ordinateur."
+      }
+    },
     "games": {
       "pcGames": "Jeux PC",
       "errors": {
@@ -1092,6 +1107,7 @@
           "eta": "reste {eta}",
           "toConsole": "vers {console}",
           "toDownloads": "vers Téléchargements",
+          "toLibrary": "vers votre bibliothèque",
           "group": "fait partie de « {group} »",
           "companions": {
             "one": "{count} fichier du jeu ajouté",
@@ -1904,6 +1920,16 @@
         "source": "Source",
         "location": "Emplacement"
       },
+      "copy": {
+        "label": "Copie sur cet ordinateur",
+        "started": "Téléchargement lancé : suivez-le dans le Centre.",
+        "already": "« {name} » est déjà téléchargé ou en cours de téléchargement : voyez le Centre.",
+        "removeTitle": "Effacer la copie ?",
+        "removeHelp": "La copie de « {name} » ira dans la corbeille de l’ordinateur. Vous pourrez toujours lire cet élément en ligne.",
+        "removeYes": "Effacer la copie",
+        "removeNo": "Annuler",
+        "removed": "Copie effacée : « {name} » se lira en ligne."
+      },
       "actions": {
         "play": "Lire",
         "edit": "Modifier les infos",
@@ -1911,7 +1937,10 @@
         "addToList": "Ajouter à une liste",
         "rename": "Renommer",
         "move": "Déplacer",
-        "remove": "Supprimer"
+        "remove": "Supprimer",
+        "download": "Télécharger",
+        "copying": "Téléchargement en cours",
+        "removeCopy": "Effacer la copie"
       },
       "addToList": {
         "title": "Ajouter à une liste",

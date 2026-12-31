@@ -70,7 +70,7 @@ La phase se termine par son bilan (P7-14), puis par le point d'étape **G9**.
 | Tâche | Contenu | Pistes | Dépend de | Taille | 🧑 |
 | --- | --- | --- | --- | --- | --- |
 | P7-07 | Événement de fin de lecture pour les plugins, avec l'accord de l'utilisateur ; `mire.trakt` l'envoie | 25 | G8 | M | 🧑 |
-| P7-08 | Télécharger un élément distant et lire ensuite la copie locale | 26 | G8 | L | |
+| P7-08 | Télécharger un élément distant et lire ensuite la copie locale | 26 | G8 | L | 🧑 |
 
 - **P7-07** : `ctx.events` annonce la fin de lecture d'un élément (clé, nature, infos utiles : titre, série, saison,
   épisode, identifiants connus ; position et durée). Donnée personnelle : seul un plugin qui déclare cet événement

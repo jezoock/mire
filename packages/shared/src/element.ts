@@ -17,6 +17,12 @@ export type TagChanges = Record<string, boolean | null>;
 /** Infos modifiées à la main pour un élément, par info : la valeur saisie, ou `null` pour revenir à l'automatique. */
 export type InfoChanges = Record<string, InfoValue | null>;
 
+/**
+ * Copie d'un élément distant dans la bibliothèque (P7-08) : proposée par sa source, en cours, ou faite (`file` : la
+ * copie, que les lecteurs prennent à la place de l'adresse).
+ */
+export type ElementCopy = { state: 'offered' } | { state: 'copying' } | { state: 'copied'; file: string };
+
 /** Tag connu de Mire (`tags.list`). */
 export interface TagSummary {
   /** Identifiant stable (`video`, `series`, ou nom simplifié d'un tag de l'utilisateur). */

@@ -449,6 +449,21 @@
         "providerFileUnreadable": "Can’t read this file."
       }
     },
+    "copies": {
+      "errors": {
+        "notOffered": "This item can’t be downloaded.",
+        "notMedia": "The server didn’t send a video, a song or a picture: nothing was kept.",
+        "host": "This file is on {host}, a site the plugin isn’t allowed to reach: it can’t be downloaded.",
+        "status": "Can’t download: the server answered with code {status}.",
+        "noFolder": "Your library has no folder on this computer. Add one in Settings, then try again.",
+        "folder": "Can’t write to your library folder.",
+        "noSpace": "There isn’t enough space on the disk.",
+        "tooBig": "This file is too big to download.",
+        "tooMany": "Too many downloads are already waiting. Try again when some are finished.",
+        "tooManyCopies": "You already have a lot of downloaded items. Delete some copies before adding more.",
+        "noCopy": "This item has no copy on this computer."
+      }
+    },
     "games": {
       "pcGames": "PC games",
       "errors": {
@@ -1092,6 +1107,7 @@
           "eta": "{eta} left",
           "toConsole": "to {console}",
           "toDownloads": "to Downloads",
+          "toLibrary": "to your library",
           "group": "part of “{group}”",
           "companions": {
             "one": "{count} game file added",
@@ -1904,6 +1920,16 @@
         "source": "Source",
         "location": "Location"
       },
+      "copy": {
+        "label": "Copy on this computer",
+        "started": "Download started: follow it in the Centre.",
+        "already": "“{name}” is already downloaded or downloading: see the Centre.",
+        "removeTitle": "Delete the copy?",
+        "removeHelp": "The copy of “{name}” will go to the computer’s trash. You can still play this item online.",
+        "removeYes": "Delete the copy",
+        "removeNo": "Cancel",
+        "removed": "Copy deleted: “{name}” will play online."
+      },
       "actions": {
         "play": "Play",
         "edit": "Edit details",
@@ -1911,7 +1937,10 @@
         "addToList": "Add to a list",
         "rename": "Rename",
         "move": "Move",
-        "remove": "Delete"
+        "remove": "Delete",
+        "download": "Download",
+        "copying": "Downloading",
+        "removeCopy": "Delete the copy"
       },
       "addToList": {
         "title": "Add to a list",

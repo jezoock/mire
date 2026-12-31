@@ -177,6 +177,7 @@ export class MireExplorerView {
           >
             {l.addToList}
           </ds-trigger>
+          {this.renderCopyAction(p, l, args)}
           {this.renderFileActions(p, l, args)}
         </div>
         {p.files && !p.files.allowed && (
@@ -203,8 +204,28 @@ export class MireExplorerView {
           <dt>{l.source}</dt>
           <dd>{p.source}</dd>
           {p.location && [<dt>{l.location}</dt>, <dd class="mire-explorer-view__location">{p.location}</dd>]}
+          {p.copy?.file && [<dt>{l.copy}</dt>, <dd class="mire-explorer-view__location">{p.copy.file}</dd>]}
         </dl>
       </section>
+    );
+  }
+
+  /**
+   * Copie d'un élément distant (P7-08). Pendant la copie, le bouton reste actif (le focus ne se perd pas) : il dit où la
+   * suivre.
+   */
+  private renderCopyAction(p: ExplorerPreview, l: ExplorerLabels, args: string) {
+    if (!p.copy) return null;
+    const common = { class: 'mire-explorer-view__action', type: 'button' as const, mods: 'stl-2', 'data-preview-action': 'copy', 'data-copy': p.copy.state };
+    // Même balise dans les deux cas : le focus reste sur le bouton quand la copie est faite ou effacée.
+    return p.copy.state === 'copied' ? (
+      <ds-trigger {...common} target="mire-explorer" action={`removeCopy:${args}`}>
+        {l.removeCopy}
+      </ds-trigger>
+    ) : (
+      <ds-trigger {...common} target="mire-explorer" action={`downloadCopy:${args}`}>
+        {p.copy.state === 'copying' ? l.copying : l.download}
+      </ds-trigger>
     );
   }
 

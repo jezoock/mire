@@ -64,6 +64,15 @@ npm install --save-dev https://github.com/jezoock/mire/releases/download/<versio
   d'un tag automatique ; un tag de `sure.tags` que la source ne pose pas ne peut pas être ajouté par un tag automatique
   (ici, l'épisode n'est pas aussi un film). Les infos en ligne et la saisie de l'utilisateur l'emportent toujours. Sans
   `sure`, rien ne change ; une version de Mire qui ne le connaît pas l'ignore.
+- **Proposer « Télécharger »** (P7-08) : une source pose `download: true` sur un élément
+  `open: { kind: 'file', path: 'https://…' }`. Mire copie alors le fichier dans la bibliothèque quand l'utilisateur le
+  demande, puis lit la copie ; la clé et l'adresse de l'élément ne changent pas. Rien à déclarer dans le manifeste, mais la
+  copie est faite **avec les droits du plugin**, redirections comprises : sous un emplacement qu'il lit (ses identifiants
+  sont ajoutés par Mire), sous un réglage `url`, ou vers un hôte de `permissions.hosts`. Ailleurs, le téléchargement n'est
+  pas proposé (première adresse) ou s'arrête avec un message (redirection). Le serveur doit répondre par un type audio,
+  vidéo ou image connu ; `application/octet-stream` convient si l'adresse finit par une extension connue. Les infos
+  `series`, sinon `album`, nomment le sous-dossier. Ne pas le proposer pour un flux en direct ou un fichier que le service
+  interdit de garder. Une version de Mire qui ne le connaît pas l'ignore.
 - **Emplacements proposés à une source** (`SourceLocation.kinds`) : `video`, `audio`, `image` (bibliothèque), `game`
   (dossier de jeux PC), `rom` (jeux d'une console, `console`), `tv` (service de télévision choisi, `tv` : identifiant,
   nom, `portal`). Une source ne prend que les types qu'elle sait lire. Pour un emplacement `tv`, une chaîne garde la clé

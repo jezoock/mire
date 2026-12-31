@@ -138,7 +138,7 @@ export interface RootUi {
   search: Pick<Search, 'query' | 'setQuery' | 'refresh' | 'pageOf' | 'watchResult' | 'resetWatch' | 'watchSetup'>;
   // Explorateur (P4-08)
   /** Écran de l'explorateur (`src/renderer/explorer/`). */
-  explorer: Pick<Explorer, 'open' | 'show' | 'more' | 'pick' | 'focusedRowKey' | 'picked' | 'clearPicks' | 'fileOf'>;
+  explorer: Pick<Explorer, 'open' | 'show' | 'more' | 'pick' | 'focusedRowKey' | 'picked' | 'clearPicks' | 'fileOf' | 'copyChanged'>;
   /** Écran des Réglages (`src/renderer/settings/`, P4-20). */
   settings: Pick<Settings, 'refresh' | 'draft' | 'clearDraft' | 'focus'>;
   // Téléchargements, boutique, réglages

@@ -80,6 +80,37 @@ export class ExplorerController extends Controller {
     return this.#toList(keys, this.#plural('explorer.toList.help', keys.length));
   }
 
+  /** Copie un élément distant dans la bibliothèque (P7-08) ; le téléchargement se suit dans le Centre. */
+  async downloadCopy({ key }: { key: string }): Promise<boolean> {
+    const { api, t, toast, ui } = this.ctx;
+    const el = (await api.catalogElement(String(key))) as CatalogElement | null;
+    if (!el) return this.#fail(t('explorer.gone'));
+    const r = await api.copiesDownload(el.key);
+    ui.explorer.copyChanged(el.key);
+    if (!r.ok) return this.#fail(r.error ?? t('copies.errors.notOffered'));
+    toast(r.duplicate ? t('explorer.copy.already', { name: el.name }) : t('explorer.copy.started'));
+    return !r.duplicate;
+  }
+
+  /** Met la copie d'un élément distant à la corbeille, après confirmation : la lecture revient en ligne. */
+  async removeCopy({ key }: { key: string }): Promise<boolean> {
+    const { api, t, toast, ui } = this.ctx;
+    const el = (await api.catalogElement(String(key))) as CatalogElement | null;
+    if (!el) return this.#fail(t('explorer.gone'));
+    const ok = await this.#confirm(
+      t('explorer.copy.removeTitle'),
+      t('explorer.copy.removeHelp', { name: el.name }),
+      t('explorer.copy.removeYes'),
+      t('explorer.copy.removeNo'),
+    );
+    if (!ok) return false;
+    const r = await api.copiesRemove(el.key);
+    ui.explorer.copyChanged(el.key);
+    if (!r.ok) return this.#fail(r.error ?? t('files.errors.invalid'));
+    toast(t('explorer.copy.removed', { name: el.name }));
+    return true;
+  }
+
   async #toList(keys: string[], help: string): Promise<number | null> {
     const { api, t, toast, dialogs } = this.ctx;
     const lists = ((await api.listsList()) ?? []) as ListSummary[];

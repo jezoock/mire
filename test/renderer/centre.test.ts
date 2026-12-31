@@ -40,6 +40,13 @@ describe('Centre : ligne d’infos d’un téléchargement (textes de la vue his
     );
   });
 
+  it('copie d’un élément distant (P7-08) : une adresse web, rangée dans la bibliothèque', () => {
+    const d = { id: 'a', kind: 'element', state: 'done', total: 2 * MB, dir: '/bib/Mire', name: 'Épisode 1.mp3' };
+    assert.equal(meta(d), 'Terminé · 2 Mo · vers votre bibliothèque');
+    assert.equal(downloadRow(d, fr).kind, 'HTTP');
+    assert.equal(downloadRow(d, fr).actions.reveal, true);
+  });
+
   it('terminé : taille totale seule, vers une console, extras', () => {
     assert.equal(
       meta({ state: 'done', total: 2 * MB, received: 2 * MB, speed: 5, eta: 5, consoleName: 'Game Boy', group: 'Pack', companions: 2, extracted: true }),

@@ -1,7 +1,8 @@
 /**
  * Gestionnaire de téléchargements : fiches (persistance atomique), commandes, liste, réglages et événements.
  * Le transfert lui-même est confié à des moteurs interchangeables (`Downloader`) : HTTP (http.ts), et les fournisseurs
- * des plugins (providers.ts, P5-18 : liens magnet et fichiers .torrent avec le plugin des torrents). Un lien torrent
+ * des plugins (providers.ts, P5-18 : liens magnet et fichiers .torrent avec le plugin des torrents), et les copies
+ * d'éléments distants (element.ts, P7-08). Un lien torrent
  * peut aussi être confié au logiciel de torrent du système (torrent-links.ts). Le post-traitement (décompression,
  * programme d'installation, fichiers compagnons) est dans finish.ts.
  *
@@ -10,12 +11,13 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { isHttpUrl, newId } from '@mire/shared';
+import { isHttpUrl, newId, type ElementKey } from '@mire/shared';
 import { findConsole } from '../config/index.ts';
 import { consoleIdAt } from '../config/migrations/v6.ts';
 import { createJsonStore } from '../storage/json-store.ts';
 import { dataPaths } from '../storage/paths.ts';
 import { finishDownload } from './finish.ts';
+import { createElementDownloader, type ElementDownloaderDeps } from './element.ts';
 import { createHttpDownloader, type DownloadItemLike, type SessionLike } from './http.ts';
 import { createProviderEngine, isLocalPath, PROVIDER_FILE_MAX, safeEntryName, schemeOf, type ProviderEngine, type ProviderEntry } from './providers.ts';
 import { isTorrentLink, openWithSystem, torrentLabel, type ShellLike } from './torrent-links.ts';
@@ -57,9 +59,11 @@ export interface DownloadsOptions {
   onFinished(it: DownloadRecord): void;
   /** Ajout fait sans personne pour lire son résultat (fichier .torrent reçu, marque-page, reprise) et qui n'a pas abouti. */
   onAddFailed?(result: AddResult): void;
+  /** Copies d'éléments distants (P7-08) ; absent : aucune (tests). */
+  elements?: ElementDownloaderDeps;
 }
 
-export function createDownloads({ dataDir, getConfig, getSession, extract, shell, defaultDir, onChange, onFinished, onAddFailed }: DownloadsOptions) {
+export function createDownloads({ dataDir, getConfig, getSession, extract, shell, defaultDir, onChange, onFinished, onAddFailed, elements }: DownloadsOptions) {
   // `torrents` : fichiers demandés et données de reprise gardés par le cœur pour relancer une fiche (et fichiers
   // .torrent gardés par le moteur intégré d'avant P5-18, repris tels quels).
   const { downloads: listFile, torrents: keepDir } = dataPaths(dataDir);
@@ -80,12 +84,12 @@ export function createDownloads({ dataDir, getConfig, getSession, extract, shell
     let migrated = false;
     try {
       for (const it of listStore.load().items || []) {
-        // Après un redémarrage : les HTTP inachevés sont à relancer ; les autres reprennent dès que leur fournisseur
-        // est branché (setProviders).
-        if (it.state !== PENDING && it.kind === 'http' && (ACTIVE.has(it.state) || it.state === 'paused'))
-          Object.assign(it, { state: 'interrupted', speed: 0 });
-        if (it.kind !== 'http' && it.state === 'extracting') it.state = 'done';
-        if (it.kind !== 'http' && it.state === 'downloading') Object.assign(it, { state: 'waiting', speed: 0 });
+        // Après un redémarrage : les HTTP inachevés et les copies d'éléments sont à relancer ; les autres reprennent dès
+        // que leur fournisseur est branché (setProviders).
+        const own = it.kind === 'http' || it.kind === 'element';
+        if (it.state !== PENDING && own && (ACTIVE.has(it.state) || it.state === 'paused')) Object.assign(it, { state: 'interrupted', speed: 0 });
+        if (!own && it.state === 'extracting') it.state = 'done';
+        if (!own && it.state === 'downloading') Object.assign(it, { state: 'waiting', speed: 0 });
         // Fiche d'avant la configuration v6 : console désignée par sa position, que la migration a conservée.
         if (typeof it.console === 'number') {
           it.console = consoleIdAt(getConfig().emulators || [], it.console) as string | null;
@@ -160,6 +164,7 @@ export function createDownloads({ dataDir, getConfig, getSession, extract, shell
       });
     },
   });
+  const copies = elements ? createElementDownloader(host, elements) : null;
   // Fournisseurs des plugins actifs (P5-18), suivis à chaque changement des plugins (setProviders).
   const providers = new Map<string, ProviderEngine>();
   // Instance du plugin derrière chaque relais : une instance nouvelle (plugin mis à jour) remplace l'ancien relais.
@@ -167,8 +172,8 @@ export function createDownloads({ dataDir, getConfig, getSession, extract, shell
   // Fiche d'un fournisseur absent (plugin désactivé ou retiré) : rien ne se passe, la fiche attend son retour.
   const providerFor = (src: string): ProviderEngine | null => [...providers.values()].find((e) => e.canHandle(src)) ?? null;
   const engineOf = (it: DownloadRecord): Downloader | null =>
-    it.kind === 'http' ? http : it.kind === 'torrent' ? providerFor(it.source) : (providers.get(it.kind) ?? null);
-  const isLive = (id: string) => http.isLive(id) || [...providers.values()].some((e) => e.isLive(id));
+    it.kind === 'http' ? http : it.kind === 'element' ? copies : it.kind === 'torrent' ? providerFor(it.source) : (providers.get(it.kind) ?? null);
+  const isLive = (id: string) => http.isLive(id) || !!copies?.isLive(id) || [...providers.values()].some((e) => e.isLive(id));
 
   /** Aucun fournisseur pour ce lien : pour un lien torrent, l'interface propose d'installer un plugin. */
   const missing = (src: string): AddResult =>
@@ -334,6 +339,8 @@ export function createDownloads({ dataDir, getConfig, getSession, extract, shell
     const engine = engineOf(it);
     if (engine) await engine.cancel(it, removeFiles);
     else if (removeFiles && it.state !== 'done' && it.state !== 'external') removeWritten(it);
+    // Copie d'un élément finie entre-temps : elle est à sa place, reliée à son élément.
+    if (it.kind === 'element' && it.state === 'done') return list();
     update(it, { state: 'cancelled', speed: 0, peers: 0 });
     return list();
   }
@@ -347,6 +354,7 @@ export function createDownloads({ dataDir, getConfig, getSession, extract, shell
 
   /** Copies gardées par le cœur pour une fiche retirée de la liste. */
   function dropKept(it: DownloadRecord): void {
+    if (it.kind === 'element') void copies?.forget(it);
     for (const f of [it.sourceFile, it.resumeFile]) if (typeof f === 'string' && isInside(f, [keepDir])) fs.promises.rm(f, { force: true }).catch(() => {});
   }
 
@@ -375,7 +383,8 @@ export function createDownloads({ dataDir, getConfig, getSession, extract, shell
     const it = items.get(id);
     if (!it) return { ok: false };
     const file = typeof it.file === 'string' ? it.file : '';
-    const target = it.kind === 'http' && file && fs.existsSync(file) ? file : it.name && it.dir ? path.join(it.dir, it.name) : it.dir;
+    const target =
+      (it.kind === 'http' || it.kind === 'element') && file && fs.existsSync(file) ? file : it.name && it.dir ? path.join(it.dir, it.name) : it.dir;
     if (target && fs.existsSync(target)) shell.showItemInFolder(target);
     else if (it.dir) await shell.openPath(it.dir);
     return { ok: true };
@@ -432,7 +441,7 @@ export function createDownloads({ dataDir, getConfig, getSession, extract, shell
   }
 
   async function stop() {
-    for (const d of [http, ...providers.values()]) await d.stop();
+    for (const d of [http, ...(copies ? [copies] : []), ...providers.values()]) await d.stop();
   }
 
   /**
@@ -456,6 +465,10 @@ export function createDownloads({ dataDir, getConfig, getSession, extract, shell
      */
     add: async (source: string, ctx?: DownloadContext): Promise<AddResult> => (isHttpUrl(source) ? http.addUrl(source, ctx) : addSource(source, ctx)),
     addLink,
+    /** Copie d'un élément distant dans la bibliothèque (P7-08), désigné par sa clé ; suivie comme un téléchargement. */
+    addElement: (key: ElementKey): AddResult => copies?.addElement(key) ?? { ok: false, error: t('copies.errors.notOffered') },
+    /** Copie de cet élément en cours, en pause ou en attente. */
+    elementActive: (key: ElementKey): DownloadRecord | null => copies?.activeOf(key) ?? null,
     setProviders,
     addPending,
     startPending,

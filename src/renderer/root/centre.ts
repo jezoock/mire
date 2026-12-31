@@ -13,7 +13,7 @@ import { activeDownloads } from '../shell/menu.ts';
 import { CENTRE_VIEW } from '../shell/index.ts';
 import { applyDownload, downloadAddedNotice } from '../centre/index.ts';
 import type { Data } from '../controllers/types.ts';
-import { shell } from './screens.ts';
+import { explorer, shell } from './screens.ts';
 import { assistant, centre } from './tools.ts';
 import { render } from './navigation.ts';
 import { controllers } from './ui.ts';
@@ -96,6 +96,9 @@ async function downloadFinished(d: Data): Promise<void> {
 export function initCentre(): void {
   let dlRenderTimer = 0;
   api.onDownload((d) => {
+    // Copie d'un élément distant (P7-08) commencée, finie ou arrêtée : l'aperçu de l'explorateur suit.
+    const before = S.downloads.find((x: Data) => x.id === d.id)?.state;
+    if (d.kind === 'element' && d.state !== before) explorer.copyChanged(String(d.elementKey));
     const { list, fine } = applyDownload(S.downloads, d);
     S.downloads = list;
     updateDlBadge();

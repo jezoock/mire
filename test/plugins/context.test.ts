@@ -609,6 +609,20 @@ describe('ponts', () => {
     assert.equal(checkFacts('p/m', { title: 'Film', picked: 'oui' })?.picked, undefined);
   });
 
+  it('téléchargement proposé par une source (P7-08) : un fichier en ligne seulement', () => {
+    const item = (open: unknown, download: unknown) => ({ key: 'e', name: 'E', open, tags: [], infos: {}, images: {}, download });
+    const check = (open: unknown, download: unknown = true) => checkElements('org.exemple.r', 'privileged', [], [item(open, download)]).elements[0];
+    assert.equal(check({ kind: 'file', path: 'https://cdn.exemple.org/a.mp3' }).download, true);
+    for (const open of [
+      { kind: 'file', path: path.join(root, 'a.mp3') },
+      { kind: 'stream', url: 'https://cdn.exemple.org/a' },
+      { kind: 'site', url: 'https://cdn.exemple.org/a' },
+    ])
+      assert.equal('download' in check(open), false, JSON.stringify(open));
+    for (const v of [false, 1, 'oui', { url: 'https://ailleurs.test/' }, null])
+      assert.equal('download' in check({ kind: 'file', path: 'https://cdn.exemple.org/a.mp3' }, v), false, JSON.stringify(v));
+  });
+
   it('sources : infos et tags sûrs (P7-04) ramenés à des textes et à ce que la source donne ; absents sinon', () => {
     const item = (sure?: unknown) => ({
       key: 'a',

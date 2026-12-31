@@ -1,0 +1,23 @@
+{
+  "id": "org.exemple.copie",
+  "version": "1.0.0",
+  "engines": {
+    "mire": "^1.0.0"
+  },
+  "level": "code",
+  "contributes": {
+    "sources": [
+      {
+        "id": "copie",
+        "main": "copie.mjs"
+      }
+    ]
+  },
+  "settings": [
+    {
+      "key": "serveur",
+      "type": "url"
+    }
+  ],
+  "i18n": "i18n/"
+}

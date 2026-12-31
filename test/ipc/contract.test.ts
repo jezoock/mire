@@ -241,6 +241,11 @@ const ADDED_METHODS: Record<string, string> = {
   // P7-07 : fin de lecture, et accord de l'utilisateur pour qu'un plugin la reçoive
   usagePlaybackEnded: 'usage:playbackEnded',
   pluginsSetPlayback: 'plugins:setPlayback',
+  // P7-08 : copies d'éléments distants
+  copiesState: 'copies:state',
+  copiesDownload: 'copies:download',
+  copiesRemove: 'copies:remove',
+  copiesPlayPath: 'copies:playPath',
 };
 
 // Méthodes retirées en P4-24a2 (retrait de l'interface historique) : plus aucun appelant dans l'interface.

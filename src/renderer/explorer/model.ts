@@ -9,6 +9,7 @@
 import { listPageId, tagPageId } from '@mire/shared';
 import type {
   CatalogSources,
+  ElementCopy,
   Element as CatalogElement,
   FolderLevel,
   InfoValue,
@@ -118,6 +119,8 @@ export interface ExplorerSources {
   folder(source: string, path: string, cursor: string | null): Promise<FolderLevel | null>;
   /** Contrôle de la gestion des fichiers (`files.check`) : `null` si l'on peut agir sur le chemin, sinon la raison. */
   check(paths: string[]): Promise<(string | null)[] | null>;
+  /** Copie d'un élément distant (P7-08) : proposée, en cours ou faite ; `null` : rien à proposer. */
+  copy?(key: string): Promise<ElementCopy | null>;
 }
 
 /** Élément choisi : sa clé, son nom, et le chemin de son fichier (`null` : ce n'est pas un fichier). */
@@ -156,6 +159,8 @@ export interface ExplorerModel {
   show(key: string): Promise<boolean>;
   /** Tranche suivante d'une colonne. */
   more(node: string): Promise<boolean>;
+  /** Relit l'aperçu s'il montre cet élément (sa copie a changé, P7-08), sans toucher aux colonnes. */
+  refreshPreview(key: string): Promise<void>;
   /** Relit toutes les colonnes et l'aperçu (catalogue changé, langue) ; garde les choix qui existent encore. */
   refresh(): Promise<void>;
   /** Choisit ou retire un élément affiché ; `range` : tous ceux entre le dernier choisi et lui, dans sa colonne. */
@@ -325,8 +330,10 @@ export function createExplorerModel(src: ExplorerSources, onUpdate: (state: Expl
     known.set(el.key, { key: el.key, name: el.name, path });
     // Sans réponse du contrôle (erreur), les actions restent désactivées.
     const checked = path ? await src.check([path]) : null;
+    // Seul un fichier en ligne peut avoir une copie.
+    const copy = path || el.open.kind !== 'file' ? null : ((await src.copy?.(el.key)) ?? null);
     const reason = !path ? t('explorer.files.notFile') : Array.isArray(checked) ? (checked[0] ?? null) : t('files.errors.invalid');
-    return { ...elementPreview(el, tags ?? [], t), files: { allowed: !!path && reason === null, reason: reason ?? '' } };
+    return { ...elementPreview(el, tags ?? [], t), files: { allowed: !!path && reason === null, reason: reason ?? '' }, ...(copy ? { copy } : {}) };
   }
 
   /** Colonne qui montre la ligne `match`, choisie ; les colonnes après elle et l'aperçu sont retirés. */
@@ -405,6 +412,15 @@ export function createExplorerModel(src: ExplorerSources, onUpdate: (state: Expl
       columns = columns.map((c, i) => (i === index ? grown : c));
       emit();
       return true;
+    },
+    async refreshPreview(key) {
+      const shown = preview;
+      if (shown?.key !== key) return;
+      const p = await previewOf(key);
+      // L'aperçu a changé pendant la demande : la réponse n'est plus la bonne.
+      if (!p || preview !== shown) return;
+      preview = p;
+      emit();
     },
     async refresh() {
       const id = ++seq;
