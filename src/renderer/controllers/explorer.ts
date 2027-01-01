@@ -4,6 +4,7 @@ import { baseName, checkNewName, destinations, dirName, fill, moveText, removeTe
 import { filePath } from '../explorer/model.ts';
 import type { Picked } from '../explorer/model.ts';
 import { Controller } from './base.ts';
+import { downloadCopy } from './copy-consent.ts';
 import { openCatalogElement } from './page.ts';
 
 /** Choix « nouvelle liste » du formulaire d'ajout à une liste (jamais un identifiant de liste : il n'a pas de `_`). */
@@ -85,8 +86,9 @@ export class ExplorerController extends Controller {
     const { api, t, toast, ui } = this.ctx;
     const el = (await api.catalogElement(String(key))) as CatalogElement | null;
     if (!el) return this.#fail(t('explorer.gone'));
-    const r = await api.copiesDownload(el.key);
+    const r = await downloadCopy(this.ctx, { key: el.key, name: el.name });
     ui.explorer.copyChanged(el.key);
+    if (!r) return false;
     if (!r.ok) return this.#fail(r.error ?? t('copies.errors.notOffered'));
     toast(r.duplicate ? t('explorer.copy.already', { name: el.name }) : t('explorer.copy.started'));
     return !r.duplicate;

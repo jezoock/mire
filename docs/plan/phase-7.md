@@ -71,6 +71,7 @@ La phase se termine par son bilan (P7-14), puis par le point d'étape **G9**.
 | --- | --- | --- | --- | --- | --- |
 | P7-07 | Événement de fin de lecture pour les plugins, avec l'accord de l'utilisateur ; `mire.trakt` l'envoie | 25 | G8 | M | 🧑 |
 | P7-08 | Télécharger un élément distant et lire ensuite la copie locale | 26 | G8 | L | 🧑 |
+| P7-08b | Téléchargement : accord de l'utilisateur pour un hôte non déclaré | 26 | P7-08 | M | 🧑 |
 
 - **P7-07** : `ctx.events` annonce la fin de lecture d'un élément (clé, nature, infos utiles : titre, série, saison,
   épisode, identifiants connus ; position et durée). Donnée personnelle : seul un plugin qui déclare cet événement
@@ -83,6 +84,11 @@ La phase se termine par son bilan (P7-14), puis par le point d'étape **G9**.
   (la lecture prend la copie quand elle existe ; l'effacer revient à la lecture en ligne). Mêmes règles d'hôtes que
   la source. Premier usage : `mire.podcasts` ; puis serveurs web, WebDAV, Jellyfin et Plex. À découper dans la tâche
   si elle dépasse une PR (contrat et cœur d'abord, plugins ensuite).
+- **P7-08b** : les épisodes d'un podcast sont chez des hébergeurs que `mire.podcasts` ne peut pas déclarer. Un plugin qui
+  le dit dans son manifeste (niveau `code`) fait demander l'accord de l'utilisateur au moment de télécharger : hôte nommé,
+  par plugin et par hôte, refusé par défaut, retirable dans les réglages du plugin. Une redirection vers un nouvel hôte le
+  demande aussi. Jamais le réseau local, même avec l'accord, ni d'identifiants d'un emplacement ; l'accord ne sert qu'à la
+  copie et ne donne aucun droit à `ctx.http`. PR compagne du SDK, puis `mire.podcasts`. 🧑 de vrais podcasts.
 
 ## Jeux et émulateurs
 

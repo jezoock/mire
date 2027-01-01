@@ -16,6 +16,7 @@ import {
 } from '../../src/renderer/explorer/index.ts';
 import type { ExplorerSources, ExplorerState } from '../../src/renderer/explorer/index.ts';
 import { ExplorerController, NEW_LIST } from '../../src/renderer/controllers/explorer.ts';
+import { downloadCopy } from '../../src/renderer/controllers/copy-consent.ts';
 import type { ControllerContext } from '../../src/renderer/controllers/types.ts';
 import { EXPLORER_TARGET, EXPLORER_VIEW, SCREEN_VIEWS, viewOf } from '../../src/renderer/shell/router.ts';
 import { railEntries } from '../../src/renderer/shell/menu.ts';
@@ -443,6 +444,50 @@ describe('Explorateur : copie d’un élément distant (P7-08)', () => {
       ['changed', key],
     ]);
     assert.equal(toasts.at(-1), 'Copie effacée : « A » se lira en ligne.');
+  });
+});
+
+describe('Copie : hôte à accepter (P7-08b)', () => {
+  const ask = (host: string) => ({ ok: false, error: 'à accepter', ask: { host, plugin: 'Podcasts' } });
+  function ctx(answers: string[], download: unknown, allow: unknown[]) {
+    const calls: unknown[][] = [];
+    const forms: { title: string; help: string; actions: { id: string; kind: string }[] }[] = [];
+    const api = {
+      copiesDownload: async (key: string) => (calls.push(['download', key]), download),
+      copiesAllowHost: async (key: string, host: string) => (calls.push(['allow', key, host]), allow.shift()),
+    };
+    const dialogs = { form: async (f: (typeof forms)[number]) => (forms.push(f), { action: answers.shift() ?? 'refuse', values: {} }) };
+    return { ctx: { api, t: tFr, dialogs } as unknown as ControllerContext, calls, forms };
+  }
+  const item = { key: 'k', name: 'Épisode 1' };
+
+  it('la boîte nomme l’hôte, l’élément et le plugin ; « Refuser » d’abord, rien n’est accepté sans « Accepter »', async () => {
+    for (const answer of ['refuse', 'close']) {
+      const s = ctx([answer], ask('cdn.test'), []);
+      assert.equal(await downloadCopy(s.ctx, item), null);
+      assert.deepEqual(s.calls, [['download', 'k']]);
+      assert.equal(s.forms[0]!.title, 'Télécharger depuis cdn.test ?');
+      assert.match(s.forms[0]!.help, /« Épisode 1 ».*cdn\.test.*« Podcasts »[\s\S]*Réglages/);
+      assert.deepEqual(
+        s.forms[0]!.actions.map((a) => [a.id, a.kind]),
+        [
+          ['refuse', 'primary'],
+          ['allow', ''],
+        ],
+      );
+    }
+  });
+
+  it('accepté : la copie part ; un second hôte est demandé à son tour ; sans hôte à accepter, aucune boîte', async () => {
+    const s = ctx(['allow', 'allow'], ask('a.test'), [ask('b.test'), { ok: true, id: 'd' }]);
+    assert.deepEqual(await downloadCopy(s.ctx, item), { ok: true, id: 'd' });
+    assert.deepEqual(s.calls.slice(1), [
+      ['allow', 'k', 'a.test'],
+      ['allow', 'k', 'b.test'],
+    ]);
+    const plain = ctx([], { ok: true, id: 'd' }, []);
+    await downloadCopy(plain.ctx, item);
+    assert.deepEqual(plain.forms, []);
   });
 });
 

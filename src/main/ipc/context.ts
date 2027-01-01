@@ -72,6 +72,7 @@ export interface MainContext {
     | 'list'
     | 'setEnabled'
     | 'setPlayback'
+    | 'forgetDownloadHost'
     | 'emit'
     | 'listens'
     | 'settingsList'

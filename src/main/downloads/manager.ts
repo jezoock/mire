@@ -469,6 +469,8 @@ export function createDownloads({ dataDir, getConfig, getSession, extract, shell
     addElement: (key: ElementKey): AddResult => copies?.addElement(key) ?? { ok: false, error: t('copies.errors.notOffered') },
     /** Copie de cet élément en cours, en pause ou en attente. */
     elementActive: (key: ElementKey): DownloadRecord | null => copies?.activeOf(key) ?? null,
+    /** Hôte à accepter pour finir la copie de cet élément (P7-08b). */
+    elementAsk: (key: ElementKey): string | null => copies?.askOf(key) ?? null,
     setProviders,
     addPending,
     startPending,

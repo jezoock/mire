@@ -9,6 +9,8 @@ import { t } from '../i18n/index.ts';
 import { toast } from '../ui/toast.ts';
 import * as dialogs from '../ui/dialogs.ts';
 import { DL_ACTIVE } from '../domain/index.ts';
+import { isImagesOpen } from '../players/images.ts';
+import { isVideoOpen } from '../players/video.ts';
 import { activeDownloads } from '../shell/menu.ts';
 import { CENTRE_VIEW } from '../shell/index.ts';
 import { applyDownload, downloadAddedNotice } from '../centre/index.ts';
@@ -92,6 +94,15 @@ async function downloadFinished(d: Data): Promise<void> {
   if (res?.action === 'run') void controllers().centre.runInstaller({ id: d.id, file: installer });
 }
 
+/**
+ * Copie arrêtée sur une redirection vers un hôte à accepter (P7-08b) : demandé tout de suite, sauf si une autre boîte ou
+ * un lecteur est ouvert ; le message le dit alors, et « Réessayer » (Centre) ou « Télécharger » le demandera de nouveau.
+ */
+async function askCopyHost(d: Data): Promise<void> {
+  if (dialogs.dialogsOpen() || isVideoOpen() || isImagesOpen()) return toast(d.error, { duration: 8000 });
+  await controllers().explorer.downloadCopy({ key: String(d.elementKey) });
+}
+
 /** Avancement des téléchargements, de la boutique et des plugins ; récapitulatif de la continuité. */
 export function initCentre(): void {
   let dlRenderTimer = 0;
@@ -99,6 +110,7 @@ export function initCentre(): void {
     // Copie d'un élément distant (P7-08) commencée, finie ou arrêtée : l'aperçu de l'explorateur suit.
     const before = S.downloads.find((x: Data) => x.id === d.id)?.state;
     if (d.kind === 'element' && d.state !== before) explorer.copyChanged(String(d.elementKey));
+    if (d.kind === 'element' && d.state === 'error' && before && before !== 'error' && d.askHost) void askCopyHost(d);
     const { list, fine } = applyDownload(S.downloads, d);
     S.downloads = list;
     updateDlBadge();

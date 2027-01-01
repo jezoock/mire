@@ -5,6 +5,8 @@
  * - Adresse de la bibliothèque que ce plugin lit (`origins`, P5-12) ou saisie dans l'un de ses réglages `url`
  *   (`entered`, P6-24b) : permise, origine exacte et sous son chemin, réseau local compris.
  * - Toute autre adresse : hôte déclaré dans `permissions.hosts`, et dont le nom ne mène pas au réseau local.
+ * - Copie d'un élément seulement (`agreed`, P7-08b) : aussi un hôte que l'utilisateur a accepté pour ce plugin, en
+ *   `https:`, jamais le réseau local, même pour un plugin qui en a la permission. `ctx.http` ne passe pas d'`agreed`.
  * - Les redirections sont suivies une à une ; chacune repasse par ces règles, et les identifiants d'un emplacement
  *   (P6-12a, P6-09a) sont recalculés à chaque saut.
  */
@@ -12,7 +14,7 @@ import dns from 'node:dns';
 import { HttpError, request, type FetchLike } from '../net/http.ts';
 import { CREDENTIAL_HEADERS, type CredentialHeader } from '../library/credentials.ts';
 import { CHANNEL_ERRORS, ChannelError } from './channel.ts';
-import { isLocalHost, urlGranted, urlRefusal, type Granted } from './permissions.ts';
+import { consentHost, isLocalHost, urlGranted, urlRefusal, type Granted } from './permissions.ts';
 
 export const MAX_REDIRECTS = 5;
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
@@ -50,14 +52,22 @@ export interface GuardedRequest {
   signal: AbortSignal;
 }
 
-/** Adresse refusée à un plugin ; `host` : l'hôte refusé, pour un message à l'utilisateur. */
+/**
+ * Adresse refusée à un plugin ; `host` : l'hôte refusé, pour un message à l'utilisateur ; `ask` : l'accord de
+ * l'utilisateur pour cet hôte suffirait (P7-08b).
+ */
 export class RefusedAddress extends ChannelError {
   readonly host: string;
-  constructor(message: string, host: string) {
+  readonly ask: boolean;
+  constructor(message: string, host: string, ask = false) {
     super(CHANNEL_ERRORS.refused, message);
     this.host = host;
+    this.ask = ask;
   }
 }
+
+/** Ce qu'un plugin peut faire d'une adresse : la demander, la demander si l'utilisateur accepte son hôte, ou rien. */
+export type Access = 'allowed' | 'ask' | 'refused';
 
 /** Échec d'une requête, en diagnostic du canal (jamais l'erreur brute, qui peut citer l'adresse). */
 export const httpFailure = (err: unknown): unknown =>
@@ -67,8 +77,11 @@ export const httpFailure = (err: unknown): unknown =>
       ? err
       : new ChannelError(CHANNEL_ERRORS.http, 'HTTP request failed.');
 
-/** Requêtes du plugin `id`, dont le manifeste donne les permissions `granted`. */
-export function createGuardedFetch(deps: GuardedFetchDeps, id: string, granted: Granted) {
+/**
+ * Requêtes du plugin `id`, dont le manifeste donne les permissions `granted`. `agreed` : hôtes que l'utilisateur a
+ * acceptés pour la copie d'un élément (P7-08b) ; absent, aucun accord n'est possible.
+ */
+export function createGuardedFetch(deps: GuardedFetchDeps, id: string, granted: Granted, agreed?: () => readonly string[]) {
   /**
    * Un hôte déclaré ne doit pas mener au réseau local : son nom est résolu et la requête refusée si l'une des
    * adresses est locale (un nom public peut pointer vers 192.168.1.1 ou 127.0.0.1). Reste un changement d'adresse
@@ -106,11 +119,18 @@ export function createGuardedFetch(deps: GuardedFetchDeps, id: string, granted: 
     return { assigned, own, entered: !own && urlGranted(target, deps.entered?.list(id) ?? []) };
   }
 
+  /** Accord de l'utilisateur pour cette adresse, hors du manifeste : donné, à demander, ou impossible. */
+  function agreement(target: URL): Access {
+    const host = agreed ? consentHost(target) : null;
+    if (!host) return 'refused';
+    return agreed!().includes(host) ? 'allowed' : 'ask';
+  }
+
   return {
-    /** Le plugin peut-il demander cette adresse, d'après ce qui est déclaré et accordé (sans résoudre le nom) ? */
-    allows(target: URL): boolean {
+    /** Ce que le plugin peut faire de cette adresse, d'après ce qui est déclaré et accordé (sans résoudre le nom). */
+    access(target: URL): Access {
       const g = grantOf(target);
-      return g.own || g.entered || urlRefusal(granted, target) === null;
+      return g.own || g.entered || urlRefusal(granted, target) === null ? 'allowed' : agreement(target);
     },
 
     /** Réponse à la fin des redirections, et l'adresse qui l'a donnée. */
@@ -122,8 +142,10 @@ export function createGuardedFetch(deps: GuardedFetchDeps, id: string, granted: 
         const { assigned, own, entered } = grantOf(target);
         if (!own && !entered) {
           const why = urlRefusal(granted, target);
-          if (why) throw new RefusedAddress(why, target.hostname);
-          if (!granted.localNetwork) await checkResolved(target.hostname);
+          const access = why ? agreement(target) : 'allowed';
+          if (access !== 'allowed') throw new RefusedAddress(why!, consentHost(target) ?? target.hostname, access === 'ask');
+          // Un hôte accepté par l'utilisateur ne profite pas de la permission `localNetwork`.
+          if (why || !granted.localNetwork) await checkResolved(target.hostname);
         }
         const headers = withCredentials(init.headers, target, own ? assigned : [], method);
         const res = await request(target.href, {

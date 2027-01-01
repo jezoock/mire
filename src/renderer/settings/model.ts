@@ -387,13 +387,27 @@ function playbackFields(p: PluginSettingsInfo, t: Translate): SettingsFieldView[
   return [{ key: pluginFieldKey(p.id, PLAYBACK_FIELD), kind: 'toggle', label, help: t('settingsView.plugin.playbackHelp'), value: p.playback }];
 }
 
+/** Champ d'un hôte accepté pour les téléchargements (P7-08b) : ce préfixe, puis l'hôte. */
+export const DOWNLOAD_HOST_FIELD = '@download:';
+
+/** Un interrupteur par hôte accepté ; éteint, l'accord est retiré et l'hôte quitte la liste. */
+function downloadHostFields(p: PluginSettingsInfo, t: Translate): SettingsFieldView[] {
+  return (p.downloadHosts ?? []).map((host) => ({
+    key: pluginFieldKey(p.id, `${DOWNLOAD_HOST_FIELD}${host}`),
+    kind: 'toggle',
+    label: t('settingsView.plugin.downloadHost', { host }),
+    help: t('settingsView.plugin.downloadHostHelp'),
+    value: true,
+  }));
+}
+
 /** Panneaux des plugins : un par plugin qui déclare des réglages, générés depuis son manifeste. */
 export function pluginPanels(plugins: readonly PluginSettingsInfo[], t: Translate): SettingsPanelView[] {
   return plugins.map((p) => ({
     id: `plugin:${p.id}`,
     title: p.name,
     help: t('settingsView.plugin.help'),
-    fields: [...p.settings.map((s) => pluginField(p, s, t)), ...playbackFields(p, t)],
+    fields: [...p.settings.map((s) => pluginField(p, s, t)), ...playbackFields(p, t), ...downloadHostFields(p, t)],
   }));
 }
 

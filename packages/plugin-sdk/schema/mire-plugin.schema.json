@@ -158,6 +158,10 @@
           "type": "boolean",
           "description": "Fin des lectures (événement playback.ended) : reçue seulement avec l'accord de l'utilisateur."
         },
+        "downloadHosts": {
+          "type": "boolean",
+          "description": "Téléchargement d'un élément depuis un hôte non déclaré : l'utilisateur accepte chaque hôte."
+        },
         "localNetwork": {
           "type": "boolean",
           "description": "Réseau local (niveau privileged)."

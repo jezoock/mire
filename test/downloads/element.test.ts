@@ -63,9 +63,11 @@ interface Options {
   names?: Record<string, string>;
   dataDir?: string;
   library?: string;
+  /** Hôtes acceptés par l'utilisateur (P7-08b) ; absent : le plugin ne déclare pas `downloadHosts`. */
+  agreed?: string[];
 }
 
-function setup({ routes, hosts = ['cdn.exemple.org'], network = {}, deps = {}, names = {}, ...dirs }: Options) {
+function setup({ routes, hosts = ['cdn.exemple.org'], network = {}, deps = {}, names = {}, agreed, ...dirs }: Options) {
   const base = path.join(root, `essai-${++n}`);
   const dataDir = dirs.dataDir ?? path.join(base, 'data');
   const library = dirs.library ?? path.join(base, 'bib');
@@ -88,6 +90,7 @@ function setup({ routes, hosts = ['cdn.exemple.org'], network = {}, deps = {}, n
     },
     'mire.podcasts',
     grantedPermissions({ level: 'code', permissions: { hosts } }),
+    agreed ? () => agreed : undefined,
   );
   const urls: Record<string, string> = { [KEY]: URL_1 };
   const downloads = createDownloads({
@@ -104,7 +107,9 @@ function setup({ routes, hosts = ['cdn.exemple.org'], network = {}, deps = {}, n
     elements: {
       describe: (key) => {
         const url = urls[key] ?? (key.startsWith('https:') ? key : null);
-        return url && guarded.allows(new URL(url)) ? { key, name: names[key] ?? 'Épisode 1', url, plugin: 'mire.podcasts', group: 'Radio' } : null;
+        return url && guarded.access(new URL(url)) !== 'refused'
+          ? { key, name: names[key] ?? 'Épisode 1', url, plugin: 'mire.podcasts', group: 'Radio' }
+          : null;
       },
       open: (_plugin, url, init) => guarded.fetch(new URL(url), { method: 'GET', ...init }),
       roots: () => [library],
@@ -233,6 +238,61 @@ describe('copie : hôtes du plugin', () => {
       ['Basic xyz', undefined],
     );
     assert.deepEqual(s.files(), ['Épisode 1.mp3']);
+  });
+});
+
+describe('copie : hôtes acceptés par l’utilisateur (P7-08b)', () => {
+  const to = (location: string) => () => new Response(null, { status: 302, headers: { location } });
+
+  it('redirection vers un nouvel hôte : arrêtée avant toute demande, l’hôte nommé ; reprise une fois accepté, hôte par hôte', async () => {
+    const agreed: string[] = [];
+    const s = setup({
+      agreed,
+      routes: { [URL_1]: to('https://mesure.test/x'), 'https://mesure.test/x': to('https://media.test/x.mp3'), 'https://media.test/x.mp3': () => media('ok') },
+    });
+    for (const host of ['mesure.test', 'media.test']) {
+      const it = s.start();
+      await settled(it);
+      assert.deepEqual([it.state, it.askHost, s.downloads.elementAsk(KEY)], ['error', host, host]);
+      assert.match(it.error, new RegExp(`accepter le site ${host.replace('.', '\\.')}`));
+      assert.ok(!s.asked.some((a) => a.url.includes(host)));
+      agreed.push(host);
+    }
+    const it = s.start();
+    assert.equal(it.askHost, '');
+    await settled(it);
+    assert.equal(it.state, 'done');
+    assert.equal(s.downloads.elementAsk(KEY), null);
+    assert.deepEqual(s.files(), ['Épisode 1.mp3']);
+  });
+
+  it('jamais à accepter : réseau local, adresse IP, http:, identifiants', async () => {
+    for (const bad of [
+      'https://192.168.1.1/x.mp3',
+      'https://8.8.8.8/x.mp3',
+      'https://localhost/x.mp3',
+      'https://nas.local/x.mp3',
+      'http://media.test/x.mp3',
+      'https://moi:x@media.test/x.mp3',
+    ]) {
+      const s = setup({ agreed: ['media.test', 'localhost', 'nas.local', '192.168.1.1', '8.8.8.8'], routes: { [URL_1]: to(bad), [bad]: () => media('volé') } });
+      const it = s.start();
+      await settled(it);
+      assert.deepEqual([it.state, it.askHost], ['error', ''], bad);
+      assert.match(it.error, /n’a pas le droit de joindre/);
+      assert.equal(s.asked.length, 1);
+    }
+  });
+
+  it('un hôte accepté qui mène au réseau local reste refusé', async () => {
+    const s = setup({
+      agreed: ['media.test'],
+      network: { lookup: async (h) => [{ address: h === 'media.test' ? '127.0.0.1' : '93.184.216.34' }] },
+      routes: { [URL_1]: to('https://media.test/x.mp3'), 'https://media.test/x.mp3': () => media('volé') },
+    });
+    const it = s.start();
+    await settled(it);
+    assert.deepEqual([it.state, it.askHost, s.asked.length], ['error', '', 1]);
   });
 });
 

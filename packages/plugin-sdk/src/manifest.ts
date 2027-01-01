@@ -46,10 +46,11 @@ export const CONTRIBUTION_LEVEL: Readonly<Record<CodeContributionKind, PluginLev
 /**
  * Permissions, liste fermée : `hosts` (hôtes Internet), `folders` (dossiers demandés à l'utilisateur quand le plugin
  * en a besoin), `playback` (événement `playback.ended` : ce que l'utilisateur regarde et écoute, P7-07 ; l'utilisateur
- * doit en plus donner son accord), puis les permissions sensibles, réservées au niveau `privileged` : réseau local,
+ * doit en plus donner son accord), `downloadHosts` (copie d'un élément sur un hôte non déclaré, P7-08b ; l'utilisateur
+ * doit accepter chaque hôte), puis les permissions sensibles, réservées au niveau `privileged` : réseau local,
  * lancement de programmes, vues web, suppression de fichiers.
  */
-export const PERMISSIONS = ['hosts', 'folders', 'playback', 'localNetwork', 'launch', 'webViews', 'deleteFiles'] as const;
+export const PERMISSIONS = ['hosts', 'folders', 'playback', 'downloadHosts', 'localNetwork', 'launch', 'webViews', 'deleteFiles'] as const;
 export type PermissionName = (typeof PERMISSIONS)[number];
 export const PRIVILEGED_PERMISSIONS = ['localNetwork', 'launch', 'webViews', 'deleteFiles'] as const satisfies readonly PermissionName[];
 
@@ -213,6 +214,12 @@ export interface PluginPermissions {
    * reçoit que si l'utilisateur l'accepte (demandé à l'activation, refusé par défaut, retirable dans les Réglages).
    */
   playback?: boolean;
+  /**
+   * Un élément proposé au téléchargement (`download`) peut mener à un hôte absent de `hosts`, redirections comprises
+   * (P7-08b) : Mire demande alors l'accord de l'utilisateur pour cet hôte, au moment de télécharger. L'accord ne sert
+   * qu'à la copie (`https:`, jamais le réseau local) ; il ne donne aucun droit à `ctx.http`.
+   */
+  downloadHosts?: boolean;
   localNetwork?: boolean;
   launch?: boolean;
   webViews?: boolean;

@@ -246,6 +246,9 @@ const ADDED_METHODS: Record<string, string> = {
   copiesDownload: 'copies:download',
   copiesRemove: 'copies:remove',
   copiesPlayPath: 'copies:playPath',
+  // P7-08b : accord de l'utilisateur pour un hôte non déclaré
+  copiesAllowHost: 'copies:allowHost',
+  pluginsForgetDownloadHost: 'plugins:forgetDownloadHost',
 };
 
 // Méthodes retirées en P4-24a2 (retrait de l'interface historique) : plus aucun appelant dans l'interface.

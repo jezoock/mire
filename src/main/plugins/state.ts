@@ -1,7 +1,8 @@
 /**
  * État des plugins, mémorisé dans `userData/plugins/state.json` : activé ou non, et la dernière erreur qui a fait
  * désactiver un plugin (gardée pour le futur Centre, P4-18), et les dossiers que l'utilisateur lui a accordés
- * (`ctx.files`, P3-04 : mémorisés ici, hors de portée du plugin), et sa réponse pour la fin des lectures (P7-07). Un fichier de données versionné, comme ceux du
+ * (`ctx.files`, P3-04 : mémorisés ici, hors de portée du plugin), sa réponse pour la fin des lectures (P7-07), et les
+ * hôtes acceptés pour télécharger ses éléments (P7-08b). Un fichier de données versionné, comme ceux du
  * catalogue : lecture tolérante (un fichier illisible est mis de côté), écriture atomique. Les réglages des plugins
  * iront, eux, dans la configuration sous `plugins.<id>` (P3-04).
  *
@@ -9,8 +10,12 @@
  */
 import path from 'node:path';
 import { createJsonStore } from '../storage/json-store.ts';
+import { isConsentHost } from './permissions.ts';
 
 export const PLUGIN_STATE_VERSION = 1;
+
+/** Hôtes acceptés au plus par plugin (P7-08b) ; au-delà, le plus ancien accord est oublié. */
+export const DOWNLOAD_HOSTS_MAX = 200;
 
 /** Panne : exception du plugin, délai dépassé (requête ou chien de garde), hôte planté, chargement impossible. */
 export type FaultCode = 'exception' | 'timeout' | 'crashed' | 'load';
@@ -31,6 +36,8 @@ export interface PluginStateEntry {
   bundled?: string;
   /** Réponse de l'utilisateur à « savoir ce que vous regardez » (P7-07) ; absente tant qu'il n'a pas répondu. */
   playback?: boolean;
+  /** Hôtes acceptés par l'utilisateur pour copier les éléments de ce plugin (P7-08b), du plus ancien au plus récent. */
+  downloadHosts?: string[];
 }
 
 export interface PluginStateFile {
@@ -54,6 +61,11 @@ export function normalizeState(raw: unknown): PluginStateFile {
     if (typeof bundled === 'string' && bundled) entry.bundled = bundled;
     const playback = (v as PluginStateEntry).playback;
     if (typeof playback === 'boolean') entry.playback = playback;
+    const hosts = (v as PluginStateEntry).downloadHosts;
+    if (Array.isArray(hosts)) {
+      const kept = [...new Set(hosts.filter(isConsentHost))].slice(-DOWNLOAD_HOSTS_MAX);
+      if (kept.length) entry.downloadHosts = kept;
+    }
     const folders = (v as PluginStateEntry).folders;
     if (Array.isArray(folders)) {
       const kept = folders.filter((d): d is string => typeof d === 'string' && path.isAbsolute(d));
@@ -72,11 +84,13 @@ export function createPluginState(file: string) {
     onCorrupt: (err, f, kept) => console.error(`Plugins : ${f} illisible (${err.message})${kept ? `, mis de côté dans ${kept}` : ''}.`),
   });
   let state: PluginStateFile = store.get();
-  // Ce qui suit un plugin quel que soit son état : dossiers accordés, version incluse installée, accord sur la lecture.
+  // Ce qui suit un plugin quel que soit son état : dossiers accordés, version incluse installée, accords sur la lecture et
+  // sur les hôtes des copies.
   const kept = (id: string) => ({
     ...(state.plugins[id]?.folders?.length ? { folders: [...state.plugins[id].folders!] } : {}),
     ...(state.plugins[id]?.bundled ? { bundled: state.plugins[id].bundled } : {}),
     ...(state.plugins[id]?.playback !== undefined ? { playback: state.plugins[id].playback } : {}),
+    ...(state.plugins[id]?.downloadHosts?.length ? { downloadHosts: [...state.plugins[id].downloadHosts!] } : {}),
   });
 
   return {
@@ -109,14 +123,9 @@ export function createPluginState(file: string) {
     removeFolder(id: string, dir: string): void {
       const entry = state.plugins[id];
       if (!entry?.folders?.includes(dir)) return;
-      const list = entry.folders.filter((d) => d !== dir);
-      state.plugins[id] = {
-        enabled: entry.enabled,
-        ...(entry.fault ? { fault: entry.fault } : {}),
-        ...(list.length ? { folders: list } : {}),
-        ...(entry.bundled ? { bundled: entry.bundled } : {}),
-        ...(entry.playback !== undefined ? { playback: entry.playback } : {}),
-      };
+      const { folders, ...rest } = entry;
+      const list = folders.filter((d) => d !== dir);
+      state.plugins[id] = list.length ? { ...rest, folders: list } : rest;
       store.set(state);
     },
     /** L'utilisateur accepte-t-il que ce plugin sache ce qu'il regarde (P7-07) ? `null` : pas encore répondu. */
@@ -125,6 +134,15 @@ export function createPluginState(file: string) {
     setPlayback(id: string, allowed: boolean | null): void {
       const { playback: _old, ...entry } = state.plugins[id] ?? { enabled: true };
       state.plugins[id] = allowed === null ? entry : { ...entry, playback: allowed };
+      store.set(state);
+    },
+    /** Hôtes acceptés pour copier les éléments de ce plugin (P7-08b). */
+    downloadHosts: (id: string): string[] => [...(state.plugins[id]?.downloadHosts ?? [])],
+    /** Remplace ces hôtes ; une liste vide les oublie tous. */
+    setDownloadHosts(id: string, hosts: readonly string[]): void {
+      const { downloadHosts: _old, ...entry } = state.plugins[id] ?? { enabled: true };
+      const kept = [...new Set(hosts.filter(isConsentHost))].slice(-DOWNLOAD_HOSTS_MAX);
+      state.plugins[id] = kept.length ? { ...entry, downloadHosts: kept } : entry;
       store.set(state);
     },
     /** Le plugin a-t-il une entrée (activé, désactivé, inclus déjà installé…) ? */

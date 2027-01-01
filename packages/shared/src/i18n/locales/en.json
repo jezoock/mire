@@ -454,6 +454,7 @@
         "notOffered": "This item can’t be downloaded.",
         "notMedia": "The server didn’t send a video, a song or a picture: nothing was kept.",
         "host": "This file is on {host}, a site the plugin isn’t allowed to reach: it can’t be downloaded.",
+        "ask": "To download this file, you first need to allow the site {host}.",
         "status": "Can’t download: the server answered with code {status}.",
         "noFolder": "Your library has no folder on this computer. Add one in Settings, then try again.",
         "folder": "Can’t write to your library folder.",
@@ -1323,6 +1324,7 @@
           },
           "folders": "Ask you for access to folders of your choice",
           "playback": "Know what you watch and listen to, if you agree",
+          "downloadHosts": "Download from other sites, if you allow each of them",
           "localNetwork": "Reach the devices on your local network",
           "launch": "Start programs on your computer",
           "webViews": "Open websites in Mire",
@@ -1587,7 +1589,9 @@
         "help": "Settings of this plugin. They apply right away.",
         "urlHelp": "This plugin will be able to read this address and anything below it. Clear the field to stop allowing it.",
         "playback": "Know what I watch and listen to",
-        "playbackHelp": "Each time something stops playing, this plugin receives its title, kind (movie, episode, music…), series, season and episode, known identifiers (IMDb, TMDB…), where the file is, its length and the point where it stopped. When this is off, it receives nothing."
+        "playbackHelp": "Each time something stops playing, this plugin receives its title, kind (movie, episode, music…), series, season and episode, known identifiers (IMDb, TMDB…), where the file is, its length and the point where it stopped. When this is off, it receives nothing.",
+        "downloadHost": "Download from {host}",
+        "downloadHostHelp": "You allowed this site for downloading this plugin’s items. When off, Mire will ask you again at the next download."
       },
       "drm": {
         "title": "Protected playback",
@@ -1924,6 +1928,13 @@
         "label": "Copy on this computer",
         "started": "Download started: follow it in the Centre.",
         "already": "“{name}” is already downloaded or downloading: see the Centre.",
+        "host": {
+          "title": "Download from {host}?",
+          "help": "“{name}” is on {host}, a site the plugin “{plugin}” didn’t announce. If you allow it, Mire can download this plugin’s items from this site. The plugin itself won’t have access to it.",
+          "later": "Your choice is kept. You can take it back in Settings, under this plugin’s name.",
+          "refuse": "Refuse",
+          "allow": "Allow"
+        },
         "removeTitle": "Delete the copy?",
         "removeHelp": "The copy of “{name}” will go to the computer’s trash. You can still play this item online.",
         "removeYes": "Delete the copy",
