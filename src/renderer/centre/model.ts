@@ -57,6 +57,7 @@ export function downloadMeta(d: Item, w: Writer): string {
   if (downloadKind(d) === 'torrent' && ACTIVE_STATES.has(state)) parts.push(t('centre.downloads.meta.peers', { count: Number(d.peers) || 0 }));
   if (state === 'downloading' && d.eta) parts.push(t('centre.downloads.meta.eta', { eta: formatEta(d.eta, w) }));
   if (d.consoleName) parts.push(t('centre.downloads.meta.toConsole', { console: String(d.consoleName) }));
+  else if (d.kind === 'element') parts.push(t('centre.downloads.meta.toLibrary'));
   else if (d.dir) parts.push(t('centre.downloads.meta.toDownloads'));
   if (d.group) parts.push(t('centre.downloads.meta.group', { group: String(d.group) }));
   if (d.companions) parts.push(t('centre.downloads.meta.companions', { count: Number(d.companions) }));
@@ -69,7 +70,8 @@ export function downloadMeta(d: Item, w: Writer): string {
  * torrents ou au logiciel du système), ou plugin (autre lien pris par le fournisseur d'un plugin, P5-18).
  */
 export function downloadKind(d: Item): 'http' | 'torrent' | 'plugin' {
-  if (d.kind === 'http' || d.kind == null) return 'http';
+  // Copie d'un élément distant (P7-08) : une adresse web aussi.
+  if (d.kind === 'http' || d.kind === 'element' || d.kind == null) return 'http';
   if (d.kind === 'torrent') return 'torrent';
   return /^magnet:\?/i.test(String(d.source ?? '')) || /\.torrent$/i.test(String(d.source ?? '')) ? 'torrent' : 'plugin';
 }

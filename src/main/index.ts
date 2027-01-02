@@ -27,7 +27,7 @@ import { createArchive } from './archive/index.ts';
 import { runApp, setApplicationMenu, type PendingFiles, type Running } from './app/lifecycle.ts';
 import { createRescue } from './app/rescue.ts';
 import { createAssistant } from './app/assistant.ts';
-import type { Config } from '@mire/shared';
+import type { Config, MediaKind } from '@mire/shared';
 import { createCatalog } from './catalog/index.ts';
 import { createMetadataStore, defaultKnown, metadataContributors, metadataOrder } from './catalog/metadata.ts';
 import type { Contributor } from './catalog/tags/engine.ts';
@@ -40,6 +40,9 @@ import { fileTagRules } from './catalog/tags/file-rules.ts';
 import { createRegistry } from './catalog/tags/registry.ts';
 import { createTargetFinder } from './catalog/targets.ts';
 import { syncFeeds } from './catalog/sync.ts';
+import { createCopyLinks } from './copies/links.ts';
+import { copyRoots } from './copies/place.ts';
+import { createCopies } from './copies/service.ts';
 import { createConfigService } from './config/index.ts';
 import { createDownloads } from './downloads/index.ts';
 import { onDownloadFinished } from './games/download-finished.ts';
@@ -55,7 +58,9 @@ import { createLibraryService } from './library/service.ts';
 import { createLocationCredentials } from './library/credentials.ts';
 import { attachPlayerCredentials } from './library/player-credentials.ts';
 import { libraryLocations } from './library/locations.ts';
+import { normalizePath } from './catalog/keys.ts';
 import type { PluginBridges } from './plugins/bridges.ts';
+import { createGuardedFetch, type GuardedFetchDeps } from './plugins/guarded-fetch.ts';
 import { catalogFollow } from './files/follow.ts';
 import { managedRoots } from './files/roots.ts';
 import { createFolders } from './catalog/folders.ts';
@@ -360,10 +365,13 @@ function start(pending: PendingFiles): Running {
   const rescan = () => later(true);
   // Un plugin prend ou rend un emplacement : ses propres analyses sont déjà lancées, seul le catalogue du cœur suit.
   const rescanCore = () => later(false);
+  // Copies d'éléments distants (P7-08) : quel fichier de la bibliothèque est la copie de quel élément.
+  const copyLinks = createCopyLinks({ file: files.catalogCopies });
+  copyLinks.load();
   const fileManager = createFilesService({
     roots: () => managedRoots(config.get()),
     ops: { trash: (p) => shell.trashItem(p) },
-    follow: catalogFollow({ catalog, overrides, metadata, lists, usage, rescan }),
+    follow: catalogFollow({ catalog, overrides, metadata, lists, usage, copies: copyLinks, rescan }),
   });
   // Recherche : textes préparés à la première recherche, puis suivis par le moteur de tags.
   const search = createSearch({ engine: tags, catalog, pages: catalogPages, registry, translate: t });
@@ -386,6 +394,16 @@ function start(pending: PendingFiles): Running {
     box: safeStorageBox(safeStorage),
   });
   const taggerImages = createTaggerImages({ dir: files.tagImg });
+  // Ce qu'un plugin peut joindre en plus des hôtes de son manifeste : pour `ctx.http`, et pour la copie d'un de ses
+  // éléments distants (P7-08).
+  const pluginNetwork: GuardedFetchDeps = {
+    // Adresses de la bibliothèque qu'il lit (serveur web, liste en ligne, P5-12), tant qu'elles y restent.
+    origins: { list: (id) => pluginBridges?.assignedUrls(id) ?? [] },
+    // Adresses saisies dans ses réglages `url` (P6-24b).
+    entered: { list: (id) => plugins.settingUrls(id) },
+    // Identifiants et jetons de ces emplacements (P6-12a, P6-09a) : ajoutés par le cœur, jamais remis au plugin.
+    credentials: { header: (url, within) => credentials.header(url, within), covers: (url) => credentials.covers(url) },
+  };
   const plugins = createPluginService({
     roots: {
       bundled: app.isPackaged ? path.join(process.resourcesPath, 'plugins') : path.join(__dirname, '..', '..', 'resources', 'plugins'),
@@ -411,12 +429,7 @@ function start(pending: PendingFiles): Running {
         ],
         add: pluginState.addFolder,
       },
-      // Adresses de la bibliothèque qu'il lit (serveur web, liste en ligne, P5-12), tant qu'elles y restent.
-      origins: { list: (id) => pluginBridges?.assignedUrls(id) ?? [] },
-      // Adresses saisies dans ses réglages `url` (P6-24b).
-      entered: { list: (id) => plugins.settingUrls(id) },
-      // Identifiants et jetons de ces emplacements (P6-12a, P6-09a) : ajoutés par le cœur, jamais remis au plugin.
-      credentials: { header: (url, within) => credentials.header(url, within), covers: (url) => credentials.covers(url) },
+      ...pluginNetwork,
       storage: storages.of,
     }),
     settings: pluginSettings,
@@ -602,6 +615,21 @@ function start(pending: PendingFiles): Running {
     freeGames: () => plugins.freeGames(),
     paths: { home: app.getPath('home'), documents: app.getPath('documents'), appData: app.getPath('appData') },
   });
+  // Copies d'éléments distants (P7-08) : demandées avec les droits du plugin de leur source (un plugin désactivé n'en a
+  // plus), rangées dans un dossier de la bibliothèque ; seul ce dossier est analysé de nouveau.
+  const networkOf = (id: string) => {
+    const granted = plugins.permissionsOf(id);
+    return granted ? createGuardedFetch(pluginNetwork, id, granted) : null;
+  };
+  const copies = createCopies({
+    links: copyLinks,
+    element: (key) => tags.element(key),
+    find,
+    allows: (id, url) => networkOf(id)?.allows(url) ?? false,
+    inLibrary: async (file) => (await access.realInside(file, libraryFolders(config.get()))).ok,
+    downloads: () => downloads,
+    trash: (file) => fileManager.remove(file),
+  });
   const downloads = createDownloads({
     dataDir: userData,
     getConfig: config.get,
@@ -614,6 +642,19 @@ function start(pending: PendingFiles): Running {
     onFinished: onDownloadFinished({ onBookmarkDownloaded: games.onBookmarkDownloaded, list: () => downloads.list(), toUi }),
     // Ajout sans personne pour en lire le résultat (fichier .torrent reçu, marque-page) : annoncé comme un lien ajouté.
     onAddFailed: (r) => toUi('download-added', r),
+    elements: {
+      describe: copies.describe,
+      open: async (id, url, init) => {
+        const network = networkOf(id);
+        if (!network) throw new Error(`Plugin inactif : ${id}`);
+        return network.fetch(new URL(url), { method: 'GET', ...init });
+      },
+      roots: (kind: MediaKind) => copyRoots(config.get(), kind),
+      onCopied: ({ key, url, file, root }) => {
+        copyLinks.add(key, url, file);
+        void bridges.rescanLocations([normalizePath(root)]).catch((err: Error) => console.error('Copies :', err.message));
+      },
+    },
   });
   downloads.start().catch((err) => console.error('Téléchargements :', err.message));
   // Menu de macOS dans la langue de Mire, reconstruit quand elle change.
@@ -652,6 +693,7 @@ function start(pending: PendingFiles): Running {
     scraper,
     store,
     downloads,
+    copies,
     credentials,
   };
   // « Où regarder » : recherche d'un plugin (P5-15), rapprochée des sites configurés.
@@ -666,7 +708,12 @@ function start(pending: PendingFiles): Running {
     mainContext({
       ...services,
       electron: { app, dialog, shell },
-      players,
+      // Lecteur externe : la copie d'un élément distant plutôt que son adresse (P7-08).
+      players: {
+        ...players,
+        playExternal: async (target: unknown, title?: unknown, start?: unknown) =>
+          players.playExternal(typeof target === 'string' ? await copies.playPath(target) : target, title, start),
+      },
       tv: { ...tv, guide: tvGuide.request },
       drm,
       games,

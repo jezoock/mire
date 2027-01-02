@@ -59,6 +59,8 @@ export interface Explorer {
   clearPicks(): void;
   /** Nom et fichier d'un élément affiché. */
   fileOf(key: string): Picked | null;
+  /** La copie d'un élément distant a changé (P7-08) : l'aperçu est relu s'il le montre. */
+  copyChanged(key: string): void;
 }
 
 type ViewEl = HTMLElement & Record<string, unknown>;
@@ -91,6 +93,10 @@ export function createExplorer(opts: ExplorerOptions, doc: Document = document):
       edit: t('explorer.actions.edit'),
       editTags: t('explorer.actions.tags'),
       addToList: t('explorer.actions.addToList'),
+      download: t('explorer.actions.download'),
+      copying: t('explorer.actions.copying'),
+      removeCopy: t('explorer.actions.removeCopy'),
+      copy: t('explorer.copy.label'),
       unavailable: t('explorer.unavailable'),
       rename: t('explorer.actions.rename'),
       move: t('explorer.actions.move'),
@@ -207,5 +213,6 @@ export function createExplorer(opts: ExplorerOptions, doc: Document = document):
     picked: () => model.picked(),
     clearPicks: () => model.clearPicks(),
     fileOf: (key) => model.fileOf(key),
+    copyChanged: (key) => void model.refreshPreview(key),
   };
 }

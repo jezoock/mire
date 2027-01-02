@@ -49,7 +49,7 @@ import type { createContextHandler } from './context.ts';
 import { checkPresent, dependentsOf, type DependencyNode, type DependencyProblem } from './dependencies.ts';
 import type { PluginEndpoint } from './host.ts';
 import type { Journal } from './journal.ts';
-import { grantedPermissions } from './permissions.ts';
+import { grantedPermissions, type Granted } from './permissions.ts';
 import { PLAYBACK_ENDED } from './playback.ts';
 import { contributionEntries, createContributionRegistry, declaredTagsAndInfos, RESTART_KINDS, type ContributionEntry } from './registry.ts';
 import type { RuntimePlugin } from './runtime.ts';
@@ -765,6 +765,12 @@ export function createPluginService(opts: PluginServiceOptions) {
 
     /** Niveau d'un plugin actif (`null` sinon) : les ponts appliquent ses règles aux résultats qu'il rend. */
     levelOf: (id: string) => active.get(id)?.plugin.manifest.level ?? null,
+
+    /** Permissions effectives d'un plugin actif (`null` sinon) : une requête du cœur en son nom s'y limite (P7-08). */
+    permissionsOf(id: string): Granted | null {
+      const a = active.get(id);
+      return a ? grantedPermissions(a.plugin.manifest) : null;
+    },
 
     /** Tags automatiques des plugins actifs, pour le moteur de tags. */
     taggerContributors: (): Contributor[] => taggers.contributors(),

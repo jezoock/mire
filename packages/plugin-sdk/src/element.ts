@@ -90,6 +90,13 @@ export interface Element {
   images: ElementImages;
   /** Ce que la source garantit ; absent, les tags automatiques l'emportent sur la source. */
   sure?: SureValues;
+  /**
+   * La source propose « Télécharger » (P7-08) : Mire peut copier le fichier dans la bibliothèque et lire ensuite la
+   * copie. Seulement pour un fichier en ligne (`open: { kind: 'file', path: 'https://…' }`), pris à cette adresse et avec
+   * les droits du plugin : hôtes de `permissions.hosts`, ou emplacement qu'il lit, redirections comprises. Ignoré pour
+   * tout autre élément.
+   */
+  download?: boolean;
   /** Première fois que le catalogue a vu l'élément (millisecondes depuis 1970). */
   added: number;
 }

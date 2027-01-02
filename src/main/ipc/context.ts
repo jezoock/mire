@@ -5,6 +5,7 @@
  * service (`ctx.config.get()`, `update`, `replace`).
  */
 import type { Catalog } from '../catalog/index.ts';
+import type { Copies } from '../copies/service.ts';
 import type { TargetFinder } from '../catalog/targets.ts';
 import type { TagEngine } from '../catalog/tags/engine.ts';
 import type { Pages } from '../catalog/pages/index.ts';
@@ -109,6 +110,8 @@ export interface MainContext {
   readonly scraper: any;
   readonly store: any;
   readonly downloads: any;
+  /** Copies d'éléments distants (P7-08). */
+  readonly copies: Copies;
   /** Identifiants des emplacements de la bibliothèque (P6-12a) : rangés, présents ou non ; jamais rendus. */
   readonly credentials: Pick<LocationCredentials, 'set' | 'setToken' | 'has' | 'header'>;
 

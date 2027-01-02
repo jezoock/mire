@@ -375,6 +375,8 @@ export function checkElements(
       infos,
       images,
       ...(sure ? { sure } : {}),
+      // Copie proposée (P7-08) : un fichier en ligne seulement ; ses hôtes sont vérifiés au moment de la proposer.
+      ...(e.download === true && open.kind === 'file' && isWebUrl(open.path) ? { download: true } : {}),
     });
   }
   return { elements, dropped: raw.length - elements.length };

@@ -4,9 +4,9 @@ import type { DownloadAddResult } from '@mire/plugin-sdk';
 /**
  * Moteur d'une fiche : HTTP (cœur), fournisseur d'un plugin (`plugin:<id du plugin>/<id de la contribution>`, P5-18),
  * ou `torrent` : lien torrent confié au logiciel du système, marque-page torrent sans fournisseur, ou fiche d'avant
- * P5-18 (moteur intégré), reprise par le fournisseur qui prend son lien.
+ * P5-18 (moteur intégré), reprise par le fournisseur qui prend son lien ; `element` : copie d'un élément distant (P7-08).
  */
-export type DownloadKind = 'http' | 'torrent' | `plugin:${string}`;
+export type DownloadKind = 'http' | 'element' | 'torrent' | `plugin:${string}`;
 
 /**
  * Fiche d'un téléchargement, affichée dans Téléchargements et enregistrée dans `telechargements.json`.

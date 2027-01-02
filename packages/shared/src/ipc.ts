@@ -10,7 +10,7 @@
  */
 
 import type { Bookmark, Config, ConsoleRef, GameBookmark, LinkSite, TokenProtocol } from './config.ts';
-import type { Element, ElementImages, InfoChanges, TagChanges, TagSummary } from './element.ts';
+import type { Element, ElementCopy, ElementImages, InfoChanges, TagChanges, TagSummary } from './element.ts';
 import type { TagLookChanges, TagOverview } from './tags.ts';
 import type {
   CatalogGroup,
@@ -739,6 +739,13 @@ export interface IpcMethods {
   // Contrôle sans rien changer (explorateur, P4-09) : pour chaque chemin, `null` si le service peut agir dessus, sinon
   // la raison à afficher. `null` en entier : la valeur n'est pas une liste d'au plus 500 chemins.
   filesCheck(paths: string[]): (string | null)[] | null;
+  // Copies d'éléments distants (P7-08), désignés par leur clé : ce qui est possible (`null` : rien), lancer la copie
+  // (suivie comme un téléchargement ; `duplicate` : déjà faite ou en cours), la mettre à la corbeille ; et ce qu'un
+  // lecteur doit ouvrir pour une adresse (la copie si elle est lisible, sinon l'adresse elle-même).
+  copiesState(key: string): ElementCopy | null;
+  copiesDownload(key: string): Outcome<{ id?: string; duplicate?: boolean }>;
+  copiesRemove(key: string): Outcome;
+  copiesPlayPath(path: string): string;
   // Plugins (P3-03) : plugins trouvés et leur état ; activer ou désactiver (à chaud quand c'est possible). `null` :
   // plugin inconnu.
   pluginsList(): PluginSummary[];
@@ -949,6 +956,10 @@ export const IPC_METHODS = {
   filesMove: 'files:move',
   filesRemove: 'files:remove',
   filesCheck: 'files:check',
+  copiesState: 'copies:state',
+  copiesDownload: 'copies:download',
+  copiesRemove: 'copies:remove',
+  copiesPlayPath: 'copies:playPath',
   pluginsList: 'plugins:list',
   pluginsSetEnabled: 'plugins:setEnabled',
   pluginsSetPlayback: 'plugins:setPlayback',

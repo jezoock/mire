@@ -22,6 +22,8 @@ export interface DataPaths {
   catalogPages: string;
   /** Listes faites à la main, ordonnées (P2-08). */
   catalogLists: string;
+  /** Copies d'éléments distants (P7-08) : quel fichier de la bibliothèque est la copie de quel élément. */
+  catalogCopies: string;
   /** Ancien fichier des infos modifiées à la main (repris par `catalogOverrides`), et leurs images. */
   metaDir: string;
   meta: string;
@@ -79,6 +81,7 @@ export function dataPaths(root: string): DataPaths {
     catalogMetadata: at('catalog', 'metadata.json'),
     catalogPages: at('catalog', 'pages.json'),
     catalogLists: at('catalog', 'lists.json'),
+    catalogCopies: at('catalog', 'copies.json'),
     metaDir: at('meta'),
     meta: at('meta', 'meta.json'),
     metaImg: at('meta', 'img'),

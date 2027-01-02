@@ -11,6 +11,7 @@ import { cleanTrack, folderText } from '../domain/index.ts';
 import type { MediaItem } from '@mire/shared/ipc';
 import type { Playable } from './types.ts';
 import { createPlaybackEnd } from './playback-end.ts';
+import { openSource } from './source.ts';
 import { hasExternalPlayer } from './external.ts';
 import type { Controllers } from '../controllers/index.ts';
 import type { MusicUi } from '../controllers/types.ts';
@@ -110,10 +111,19 @@ function loadTrack(): void {
   }
   setLyrics(null);
   playbackEnd.ended();
-  audio.src = mediaUrl(tr.path);
-  playbackEnd.started(tr);
-  audio.play().catch(() => {
-    /* lecture bloquée */
+  openSource(tr.path, api.copiesPlayPath, {
+    empty: () => {
+      audio.removeAttribute('src');
+      audio.load();
+    },
+    current: () => current() === tr,
+    open(url) {
+      audio.src = url;
+      playbackEnd.started(tr);
+      audio.play().catch(() => {
+        /* lecture bloquée */
+      });
+    },
   });
   ctrl.home.addRecent(tr);
 

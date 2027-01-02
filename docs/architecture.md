@@ -186,9 +186,9 @@ indiquée.
 - **Fin d'un téléchargement** : des actions fixes (décompression, programme d'installation, fichiers d'un jeu sur
   disque), pas encore des règles paramétrables.
 - **Éléments sans plugin** : Vita3K (reporté, P6-28) et les packs des autres langues. LaunchBox est écarté (P6-21).
-- **Manques du cœur relevés par les plugins de la phase 6** (envoi des visionnages, épisodes de podcast hors ligne,
-  émulateurs livrés en archive `.exe` ou installés sous macOS, jeux rangés en dossier, lecture à la suite depuis un
-  serveur multimédia…) : à arbitrer, dans les « Pistes » de `docs/plan/BACKLOG.md`.
+- **Manques du cœur relevés par les plugins de la phase 6** (envoi des visionnages, émulateurs livrés en archive `.exe`
+  ou installés sous macOS, jeux rangés en dossier, lecture à la suite depuis un serveur multimédia…) : à arbitrer, dans
+  les « Pistes » de `docs/plan/BACKLOG.md`.
 - 🧑 **Vérifications sur une vraie machine**, dont la sandbox de l'hôte isolé (point G4) : liste dans
   `docs/plan/verifications-manuelles.md`.
 
@@ -215,7 +215,8 @@ Electron. Les tests passent donc de fausses dépendances. Tout le processus prin
 | `search/` | Recherche « où regarder » (`watch.ts`) : réponse d'un plugin `search` (comme `mire.tmdb`) vérifiée et rapprochée des sites configurés. |
 | `net/` | Client HTTP unique (`http.ts` : délais, identité, erreurs). |
 | `web/` | Vues web intégrées : gestionnaire des vues, entrées (`netflix`, `rom:`, `bm:`, `tv:`), session `persist:web`, extensions (relais des extensions des plugins, masquage d'après la page `cosmetics.ts`, repli des éléments annulés `collapse.ts`), identité, raccourcis, Widevine. |
-| `downloads/` | Téléchargements : gestionnaire (`manager.ts`), moteur HTTP (`http.ts`), relais des fournisseurs des plugins (`providers.ts`, P5-18), liens torrent et logiciel de torrent du système (`torrent-links.ts`), fin d'un téléchargement (`finish.ts` : décompression, programme d'installation, fichiers d'un jeu sur disque). |
+| `copies/` | Copies d'éléments distants (P7-08) : ce qui est proposé et ce que lit un lecteur (`service.ts`), lien entre un élément et son fichier (`links.ts`), nom (`naming.ts`) et dossier (`place.ts`) d'une copie. Voir « Télécharger un élément distant ». |
+| `downloads/` | Téléchargements : gestionnaire (`manager.ts`), moteur HTTP (`http.ts`), copies d'éléments distants (`element.ts`, P7-08), relais des fournisseurs des plugins (`providers.ts`, P5-18), liens torrent et logiciel de torrent du système (`torrent-links.ts`), fin d'un téléchargement (`finish.ts` : décompression, programme d'installation, fichiers d'un jeu sur disque). |
 | `games/` | Jeux : jeux PC (dossiers, ajout manuel, lancement), jeux de console (liste, lancement, copie locale), jeux sur disque, marque-pages de jeux, nettoyage, suppression, sites « Ajouter des jeux », fin d'un téléchargement vue des jeux. |
 | `store/` | Boutique : émulateurs décrits par les plugins (`catalog/`, P5-19), installateurs (GitHub, page de téléchargement, RetroArch), consoles créées, BIOS. |
 | `tv/` | Télévision : service choisi, proposé aux sources des plugins comme emplacement de type `tv` (`locations.ts`, P5-06 : la liste M3U est lue par le plugin `mire.tv.m3u`, les services viennent des packs de box, `plugins/tv-services.ts`) ; chaînes relues dans le catalogue (`tvChannels`) et `tvWatch(clé)` : l'interface ne donne que la clé de la chaîne, le flux vient du catalogue (P4-16) ; un portail web est lu de la même façon par le plugin `mire.tv.web` (P5-06b) ; `element-sources.ts` retire du catalogue les éléments des anciennes sources du cœur. |
@@ -738,6 +739,41 @@ lignes ne sont pas annoncées une à une, elles couvriraient la musique.
    « jeu ajouté » (`rom-download`), une seule fois pour un jeu en plusieurs fichiers.
 5. L'interface oublie la liste de jeux de la console en cache et affiche le message.
 
+### Télécharger un élément distant
+
+P7-08. Une source peut proposer « Télécharger » pour un fichier en ligne : `download: true` sur l'élément (SDK). Le cœur
+copie le fichier dans la bibliothèque et relie la copie à l'élément, qui ne change pas : même clé, même adresse, donc même
+reprise, mêmes listes et mêmes infos.
+
+1. **Proposer.** L'aperçu de l'explorateur demande `copiesState(clé)` : `offered`, `copying`, `copied`, ou `null`. Rien
+   n'est proposé si le plugin de la source est désactivé ou n'a pas le droit de joindre l'adresse.
+2. **Copier.** `copiesDownload(clé)` crée une fiche du gestionnaire (`kind: 'element'`), visible dans le Centre. Le moteur
+   (`downloads/element.ts`) ne passe pas par Chromium : la requête est faite au nom du plugin par
+   `plugins/guarded-fetch.ts`, le même code que `ctx.http`. Hôtes déclarés, emplacement qu'il lit ou réglage `url`, réseau
+   local et identifiants sont donc vérifiés à la première adresse et à chaque redirection.
+3. **Nommer et ranger.** L'extension vient du type de contenu, ou de l'adresse si ce type ne dit rien ; c'est toujours une
+   extension de la bibliothèque (`KIND`, sans `.svg`), sinon rien n'est gardé. Le nom de l'élément est nettoyé
+   (`copies/naming.ts`). Le fichier va dans `<dossier>/Mire/<série ou album>/` : le premier dossier de la bibliothèque du
+   même type (vidéo, musique, image), à défaut un autre ; jamais un partage réseau. Sous ce dossier, aucun lien symbolique
+   n'est suivi, et un fichier déjà là n'est jamais remplacé (« Nom (2) »).
+4. **Terminer.** Le fichier est écrit sous `.mire-<fiche>.part` et ne prend son nom qu'une fois complet ; le lien est alors
+   écrit dans `catalog/copies.json`, et ce dossier analysé de nouveau. Une copie arrêtée reprend où elle en était si le
+   serveur donne de quoi vérifier que le fichier n'a pas changé (`If-Range`), sinon du début ; annulée ou retirée de la
+   liste, sa partie reçue est effacée.
+5. **Lire.** Pour une adresse web, les trois lecteurs (`players/source.ts`) demandent `copiesPlayPath(adresse)`, et le
+   lecteur externe passe par la même question dans le processus principal. La réponse est la copie si elle est lisible, sinon
+   l'adresse. Le lien n'ouvre aucun accès : la copie est servie par `media://` parce qu'elle est dans un dossier de la
+   bibliothèque.
+6. **Effacer.** `copiesRemove(clé)` met la copie à la corbeille par la gestion des fichiers. Copie effacée, déplacée hors
+   de Mire ou disque débranché : la lecture revient en ligne ; le lien est gardé tant que Mire n'a pas effacé la copie
+   lui-même, le fichier peut revenir. Une copie renommée ou déplacée dans Mire garde son lien.
+
+Bornes (`ELEMENT_LIMITS`, `COPIES_MAX`) : 64 Gio par fichier, 512 Mio laissés libres sur le disque, 2 copies à la fois, 100
+en file, 5 000 copies reliées, coupure après 60 s de silence du serveur.
+
+La copie est un fichier de la bibliothèque comme un autre : elle apparaît aussi dans les pages sous son propre nom, à côté
+de l'élément distant.
+
 ### Vues web et extensions
 
 1. L'interface appelle `webOpen(id)`. Le registre d'entrées (`web/entries.ts`) traduit l'identifiant : un site
@@ -862,7 +898,7 @@ Autres points d'extension du même genre, plus internes :
 
 - `EntryResolver` (`src/main/web/types.ts`) : traduit un préfixe d'identifiant de vue web (`rom:`, `bm:`, `tv:`) en
   entrée à afficher ; le registre refuse un préfixe déjà pris ;
-- `Downloader` (`src/main/downloads/types.ts`) : un moteur de téléchargement (HTTP, relais d'un fournisseur de
+- `Downloader` (`src/main/downloads/types.ts`) : un moteur de téléchargement (HTTP, copies d'éléments distants, relais d'un fournisseur de
   plugin, `DownloadProvider` du SDK) ;
 - les contributions de données des plugins (`webApps`, `apps`, `packs`, `pages`, `palettes`, `gamepads`…), lues et
   validées par `src/main/plugins/` : voir « Contributions et ce que le cœur en fait ».
@@ -1173,6 +1209,10 @@ dans le catalogue, « Reprendre » et `usage.json` ; elle est gardée exactement
 - les fournisseurs de téléchargements des plugins (P5-18) : chemins désignés par le cœur (dossier de destination ;
   fichier `.torrent` donné par son contenu) ; fichiers de fin vérifiés dans ce dossier sur le chemin réel ; un lien
   collé dans l'interface n'est jamais un chemin (`addLink`), et le contexte venu de l'interface se réduit à la console ;
+- les copies d'éléments distants (P7-08) : requête faite avec les droits du plugin de la source, vérifiés à chaque
+  redirection ; l'interface ne donne que la clé d'un élément, jamais une adresse ni un chemin ; extension de la
+  bibliothèque seulement ; copie lue parce qu'elle est dans un dossier de la bibliothèque, sans exception dans
+  `media://` ;
 - les identifiants et jetons des emplacements (P6-12a, P6-09a) : gardés par le cœur, jamais rendus à l'interface ni à
   un plugin, envoyés seulement sous l'adresse de leur emplacement, en lecture, en `https:` ou vers le réseau local ;
 - les adresses accordées par un réglage `url` (P6-24b) : seulement celles que l'utilisateur saisit dans les Réglages,
@@ -1201,7 +1241,7 @@ dossier de départ et d'arrivée, ou les fichiers mis à la corbeille). L'explor
 
 | Après… | Suit le nouveau chemin | Ne bouge pas |
 | --- | --- | --- |
-| un renommage ou un déplacement (fichier, ou tout ce que contient un dossier) | modifications faites à la main (`overrides.json`), infos en ligne (`metadata.json`), listes (`lists.json`), positions de reprise et entrées de « Reprendre » (`usage.json` : chemin et clé ; nom et images gardés) ; l'élément revient sous sa nouvelle clé à l'analyse suivante | recherches récentes (des textes), adresses web et entrées M3U |
+| un renommage ou un déplacement (fichier, ou tout ce que contient un dossier) | modifications faites à la main (`overrides.json`), infos en ligne (`metadata.json`), listes (`lists.json`), copies d'éléments distants (`copies.json`), positions de reprise et entrées de « Reprendre » (`usage.json` : chemin et clé ; nom et images gardés) ; l'élément revient sous sa nouvelle clé à l'analyse suivante | recherches récentes (des textes), adresses web et entrées M3U |
 | une mise à la corbeille | l'élément quitte le catalogue | tout le reste : modifications, infos en ligne, positions de reprise et « Reprendre » sont gardés (un fichier remis de la corbeille retrouve tout) ; une liste garde l'élément, indisponible |
 
 Détail : voir « Listes » et « Tags et infos » (`movePath`).
@@ -1233,6 +1273,7 @@ reçoivent le dossier de données (`dataDir`) et en tirent leurs chemins par cet
 | `scrape/db.json` | Ancien fichier des infos récupérées en ligne : repris dans `catalog/metadata.json` au premier démarrage, puis laissé en place sans être écrit | moteur de récupération (`scrape/`) jusqu'à P2-06 |
 | `scrape/img/` | Affiches et images de fond téléchargées | moteur de récupération (`scrape/`) |
 | `scrape/cache/` | Index des jaquettes et listes de jeux par console, gardés quelques jours (cache) | moteur de récupération (`scrape/`) |
+| `catalog/copies.json` | Copies d'éléments distants (P7-08) : `{ version, copies: [{ key, url, file, at }] }` ; absent tant que rien n'a été copié | `src/main/copies/links.ts`, stockage JSON (écriture immédiate) |
 | `telechargements.json` | Liste des téléchargements (en cours, terminés, en attente) | téléchargements (`src/main/downloads/`), stockage JSON |
 | `torrents/` | Fichiers demandés (`.torrent`) et données de reprise gardés par le cœur pour relancer le téléchargement d'un plugin ; `.torrent` gardés par le moteur intégré d'avant P5-18, repris tels quels ; `recus/` : `.torrent` reçus d'une page | téléchargements (`src/main/downloads/providers.ts`, `manager.ts`) |
 | `emulators/` | Émulateurs installés par la boutique, un dossier chacun | boutique (`src/main/store/`) |

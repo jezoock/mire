@@ -113,6 +113,11 @@ export const explorer = createExplorer({
     const r = await api.filesCheck(paths);
     return Array.isArray(r) ? r : null;
   },
+  // Copie d'un élément distant (P7-08) ; une erreur n'en propose pas.
+  copy: async (key) => {
+    const r = await api.copiesState(key);
+    return r && 'state' in r ? r : null;
+  },
   onLanguageChange,
   onPagesChange: (listener) => {
     api.onPagesChange(listener);

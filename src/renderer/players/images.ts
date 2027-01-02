@@ -9,6 +9,7 @@ import { api } from '../api/index.ts';
 import { IMAGE_KEYS, keyAction } from '../nav/keyboard.ts';
 import { rememberFocus, restoreFocus } from '../nav/focus.ts';
 import { IDLE_DELAY, SLIDESHOW_DELAY, imageSubheading, preloadPath, viewerList, wrapStep } from './images-model.ts';
+import { openSource } from './source.ts';
 import type { Playable } from './types.ts';
 import type { Controllers } from '../controllers/index.ts';
 import type { ImagesUi } from '../controllers/types.ts';
@@ -58,7 +59,12 @@ function showHeading(): void {
 function showImage(): void {
   const it = I.list[I.i] as Playable | undefined;
   if (!it) return;
-  viewer.src = mediaUrl(it.path);
+  openSource(it.path, api.copiesPlayPath, {
+    // L'image affichée reste jusqu'à la suivante.
+    empty: () => {},
+    current: () => I.list[I.i] === it && !viewer.hidden,
+    open: (url) => (viewer.src = url),
+  });
   showHeading();
   const next = preloadPath(I.list as Playable[], I.i);
   viewer.preload = next ? mediaUrl(next) : '';

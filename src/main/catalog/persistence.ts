@@ -66,6 +66,7 @@ export function isElement(v: unknown): v is Element {
     isObject(v.infos) &&
     isObject(v.images) &&
     (v.sure === undefined || (isObject(v.sure) && isStringList(v.sure.infos) && isStringList(v.sure.tags))) &&
+    (v.download === undefined || typeof v.download === 'boolean') &&
     typeof v.added === 'number'
   );
 }

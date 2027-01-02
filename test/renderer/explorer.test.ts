@@ -370,6 +370,82 @@ describe('Explorateur : aperçu', () => {
   });
 });
 
+describe('Explorateur : copie d’un élément distant (P7-08)', () => {
+  const REMOTE = el('remote:https://nas.test/a.mkv', 'A', { open: { kind: 'file', path: 'https://nas.test/a.mkv' }, download: true });
+  const open = async (over: Partial<ExplorerSources>) => {
+    const s = setup(tFr, {
+      element: async (key) => (key === REMOTE.key ? REMOTE : key === 'local:/bib/a.mkv' ? el(key, 'Racine') : null),
+      folder: async (source, path) => ({ source, path, total: 2, next: null, folders: [], elements: [el('local:/bib/a.mkv', 'Racine'), REMOTE] }),
+      ...over,
+    });
+    await s.model.open('folders');
+    await s.model.open(s.last().columns[1]?.rows[0]?.node as string);
+    return s;
+  };
+
+  it('l’aperçu dit si elle est proposée, en cours ou faite ; jamais demandée pour un fichier local', async () => {
+    const asked: string[] = [];
+    let copy: unknown = { state: 'offered' };
+    const { model, last } = await open({ copy: async (key) => (asked.push(key), copy as never) });
+    await model.show('local:/bib/a.mkv');
+    assert.equal(last().preview?.copy, undefined);
+    await model.show(REMOTE.key);
+    assert.deepEqual(last().preview?.copy, { state: 'offered' });
+    assert.deepEqual(asked, [REMOTE.key]);
+
+    // La copie avance : l'aperçu est relu s'il montre cet élément, les colonnes ne bougent pas.
+    const { columns } = last();
+    copy = { state: 'copied', file: '/bib/Mire/a.mkv' };
+    await model.refreshPreview('autre');
+    assert.deepEqual(last().preview?.copy, { state: 'offered' });
+    await model.refreshPreview(REMOTE.key);
+    assert.deepEqual(last().preview?.copy, copy);
+    assert.deepEqual(last().columns, columns);
+    copy = null;
+    await model.refreshPreview(REMOTE.key);
+    assert.equal(last().preview?.copy, undefined);
+  });
+
+  it('contrôleur : télécharger, déjà fait, refus ; effacer après confirmation seulement', async () => {
+    const calls: unknown[][] = [];
+    const toasts: string[] = [];
+    let answer: unknown = { ok: true, id: 'd1' };
+    let action = 'no';
+    const api = {
+      catalogElement: async (key: string) => (key === REMOTE.key ? REMOTE : null),
+      copiesDownload: async (key: string) => (calls.push(['download', key]), answer),
+      copiesRemove: async (key: string) => (calls.push(['remove', key]), answer),
+    };
+    const ui = { explorer: { copyChanged: (key: string) => calls.push(['changed', key]) } };
+    const dialogs = { form: async () => ({ action, values: {} }) };
+    const c = new ExplorerController({ api, ui, toast: (m: string) => toasts.push(m), t: tFr, dialogs } as unknown as ControllerContext);
+    const key = REMOTE.key;
+    assert.equal(await c.downloadCopy({ key }), true);
+    answer = { ok: true, duplicate: true };
+    assert.equal(await c.downloadCopy({ key }), false);
+    answer = { ok: false, error: 'Non.' };
+    assert.equal(await c.downloadCopy({ key }), false);
+    assert.equal(await c.downloadCopy({ key: 'absente' }), false);
+    assert.deepEqual(toasts, [
+      'Téléchargement lancé : suivez-le dans le Centre.',
+      '« A » est déjà téléchargé ou en cours de téléchargement : voyez le Centre.',
+      'Non.',
+      'Cet élément n’est plus dans le catalogue.',
+    ]);
+    calls.length = 0;
+    assert.equal(await c.removeCopy({ key }), false);
+    assert.deepEqual(calls, []);
+    action = 'yes';
+    answer = { ok: true };
+    assert.equal(await c.removeCopy({ key }), true);
+    assert.deepEqual(calls, [
+      ['remove', key],
+      ['changed', key],
+    ]);
+    assert.equal(toasts.at(-1), 'Copie effacée : « A » se lira en ligne.');
+  });
+});
+
 describe('Explorateur : coquille', () => {
   it('screen:explorer a sa vue, et une entrée en bas du menu', () => {
     assert.ok(SCREEN_VIEWS.some(([t, v]) => t === EXPLORER_TARGET && v === EXPLORER_VIEW));

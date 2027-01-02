@@ -18,6 +18,7 @@ it('dataPaths : chemins historiques du dossier de données', () => {
     catalogMetadata: at('catalog', 'metadata.json'),
     catalogPages: at('catalog', 'pages.json'),
     catalogLists: at('catalog', 'lists.json'),
+    catalogCopies: at('catalog', 'copies.json'),
     metaDir: at('meta'),
     meta: at('meta', 'meta.json'),
     metaImg: at('meta', 'img'),
