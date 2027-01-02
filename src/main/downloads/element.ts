@@ -62,6 +62,8 @@ export interface ElementDownloader extends Downloader {
   addElement(key: ElementKey): AddResult;
   /** Copie en cours, en pause ou en attente de cet élément. */
   activeOf(key: ElementKey): DownloadRecord | null;
+  /** Hôte d'une redirection que l'utilisateur doit accepter pour finir cette copie (P7-08b) ; `null` sinon. */
+  askOf(key: ElementKey): string | null;
   /** Fiche retirée de la liste : ce qui a été reçu sans être terminé est effacé. */
   forget(it: DownloadRecord): Promise<void>;
 }
@@ -259,7 +261,7 @@ export function createElementDownloader(host: DownloaderHost, deps: ElementDownl
   /** Message d'un échec ; jamais l'erreur brute d'une requête (elle peut citer l'adresse). */
   function messageOf(err: unknown): string {
     if (err instanceof CopyError) return err.message;
-    if (err instanceof RefusedAddress) return t('copies.errors.host', { host: err.host });
+    if (err instanceof RefusedAddress) return t(err.ask ? 'copies.errors.ask' : 'copies.errors.host', { host: err.host });
     const code = (err as NodeJS.ErrnoException)?.code;
     if (code === 'ENOSPC') return t('copies.errors.noSpace');
     if (code === 'EACCES' || code === 'EPERM' || code === 'EROFS') return t('copies.errors.folder');
@@ -274,9 +276,11 @@ export function createElementDownloader(host: DownloaderHost, deps: ElementDownl
       if (stop === 'cancel') return dropPart(it);
       if (stop === 'pause') return update(it, { state: 'paused', speed: 0 });
       if (stop === 'quit') return update(it, { state: 'interrupted', speed: 0 });
-      const keep = !(err instanceof RefusedAddress) && (!(err instanceof CopyError) || err.keep);
+      // Redirection vers un hôte à accepter (P7-08b) : l'interface le demande (`askHost`), puis la copie repart.
+      const ask = err instanceof RefusedAddress && err.ask ? err.host : '';
+      const keep = err instanceof RefusedAddress ? !!ask : !(err instanceof CopyError) || err.keep;
       if (!keep) await dropPart(it);
-      update(it, { state: 'error', speed: 0, error: messageOf(err) });
+      update(it, { state: 'error', speed: 0, error: messageOf(err), askHost: ask });
     }
   }
 
@@ -312,11 +316,15 @@ export function createElementDownloader(host: DownloaderHost, deps: ElementDownl
   function enqueue(it: DownloadRecord): void {
     if (live.has(it.id) || queue.includes(it.id)) return;
     queue.push(it.id);
-    update(it, { state: 'waiting', speed: 0, error: '' });
+    update(it, { state: 'waiting', speed: 0, error: '', askHost: '' });
     pump();
   }
 
   const ofElement = (key: ElementKey) => [...items.values()].filter((it) => it.kind === 'element' && it.elementKey === key);
+  const askOf = (key: ElementKey) =>
+    ofElement(key)
+      .map((it) => (it.state === 'error' && typeof it.askHost === 'string' ? it.askHost : ''))
+      .find(Boolean) ?? null;
   const activeOf = (key: ElementKey) => ofElement(key).find((it) => ACTIVE.has(it.state)) ?? null;
 
   function addElement(key: ElementKey): AddResult {
@@ -363,6 +371,7 @@ export function createElementDownloader(host: DownloaderHost, deps: ElementDownl
     },
     addElement,
     activeOf,
+    askOf,
     isLive: (id) => live.has(id) || queue.includes(id),
     pause(it) {
       if (queue.includes(it.id)) {

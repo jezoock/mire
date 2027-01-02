@@ -10,6 +10,7 @@
 import net from 'node:net';
 import type { PermissionName, PluginLevel, PluginManifest } from '@mire/plugin-sdk';
 import { PRIVILEGED_PERMISSIONS } from '../../../packages/plugin-sdk/src/manifest.ts';
+import { HOST_RE } from '../../../packages/plugin-sdk/src/validate.ts';
 
 /** Permissions effectives d'un plugin. */
 export interface Granted {
@@ -18,6 +19,8 @@ export interface Granted {
   folders: boolean;
   /** Fin des lectures (P7-07) : ce que le manifeste demande ; l'accord de l'utilisateur est vérifié en plus (`service.ts`). */
   playback: boolean;
+  /** Copie d'un élément sur un hôte non déclaré (P7-08b) : le plugin peut faire demander l'accord, hôte par hôte. */
+  downloadHosts: boolean;
   localNetwork: boolean;
   launch: boolean;
   webViews: boolean;
@@ -36,6 +39,7 @@ export function grantedPermissions(m: Pick<PluginManifest, 'level' | 'permission
     hosts: Object.freeze(hosts),
     folders: flag('folders'),
     playback: flag('playback'),
+    downloadHosts: flag('downloadHosts'),
     localNetwork: flag('localNetwork'),
     launch: flag('launch'),
     webViews: flag('webViews'),
@@ -47,6 +51,19 @@ export function grantedPermissions(m: Pick<PluginManifest, 'level' | 'permission
 export function hostDeclared(hosts: readonly string[], hostname: string): boolean {
   const h = hostname.toLowerCase().replace(/\.$/, '');
   return hosts.some((d) => (d.startsWith('*.') ? h.endsWith(d.slice(1)) && h.length > d.length - 1 : h === d));
+}
+
+/** Nom d'hôte Internet qu'un accord peut porter (P7-08b) : un seul hôte, jamais un joker, une adresse IP ou un nom local. */
+export const isConsentHost = (v: unknown): v is string => typeof v === 'string' && v.length <= 253 && !v.startsWith('*') && HOST_RE.test(v) && !isLocalHost(v);
+
+/**
+ * Hôte pour lequel l'accord de l'utilisateur peut être demandé (P7-08b), ou `null` : `https:` seulement, sans
+ * identifiants dans l'adresse.
+ */
+export function consentHost(url: URL): string | null {
+  if (url.protocol !== 'https:' || url.username || url.password) return null;
+  const host = url.hostname.toLowerCase().replace(/\.$/, '');
+  return isConsentHost(host) ? host : null;
 }
 
 const PRIVATE_V4 = [

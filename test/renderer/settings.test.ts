@@ -423,6 +423,17 @@ describe('réglages d’un plugin depuis son manifeste', () => {
     assert.deepEqual([on.at(-1)!.key, on.at(-1)!.value], ['plugin:org.exemple.radios:@playback', true]);
   });
 
+  it('hôtes acceptés pour les téléchargements (P7-08b) : un interrupteur allumé par hôte', () => {
+    const [panel] = pluginPanels([{ ...plugin, settings: [], downloadHosts: ['cdn.a.test', 'b.test'] }], fr.t);
+    assert.deepEqual(
+      panel!.fields.map((f) => [f.key, f.kind, f.label, f.value]),
+      [
+        ['plugin:org.exemple.radios:@download:cdn.a.test', 'toggle', 'Télécharger depuis cdn.a.test', true],
+        ['plugin:org.exemple.radios:@download:b.test', 'toggle', 'Télécharger depuis b.test', true],
+      ],
+    );
+  });
+
   it('jamais la valeur d’un secret ; les panneaux des plugins suivent ceux du cœur', () => {
     const panels = settingsPanels(sources({ plugins: [plugin], t }));
     assert.equal(panels.at(-1)!.id, 'plugin:org.exemple.radios');
@@ -518,6 +529,16 @@ describe('contrôleur mire-settings (P4-20)', () => {
     ]);
     assert.deepEqual(named('api.pluginsSetSetting'), []);
     assert.deepEqual(named('ui.settings.refresh').at(-1), ['ui.settings.refresh', { plugins: true }]);
+  });
+
+  it('hôte accepté pour les téléchargements (P7-08b) : se retire ici, ne s’y donne pas', async () => {
+    const { ctx, named } = context({ 'api.pluginsForgetDownloadHost': () => true });
+    const c = new SettingsController(ctx);
+    await c.setValue({ key: 'plugin:org.a:@download:cdn.a.test', value: true });
+    assert.deepEqual(named('api.pluginsForgetDownloadHost'), []);
+    await c.setValue({ key: 'plugin:org.a:@download:cdn.a.test', value: false });
+    assert.deepEqual(named('api.pluginsForgetDownloadHost'), [['api.pluginsForgetDownloadHost', 'org.a', 'cdn.a.test']]);
+    assert.deepEqual(named('api.pluginsSetSetting'), []);
   });
 
   it('nouvel ordre : fournisseurs d’infos (inconnus ignorés) et rangées de l’accueil', async () => {

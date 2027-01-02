@@ -1,7 +1,7 @@
 import { parsePluginFieldKey } from '@mire/ui/utils';
 import { parseSites } from '../domain/index.ts';
 import { isHomeList, toggleChosen, withChosen } from '../home/settings.ts';
-import { METADATA_PROVIDERS, PLAYBACK_FIELD, SOURCE_KINDS } from '../settings/model.ts';
+import { DOWNLOAD_HOST_FIELD, METADATA_PROVIDERS, PLAYBACK_FIELD, SOURCE_KINDS } from '../settings/model.ts';
 import { openPageEditor } from '../settings/page-editor.ts';
 import { PAGES_LIST } from '../settings/pages.ts';
 import { openListEditor, openTagEditor } from '../settings/tag-editor.ts';
@@ -37,6 +37,14 @@ export class SettingsController extends Controller {
     if (plugin?.key === PLAYBACK_FIELD) {
       const r = await api.pluginsSetPlayback(plugin.plugin, value === true);
       toast(t(r ? 'settingsView.saved' : 'centre.plugins.messages.refused'), { duration: 1500 });
+      await ui.settings.refresh({ plugins: true });
+      return;
+    }
+    if (plugin?.key.startsWith(DOWNLOAD_HOST_FIELD)) {
+      // L'accord ne se donne qu'en téléchargeant : ici, il se retire seulement.
+      if (value !== false) return;
+      const ok = await api.pluginsForgetDownloadHost(plugin.plugin, plugin.key.slice(DOWNLOAD_HOST_FIELD.length));
+      toast(t(ok === true ? 'settingsView.saved' : 'centre.plugins.messages.refused'), { duration: 1500 });
       await ui.settings.refresh({ plugins: true });
       return;
     }

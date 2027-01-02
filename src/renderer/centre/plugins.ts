@@ -27,7 +27,7 @@ export interface PluginsState {
 
 type Level = PluginSummary['level'];
 
-const KNOWN_PERMISSIONS = ['hosts', 'folders', 'playback', 'localNetwork', 'launch', 'webViews', 'deleteFiles'];
+const KNOWN_PERMISSIONS = ['hosts', 'folders', 'playback', 'downloadHosts', 'localNetwork', 'launch', 'webViews', 'deleteFiles'];
 /** Permissions réservées au niveau `privileged` : un accès étendu à l'ordinateur. */
 const SENSITIVE_PERMISSIONS = new Set(['localNetwork', 'launch', 'webViews', 'deleteFiles']);
 const CONTRIBUTION_KINDS = new Set([

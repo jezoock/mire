@@ -73,6 +73,9 @@ describe('manifeste de plugin', () => {
   it('fin des lectures (P7-07) : permission du niveau « code », refusée à un plugin de données', () => {
     assert.deepEqual(codes(base({ permissions: { playback: true } })), []);
     assert.deepEqual(codes(base({ permissions: { playback: 'oui' } })), ['invalid-type']);
+    // Hôtes acceptés par l'utilisateur pour un téléchargement (P7-08b) : niveau `code`, oui/non.
+    assert.deepEqual(codes(base({ permissions: { downloadHosts: true } })), []);
+    assert.deepEqual(codes(base({ permissions: { downloadHosts: ['a.test'] } })), ['invalid-type']);
     const data = { level: 'data', contributes: { palettes: [{ id: 'nuit', file: 'nuit.json' }] } };
     assert.deepEqual(codes(base({ ...data, permissions: { playback: true } })), ['permission-in-data']);
   });

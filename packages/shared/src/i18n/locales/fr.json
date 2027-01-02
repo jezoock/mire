@@ -454,6 +454,7 @@
         "notOffered": "Cet élément ne peut pas être téléchargé.",
         "notMedia": "Le serveur n’a pas envoyé une vidéo, une musique ou une image : rien n’a été gardé.",
         "host": "Ce fichier se trouve sur {host}, un site que le plugin n’a pas le droit de joindre : il ne peut pas être téléchargé.",
+        "ask": "Pour télécharger ce fichier, vous devez d’abord accepter le site {host}.",
         "status": "Téléchargement impossible : le serveur a répondu avec le code {status}.",
         "noFolder": "Aucun dossier de cet ordinateur dans votre bibliothèque. Ajoutez-en un dans les Réglages, puis réessayez.",
         "folder": "Impossible d’écrire dans le dossier de votre bibliothèque.",
@@ -1323,6 +1324,7 @@
           },
           "folders": "Vous demander l’accès à des dossiers de votre choix",
           "playback": "Savoir ce que vous regardez et écoutez, si vous l’acceptez",
+          "downloadHosts": "Télécharger depuis d’autres sites, si vous acceptez chacun d’eux",
           "localNetwork": "Accéder aux appareils de votre réseau local",
           "launch": "Lancer des programmes de votre ordinateur",
           "webViews": "Ouvrir des sites web dans Mire",
@@ -1587,7 +1589,9 @@
         "help": "Réglages de ce plugin. Ils s’appliquent tout de suite.",
         "urlHelp": "Ce plugin pourra lire cette adresse et ce qui se trouve en dessous. Videz le champ pour ne plus l’autoriser.",
         "playback": "Savoir ce que je regarde et écoute",
-        "playbackHelp": "À la fin de chaque lecture, ce plugin reçoit le titre, la nature (film, épisode, musique…), la série, la saison et l’épisode, les identifiants connus (IMDb, TMDB…), l’emplacement du fichier, sa durée et le moment de l’arrêt. Désactivé, il ne reçoit plus rien."
+        "playbackHelp": "À la fin de chaque lecture, ce plugin reçoit le titre, la nature (film, épisode, musique…), la série, la saison et l’épisode, les identifiants connus (IMDb, TMDB…), l’emplacement du fichier, sa durée et le moment de l’arrêt. Désactivé, il ne reçoit plus rien.",
+        "downloadHost": "Télécharger depuis {host}",
+        "downloadHostHelp": "Vous avez accepté ce site pour télécharger les éléments de ce plugin. Désactivé, Mire vous le redemandera au prochain téléchargement."
       },
       "drm": {
         "title": "Lecture protégée",
@@ -1924,6 +1928,13 @@
         "label": "Copie sur cet ordinateur",
         "started": "Téléchargement lancé : suivez-le dans le Centre.",
         "already": "« {name} » est déjà téléchargé ou en cours de téléchargement : voyez le Centre.",
+        "host": {
+          "title": "Télécharger depuis {host} ?",
+          "help": "« {name} » se trouve sur {host}, un site que le plugin « {plugin} » n’avait pas annoncé. Si vous acceptez, Mire pourra télécharger depuis ce site les éléments de ce plugin. Le plugin, lui, n’y aura pas accès.",
+          "later": "Votre choix est gardé. Vous pourrez le retirer dans les Réglages, au nom de ce plugin.",
+          "refuse": "Refuser",
+          "allow": "Accepter"
+        },
         "removeTitle": "Effacer la copie ?",
         "removeHelp": "La copie de « {name} » ira dans la corbeille de l’ordinateur. Vous pourrez toujours lire cet élément en ligne.",
         "removeYes": "Effacer la copie",

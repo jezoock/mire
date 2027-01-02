@@ -5,10 +5,9 @@ import type { IpcImplementations } from '../register.ts';
 export function copiesHandlers(ctx: MainContext) {
   return {
     copiesState: (key) => ctx.copies.state(key),
-    copiesDownload: async (key) => {
-      const r = await ctx.copies.download(key);
-      return r.ok ? { ok: true, ...(r.id ? { id: r.id } : {}), ...(r.duplicate ? { duplicate: true } : {}) } : { ok: false, error: r.error };
-    },
+    copiesDownload: (key) => ctx.copies.download(key),
+    // L'hôte n'est accepté que si c'est celui que le processus principal vient de demander pour cet élément.
+    copiesAllowHost: (key, host) => ctx.copies.allowHost(key, host),
     copiesRemove: (key) => ctx.copies.remove(key),
     copiesPlayPath: (target) => (typeof target === 'string' ? ctx.copies.playPath(target) : ''),
   } satisfies Partial<IpcImplementations>;

@@ -405,7 +405,15 @@ export interface PluginSettingsInfo {
   secrets: string[];
   /** Le plugin sait-il ce que l'utilisateur regarde (P7-07) ? Absent s'il ne le demande pas. */
   playback?: boolean;
+  /** Hôtes acceptés pour télécharger ses éléments (P7-08b) ; absent s'il n'y en a pas. */
+  downloadHosts?: string[];
 }
+
+/**
+ * Réponse à une demande de copie (P7-08) ; `ask` : rien n'est lancé tant que l'utilisateur n'a pas accepté cet hôte pour
+ * ce plugin (P7-08b, `copiesAllowHost`).
+ */
+export type CopyOutcome = { ok: true; id?: string; duplicate?: boolean } | (Failure & { ask?: { host: string; plugin: string } });
 
 /**
  * Palette d'un plugin actif (contribution `palettes`, P5-02), vérifiée par le processus principal : des données,
@@ -743,7 +751,9 @@ export interface IpcMethods {
   // (suivie comme un téléchargement ; `duplicate` : déjà faite ou en cours), la mettre à la corbeille ; et ce qu'un
   // lecteur doit ouvrir pour une adresse (la copie si elle est lisible, sinon l'adresse elle-même).
   copiesState(key: string): ElementCopy | null;
-  copiesDownload(key: string): Outcome<{ id?: string; duplicate?: boolean }>;
+  copiesDownload(key: string): CopyOutcome;
+  // L'utilisateur accepte l'hôte demandé pour cet élément (celui de `ask`, aucun autre), puis la copie est relancée.
+  copiesAllowHost(key: string, host: string): CopyOutcome;
   copiesRemove(key: string): Outcome;
   copiesPlayPath(path: string): string;
   // Plugins (P3-03) : plugins trouvés et leur état ; activer ou désactiver (à chaud quand c'est possible). `null` :
@@ -752,6 +762,8 @@ export interface IpcMethods {
   pluginsSetEnabled(id: string, enabled: boolean): PluginSummary | null;
   // Accord de l'utilisateur pour la fin des lectures (P7-07), donné ou retiré ; `null` : le plugin ne la demande pas.
   pluginsSetPlayback(id: string, allowed: boolean): PluginSummary | null;
+  // Accord retiré pour un hôte des copies (P7-08b) ; faux s'il n'y en avait pas. Il ne se donne qu'en téléchargeant.
+  pluginsForgetDownloadHost(id: string, host: string): boolean;
   // Réglages des plugins (P4-20) : ceux que déclarent les manifestes, et en changer un (`null` : valeur par défaut).
   // Rend les réglages du plugin, ou l'erreur à afficher (valeur refusée) ; jamais la valeur d'un secret.
   pluginsSettings(): PluginSettingsInfo[];
@@ -958,11 +970,13 @@ export const IPC_METHODS = {
   filesCheck: 'files:check',
   copiesState: 'copies:state',
   copiesDownload: 'copies:download',
+  copiesAllowHost: 'copies:allowHost',
   copiesRemove: 'copies:remove',
   copiesPlayPath: 'copies:playPath',
   pluginsList: 'plugins:list',
   pluginsSetEnabled: 'plugins:setEnabled',
   pluginsSetPlayback: 'plugins:setPlayback',
+  pluginsForgetDownloadHost: 'plugins:forgetDownloadHost',
   tvWatch: 'tv:watch',
   pluginsSettings: 'plugins:settings',
   pluginsSetSetting: 'plugins:setSetting',

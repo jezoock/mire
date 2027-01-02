@@ -4,7 +4,8 @@
  * (`test/e2e/copies/`, dans l'hôte isolé) propose les épisodes d'un serveur local ; depuis l'explorateur, l'épisode est
  * téléchargé dans le dossier de la bibliothèque, lu par `media://` sans plus rien demander au serveur, puis sa copie est
  * effacée et la lecture revient en ligne. Une page à la place d'un son, ou une redirection vers un hôte que le plugin n'a
- * pas déclaré, ne laissent rien.
+ * pas déclaré, ne laissent rien. Accord de l'utilisateur (P7-08b) : chaque hôte non déclaré est demandé, nommé, puis
+ * retiré dans les Réglages.
  * Lancement : npm run test:e2e, ou seul : node --test test/e2e/copies.e2e.js après npm run build (sous Linux sans
  * écran : xvfb-run -a -s "-screen 0 1920x1080x24" …). Le `fetch` de Node est coupé hors de la boucle locale (offline.js).
  */
@@ -35,8 +36,8 @@ const copyIs = (state) => page.locator(`${COPY}[data-copy="${state}"].hydrated`)
 const files = (dir = library) => fs.readdirSync(dir, { recursive: true, withFileTypes: true }).flatMap((e) => (e.isFile() ? [e.name] : []));
 
 /** Sources → la source d'essai → l'épisode : son aperçu. */
-async function showEpisode() {
-  for (const text of ['Sources', 'org.exemple.copie', 'Épisode : 1']) await page.locator('.mire-explorer-view__row.hydrated', { hasText: text }).click();
+async function showEpisode(name = 'Épisode : 1') {
+  for (const text of ['Sources', 'org.exemple.copie', name]) await page.locator('.mire-explorer-view__row.hydrated', { hasText: text }).click();
 }
 
 /** Fiche d'un téléchargement une fois arrêtée. */
@@ -77,7 +78,7 @@ describe('télécharger un élément distant (P7-08)', () => {
     installFrenchPack(data);
     app = await electron.launch({
       cwd: ROOT,
-      args: ['-r', path.join(__dirname, 'offline.js'), ROOT, '--no-sandbox'],
+      args: ['-r', path.join(__dirname, 'offline.js'), '-r', path.join(__dirname, 'copies', 'hosts.js'), ROOT, '--no-sandbox'],
       env: { ...process.env, MIRE_USER_DATA: data },
       timeout: 60000,
     });
@@ -157,5 +158,43 @@ describe('télécharger un élément distant (P7-08)', () => {
     assert.match(moved.error, /127\.0\.0\.1.*n’a pas le droit de joindre/);
     assert.deepEqual(seen, ['/podcast/ep/page.mp3', '/podcast/ep/ailleurs.mp3']);
     assert.deepEqual(files(), []);
+  });
+
+  it('hôte non déclaré (P7-08b) : demandé à chaque étape, nommé, refusé par défaut ; retiré dans les Réglages', async () => {
+    const FORM = 'mire-dialogs mire-form';
+    const asked = () => app.evaluate(() => globalThis.fakeHosts);
+    const answer = (text) => page.locator(`${FORM} .mire-form__actions ds-trigger.hydrated`, { hasText: text }).click();
+    const boxFor = (host) => page.waitForFunction(([f, h]) => document.querySelector(f)?.textContent.includes(`Télécharger depuis ${h} ?`), [FORM, host]);
+    const closed = () => page.waitForFunction((f) => !document.querySelector(f), FORM);
+    await showEpisode('À accepter');
+    await copyIs('offered');
+
+    // Refusé : rien n'est demandé au site, rien n'est retenu.
+    await page.locator(COPY).click();
+    await boxFor('mesure.exemple.org');
+    await page.waitForFunction((f) => document.activeElement?.closest(`${f} .mire-form__actions ds-trigger`)?.textContent.includes('Refuser'), FORM);
+    await answer('Refuser');
+    await closed();
+    assert.deepEqual(await asked(), []);
+
+    // Accepté : la redirection mène à un second hôte, demandé à son tour.
+    await page.locator(COPY).click();
+    await boxFor('mesure.exemple.org');
+    await answer('Accepter');
+    await boxFor('media.exemple.org');
+    assert.deepEqual(await asked(), ['mesure.exemple.org']);
+    await answer('Accepter');
+    await copyIs('copied');
+    assert.deepEqual(files(), ['À accepter.ogg']);
+    assert.deepEqual(await asked(), ['mesure.exemple.org', 'mesure.exemple.org', 'media.exemple.org']);
+
+    await page.evaluate(() => document.querySelector('mire-app').open({ target: 'screen:settings' }));
+    const toggles = page.locator('[id^="set-plugin-org-exemple-copie--download"]');
+    await toggles.first().waitFor();
+    assert.equal(await toggles.count(), 2);
+    await toggles.first().click();
+    await page.waitForFunction(() => document.querySelectorAll('[id^="set-plugin-org-exemple-copie--download"]').length === 1);
+    const [plugin] = (await call('pluginsSettings')).filter((p) => p.id === 'org.exemple.copie');
+    assert.deepEqual(plugin.downloadHosts, ['media.exemple.org']);
   });
 });

@@ -49,7 +49,7 @@ import type { createContextHandler } from './context.ts';
 import { checkPresent, dependentsOf, type DependencyNode, type DependencyProblem } from './dependencies.ts';
 import type { PluginEndpoint } from './host.ts';
 import type { Journal } from './journal.ts';
-import { grantedPermissions, type Granted } from './permissions.ts';
+import { grantedPermissions, isConsentHost, type Granted } from './permissions.ts';
 import { PLAYBACK_ENDED } from './playback.ts';
 import { contributionEntries, createContributionRegistry, declaredTagsAndInfos, RESTART_KINDS, type ContributionEntry } from './registry.ts';
 import type { RuntimePlugin } from './runtime.ts';
@@ -680,8 +680,9 @@ export function createPluginService(opts: PluginServiceOptions) {
         opts.settings?.forgetUrls(id);
         return { ok: true, keptData: keepData, restored: null };
       }
-      // L'accord sur la lecture (P7-07) était donné à la version retirée.
+      // Les accords (lecture, P7-07 ; hôtes des copies, P7-08b) étaient donnés à la version retirée.
       state.setPlayback(id, null);
+      state.setDownloadHosts(id, []);
       // La version incluse garde l'état voulu (actif ou non) ; l'erreur éventuelle de la version retirée est oubliée.
       state.setEnabled(id, state.get(id).enabled);
       const back = await examine(bundled);
@@ -772,6 +773,33 @@ export function createPluginService(opts: PluginServiceOptions) {
       return a ? grantedPermissions(a.plugin.manifest) : null;
     },
 
+    /**
+     * Hôtes acceptés par l'utilisateur pour copier les éléments de ce plugin (P7-08b) ; `null` s'il ne déclare pas
+     * `downloadHosts`, ou s'il n'est pas actif : aucun accord ne lui est alors possible, ni ancien ni nouveau.
+     */
+    downloadHosts(id: string): string[] | null {
+      const a = active.get(id);
+      return a && grantedPermissions(a.plugin.manifest).downloadHosts ? state.downloadHosts(id) : null;
+    },
+    /** Note l'accord de l'utilisateur pour cet hôte ; faux si ce plugin ne peut pas en avoir. */
+    allowDownloadHost(id: string, host: string): boolean {
+      const hosts = this.downloadHosts(id);
+      if (!hosts || !isConsentHost(host)) return false;
+      state.setDownloadHosts(id, [...hosts.filter((h) => h !== host), host]);
+      log(id, 'info', `Téléchargement : ${host} accepté par l’utilisateur.`);
+      return true;
+    },
+    /** Retire l'accord de cet hôte, même si le plugin est désactivé ou ne le demande plus ; faux s'il n'y en avait pas. */
+    forgetDownloadHost(id: unknown, host: unknown): boolean {
+      if (typeof id !== 'string' || !known.has(id) || !state.downloadHosts(id).includes(host as string)) return false;
+      state.setDownloadHosts(
+        id,
+        state.downloadHosts(id).filter((h) => h !== host),
+      );
+      log(id, 'info', `Téléchargement : accord retiré pour ${String(host)}.`);
+      return true;
+    },
+
     /** Tags automatiques des plugins actifs, pour le moteur de tags. */
     taggerContributors: (): Contributor[] => taggers.contributors(),
 
@@ -814,14 +842,15 @@ export function createPluginService(opts: PluginServiceOptions) {
     setSetting,
 
     /**
-     * Plugins qui déclarent des réglages, ou qui demandent la fin des lectures (P7-07, `playback`), pour l'écran Réglages
-     * (P4-20) : leurs déclarations, et leurs valeurs sans celles des secrets (`view` de `settings.ts`). Les textes sont dans les catalogues (`pluginTexts.<id>.settings.…`).
+     * Plugins qui déclarent des réglages, qui demandent la fin des lectures (P7-07, `playback`), ou pour lesquels des
+     * hôtes ont été acceptés (P7-08b, `downloadHosts`), pour l'écran Réglages (P4-20) : leurs déclarations, et leurs valeurs sans celles des secrets (`view` de `settings.ts`). Les textes sont dans les catalogues (`pluginTexts.<id>.settings.…`).
      */
     settingsList(): PluginSettingsInfo[] {
       return [...known.values()].flatMap((k) => {
         const declared = k.plugin?.manifest.settings ?? [];
         const playback = !!k.plugin && wantsPlayback(k.plugin);
-        if (!declared.length && !playback) return [];
+        const downloadHosts = state.downloadHosts(k.id);
+        if (!declared.length && !playback && !downloadHosts.length) return [];
         const { values, secrets } = opts.settings?.view(k.id, declared) ?? { values: {}, secrets: [] };
         return [
           {
@@ -831,6 +860,7 @@ export function createPluginService(opts: PluginServiceOptions) {
             values,
             secrets,
             ...(playback ? { playback: state.playback(k.id) === true } : {}),
+            ...(downloadHosts.length ? { downloadHosts } : {}),
           },
         ];
       });

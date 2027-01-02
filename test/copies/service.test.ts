@@ -31,7 +31,8 @@ const episode = (extra: Partial<Element> = {}): Element =>
     ...extra,
   }) as Element;
 
-function setup(over: Partial<CopiesDeps> = {}, elements: Element[] = [episode()]) {
+/** `asks` : le plugin déclare `downloadHosts` (P7-08b). */
+function setup(over: Partial<CopiesDeps> = {}, elements: Element[] = [episode()], asks = false) {
   const dir = path.join(root, `essai-${++n}`);
   const library = path.join(dir, 'bib');
   fs.mkdirSync(library, { recursive: true });
@@ -41,15 +42,26 @@ function setup(over: Partial<CopiesDeps> = {}, elements: Element[] = [episode()]
   const access = createAccessPolicy({ roots: () => roots });
   const asked: string[] = [];
   const active = new Set<string>();
+  const agreed: string[] = [];
+  const met: { host: string | null } = { host: null };
   const copies = createCopies({
     links,
     element: (key) => elements.find((e) => e.key === key) ?? null,
     find: (target) => elements.find((e) => e.open.kind === 'file' && e.open.path === target)?.key ?? null,
-    allows: (plugin, url) => plugin === 'mire.podcasts' && url.hostname === 'cdn.exemple.org',
+    access: (plugin, url) =>
+      plugin !== 'mire.podcasts' || url.protocol !== 'https:'
+        ? 'refused'
+        : url.hostname === 'cdn.exemple.org' || agreed.includes(url.hostname)
+          ? 'allowed'
+          : asks
+            ? 'ask'
+            : 'refused',
+    consent: { allow: (_plugin, host) => (agreed.push(host), true), nameOf: () => 'Podcasts' },
     inLibrary: async (file) => (await access.realInside(file, roots)).ok,
     downloads: () => ({
       addElement: (key) => (asked.push(key), { ok: true, id: 'd1' }),
       elementActive: (key) => (active.has(key) ? ({} as never) : null),
+      elementAsk: () => met.host,
     }),
     trash: async (file) => {
       if (!fs.existsSync(file)) return { ok: false, code: 'missing' };
@@ -63,7 +75,7 @@ function setup(over: Partial<CopiesDeps> = {}, elements: Element[] = [episode()]
     fs.writeFileSync(file, content);
     links.add(KEY, URL_1, file);
   };
-  return { copies, links, dir, library, file, copied, asked, active, elements, setRoots: (r: string[]) => (roots = r) };
+  return { copies, links, dir, library, file, copied, asked, active, agreed, met, elements, setRoots: (r: string[]) => (roots = r) };
 }
 
 describe('copies : ce qui est proposé', () => {
@@ -108,10 +120,50 @@ describe('copies : ce qui est proposé', () => {
     const s = setup({ max: 1 }, [episode(), episode({ key: 'k2', open: { kind: 'file', path: 'https://cdn.exemple.org/2.mp3' } })]);
     s.copied();
     const full = await s.copies.download('k2');
-    assert.ok(!full.ok && /beaucoup d’éléments/.test(full.error));
+    assert.ok(!full.ok && /beaucoup d’éléments/.test(full.error ?? ''));
     fs.rmSync(s.file);
     assert.ok((await s.copies.download('k2')).ok);
     assert.deepEqual(s.links.list(), []);
+  });
+});
+
+describe('copies : accord pour un hôte non déclaré (P7-08b)', () => {
+  const AWAY = episode({ open: { kind: 'file', path: 'https://ailleurs.test/ep.mp3' } });
+
+  it('sans déclaration du plugin : ni proposition, ni question', async () => {
+    const { copies, agreed } = setup({}, [AWAY]);
+    assert.equal(await copies.state(KEY), null);
+    const r = await copies.download(KEY);
+    assert.ok(!r.ok && !('ask' in r));
+    assert.equal((await copies.allowHost(KEY, 'ailleurs.test')).ok, false);
+    assert.deepEqual(agreed, []);
+  });
+
+  it('proposé, mais rien n’est lancé avant l’accord ; seul l’hôte demandé peut être accepté', async () => {
+    const { copies, agreed, asked } = setup({}, [AWAY], true);
+    assert.deepEqual(await copies.state(KEY), { state: 'offered' });
+    const r = await copies.download(KEY);
+    assert.ok(!r.ok);
+    assert.deepEqual(r.ask, { host: 'ailleurs.test', plugin: 'Podcasts' });
+    assert.match(r.error ?? '', /ailleurs\.test/);
+    for (const host of ['autre.test', '', '*.test', null, undefined, 3]) assert.equal((await copies.allowHost(KEY, host)).ok, false);
+    assert.equal((await copies.allowHost('inconnue', 'ailleurs.test')).ok, false);
+    assert.deepEqual([agreed, asked], [[], []]);
+    assert.deepEqual(await copies.allowHost(KEY, 'ailleurs.test'), { ok: true, id: 'd1' });
+    assert.deepEqual([agreed, asked], [['ailleurs.test'], [KEY]]);
+  });
+
+  it('copie arrêtée sur une redirection : c’est cet hôte qui est demandé, tant qu’il n’est pas accepté', async () => {
+    const { copies, met, asked } = setup({}, [episode()], true);
+    met.host = 'mesure.test';
+    const r = await copies.download(KEY);
+    assert.ok(!r.ok);
+    assert.equal(r.ask?.host, 'mesure.test');
+    assert.deepEqual(asked, []);
+    assert.ok((await copies.allowHost(KEY, 'mesure.test')).ok);
+    assert.ok((await copies.download(KEY)).ok);
+    // Rien à accepter : un accord ne se donne pas d'avance.
+    assert.equal((await copies.allowHost(KEY, 'mesure.test')).ok, false);
   });
 });
 

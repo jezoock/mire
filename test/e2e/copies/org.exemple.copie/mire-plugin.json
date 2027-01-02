@@ -13,6 +13,9 @@
       }
     ]
   },
+  "permissions": {
+    "downloadHosts": true
+  },
   "settings": [
     {
       "key": "serveur",

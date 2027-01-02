@@ -534,6 +534,9 @@ describe('Centre (P4-19) : contrôleur, plugins', () => {
     );
     // La fiche le dit, sans le ranger parmi les accès étendus à l'ordinateur.
     assert.deepEqual(permissionLines({ playback: true }, fr.t), [{ text: 'Savoir ce que vous regardez et écoutez, si vous l’acceptez', sensitive: false }]);
+    assert.deepEqual(permissionLines({ downloadHosts: true }, fr.t), [
+      { text: 'Télécharger depuis d’autres sites, si vous acceptez chacun d’eux', sensitive: false },
+    ]);
   });
 
   it('activer, désactiver : un plugin qui ne démarre pas donne sa raison', async () => {

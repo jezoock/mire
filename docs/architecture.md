@@ -768,6 +768,22 @@ reprise, mêmes listes et mêmes infos.
    de Mire ou disque débranché : la lecture revient en ligne ; le lien est gardé tant que Mire n'a pas effacé la copie
    lui-même, le fichier peut revenir. Une copie renommée ou déplacée dans Mire garde son lien.
 
+**Hôte non déclaré (P7-08b).** Les fichiers d'un podcast sont chez des hébergeurs que le plugin ne peut pas connaître
+d'avance. Un plugin qui déclare `permissions.downloadHosts` (niveau `code` suffisant) peut en proposer la copie :
+
+- `copiesDownload(clé)` ne lance rien et répond `ask` : l'hôte et le nom du plugin. L'interface le demande dans une boîte
+  (`controllers/copy-consent.ts`) ; « Refuser » a le focus, et un refus n'est pas retenu. `copiesAllowHost(clé, hôte)`
+  n'accepte que l'hôte que le processus principal demande à cet instant pour cet élément.
+- Une redirection vers un nouvel hôte arrête la copie avant toute requête vers lui (`askHost` sur la fiche). L'interface le
+  demande aussitôt, ou au prochain essai si un lecteur ou une autre boîte est ouvert. Une copie derrière trois hôtes pose
+  donc trois questions, la première fois.
+- L'accord vaut pour un plugin et un hôte exact (pas ses sous-domaines), en `https:`. Il est gardé dans
+  `plugins/state.json` (200 par plugin), se retire dans les Réglages du plugin et s'oublie à la désinstallation. Retiré, il
+  ne sert plus dès la requête suivante ; une copie en cours continue.
+- Il n'existe que pour la copie : `createGuardedFetch` ne le reçoit que de là, jamais de `ctx.http`. Le réseau local et les
+  adresses IP restent refusés, nom résolu compris, même pour un plugin `privileged` qui a `localNetwork` ; aucun
+  identifiant d'emplacement n'est envoyé à cet hôte.
+
 Bornes (`ELEMENT_LIMITS`, `COPIES_MAX`) : 64 Gio par fichier, 512 Mio laissés libres sur le disque, 2 copies à la fois, 100
 en file, 5 000 copies reliées, coupure après 60 s de silence du serveur.
 
@@ -1211,7 +1227,8 @@ dans le catalogue, « Reprendre » et `usage.json` ; elle est gardée exactement
   collé dans l'interface n'est jamais un chemin (`addLink`), et le contexte venu de l'interface se réduit à la console ;
 - les copies d'éléments distants (P7-08) : requête faite avec les droits du plugin de la source, vérifiés à chaque
   redirection ; l'interface ne donne que la clé d'un élément, jamais une adresse ni un chemin ; extension de la
-  bibliothèque seulement ; copie lue parce qu'elle est dans un dossier de la bibliothèque, sans exception dans
+  bibliothèque seulement ; accord pour un hôte non déclaré (P7-08b) donné par l'utilisateur seul, hôte par hôte, jamais
+  pour `ctx.http` ni pour le réseau local ; copie lue parce qu'elle est dans un dossier de la bibliothèque, sans exception dans
   `media://` ;
 - les identifiants et jetons des emplacements (P6-12a, P6-09a) : gardés par le cœur, jamais rendus à l'interface ni à
   un plugin, envoyés seulement sous l'adresse de leur emplacement, en lecture, en `https:` ou vers le réseau local ;
@@ -1283,7 +1300,7 @@ reçoivent le dossier de données (`dataDir`) et en tirent leurs chemins par cet
 | `plugins/<id>/origin.json` | Dépôt qui a installé le plugin : `{ repository, version, sha256, installedAt }` | `src/main/repos/installer.ts` |
 | `repos/<dépôt>/index.json` | Dernier index vérifié de chaque dépôt (octets reçus), pour le hors ligne | `src/main/repos/repositories.ts` |
 | `site-permissions.json` | Micro accordé ou refusé par l'utilisateur à chaque site qui l'a demandé, par origine (`{ microphone: { <origine>: true\|false } }`, P7-11) ; absent tant qu'aucune réponse n'a été donnée ; à part de la configuration : un import n'accorde rien | `src/main/web/site-permissions.ts`, stockage JSON |
-| `plugins/state.json` | État des plugins : activé ou non, erreur qui a fait désactiver, dossiers accordés, version d'un plugin inclus installée, réponse pour la fin des lectures (P7-07) (`{ version, plugins: { <id>: { enabled, fault?, folders?, bundled?, playback? } } }`) ; absent tant que rien n'a changé et qu'aucun plugin n'est inclus | hôte de plugins (`src/main/plugins/state.ts`), stockage JSON |
+| `plugins/state.json` | État des plugins : activé ou non, erreur qui a fait désactiver, dossiers accordés, version d'un plugin inclus installée, réponse pour la fin des lectures (P7-07), hôtes acceptés pour les copies (P7-08b) (`{ version, plugins: { <id>: { enabled, fault?, folders?, bundled?, playback?, downloadHosts? } } }`) ; absent tant que rien n'a changé et qu'aucun plugin n'est inclus | hôte de plugins (`src/main/plugins/state.ts`), stockage JSON |
 | `plugins/continuity.json` | Continuité (P5-01) : plugins qui reprennent des fonctions d'une installation existante, état (`pending`, `installed`, `failed`), raison, essais, dernier état montré (`{ version, plugins: { <id>: { mode, rules, status, reason?, attempts, seen? } } }`) ; absent tant qu'aucune règle ne s'est appliquée | `src/main/plugins/continuity.ts`, stockage JSON |
 | `plugin-data/<id>/storage.json` | Stockage d'un plugin (`ctx.storage`) : `{ version, values }` | `src/main/plugins/plugin-storage.ts`, stockage JSON (écriture différée) |
 | `plugins/logs/<id>.log` | Journal de chaque plugin (son `ctx.log`, refus, pannes), 256 Ko au plus puis `<id>.log.1` | `src/main/plugins/journal.ts` |

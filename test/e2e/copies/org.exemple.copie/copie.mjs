@@ -1,5 +1,6 @@
 // Source d'essai du test de bout en bout (P7-08) : trois épisodes d'un serveur saisi dans son réglage, que Mire peut
-// télécharger, et un d'un hôte que le plugin n'a pas déclaré.
+// télécharger, un en `http:` chez un hôte qu'il n'a pas déclaré, et un en `https:`, pour lequel l'utilisateur peut
+// accepter l'hôte (P7-08b).
 export default function copie(ctx) {
   const episode = (key, name, path) => ({
     key,
@@ -21,7 +22,8 @@ export default function copie(ctx) {
         episode('un', 'Épisode : 1', `${base}/ep/1`),
         episode('page', 'Page de connexion', `${base}/ep/page.mp3`),
         episode('ailleurs', 'Redirigé ailleurs', `${base}/ep/ailleurs.mp3`),
-        episode('hors', 'Hôte non déclaré', 'https://ailleurs.exemple.org/ep.mp3'),
+        episode('hors', 'Hôte non déclaré', 'http://ailleurs.exemple.org/ep.mp3'),
+        episode('accord', 'À accepter', 'https://mesure.exemple.org/ep'),
       ];
     },
   };

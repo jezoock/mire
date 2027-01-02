@@ -73,6 +73,12 @@ npm install --save-dev https://github.com/jezoock/mire/releases/download/<versio
   vidéo ou image connu ; `application/octet-stream` convient si l'adresse finit par une extension connue. Les infos
   `series`, sinon `album`, nomment le sous-dossier. Ne pas le proposer pour un flux en direct ou un fichier que le service
   interdit de garder. Une version de Mire qui ne le connaît pas l'ignore.
+- **Télécharger depuis un hôte inconnu d'avance** (P7-08b) : avec `"permissions": { "downloadHosts": true }`, un élément
+  `download: true` en `https:` est proposé même si son hôte n'est pas dans `permissions.hosts`. Mire demande l'accord de
+  l'utilisateur pour cet hôte au moment de télécharger, et de nouveau pour chaque hôte d'une redirection ; déclarer dans
+  `hosts` ceux qui sont connus évite ces questions. L'accord ne sert qu'à la copie : `ctx.http` n'y a pas droit et le
+  plugin n'en sait rien. Jamais pour le réseau local ni une adresse IP. Une version de Mire qui ne connaît pas
+  `downloadHosts` refuse le manifeste.
 - **Emplacements proposés à une source** (`SourceLocation.kinds`) : `video`, `audio`, `image` (bibliothèque), `game`
   (dossier de jeux PC), `rom` (jeux d'une console, `console`), `tv` (service de télévision choisi, `tv` : identifiant,
   nom, `portal`). Une source ne prend que les types qu'elle sait lire. Pour un emplacement `tv`, une chaîne garde la clé

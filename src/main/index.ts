@@ -617,15 +617,17 @@ function start(pending: PendingFiles): Running {
   });
   // Copies d'éléments distants (P7-08) : demandées avec les droits du plugin de leur source (un plugin désactivé n'en a
   // plus), rangées dans un dossier de la bibliothèque ; seul ce dossier est analysé de nouveau.
+  // Hôtes acceptés par l'utilisateur (P7-08b) : ici seulement, jamais pour `ctx.http`.
   const networkOf = (id: string) => {
     const granted = plugins.permissionsOf(id);
-    return granted ? createGuardedFetch(pluginNetwork, id, granted) : null;
+    return granted ? createGuardedFetch(pluginNetwork, id, granted, plugins.downloadHosts(id) ? () => plugins.downloadHosts(id) ?? [] : undefined) : null;
   };
   const copies = createCopies({
     links: copyLinks,
     element: (key) => tags.element(key),
     find,
-    allows: (id, url) => networkOf(id)?.allows(url) ?? false,
+    access: (id, url) => networkOf(id)?.access(url) ?? 'refused',
+    consent: { allow: (id, host) => plugins.allowDownloadHost(id, host), nameOf: (id) => plugins.list().find((p) => p.id === id)?.name ?? id },
     inLibrary: async (file) => (await access.realInside(file, libraryFolders(config.get()))).ok,
     downloads: () => downloads,
     trash: (file) => fileManager.remove(file),
